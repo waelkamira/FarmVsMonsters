@@ -230,11 +230,12 @@ function FolderCandidate({ candidate, assets = [], disabled, reviewAction, defau
     flipX: candidate.flipX === true,
     fxProfile: candidate.fxProfile || { version: 1, profile: {} },
     combat: {
+      ...(candidate.validation.parsed?.combat || {}),
       ...(candidate.combatSettings || {}),
-      ...(candidate.projectileCombat || candidate.validation.parsed?.combat || {}),
+      ...(candidate.projectileCombat || {}),
       projectile: candidate.projectileAssetId
-        ? { ...(candidate.projectileCombat?.projectile || {}), id: candidate.projectileAssetId }
-        : candidate.projectileCombat?.projectile || null
+        ? { ...(candidate.projectileCombat?.projectile || candidate.validation.parsed?.combat?.projectile || {}), id: candidate.projectileAssetId }
+        : candidate.projectileCombat?.projectile || candidate.validation.parsed?.combat?.projectile || null
     },
     unifiedCombatProfile: candidate.unifiedCombatProfile,
     effects: candidate.effects || []
