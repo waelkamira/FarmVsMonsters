@@ -64,11 +64,15 @@ function AtlasImportedMonsterEditor({ asset, assets, onSaved, readOnly }) {
     setMessage("");
   }, [asset.id, asset.revision, asset.name, asset.combat, asset.atlasAudio]);
 
-  async function saveName() {
-    setBusyAction("name"); setMessage("");
+  async function saveIdentity() {
+    setBusyAction("identity"); setMessage("");
     try {
-      const result = await studioRequest({ id: asset.id, operation: "set-asset-name", name: displayName, expectedRevision: asset.revision || 1 });
-      await onSaved(asset.id); setMessage(result.message || "تم حفظ اسم الوحش.");
+      const currentName = asset.name || asset.id;
+      const currentScale = Math.max(100, Math.min(1000, Number(asset.combat?.sizePercent) || 100));
+      if (displayName.trim() !== currentName) await studioRequest({ id: asset.id, operation: "set-asset-name", name: displayName.trim(), expectedRevision: asset.revision || 1 });
+      if (scalePercent !== currentScale) await studioRequest({ id: asset.id, operation: "set-character-scale", scale: scalePercent / 100 });
+      await onSaved(asset.id);
+      setMessage("تم حفظ هوية الوحش وحجمه.");
     } catch (error) { setMessage(error.message); }
     finally { setBusyAction(""); }
   }
@@ -120,8 +124,8 @@ function AtlasImportedMonsterEditor({ asset, assets, onSaved, readOnly }) {
     <label>اسم الوحش
       <input type="text" dir="auto" lang="ar" inputMode="text" autoComplete="off" spellCheck={false} maxLength={80} value={displayName} disabled={readOnly || Boolean(busyAction)} onChange={event => setDisplayName(event.target.value)} />
     </label>
-    <button type="button" className="fx-atlas-import-save" disabled={readOnly || Boolean(busyAction) || !displayName.trim() || displayName.trim() === (asset.name || asset.id)} onClick={saveName}>
-      {busyAction === "name" ? "جارٍ حفظ الاسم…" : "حفظ الاسم"}
+    <button type="button" className="fx-atlas-import-save" disabled={readOnly || Boolean(busyAction) || !displayName.trim() || displayName.trim() === (asset.name || asset.id)} onClick={saveIdentity}>
+      {busyAction === "identity" ? "جارٍ حفظ بيانات الشخصية…" : "حفظ بيانات الشخصية"}
     </button>
   </section>;
 
@@ -151,7 +155,6 @@ function AtlasImportedMonsterEditor({ asset, assets, onSaved, readOnly }) {
       identityFields={identityFields}
       gameScalePercent={scalePercent}
       onGameScaleChange={setScalePercent}
-      onSaveGameScale={saveScale}
       characterCombatSettings={characterCombatSettings}
       workspaceDisabled={readOnly}
       belowFrameLibrary={belowFrameLibrary}
