@@ -89,7 +89,7 @@ function FolderCandidate({ candidate, assets = [], disabled, reviewAction, defau
       </div>}
       {candidate.validation.valid && candidate.imagePreviewUrl && candidate.validation.parsed && <details open={previewOpen} onToggle={(event) => setPreviewOpen(event.currentTarget.open)}>
         <summary>معاينة الإطارات والأنيميشن</summary>
-        {previewOpen && <AtlasAnimationPreview previewMode="import" onClose={() => setPreviewOpen(false)} reviewAction={reviewAction(() => setPreviewOpen(false))} audioFiles={candidate.audioFiles || []} onAudioFilesChange={(update) => onAudioFilesChange(candidate.key, update)} sourceWarnings={candidate.validation.parsed.warnings || []} asset={{
+        {previewOpen && <AtlasAnimationPreview previewMode="import" onClose={() => setPreviewOpen(false)} reviewAction={reviewAction(() => setPreviewOpen(false))} audioFiles={candidate.audioFiles || []} onAudioFilesChange={(update) => onAudioFilesChange(candidate.key, update)} workspaceDisabled={disabled} sourceWarnings={candidate.validation.parsed.warnings || []} asset={{
           id: candidate.id,
           type: candidate.type,
           name: candidate.name,
