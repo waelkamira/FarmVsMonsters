@@ -122,7 +122,6 @@ function AtlasImportedMonsterEditor({ asset, assets, onSaved, readOnly }) {
       const result = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(result.error || "تعذرت إدارة ملف الصوت.");
       await onSaved(asset.id);
-      setReplaceAudioId("");
       setMessage(result.message || "تم تحديث ملفات الصوت.");
     } catch (error) { setMessage(error.message); }
     finally { setBusyAction(""); }
