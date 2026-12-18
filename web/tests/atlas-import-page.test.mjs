@@ -810,7 +810,11 @@ test("selecting a saved Studio asset loads and saves that asset's own identity, 
   assert.match(folderImporter, /value: workspaceCombatSettings/);
 });
 
-test("editing projectile loadout or unified combat after review requires reviewing the Atlas candidate again", () => {\n  assert.match(folderImporter, /onProjectileDraftChange=\\{\\(key, value\\) => setCandidates\\(\\(current\\) => current\\.map\\(\\(item\\) => item\\.key === key \\? \\{ \\.\\.\\.item, \\.\\.\\.value, reviewed: false \\} : item\\)\\)\\}/);\n});\n\ntest("editing a saved Atlas character never mutates the pending import draft", () => {
+test("editing projectile loadout or unified combat after review requires reviewing the Atlas candidate again", () => {
+  assert.match(folderImporter, /onProjectileDraftChange=\{\(key, value\) => setCandidates\(\(current\) => current\.map\(\(item\) => item\.key === key \? \{ \.\.\.item, \.\.\.value, reviewed: false \} : item\)\)\}/);
+});
+
+test("editing a saved Atlas character never mutates the pending import draft", () => {
   assert.match(folderImporter, /onAnimationsChange=\{\(animations\) => \{ if \(!selectedCharacter\) onAnimationsChange\(candidate\.key, animations\); \}\}/);
   assert.match(folderImporter, /onGameScaleChange=\{\(value\) => \{ if \(selectedCharacter\) setWorkspaceOverrides[\s\S]*?else onGameScaleChange\(candidate\.key, value\); \}\}/);
   assert.match(folderImporter, /onFacingDirectionChange=\{\(value\) => \{ if \(!selectedCharacter\) onFacingDirectionChange\(candidate\.key, value\); \}\}/);
