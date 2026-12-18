@@ -630,7 +630,7 @@ test("Atlas import saves the preview facing direction into the same Studio asset
   assert.match(preview, /if \(previewMode === "import"\) onFacingDirectionChange\?\.\(nextFlipX\)/);
   assert.match(folderImporter, /onFacingDirectionChange=\{\(value\) => onFacingDirectionChange\(candidate\.key, value\)\}/);
   assert.match(folderImporter, /candidate\.flipX === true/);
-  assert.match(atlasClient, /form\.set\("flipX", candidate\.flipX === true \? "true" : "false"\)/);
+  assert.match(atlasClient, /candidate\.facingDirectionEdited === true\) form\.set\("flipX", candidate\.flipX === true \? "true" : "false"\)/);
   assert.match(assetsRoute, /flipX:form\.has\("flipX"\)\?String\(form\.get\("flipX"\)\)==="true":Boolean\(existing\?\.flipX\)/);
 });
 
