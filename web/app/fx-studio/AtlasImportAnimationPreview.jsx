@@ -1255,14 +1255,14 @@ export default function AtlasAnimationPreview({ asset, onSaved, onClose, preview
         {isAtlasWorkspace && <AtlasFrameLibrary frames={frames} image={image} frameUsage={frameUsage} selectedAnimation={animationName} onAddLibraryFrame={(frame) => addFrameToAnimation(frame)} />}
         {characterCombatSettings && <><AtlasCombatSettings {...characterCombatSettings} />{characterCombatSettings.onSave && <button type="button" className="fx-atlas-import-save" onClick={characterCombatSettings.onSave} disabled={characterCombatSettings.disabled || characterCombatSettings.saving}>{characterCombatSettings.saving ? "جارٍ حفظ إعدادات الشخصية…" : "حفظ إعدادات الشخصية داخل اللعبة"}</button>}</> }
         {belowFrameLibrary}
-        {previewMode !== "import" && audioManagement}
+        {audioManagement}
         {Array.isArray(audioFiles) && audioFiles.length > 0 && <section className="fx-atlas-audio-cue-editor" aria-label="إعدادات أصوات Atlas">
           <strong>إعدادات ملفات الصوت المرتبطة بالشخصية</strong>
           {audioFiles.map((entry, index) => {
             const state = String(entry.state || "walk");
             const clipLength = Array.isArray(animations?.[state]?.frames) ? animations[state].frames.length : 0;
             return <div className="fx-atlas-audio-cue-row" key={entry.assetId || entry.id || index}>
-              <b>{entry.name || entry.filename || entry.assetId || "ملف صوت " + (index + 1)}</b>
+              <b>{entry.file?.name || entry.name || entry.filename || entry.assetId || "ملف صوت " + (index + 1)}</b>
               <label>الحالة المرتبطة
                 <select value={state} disabled={workspaceDisabled} onChange={(event) => onAudioFilesChange?.((current) => current.map((item, itemIndex) => itemIndex === index ? { ...item, state: event.target.value, frameIndex: 0, atMs: 0 } : item))}>
                   {getAtlasAudioStates(asset.type).map((value) => <option key={value} value={value}>{value}</option>)}

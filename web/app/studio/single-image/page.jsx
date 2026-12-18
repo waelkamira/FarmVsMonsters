@@ -6,6 +6,7 @@ import StudioAssetThumbnail from "../../components/StudioAssetThumbnail.jsx";
 import AtlasAnimationPreview from "../../fx-studio/AtlasImportAnimationPreview.jsx";
 import FxProjectileLibrary from "../../fx-studio/FxProjectileLibrary.jsx";
 import UnifiedMonsterCombatEditor from "../../fx-studio/UnifiedMonsterCombatEditor.jsx";
+import { mergeAtlasWorkspaceCombatSettings } from "../../fx-studio/atlasWorkspaceCombatSettings.mjs";
 import { sortStudioAssetsByLibraryOrder } from "../../../game/studio/studioAssetOrdering.mjs";
 import { getAtlasAudioStates } from "../../../game/studio/atlasAudioCues.mjs";
 import "../studio.css";
@@ -30,9 +31,9 @@ async function studioRequest(body) {
 }
 
 function AtlasImportedMonsterEditor({ asset, assets, onSaved, readOnly }) {
-  const [displayName, setDisplayName] = useState(asset.name || asset.id);
-  const [scalePercent, setScalePercent] = useState(Math.max(100, Math.min(1000, Number(asset.combat?.sizePercent) || 100)));
-  const [combatSettings, setCombatSettings] = useState({
+  const [workspaceOverrides, setWorkspaceOverrides] = useState(null);
+  const activeWorkspaceOverrides = workspaceOverrides?.assetId === asset.id ? workspaceOverrides : null;
+  const savedCombatSettings = {
     behavior: asset.combat?.mode || "melee",
     hp: asset.combat?.hp ?? 150,
     energyCost: asset.combat?.energyCost ?? 60,
@@ -42,8 +43,20 @@ function AtlasImportedMonsterEditor({ asset, assets, onSaved, readOnly }) {
     energyAmount: asset.combat?.energyAmount ?? 15,
     energyIntervalMs: asset.combat?.energyIntervalMs ?? 12000,
     statusEffectId: asset.combat?.statusEffectId || ""
-  });
+  };
+  const displayName = activeWorkspaceOverrides?.name ?? (asset.name || asset.id);
+  const scalePercent = activeWorkspaceOverrides?.scalePercent ?? Math.max(100, Math.min(1000, Number(asset.combat?.sizePercent) || 100));
+  const combatSettings = activeWorkspaceOverrides?.combatSettings ?? savedCombatSettings;
+  const setDisplayName = (value) => setWorkspaceOverrides((current) => ({ ...(current || {}), assetId: asset.id, name: value }));
+  const setScalePercent = (value) => setWorkspaceOverrides((current) => ({ ...(current || {}), assetId: asset.id, scalePercent: value }));
+  const setCombatSettings = (value) => setWorkspaceOverrides((current) => ({ ...(current || {}), assetId: asset.id, combatSettings: value }));
   const [audioFiles, setAudioFiles] = useState(() => Array.isArray(asset.atlasAudio) ? asset.atlasAudio : []);
+  useEffect(() => {
+    // The audio cue list is a local editable mirror of the canonical saved asset.
+    // Refresh it when another shared editor publishes a new asset revision.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setAudioFiles(Array.isArray(asset.atlasAudio) ? asset.atlasAudio : []);
+  }, [asset.id, asset.revision, asset.atlasAudio]);
   const [busyAction, setBusyAction] = useState("");
   const [message, setMessage] = useState("");
   const [audioState, setAudioState] = useState("walk");
@@ -57,9 +70,16 @@ function AtlasImportedMonsterEditor({ asset, assets, onSaved, readOnly }) {
         id: asset.id,
         operation: "set-monster-workspace-settings",
         expectedRevision: asset.revision || 1,
-        settings: { name: asset.name || asset.id, scale: scalePercent / 100, combatSettings }
+        settings: { name: asset.name || asset.id, scale: scalePercent / 100, combatSettings: mergeAtlasWorkspaceCombatSettings(combatSettings, asset.combat || {}) }
       });
       await onSaved(asset.id);
+      setWorkspaceOverrides((current) => {
+        if (!current || current.assetId !== asset.id) return current;
+        const next = { ...current };
+        delete next.scalePercent;
+        delete next.combatSettings;
+        return Object.keys(next).length > 1 ? next : null;
+      });
       setMessage(result.message || "تم حفظ إعدادات الوحش.");
     } catch (error) { setMessage(error.message); }
     finally { setBusyAction(""); }
@@ -76,6 +96,12 @@ function AtlasImportedMonsterEditor({ asset, assets, onSaved, readOnly }) {
         name: displayName.trim()
       });
       await onSaved(asset.id);
+      setWorkspaceOverrides((current) => {
+        if (!current || current.assetId !== asset.id) return current;
+        const next = { ...current };
+        delete next.name;
+        return Object.keys(next).length > 1 ? next : null;
+      });
       setMessage(result.message || "تم حفظ اسم الوحش.");
     } catch (error) { setMessage(error.message); }
     finally { setBusyAction(""); }
@@ -152,17 +178,6 @@ function AtlasImportedMonsterEditor({ asset, assets, onSaved, readOnly }) {
     } finally { setBusyAction(""); }
   }
 
-  const savedCombatSettings = {
-    behavior: asset.combat?.mode || "melee",
-    hp: asset.combat?.hp ?? 150,
-    energyCost: asset.combat?.energyCost ?? 60,
-    damage: asset.combat?.damage ?? 30,
-    cooldownMs: asset.combat?.cooldownMs ?? 1800,
-    range: asset.combat?.range ?? 500,
-    energyAmount: asset.combat?.energyAmount ?? 15,
-    energyIntervalMs: asset.combat?.energyIntervalMs ?? 12000,
-    statusEffectId: asset.combat?.statusEffectId || ""
-  };
   const identityChanged = displayName.trim() !== (asset.name || asset.id);
   const workspaceSettingsChanged = scalePercent !== Math.max(100, Math.min(1000, Number(asset.combat?.sizePercent) || 100))
     || JSON.stringify(combatSettings) !== JSON.stringify(savedCombatSettings);
@@ -183,6 +198,7 @@ function AtlasImportedMonsterEditor({ asset, assets, onSaved, readOnly }) {
     type: "monster",
     value: combatSettings,
     onChange: setCombatSettings,
+    projectileEditorManaged: true,
     disabled: readOnly || Boolean(busyAction),
     onSave: saveWorkspaceSettings,
     saving: busyAction === "workspace"
@@ -192,7 +208,7 @@ function AtlasImportedMonsterEditor({ asset, assets, onSaved, readOnly }) {
     <summary><span><small>إعدادات الهجوم</small><strong>ربط قذيفة بالشخصية</strong></span></summary>
     <section className="fx-panel fx-atlas-character-loadout fx-atlas-dashboard-card fx-atlas-dashboard-projectile" aria-label="ربط قذيفة بالشخصية">
       <p className="fx-help">القذائف مكتبة مشتركة؛ ربطها بالوحش لا ينشئ نسخة إضافية منها. إعدادات الهجوم والمدى والتوقيت تُحرر في المحرك الموحد أدناه.</p>
-      <FxProjectileLibrary key={asset.id + ":" + (asset.revision || 1) + ":projectiles"} asset={asset} onSaved={() => onSaved(asset.id)} />
+      <FxProjectileLibrary key={asset.id + ":" + (asset.revision || 1) + ":projectiles"} asset={asset} onSaved={() => onSaved(asset.id)} disabled={readOnly || Boolean(busyAction)} />
       <UnifiedMonsterCombatEditor key={asset.id + ":" + (asset.revision || 1) + ":combat"} asset={asset} assets={assets} onSaved={onSaved} disabled={readOnly || Boolean(busyAction)} />
     </section>
   </details>;

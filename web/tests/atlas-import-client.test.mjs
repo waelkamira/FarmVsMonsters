@@ -293,7 +293,7 @@ test("folder import does not duplicate a character folder prefix in the generate
   assert.deepEqual(candidate.errors, []);
 });
 
-test("folder pairing attaches audio files by movement state to the matching character directory", () => {
+test("folder pairing attaches every supported audio format by movement state to the matching character directory", () => {
   const withAudio = (relativePath, type, size = 32) => ({
     ...folderFile(relativePath), type, size
   });
@@ -306,11 +306,11 @@ test("folder pairing attaches audio files by movement state to the matching char
     withAudio("M004/audio/death/fall.m4a", "audio/mp4")
   ]);
   assert.equal(candidates.length, 1);
-  assert.deepEqual(candidates[0].audioFiles.map((entry) => entry.state), ["walk"]);
+  assert.deepEqual(candidates[0].audioFiles.map((entry) => entry.state), ["attack", "death", "hurt", "walk"]);
   assert.deepEqual(candidates[0].errors, []);
 });
 
-test("folder pairing warns about skipped non-OGG audio without blocking valid Atlas imports", () => {
+test("folder pairing accepts MP3 audio without warning or blocking valid Atlas imports", () => {
   const withAudio = (relativePath, type, size = 32) => ({
     ...folderFile(relativePath), type, size
   });
@@ -320,9 +320,9 @@ test("folder pairing warns about skipped non-OGG audio without blocking valid At
     withAudio("M004/audio/walk/steps.ogg", "audio/ogg"),
     withAudio("M004/audio/attack/bite.mp3", "audio/mpeg")
   ])[0];
-  assert.deepEqual(candidate.audioFiles.map((entry) => entry.state), ["walk"]);
+  assert.deepEqual(candidate.audioFiles.map((entry) => entry.state), ["attack", "walk"]);
   assert.deepEqual(candidate.errors, []);
-  assert.ok(candidate.warnings.some((warning) => warning.includes("bite.mp3") && warning.includes("OGG")));
+  assert.ok(!candidate.warnings.some((warning) => warning.includes("bite.mp3")));
 });
 
 test("folder pairing recognizes monster runtime event folders and filename suffixes", () => {
@@ -337,7 +337,7 @@ test("folder pairing recognizes monster runtime event folders and filename suffi
     withAudio("M004/audio/M004_hurt-heavy.wav", "audio/wav")
   ])[0];
   assert.deepEqual(candidate.audioFiles.map((entry) => entry.state), [
-    "projectile-impact", "status-electric-shock"
+    "hurt-heavy", "projectile-impact", "status-electric-shock"
   ]);
   assert.deepEqual(candidate.errors, []);
 });
@@ -374,14 +374,12 @@ test("ZIP expansion rejects malformed archives before extracting content", async
   }), /ZIP/);
 });
 
-test("Atlas audio validation accepts OGG and rejects MP3, WAV, and M4A", () => {
-  const valid = { state: "walk", file: { name: "walk.ogg", type: "audio/ogg", size: 12 } };
-  assert.deepEqual(getAtlasAudioValidationErrors("monster", [valid]), []);
-  for (const [name, type] of [["walk.mp3", "audio/mpeg"], ["walk.wav", "audio/wav"], ["walk.m4a", "audio/mp4"]]) {
+test("Atlas audio validation accepts MP3, WAV, OGG, and M4A consistently", () => {
+  for (const [name, type] of [["walk.mp3", "audio/mpeg"], ["walk.wav", "audio/wav"], ["walk.ogg", "audio/ogg"], ["walk.m4a", "audio/mp4"]]) {
     const errors = getAtlasAudioValidationErrors("monster", [{
       state: "walk", file: { name, type, size: 12 }
     }]);
-    assert.ok(errors.some((error) => error.includes("صيغة ملف الصوت غير مدعومة")));
+    assert.deepEqual(errors, [], name + " should be accepted by the shared Studio audio rules");
   }
 });
 

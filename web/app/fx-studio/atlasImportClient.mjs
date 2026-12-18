@@ -410,10 +410,18 @@ export async function uploadAtlasFiles(candidate, atlasEditResolution = null) {
     form.set("behavior", String(candidate.combatSettings.behavior || "melee"));
     form.set("combatSettings", JSON.stringify(candidate.combatSettings));
   }
+  if (candidate.type === "monster" && candidate.unifiedCombatProfile && typeof candidate.unifiedCombatProfile === "object") {
+    form.set("unifiedMonsterCombatProfile", JSON.stringify(candidate.unifiedCombatProfile));
+  }
   if (candidate.projectileAssetId) {
     form.set("behavior", "projectile");
     form.set("projectileAssetId", String(candidate.projectileAssetId));
     form.set("projectileAttachment", JSON.stringify(candidate.projectileAttachment || { anchor: { x: 0.22, y: 0.52 }, scale: 1, flipX: false }));
+    form.set("projectileLoadout", JSON.stringify({
+      fxProfile: candidate.fxProfile || null,
+      combat: candidate.projectileCombat || null,
+      effects: Array.isArray(candidate.effects) ? candidate.effects : []
+    }));
   }
   if (candidate.gameScaleEdited === true) form.set("gameScalePercent", String(candidate.gameScalePercent));
   if (candidate.facingDirectionEdited === true) form.set("flipX", candidate.flipX === true ? "true" : "false");

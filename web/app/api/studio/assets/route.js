@@ -350,8 +350,11 @@ async function saveAtlasImport(form,registry,registrySha,id,type,existing){
  let submittedCombatSettings={};
  try{submittedCombatSettings=JSON.parse(String(form.get("combatSettings")||"{}"));}catch{return NextResponse.json({error:"إعدادات القتال المرسلة غير صالحة."},{status:400});}
  if(!submittedCombatSettings||typeof submittedCombatSettings!=="object"||Array.isArray(submittedCombatSettings))return NextResponse.json({error:"إعدادات القتال المرسلة غير صالحة."},{status:400});
+ let submittedProjectileLoadout={};
+ try{submittedProjectileLoadout=JSON.parse(String(form.get("projectileLoadout")||"{}"));}catch{return NextResponse.json({error:"بيانات مسار القذيفة غير صالحة."},{status:400});}
+ if(!submittedProjectileLoadout||typeof submittedProjectileLoadout!=="object"||Array.isArray(submittedProjectileLoadout))return NextResponse.json({error:"بيانات مسار القذيفة غير صالحة."},{status:400});
  const atlasBehavior=String(form.get("behavior")||submittedCombatSettings.behavior||existing?.combat?.mode||"melee");
- const atlasCombatInput={...(existing?.combat||{}),...submittedCombatSettings,behavior:atlasBehavior,sizePercent:gameScalePercent};
+ const atlasCombatInput={...(existing?.combat||{}),...submittedCombatSettings,...(submittedProjectileLoadout.combat||{}),behavior:atlasBehavior,sizePercent:gameScalePercent};
  let atlasCombatProfile=null;
  if(atlasBehavior!=="projectile"){
   try{atlasCombatProfile=createStudioPlantCombatProfile({...atlasCombatInput,projectile:null});}
@@ -360,7 +363,7 @@ async function saveAtlasImport(form,registry,registrySha,id,type,existing){
   try{atlasCombatProfile=createStudioPlantCombatProfile({...atlasCombatInput,projectile:existing.combat.projectile});}
   catch(error){return NextResponse.json({error:error.message||"إعدادات القتال غير صالحة."},{status:400});}
  }
- let atlasFxProfile=existing?.fxProfile||{version:1,profile:{}};
+ let atlasFxProfile=submittedProjectileLoadout.fxProfile||existing?.fxProfile||{version:1,profile:{}};
  const atlasProjectileAssetId=String(form.has("projectileAssetId")?form.get("projectileAssetId"):(atlasBehavior==="projectile"?(existing?.fxProfile?.profile?.projectileAttachment?.assetId||""):"")).trim();
  if(atlasProjectileAssetId){
   const expectedProjectileType=type==="monster"?"monsterProjectile":"plantProjectile";
@@ -375,12 +378,20 @@ async function saveAtlasImport(form,registry,registrySha,id,type,existing){
   try{
    atlasCombatProfile=createStudioPlantCombatProfile({...atlasCombatInput,behavior:"projectile",projectile:{id:linkedProjectile.id,path:linkedProjectile.path,filename:linkedProjectile.filename,managed:true,frameCount:linkedProjectile.frameCount??1,rows:linkedProjectile.rows??1,columns:linkedProjectile.columns??1},sizePercent:gameScalePercent});
   }catch(error){return NextResponse.json({error:error.message||"إعداد القتال المرتبط بالقذيفة غير صالح."},{status:400});}
-  atlasFxProfile={...atlasFxProfile,version:atlasFxProfile.version||1,profile:{...(atlasFxProfile.profile||{}),projectileAttachment:{assetId:linkedProjectile.id,anchor:{x,y},scale,flipX:submitted.flipX===true}},updatedAt:new Date().toISOString()};
+  atlasFxProfile={...atlasFxProfile,version:atlasFxProfile.version||1,profile:{...(atlasFxProfile.profile||{}),projectileAttachment:{...(atlasFxProfile.profile?.projectileAttachment||{}),assetId:linkedProjectile.id,path:linkedProjectile.path,previewUrl:linkedProjectile.previewUrl||linkedProjectile.path,frameCount:Math.max(1,Number(linkedProjectile.frameCount)||1),rows:Math.max(1,Number(linkedProjectile.rows)||1),columns:Math.max(1,Number(linkedProjectile.columns)||1),anchor:{x,y},scale,flipX:submitted.flipX===true}},updatedAt:new Date().toISOString()};
  } else if(atlasBehavior==="projectile"&&!existing?.combat?.projectile){
   return NextResponse.json({error:"اختر قذيفة من المكتبة قبل استيراد شخصية بنظام إطلاق المقذوفات."},{status:400});
  }
+ let unifiedCombatFields={};
+ if(form.has("unifiedMonsterCombatProfile")){
+  if(type!=="monster")return NextResponse.json({error:"إعدادات القتال الموحد متاحة للوحوش فقط."},{status:400});
+  let submittedProfile;
+  try{submittedProfile=JSON.parse(String(form.get("unifiedMonsterCombatProfile")||""));}catch{return NextResponse.json({error:"إعدادات القتال الموحد ليست JSON صالحاً."},{status:400});}
+  try{unifiedCombatFields=updateStudioAuthoringProfile({...(existing||{}),id,type,status:"draft",combat:atlasCombatProfile},"unifiedMonsterCombat",submittedProfile,registry.assets,new Set((soundAssets.assets||[]).map(item=>item.key)));}
+  catch(error){return NextResponse.json({error:error.message||"إعدادات القتال الموحد غير صالحة."},{status:400});}
+ }
  const recordData={
-  ...(existing||{}),id,type,name,sortOrder:existing?.sortOrder??nextStudioAssetSortOrder(type,registry.assets),filename:id+extension,path:imagePath,rows:1,columns:frameCount,frameCount,spriteSheet:true,
+  ...(existing||{}),...unifiedCombatFields,id,type,name,sortOrder:existing?.sortOrder??nextStudioAssetSortOrder(type,registry.assets),filename:id+extension,path:imagePath,rows:1,columns:frameCount,frameCount,spriteSheet:true,
   atlasFormat:parsed.format,atlasFrames:parsed.frames,atlasFrameConfig:parsed.frameConfig||undefined,
   atlasAnimations:resolvedAtlasEdits.atlasAnimations,atlasCombat:resolvedAtlasEdits.atlasCombat||undefined,
   atlasUserEdits:resolvedAtlasEdits.atlasUserEdits,
@@ -388,6 +399,7 @@ async function saveAtlasImport(form,registry,registrySha,id,type,existing){
   atlasMetadataPath,atlasAnimationMetadataPath:animationRelative?"/assets/"+animationRelative:undefined,
   animationProfile:existing?.animationProfile||createStudioAnimationProfile({},frameCount),
   combat:atlasCombatProfile,
+  effects:Array.isArray(submittedProjectileLoadout.effects)?submittedProjectileLoadout.effects:(existing?.effects||[]),
   ...(atlasFxProfile?{fxProfile:atlasFxProfile}:{}),
   ...(type==="monster"?{monsterProfile:existing?.monsterProfile||createStudioMonsterProfile({})}:{}),
   ...(type==="monster"&&monsterBehavior?{monsterBehavior,monsterProductionProfile}:{}),
@@ -402,7 +414,7 @@ async function saveAtlasImport(form,registry,registrySha,id,type,existing){
    ]
   }:{}),
   status:"draft",createdAt:existing?.createdAt||now,updatedAt:now,releaseRequest:null,publishedAt:null,testingAt:null,archivedAt:null,
-  flipX:form.has("flipX")?String(form.get("flipX"))==="true":Boolean(existing?.flipX),effects:existing?.effects||[]
+  flipX:form.has("flipX")?String(form.get("flipX"))==="true":Boolean(existing?.flipX)
  };
  const record=createStudioAssetRevision(existing,recordData);
  const replacedAudioStates=new Set(audioStates);
