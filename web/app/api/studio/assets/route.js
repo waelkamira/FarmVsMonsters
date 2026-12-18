@@ -1675,6 +1675,33 @@ async function setAssetEffectAnchors(id,requested){
 }
 
 // Persist the Atlas-authored plant/monster size as a gameplay property (1×-10×).
+async function setMonsterWorkspaceSettings(id, requested, expectedRevision) {
+ if(!canWriteStudioStorage())return NextResponse.json({error:"حفظ إعدادات الوحش متاح من بيئة Studio المحلية فقط."},{status:403});
+ if(!STUDIO_ID_PATTERN.test(id)||!requested||typeof requested!=="object"||Array.isArray(requested))return NextResponse.json({error:"بيانات إعدادات الوحش غير صالحة."},{status:400});
+ const name=typeof requested.name==="string"?requested.name.trim():"";
+ const scale=Number(requested.scale);
+ if(!name||name.length>80)return NextResponse.json({error:"اسم الوحش مطلوب ويجب ألا يتجاوز 80 حرفاً."},{status:400});
+ if(!Number.isFinite(scale)||scale<1||scale>10||Math.abs(scale*100-Math.round(scale*100))>1e-6)return NextResponse.json({error:"حجم الوحش يجب أن يكون بين 1× و10× بخطوات 0.01×."},{status:400});
+ if(!requested.combatSettings||typeof requested.combatSettings!=="object"||Array.isArray(requested.combatSettings))return NextResponse.json({error:"إعدادات القتال الأساسية غير صالحة."},{status:400});
+ try{
+  const snapshot=await localRegistrySnapshot(),registry=snapshot.registry,index=registry.assets.findIndex(asset=>asset.id===id);
+  if(index<0)return NextResponse.json({error:"لم يتم العثور على الوحش في مكتبة Studio."},{status:404});
+  const asset=registry.assets[index];
+  if(asset.type!=="monster"||asset.status==="archived")return NextResponse.json({error:"لا يمكن تعديل إعدادات هذا الوحش."},{status:409});
+  if(expectedRevision!=null&&Number(expectedRevision)!==Number(asset.revision||1))return NextResponse.json({error:"تغير الوحش منذ فتح المحرر. أعد تحميل الإصدار الأخير.",code:"STUDIO_REVISION_CONFLICT",asset},{status:409});
+  const current=asset.combat||{};
+  const normalizedCombat=createStudioPlantCombatProfile({...current,...requested.combatSettings,behavior:current.mode||"melee",projectile:current.projectile||null});
+  const nextCombat={...normalizedCombat,sizePercent:Math.round(scale*100)};
+  const unchanged=asset.name===name&&isDeepStrictEqual(current,nextCombat);
+  if(unchanged)return NextResponse.json({success:true,operation:"set-monster-workspace-settings",asset,message:"لم تتغير إعدادات الوحش."});
+  let updated=createStudioAssetRevision(asset,{...asset,name,combat:nextCombat,updatedAt:new Date().toISOString()});
+  updated=invalidateMonsterLifecycleAfterFxChange(asset,updated);
+  registry.assets[index]=updated;
+  await saveLocalRegistry(registry,snapshot.sha);
+  return NextResponse.json({success:true,operation:"set-monster-workspace-settings",asset:updated,message:"تم حفظ اسم الوحش وحجمه وإعداداته الأساسية في إصدار واحد."});
+ }catch(error){return NextResponse.json({error:error.message||"تعذر حفظ إعدادات الوحش.",code:error.code||undefined},{status:error.code==="STUDIO_WRITE_CONFLICT"?409:400});}
+}
+
 async function setAssetCharacterScale(id, requested) {
  if (!canWriteStudioStorage()) return NextResponse.json({error:"حفظ حجم الشخصية متاح من بيئة التطوير المحلية فقط."},{status:403});
  const scale = Number(requested);
