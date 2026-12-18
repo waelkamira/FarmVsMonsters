@@ -165,7 +165,7 @@ function FolderCandidate({ candidate, assets = [], disabled, reviewAction, defau
         body: JSON.stringify({
           id: selectedCharacter.id,
           operation: "set-asset-name",
-          name: candidate.name.trim(),
+          name: String(workspaceName).trim(),
           expectedRevision: selectedCharacter.revision || 1
         })
       });

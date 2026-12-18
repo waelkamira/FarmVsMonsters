@@ -783,3 +783,8 @@ test("saved monster editor exposes the same separate identity, combat, and scale
   assert.match(singleImagePage, /operation: "set-asset-name"/);
   assert.match(singleImagePage, /settings: \{ name: asset\.name \|\| asset\.id, scale: scalePercent \/ 100, combatSettings \}/);
 });
+
+test("saved Atlas workspace persists the edited selected-character name, not the import draft name", () => {
+  assert.match(folderImporter, /name: String\\(workspaceName\\)\\.trim\\(\\),[\\s\\S]*?expectedRevision: selectedCharacter\\.revision \\|\\| 1/);
+  assert.doesNotMatch(folderImporter, /operation: "set-asset-name",[\\s\\S]{0,180}name: candidate\\.name\\.trim\\(\\)/);
+});
