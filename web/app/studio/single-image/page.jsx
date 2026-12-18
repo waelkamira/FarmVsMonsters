@@ -160,7 +160,7 @@ function AtlasImportedMonsterEditor({asset,assets,onSaved,readOnly}) {
   const normalized=Array.isArray(next)?next:[];
   setAudioFiles(normalized);setAudioMessage("");setAudioBusy(true);
   try{
-   const response=await fetch("/api/studio/assets",{method:"PATCH",headers:{"Content-Type":"application/json"},credentials:"same-origin",body:JSON.stringify({id:asset.id,operation:"set-atlas-audio-cues",expectedRevision:asset.revision||1,audioCues:normalized.filter(entry=>entry.assetId).map(entry=>({assetId:entry.assetId,loop:entry.loop===true}))})});
+   const response=await fetch("/api/studio/assets",{method:"PATCH",headers:{"Content-Type":"application/json"},credentials:"same-origin",body:JSON.stringify({id:asset.id,operation:"set-atlas-audio-cues",expectedRevision:asset.revision||1,audioCues:normalized.filter(entry=>entry.assetId).map(entry=>({assetId:entry.assetId,state:entry.state,frameIndex:Number(entry.frameIndex??0),atMs:Number(entry.atMs??0),loop:entry.loop===true,volume:entry.volume,rate:entry.rate,weight:entry.weight,probability:entry.probability,priority:entry.priority,cooldownMs:entry.cooldownMs,durationMs:entry.durationMs,group:entry.group}))})});
    const result=await response.json();
    if(!response.ok)throw new Error(result.error||"تعذر حفظ إعدادات الصوت.");
    await onSaved?.(asset.id);
