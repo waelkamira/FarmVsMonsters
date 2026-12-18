@@ -212,7 +212,7 @@ export default function UnifiedMonsterCombatEditor({ asset, assets = [], onSaved
               maxRange: next === "projectile" && current.rangeStage !== 8
                 ? Math.max(Number(current.maxRange) || 0, (Number(current.minRange) || 0) + 1, 1280)
                 : current.maxRange,
-              range: rangeStage === 8 ? "global" : rangeStage === 1 ? "close" : rangeStage <= 5 ? "medium" : "long",
+              range: next === "projectile" ? "global" : rangeStage === 1 ? "close" : rangeStage <= 4 ? "medium" : "long",
               projectile: next === "projectile" ? current.projectile : null };
           })} disabled={disabled}/>
         <p className="fx-help">المرحلة 1 تبدأ عند تلامس حافتي التصادم؛ المراحل 2–7 تضيف من مربع إلى 6 مربعات فارغة. المرحلة 8 تستخدم مدى المقذوف المخصص.</p>
