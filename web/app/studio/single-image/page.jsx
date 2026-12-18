@@ -49,23 +49,6 @@ function AtlasImportedMonsterEditor({ asset, assets, onSaved, readOnly }) {
   const [audioState, setAudioState] = useState("walk");
   const [replaceAudioId, setReplaceAudioId] = useState("");
 
-  useEffect(() => {
-    setDisplayName(asset.name || asset.id);
-    setScalePercent(Math.max(100, Math.min(1000, Number(asset.combat?.sizePercent) || 100)));
-    setCombatSettings({
-      behavior: asset.combat?.mode || "melee",
-      hp: asset.combat?.hp ?? 150,
-      energyCost: asset.combat?.energyCost ?? 60,
-      damage: asset.combat?.damage ?? 30,
-      cooldownMs: asset.combat?.cooldownMs ?? 1800,
-      range: asset.combat?.range ?? 500,
-      energyAmount: asset.combat?.energyAmount ?? 15,
-      energyIntervalMs: asset.combat?.energyIntervalMs ?? 12000,
-      statusEffectId: asset.combat?.statusEffectId || ""
-    });
-    setAudioFiles(Array.isArray(asset.atlasAudio) ? asset.atlasAudio : []);
-    setMessage("");
-  }, [asset.id, asset.revision, asset.name, asset.combat, asset.atlasAudio]);
 
   async function saveWorkspaceSettings() {
     setBusyAction("workspace"); setMessage("");
@@ -312,7 +295,7 @@ export default function SingleImageStudioPage() {
       <section className="fx-atlas-monster-workspace">
         {selected
           ? isAtlasMonster
-            ? <AtlasImportedMonsterEditor key={selected.id} asset={selected} assets={assets} onSaved={refresh} readOnly={storage === "github"} />
+            ? <AtlasImportedMonsterEditor key={selected.id + ":" + (selected.revision || 1)} asset={selected} assets={assets} onSaved={refresh} readOnly={storage === "github"} />
             : <section className="fx-panel"><h2>هذا الوحش لا يحتوي بيانات Atlas</h2><p className="fx-help">لا توجد واجهة تحرير ثانية. استورد نسخة Atlas جديدة من المسار الموحد، ثم افتحها هنا لتحرير جميع خصائصها.</p><Link href="/studio/atlas-import">الانتقال إلى استيراد Atlas ↗</Link></section>
           : <section className="fx-panel"><h2>لا توجد وحوش في المكتبة</h2><p className="fx-help">ابدأ باستيراد وحش عبر Atlas؛ سيظهر تلقائياً هنا بعد حفظه.</p><Link href="/studio/atlas-import">استيراد وحش عبر Atlas ↗</Link></section>}
         {message && <p className="fx-global-message" role="status">{message}</p>}
