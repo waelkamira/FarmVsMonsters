@@ -742,3 +742,11 @@ test("Atlas import refreshes the selected Studio character after projectile load
 function singleImagePageForRefresh() {
   return readFileSync(new URL("../app/studio/single-image/page.jsx", import.meta.url), "utf8");
 }
+
+test("saved Atlas characters keep identity editing in the import workspace and persist names with revision checks", () => {
+  assert.match(folderImporter, /disabled=\{disabled \|\| Boolean\(selectedCharacter\)\}/);
+  assert.match(folderImporter, /operation: "set-asset-name"/);
+  assert.match(folderImporter, /expectedRevision: selectedCharacter\.revision \|\| 1/);
+  assert.match(folderImporter, /await onAssetSaved\?\.\(selectedCharacter\.id\)/);
+  assert.match(folderImporter, /حفظ اسم الشخصية/);
+});
