@@ -156,7 +156,7 @@ function FolderCandidate({ candidate, assets = [], disabled, reviewAction, defau
       </select>
     </label>
     <label>ملف الصوت
-      <input type="file" accept=".mp3,.wav,.ogg,.m4a,audio/mpeg,audio/wav,audio/ogg,audio/mp4" disabled={disabled || workspaceBusy} onChange={(event) => { const file = event.target.files?.[0]; if (file) void manageSavedAudio(file, replaceAudioId ? "replace" : "add", replaceAudioId); event.target.value = ""; }} />
+      <input type="file" accept=".mp3,.wav,.ogg,.m4a,audio/mpeg,audio/wav,audio/ogg,audio/mp4" disabled={disabled || workspaceBusy} onChange={(event) => { const file = event.target.files?.[0]; if (file) void manageSavedAudio(file, replaceAudioId && !replaceAudioId.startsWith("draft:") ? "replace" : "add", replaceAudioId.startsWith("draft:") ? "" : replaceAudioId); event.target.value = ""; }} />
     </label>
     <p className="fx-help">الصيغ المدعومة MP3 وWAV وOGG وM4A، بحد أقصى 8 MB لكل ملف.</p>
   </section> : null;
