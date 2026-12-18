@@ -111,8 +111,8 @@ test("a projectile monster with no explicit attack list migrates its saved loado
   assert.equal(profile.attacks[0].projectile.key, "studio-projectile-shot");
 });
 
-test("only stage one is classified as close melee; empty-cell stages are medium or long reach", () => {
-  for (const [rangeStage, expected] of [[1, "close"], [2, "medium"], [3, "medium"], [4, "medium"], [5, "medium"], [6, "long"], [7, "long"]]) {
+test("monster melee range stages cover zero through seven empty grid cells", () => {
+  for (const [rangeStage, expected] of [[1, "close"], [2, "medium"], [3, "medium"], [4, "medium"], [5, "long"], [6, "long"], [7, "long"], [8, "long"]]) {
     const profile = createDefaultUnifiedMonsterCombatProfile({
       ...monster,
       monsterBehavior: { attacks: [{ id: "range-test", kind: "melee", rangeStage }] }
