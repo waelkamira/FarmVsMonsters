@@ -20,6 +20,8 @@ test("Atlas audio cues support frame-based and millisecond-based timing independ
 });
 const atlasEditor = readFileSync(new URL("../app/fx-studio/AtlasAnimationPreview.jsx", import.meta.url), "utf8");
 const atlasImportEditor = readFileSync(new URL("../app/fx-studio/AtlasImportAnimationPreview.jsx", import.meta.url), "utf8");
+const atlasAudioManagement = readFileSync(new URL("../app/fx-studio/AtlasAudioFileManagement.jsx", import.meta.url), "utf8");
+const atlasFolderImport = readFileSync(new URL("../app/fx-studio/AtlasFolderImport.jsx", import.meta.url), "utf8");
 const atlasImportCss = readFileSync(new URL("../app/studio/atlas-import/atlas-import-legacy.css", import.meta.url), "utf8");
 const atlasMultitrackTimeline = readFileSync(new URL("../app/fx-studio/AtlasMultitrackTimeline.jsx", import.meta.url), "utf8");
 const atlasImportPanel = readFileSync(new URL("../app/fx-studio/AtlasImportPanel.jsx", import.meta.url), "utf8");
@@ -356,7 +358,8 @@ test("Import Atlas frame library is a single horizontally scrollable row", () =>
 });
 
 test("Import Atlas keeps audio import controls but removes per-animation audio tracks", () => {
-  assert.match(atlasImportEditor, /إضافة صوت جديد/);
+  assert.match(atlasAudioManagement, /إضافة واستبدال ملفات الصوت/);
+  assert.match(atlasFolderImport, /<AtlasAudioFileManagement/);
   assert.match(atlasImportEditor, /onAudioFilesChange/);
   assert.doesNotMatch(atlasImportEditor, /fx-atlas-animation-audio-row/);
   assert.doesNotMatch(atlasImportEditor, /fx-atlas-animation-audio-track/);
@@ -375,7 +378,7 @@ test("Import Atlas retains the focused animation and frame preview layout withou
 test("Import Atlas exposes its preview transport and retains audio import entry point", () => {
   assert.match(atlasImportEditor, /fx-atlas-import-preview-toolbar/);
   assert.match(atlasImportEditor, /fx-atlas-import-frame-ruler/);
-  assert.match(atlasImportEditor, /إضافة صوت جديد/);
+  assert.match(atlasAudioManagement, /إضافة واستبدال ملفات الصوت/);
   assert.match(atlasImportEditor, /إعادة تعيين/);
   assert.ok(atlasCss.includes(".fx-atlas-preview--import .fx-atlas-import-motion-heading{"));
   assert.ok(atlasCss.includes("linear-gradient(180deg,#299b58 0%,#08713c 100%)"));
