@@ -8,7 +8,6 @@ import ProjectileAttachmentEditor from "../components/ProjectileAttachmentEditor
 
 import {
   getStudioAtlasAnimationWarnings,
-  getStudioAtlasPositionTimeMs,
   getStudioAtlasPreviewFrame,
   normalizeStudioAtlasPreviewScale
 } from "../../game/studio/atlasPreview.mjs";
