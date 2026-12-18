@@ -788,3 +788,7 @@ test("saved Atlas workspace persists the edited selected-character name, not the
   assert.match(folderImporter, /name: String\\(workspaceName\\)\\.trim\\(\\),[\\s\\S]*?expectedRevision: selectedCharacter\\.revision \\|\\| 1/);
   assert.doesNotMatch(folderImporter, /operation: "set-asset-name",[\\s\\S]{0,180}name: candidate\\.name\\.trim\\(\\)/);
 });
+
+test("saved Atlas workspace displays the selected asset type rather than the import draft type", () => {
+  assert.match(folderImporter, /value=\\{selectedCharacter\\?\\.type \\|\\| candidate\\.type\\}/);
+});
