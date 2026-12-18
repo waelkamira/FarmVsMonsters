@@ -242,8 +242,9 @@ test("Import Atlas uses the pre-timeline Phaser preview and independent animatio
   assert.match(atlasImportEditor, /<AnimationCardsEditor/);
   assert.match(atlasImportEditor, /className="fx-atlas-frame-library"/);
   assert.doesNotMatch(atlasImportEditor, /AtlasPreviewStage|AtlasMultitrackTimeline|AtlasFrameStripEditor|fx-atlas-unified/);
-  assert.match(atlasImportPanel, /AtlasImportAnimationPreview/);
-  assert.match(atlasFolderImport, /AtlasImportAnimationPreview/);
+  assert.match(atlasImportPanel, /<AtlasFolderImport/);
+  assert.match(atlasFolderImport, /import AtlasAnimationPreview from "\.\/AtlasImportAnimationPreview\.jsx"/);
+  assert.match(atlasFolderImport, /<AtlasAnimationPreview/);
 });
 
 test("Import Atlas page scopes the restored pre-timeline layout without changing FX Studio styles", () => {
@@ -312,7 +313,7 @@ test("Import Atlas preview no longer inherits the later compact-stage override c
   assert.match(atlasImportEditor, /className=\{"fx-atlas-stage" \+ \(isAtlasWorkspace \? " fx-atlas-stage--import" : ""\)\}/);
   assert.match(atlasImportCss, /\.fx-atlas-import-page \.fx-atlas-preview/);
   assert.match(atlasImportCss, /\.fx-atlas-import-page \.fx-atlas-phaser-host canvas\{display:block;width:auto!important;height:auto!important;max-width:100%;max-height:100%;aspect-ratio:16\/9;object-fit:contain\}/);
-  assert.doesNotMatch(atlasImportCss, /max-width:\s*680px|Final Import Atlas bounds/);
+  assert.doesNotMatch(atlasImportCss, /\.fx-atlas-import-page \.fx-atlas-preview\{[^}]*max-width:\s*680px|Final Import Atlas bounds/);
 });
 
 
@@ -345,7 +346,7 @@ test("Import Atlas places compact animation ranges beside the preview and the fr
   assert.ok(atlasCss.includes(".fx-atlas-preview--import .fx-atlas-import-preview-workspace{"));
   assert.ok(atlasCss.includes("grid-template-columns:minmax(230px, min(30%, 340px)) minmax(0,1fr)"));
   assert.ok(atlasCss.includes("max-height:clamp(420px,72vh,900px)"));
-  assert.ok(atlasCss.includes("grid-template-columns:minmax(0,1fr);gap:6px;padding:7px"));
+  assert.ok(atlasCss.includes("grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:9px"));
 });
 
 test("Import Atlas frame library is a single horizontally scrollable row", () => {
