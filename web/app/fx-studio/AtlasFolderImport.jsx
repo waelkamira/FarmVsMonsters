@@ -127,8 +127,10 @@ function FolderCandidate({ candidate, assets = [], disabled, reviewAction, defau
         if (file) {
           const index = replaceAudioId.startsWith("draft:") ? Number(replaceAudioId.slice(6)) : -1;
           const next = [...draftAudioFiles];
-          if (index >= 0 && index < next.length) next[index] = { ...next[index], file };
-          else next.push({ file, state: audioState });
+          if (index >= 0 && index < next.length) {
+            const { previewUrl, ...entry } = next[index];
+            next[index] = { ...entry, file };
+          } else next.push({ file, state: audioState });
           onAudioFilesChange(candidate.key, next);
           setReplaceAudioId("");
         }
@@ -630,8 +632,22 @@ export default function AtlasFolderImport({ assets = [], busy, defaultType, onIm
   function changeAudioFiles(key, update) {
     setCandidates((current) => current.map((candidate) => {
       if (candidate.key !== key) return candidate;
-      const audioFiles = typeof update === "function" ? update(candidate.audioFiles || []) : update;
-      for (const entry of audioFiles) if (entry.previewUrl) imagePreviewUrls.current.add(entry.previewUrl);
+      const previousAudioFiles = candidate.audioFiles || [];
+      const updatedAudioFiles = typeof update === "function" ? update(previousAudioFiles) : update;
+      const audioFiles = (Array.isArray(updatedAudioFiles) ? updatedAudioFiles : []).map((entry) => {
+        if (entry.file && !entry.previewUrl) {
+          entry = { ...entry, previewUrl: URL.createObjectURL(entry.file) };
+        }
+        if (entry.previewUrl) imagePreviewUrls.current.add(entry.previewUrl);
+        return entry;
+      });
+      const retainedPreviewUrls = new Set(audioFiles.map((entry) => entry.previewUrl).filter(Boolean));
+      for (const entry of previousAudioFiles) {
+        if (entry.previewUrl && !retainedPreviewUrls.has(entry.previewUrl)) {
+          URL.revokeObjectURL(entry.previewUrl);
+          imagePreviewUrls.current.delete(entry.previewUrl);
+        }
+      }
       return {
         ...candidate,
         audioFiles,
