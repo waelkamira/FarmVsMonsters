@@ -74,7 +74,7 @@ async function hashFile(file){
 
 const LOB_PRESETS=["explosive-shell","incendiary-shell","rocket","bomb","fireball","cannonball"];
 
-export default function FxProjectileLibrary({asset,onSaved}){
+export default function FxProjectileLibrary({asset,onSaved,draftMode=false,onDraftChange=()=>{}}){
  const kind="projectile",attachmentKind=asset.type==="monster"?"monsterProjectile":"plantProjectile";
  const initial=asset.fxProfile?.profile?.projectileAttachment||{};
  const [library,setLibrary]=useState([]),[selectedId,setSelectedId]=useState(initial.assetId||asset.combat?.projectile?.id||""),[presetId,setPresetId]=useState(initial.presetId||"explosive-shell"),[libraryHeight,setLibraryHeight]=useState(720);
@@ -110,12 +110,15 @@ export default function FxProjectileLibrary({asset,onSaved}){
   *        false when re-saving (anchor/scale/link) — then every value tuned in the editor is preserved.
   */
  async function saveLoadout(projectileRecord,presetKey,anchorValue,trajectory,applyPresetDefaults=false,forceSeparateProjectile=false){
-  const latestResponse=await fetch("/api/studio/assets",{cache:"no-store",credentials:"same-origin"});
-  const latestData=await latestResponse.json().catch(()=>({}));
-  if(!latestResponse.ok)throw new Error(latestData.error||"تعذر تحديث بيانات الشخصية قبل ربط القذيفة.");
-  const latestAsset=(latestData.assets||[]).find(item=>item.id===asset.id);
-  if(!latestAsset)throw new Error("لم يتم العثور على أحدث نسخة من الشخصية في مكتبة Studio.");
-  if(latestAsset.status==="archived")throw new Error("لا يمكن ربط قذيفة بشخصية مؤرشفة.");
+  let latestAsset=asset;
+  if(!draftMode){
+   const latestResponse=await fetch("/api/studio/assets",{cache:"no-store",credentials:"same-origin"});
+   const latestData=await latestResponse.json().catch(()=>({}));
+   if(!latestResponse.ok)throw new Error(latestData.error||"تعذر تحديث بيانات الشخصية قبل ربط القذيفة.");
+   latestAsset=(latestData.assets||[]).find(item=>item.id===asset.id);
+   if(!latestAsset)throw new Error("لم يتم العثور على أحدث نسخة من الشخصية في مكتبة Studio.");
+   if(latestAsset.status==="archived")throw new Error("لا يمكن ربط قذيفة بشخصية مؤرشفة.");
+  }
   const latestCombat=latestAsset.combat||{};
   const projectileId=projectileRecord.id;
   const effectivePresetKey=!applyPresetDefaults&&projectileRecord.projectileProfile?.presetId||presetKey;
@@ -142,6 +145,12 @@ export default function FxProjectileLibrary({asset,onSaved}){
     trail:mergeBlock(prevProjectile.trail,defaults.trail),impact:mergeBlock(prevProjectile.impact,defaults.impact)},
    projectileAttachment:{assetId:projectileId,path:projectileRecord.path,previewUrl:projectileRecord.previewUrl||projectileRecord.path,flipX:projectileRecord.projectileProfile?.projectile?.flipX===true,frameCount:Math.max(1,Number(projectileRecord.frameCount)||1),rows:Math.max(1,Number(projectileRecord.rows)||1),columns:Math.max(1,Number(projectileRecord.columns)||1),presetId:effectivePresetKey,anchor:anchorValue,scale:1,effects:projectileEffects,kind:attachmentKind}};
   const requestedCombat={...latestCombat,mode:"projectile",projectile:{id:projectileId,path:projectileRecord.path,filename:projectileRecord.name||projectileRecord.id,managed:true,ownership:"shared",frameCount:Math.max(1,Number(projectileRecord.frameCount)||1),rows:Math.max(1,Number(projectileRecord.rows)||1),columns:Math.max(1,Number(projectileRecord.columns)||1)},projectileSpeed:trajectory.speed,projectileCollisionRadius:trajectory.collisionRadius,projectileSizePercent:trajectory.projectileSizePercent,projectileBaked:forceSeparateProjectile?false:projectileBaked,projectileHeight:trajectory.height,projectileRotation:trajectory.rotation,projectileRotationMode:trajectory.rotationMode,projectileRotationOffset:trajectory.rotationOffset,projectileRotationSmoothing:trajectory.rotationSmoothing,projectileRotationKeyframes:trajectory.rotationKeyframes,projectileTrajectoryType:"custom",projectilePathPoints:trajectory.points,projectileCurveX:0,projectileCurveY:trajectory.height,projectileLaunchOffsetX:0,projectileLaunchOffsetY:0,projectileTargetOffsetX:0,projectileTargetOffsetY:0};
+  if(draftMode){
+   const draft={projectileAssetId:projectileId,projectileAttachment:profile.projectileAttachment,fxProfile:{version:1,profile},projectileCombat:requestedCombat,effects:characterEffects};
+   onDraftChange(draft);
+   if(forceSeparateProjectile)setProjectileBaked(false);
+   return {asset:{...asset,...draft},truncated:uniqueEffects.length>characterEffects.length};
+  }
   const r=await fetch("/api/studio/assets",{method:"PATCH",headers:{"Content-Type":"application/json"},credentials:"same-origin",body:JSON.stringify({id:asset.id,operation:"set-projectile-loadout",profile,effects:characterEffects,combat:requestedCombat,expectedRevision:latestAsset.revision||1})});
   const d=await r.json();if(!r.ok)throw new Error(d.error||"تعذر حفظ القذيفة وتأثيراتها.");
   onSaved?.(d.asset);
