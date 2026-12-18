@@ -14,6 +14,7 @@ const atlasCss = readFileSync(new URL("../app/fx-studio/fx-studio-additions.css"
 const importPageCss = readFileSync(new URL("../app/studio/atlas-import/atlas-import-legacy.css", import.meta.url), "utf8");
 const assetsRoute = readFileSync(new URL("../app/api/studio/assets/route.js", import.meta.url), "utf8");
 const atlasClient = readFileSync(new URL("../app/fx-studio/atlasImportClient.mjs", import.meta.url), "utf8");
+const audioCues = readFileSync(new URL("../game/studio/atlasAudioCues.mjs", import.meta.url), "utf8");
 const identityModule = readFileSync(new URL("../game/studio/studioAssetIdentity.mjs", import.meta.url), "utf8");
 const typeAuthoring = readFileSync(new URL("../app/fx-studio/TypeSpecificAuthoring.jsx", import.meta.url), "utf8");
 const projectileLibrary = readFileSync(new URL("../app/fx-studio/FxProjectileLibrary.jsx", import.meta.url), "utf8");
@@ -392,7 +393,7 @@ test("Atlas folder import opens only the first valid preview and wires audio upl
   assert.match(folderImporter, /onAudioFilesChange=\{changeAudioFiles\}/);
   assert.match(folderImporter, /function changeAudioFiles\(key, update\)[\s\S]*?getAtlasAudioValidationErrors[\s\S]*?reviewed: false/);
   assert.match(preview, /function addAudioFiles\(event\)[\s\S]*?state: animationName[\s\S]*?onAudioFilesChange\?\./);
-  assert.match(preview, /accept="\.ogg,audio\/ogg" multiple hidden onChange=\{addAudioFiles\}/);
+  assert.match(preview, /accept="\.mp3,\.wav,\.ogg,\.m4a,audio\/mpeg,audio\/wav,audio\/ogg,audio\/mp4" multiple hidden onChange=\{addAudioFiles\}/);
 });
 
 test("Atlas import animation previews render inline inside their character card", () => {
@@ -569,6 +570,13 @@ test("Atlas-imported monster identity is editable through one revision-checked S
   assert.match(assetsRoute, /async function setAssetName\(id,requested,expectedRevision\)/);
   assert.match(assetsRoute, /operation==="set-asset-name"/);
   assert.match(assetsRoute, /name\.length>80/);
+});
+
+test("Atlas import accepts the same audio formats as the saved Studio editor", () => {
+  assert.match(atlasClient, /mp3: "audio\/mpeg", wav: "audio\/wav", ogg: "audio\/ogg", m4a: "audio\/mp4"/);
+  assert.match(atlasClient, /\.(?:mp3|wav|ogg|m4a)$/i);
+  assert.match(audioCues, /mp3: "audio\/mpeg", wav: "audio\/wav", ogg: "audio\/ogg", m4a: "audio\/mp4"/);
+  assert.match(preview, /accept=".mp3,.wav,.ogg,.m4a,audio\/mpeg,audio\/wav,audio\/ogg,audio\/mp4"/);
 });
 
 test("Atlas import and monster editor share per-file audio cue controls", () => {
