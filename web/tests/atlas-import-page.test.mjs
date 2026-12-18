@@ -540,6 +540,7 @@ test("Atlas-imported monsters use Atlas animation and unified combat editors in 
   assert.match(singleImage, /isAtlasImportedMonster\s*\? <AtlasImportedMonsterEditor/);
   assert.match(singleImage, /audioFiles=\{Array\.isArray\(asset\.atlasAudio\)\?asset\.atlasAudio:\[\]\}/);
   assert.match(singleImage, /belowFrameLibrary=\{combatEditors\}/);
+  assert.match(preview, /\\{belowFrameLibrary\\}/);
   assert.match(singleImage, /<UnifiedMonsterCombatEditor[\s\S]*?asset=\{asset\}[\s\S]*?assets=\{assets\}/);
   assert.match(singleImage, /<FxProjectileLibrary[\s\S]*?asset=\{asset\}/);
 });
