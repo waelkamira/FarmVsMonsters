@@ -719,7 +719,7 @@ export default function AtlasFolderImport({ assets = [], busy, defaultType, onIm
           onFacingDirectionChange={changeFacingDirection}
           onGameScaleChange={changeGameScale}
           onCombatSettingsChange={changeCombatSettings}
-          onProjectileDraftChange={(key, value) => setCandidates((current) => current.map((item) => item.key === key ? { ...item, ...value } : item))}
+          onProjectileDraftChange={(key, value) => setCandidates((current) => current.map((item) => item.key === key ? { ...item, ...value, reviewed: false } : item))}
           reviewAction={(closePreview) => <>
             {candidate.validation.valid && candidate.audioErrors?.length === 0 && <label className="fx-atlas-review-check">
               <input type="checkbox" data-atlas-review-pending={candidate.reviewed !== true && !candidate.result?.ok ? "true" : undefined} checked={candidate.reviewed === true} disabled={disabled}
