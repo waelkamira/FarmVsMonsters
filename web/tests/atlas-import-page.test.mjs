@@ -14,6 +14,7 @@ const atlasCss = readFileSync(new URL("../app/fx-studio/fx-studio-additions.css"
 const importPageCss = readFileSync(new URL("../app/studio/atlas-import/atlas-import-legacy.css", import.meta.url), "utf8");
 const assetsRoute = readFileSync(new URL("../app/api/studio/assets/route.js", import.meta.url), "utf8");
 const atlasClient = readFileSync(new URL("../app/fx-studio/atlasImportClient.mjs", import.meta.url), "utf8");
+const audioCues = readFileSync(new URL("../game/studio/atlasAudioCues.mjs", import.meta.url), "utf8");
 const identityModule = readFileSync(new URL("../game/studio/studioAssetIdentity.mjs", import.meta.url), "utf8");
 const typeAuthoring = readFileSync(new URL("../app/fx-studio/TypeSpecificAuthoring.jsx", import.meta.url), "utf8");
 const projectileLibrary = readFileSync(new URL("../app/fx-studio/FxProjectileLibrary.jsx", import.meta.url), "utf8");
@@ -573,7 +574,7 @@ test("Atlas-imported monster identity is editable through one revision-checked S
 
 test("Atlas import accepts the same audio formats as the saved Studio editor", () => {
   assert.match(atlasClient, /mp3: "audio\/mpeg", wav: "audio\/wav", ogg: "audio\/ogg", m4a: "audio\/mp4"/);
-  assert.match(atlasClient, /\\.(?:mp3\|wav\|ogg\|m4a)\$/i);
+  assert.match(atlasClient, /\.(?:mp3|wav|ogg|m4a)$/i);
   assert.match(audioCues, /mp3: "audio\/mpeg", wav: "audio\/wav", ogg: "audio\/ogg", m4a: "audio\/mp4"/);
   assert.match(preview, /accept=".mp3,.wav,.ogg,.m4a,audio\/mpeg,audio\/wav,audio\/ogg,audio\/mp4"/);
 });
