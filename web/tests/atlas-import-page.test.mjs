@@ -42,6 +42,16 @@ test("Monster editor reuses the Atlas workspace without duplicate legacy combat 
   assert.doesNotMatch(importer, /المعرّف البرمجي/);
 });
 
+test("new Atlas monster drafts expose the shared unified combat editor and persist its normalized profile", () => {
+  assert.match(folderImporter, /draftMode/);
+  assert.match(folderImporter, /onDraftChange=\{setUnifiedCombatDraft\}/);
+  assert.match(folderImporter, /unifiedCombatProfile: candidate\.type === "monster" \? unifiedCombatDraft : null/);
+  assert.match(atlasClient, /unifiedMonsterCombatProfile/);
+  assert.match(assetsRoute, /updateStudioAuthoringProfile\(\{\.\.\.\(existing\|\|\{\}\),id,type,status:"draft",combat:atlasCombatProfile\},"unifiedMonsterCombat"/);
+  assert.match(assetsRoute, /\.\.\.unifiedCombatFields/);
+  assert.match(singleImage, /<UnifiedMonsterCombatEditor[\s\S]*?asset=\{asset\}/);
+});
+
 test("Atlas import allocates new IDs server-side and never reuses deletion tombstones", () => {
   assert.doesNotMatch(folderImporter, /المعرّف البرمجي/);
   assert.doesNotMatch(atlasClient, /form\.set\("id"/);
