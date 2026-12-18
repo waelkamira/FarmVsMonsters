@@ -49,7 +49,7 @@ test("new Atlas monster drafts expose the shared unified combat editor and persi
   assert.match(atlasClient, /unifiedMonsterCombatProfile/);
   assert.match(assetsRoute, /updateStudioAuthoringProfile\(\{\.\.\.\(existing\|\|\{\}\),id,type,status:"draft",combat:atlasCombatProfile\},"unifiedMonsterCombat"/);
   assert.match(assetsRoute, /\.\.\.unifiedCombatFields/);
-  assert.match(singleImage, /<UnifiedMonsterCombatEditor[\s\S]*?asset=\{asset\}/);
+  assert.match(readFileSync(new URL("../app/studio/single-image/page.jsx", import.meta.url), "utf8"), /<UnifiedMonsterCombatEditor[\s\S]*?asset=\{asset\}/);
 });
 
 test("Atlas import allocates new IDs server-side and never reuses deletion tombstones", () => {
