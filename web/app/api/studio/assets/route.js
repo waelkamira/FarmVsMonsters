@@ -1124,7 +1124,7 @@ export async function POST(req,{expectedType=null}={}){
  });
 }
 async function setAtlasAudioCues(id,audioCues,expectedRevision){
- if(!STUDIO_ID_PATTERN.test(id)||!Array.isArray(audioCues))return NextResponse.json({error:"بيانات أصوات Atlas غير صالحة."},{status:400});
+ if(!STUDIO_ID_PATTERN.test(id)||!Array.isArray(audioCues)||audioCues.length>16)return NextResponse.json({error:"بيانات أصوات Atlas غير صالحة."},{status:400});
  try{
   const snapshot=await studioRegistryWriteSnapshot(),registry=snapshot.registry,index=registry.assets.findIndex(asset=>asset.id===id);
   if(index<0)return NextResponse.json({error:"لم يتم العثور على الشخصية في مكتبة Studio."},{status:404});
@@ -1139,17 +1139,23 @@ async function setAtlasAudioCues(id,audioCues,expectedRevision){
    const audioId=String(entry?.assetId||"");
    const audio=registry.assets.find(item=>item.id===audioId&&item.type==="audio"&&item.ownerAssetId===id&&item.status!=="archived");
    if(!ownedAudioIds.has(audioId)||!audio)return NextResponse.json({error:"ملف الصوت المحدد غير مرتبط بهذه الشخصية."},{status:400});
-   if(!allowedStates.has(String(audio.ownerAudioState||"")))return NextResponse.json({error:"حالة الصوت غير مدعومة لهذه الشخصية."},{status:400});
+   const state=String(entry?.state||audio.ownerAudioState||"");
+   if(!allowedStates.has(state)||state!==audio.ownerAudioState)return NextResponse.json({error:"حالة الصوت غير مدعومة أو لا تطابق ربط الملف."},{status:400});
+   const clip=asset.atlasAnimations?.[state],frameIndex=Number(entry?.frameIndex??0),atMs=Number(entry?.atMs??0);
+   if(!Number.isInteger(frameIndex)||frameIndex<0||(clip?.frames?.length&&frameIndex>=clip.frames.length))return NextResponse.json({error:"إطار توقيت الصوت خارج الحركة المحددة."},{status:400});
+   if(!Number.isFinite(atMs)||atMs<0||atMs>10000)return NextResponse.json({error:"توقيت الصوت يجب أن يكون بين 0 و10000 ms."},{status:400});
    if(typeof entry.loop!=="boolean")return NextResponse.json({error:"قيمة تكرار الصوت غير صالحة."},{status:400});
-   updates.set(audioId,entry.loop);
+   const numericRanges={volume:[0,1],rate:[0.5,2],weight:[0.01,100],probability:[0,1],priority:[0,10],cooldownMs:[0,10000],durationMs:[20,10000]};
+   for(const [field,[min,max]] of Object.entries(numericRanges)){
+    if(entry[field]!=null&&(!Number.isFinite(Number(entry[field]))||Number(entry[field])<min||Number(entry[field])>max||(field==="priority"&&!Number.isInteger(Number(entry[field])))))return NextResponse.json({error:"قيمة "+field+" في إعدادات الصوت خارج النطاق المسموح."},{status:400});
+   }
+   if(entry.group!=null&&(typeof entry.group!=="string"||!/^[a-z0-9][a-z0-9._:-]{0,63}$/.test(entry.group)))return NextResponse.json({error:"مجموعة الصوت غير صالحة."},{status:400});
+   updates.set(audioId,{...entry,assetId:audioId,state,frameIndex,atMs});
   }
   const prior=Array.isArray(asset.atlasAudioCues)?asset.atlasAudioCues:[];
-  const nextCues=prior.map(cue=>updates.has(cue?.assetId)?{...cue,loop:updates.get(cue.assetId)}:cue);
-  for(const [audioId,loop] of updates){
-   if(!nextCues.some(cue=>cue?.assetId===audioId)){
-    const audio=registry.assets.find(item=>item.id===audioId);
-    nextCues.push({...audio?.atlasAudioCue,assetId:audioId,state:audio?.ownerAudioState,loop});
-   }
+  const nextCues=prior.map(cue=>updates.has(cue?.assetId)?{...cue,...updates.get(cue.assetId)}:cue);
+  for(const [audioId,cue] of updates){
+   if(!nextCues.some(entry=>entry?.assetId===audioId))nextCues.push({...registry.assets.find(item=>item.id===audioId)?.atlasAudioCue,...cue});
   }
   if(isDeepStrictEqual(prior,nextCues))return NextResponse.json({success:true,operation:"set-atlas-audio-cues",asset,message:"لم تتغير إعدادات الصوت."});
   const now=new Date().toISOString();
@@ -1160,7 +1166,6 @@ async function setAtlasAudioCues(id,audioCues,expectedRevision){
   return NextResponse.json({success:true,operation:"set-atlas-audio-cues",asset:updated,storage:snapshot.storage,message:"تم حفظ إعدادات صوت Atlas في إصدار جديد."});
  }catch(error){return NextResponse.json({error:error.message||"تعذر حفظ إعدادات صوت Atlas.",code:error.code||undefined},{status:error.code==="STUDIO_WRITE_CONFLICT"?409:500});}
 }
-
 async function setAtlasStudioData(id,body){
  if(!STUDIO_ID_PATTERN.test(id))return NextResponse.json({error:"معرّف الأصل غير صالح."},{status:400});
  if(!Object.hasOwn(body,"atlasAnimations")||!Object.hasOwn(body,"atlasCombat"))return NextResponse.json({error:"يجب إرسال atlasAnimations وatlasCombat معاً؛ استخدم null لمسح إعدادات القتال."},{status:400});
