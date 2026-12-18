@@ -65,6 +65,7 @@ function createFakeSceneHarness(scene) {
       resume() { this.isPaused = false; this.isPlaying = true; }
     },
     setOrigin(x, y) { this.origin = { x, y }; return this; },
+    getBounds() { const x = this.position?.x ?? 0; const y = this.position?.y ?? 0; return { width: 200, height: 100, centerX: x, bottom: y + 50 }; },
     setScale(value) { this.scale = value; return this; },
     setFlipX(value) { this.flipX = value; return this; },
     on(name, callback) { this.listeners.set(name, callback); return this; },
