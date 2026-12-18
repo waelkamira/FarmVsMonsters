@@ -564,7 +564,7 @@ test("Atlas-imported monsters expose and persist the full 1x-10x gameplay scale"
 
 test("Atlas-imported monster identity is editable through one revision-checked Studio operation", () => {
   const singleImage = readFileSync(new URL("../app/studio/single-image/page.jsx", import.meta.url), "utf8");
-  assert.match(singleImage, /operation:"set-asset-name",name:displayName,expectedRevision:asset\.revision\|\|1/);
+  assert.match(singleImage, /operation: "set-asset-name", name: displayName, expectedRevision: asset\.revision \|\| 1/);
   assert.match(assetsRoute, /async function setAssetName\(id,requested,expectedRevision\)/);
   assert.match(assetsRoute, /operation==="set-asset-name"/);
   assert.match(assetsRoute, /name\.length>80/);
@@ -573,11 +573,11 @@ test("Atlas-imported monster identity is editable through one revision-checked S
 test("Atlas audio state, frame, timing, and loop edits are persisted by the single-image monster editor", () => {
   const singleImage = readFileSync(new URL("../app/studio/single-image/page.jsx", import.meta.url), "utf8");
   assert.match(singleImage, /onAudioFilesChange=\{changeAudioFiles\}/);
-  assert.match(singleImage, /operation:"set-atlas-audio-cues"/);
-  assert.match(singleImage, /audioCues:normalized\.filter\(entry=>entry\.assetId\)/);
+  assert.match(singleImage, /operation: "set-atlas-audio-cues"/);
+  assert.match(singleImage, /audioCues: normalized\.filter\(entry => entry\.assetId\)/);
   assert.match(assetsRoute, /async function setAtlasAudioCues\(id,audioCues,expectedRevision\)/);
   assert.match(assetsRoute, /operation==="set-atlas-audio-cues"/);
-  assert.match(singleImage, /state:entry\.state,frameIndex:entry\.frameIndex==null\?null:Number\(entry\.frameIndex\),atMs:Number\(entry\.atMs\)/);
+  assert.match(singleImage, /state: entry\.state,[\s\S]*?frameIndex: entry\.frameIndex == null \? null : Number\(entry\.frameIndex\),[\s\S]*?atMs: Number\(entry\.atMs \?\? 0\)/);
   assert.match(preview, /fx-atlas-audio-cue-editor/);
   assert.match(preview, /الحالة المرتبطة/);
   assert.match(preview, /إطار التشغيل/);
