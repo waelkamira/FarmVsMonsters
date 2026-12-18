@@ -206,7 +206,7 @@ function FolderCandidate({ candidate, assets = [], disabled, reviewAction, defau
       </label>
       {selectedCharacter
         ? <>
-          <FxProjectileLibrary key={selectedCharacter.id + ":" + (selectedCharacter.revision || 1)} asset={selectedCharacter} onSaved={() => onAssetSaved?.(selectedCharacter.id)} />
+          <FxProjectileLibrary key={selectedCharacter.id + ":" + (selectedCharacter.revision || 1)} asset={selectedCharacter} onSaved={() => onAssetSaved?.(selectedCharacter.id)} disabled={disabled || workspaceBusy} />
           {selectedCharacter.type === "monster" && <UnifiedMonsterCombatEditor
             key={selectedCharacter.id + ":" + (selectedCharacter.revision || 1) + ":unified-combat"}
             asset={selectedCharacter}
