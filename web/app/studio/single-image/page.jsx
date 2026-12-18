@@ -145,13 +145,29 @@ function MotionPreview({src,statusSources,profile,stateDefinitions,selectedState
  return <><div className="sim-stage"><div className="sim-grid"/>{previewSrc?<img key={previewSrc} ref={imageRef} src={previewSrc} alt="معاينة حالة الوحش" style={{transform:"scaleX("+(flipX?-1:1)+")",opacity:1}}/>:<div className="sim-empty">ارفع صورة الوحش لبدء المعاينة</div>}<div ref={effectHostRef} className="sim-effect-overlay" aria-hidden="true"/>{previewControls}</div></>;
 }
 function AtlasImportedMonsterEditor({asset,assets,onSaved,readOnly}) {
+ const [audioFiles,setAudioFiles]=useState(()=>Array.isArray(asset.atlasAudio)?asset.atlasAudio:[]);
+ const [audioBusy,setAudioBusy]=useState(false);
+ const [audioMessage,setAudioMessage]=useState("");
  const [displayName,setDisplayName]=useState(()=>asset.name||asset.id);
  const [nameBusy,setNameBusy]=useState(false);
  const [nameMessage,setNameMessage]=useState("");
  const [scalePercent,setScalePercent]=useState(()=>Math.max(100,Math.min(1000,Number(asset.combat?.sizePercent)||100)));
  const [scaleBusy,setScaleBusy]=useState(false);
  const [scaleMessage,setScaleMessage]=useState("");
- useEffect(()=>{setDisplayName(asset.name||asset.id);setScalePercent(Math.max(100,Math.min(1000,Number(asset.combat?.sizePercent)||100)));},[asset.id,asset.revision,asset.name,asset.combat?.sizePercent]);
+ useEffect(()=>{setDisplayName(asset.name||asset.id);setScalePercent(Math.max(100,Math.min(1000,Number(asset.combat?.sizePercent)||100)));setAudioFiles(Array.isArray(asset.atlasAudio)?asset.atlasAudio:[]);},[asset.id,asset.revision,asset.name,asset.combat?.sizePercent,asset.atlasAudio]);
+ async function changeAudioFiles(update){
+  const next=typeof update==="function"?update(audioFiles):update;
+  const normalized=Array.isArray(next)?next:[];
+  setAudioFiles(normalized);setAudioMessage("");setAudioBusy(true);
+  try{
+   const response=await fetch("/api/studio/assets",{method:"PATCH",headers:{"Content-Type":"application/json"},credentials:"same-origin",body:JSON.stringify({id:asset.id,operation:"set-atlas-audio-cues",expectedRevision:asset.revision||1,audioCues:normalized.filter(entry=>entry.assetId).map(entry=>({assetId:entry.assetId,loop:entry.loop===true}))})});
+   const result=await response.json();
+   if(!response.ok)throw new Error(result.error||"تعذر حفظ إعدادات الصوت.");
+   await onSaved?.(asset.id);
+   setAudioMessage(result.message||"تم حفظ إعدادات الصوت.");
+  }catch(error){setAudioMessage(error.message||"تعذر حفظ إعدادات الصوت.");setAudioFiles(Array.isArray(asset.atlasAudio)?asset.atlasAudio:[]);}
+  finally{setAudioBusy(false);}
+ }
  async function saveName(){
   setNameBusy(true);setNameMessage("");
   try{
@@ -195,8 +211,9 @@ function AtlasImportedMonsterEditor({asset,assets,onSaved,readOnly}) {
    key={asset.id+":"+(asset.revision||1)+":atlas"}
    asset={asset}
    onSaved={onSaved}
-   audioFiles={Array.isArray(asset.atlasAudio)?asset.atlasAudio:[]}
-   belowFrameLibrary={combatEditors}
+   audioFiles={audioFiles}
+   onAudioFilesChange={changeAudioFiles}
+   belowFrameLibrary={<>{combatEditors}{audioBusy&&<p role="status">جارٍ حفظ إعدادات الصوت…</p>}{audioMessage&&<p className="single-message" role="status">{audioMessage}</p>}</>}
   />
  </div>;
 }
