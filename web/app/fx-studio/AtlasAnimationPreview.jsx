@@ -1308,7 +1308,6 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
           </label>
           {[
             ["walkSpeed", "سرعة المشي"],
-            ["range", "مدى الهجوم"],
             ["damage", "الضرر"],
             ["cooldownMs", "التبريد (ms)"],
             ["hurtImmunityMs", "مناعة الإصابة (ms)"]
@@ -1317,6 +1316,12 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
               value={combat[field] ?? ""}
               onChange={(event) => updateCombat(field, event.target.value === "" ? "" : Number(event.target.value))} />
           </label>)}
+          <label>عدد المربعات الفارغة بين الوحش والهدف
+            <select value={String(Math.max(0, Math.min(7, Math.round((Number(combat.range ?? 190) - 1) / 160))))}
+              onChange={(event) => updateCombat("range", Number(event.target.value) * 160 + 1)}>
+              {Array.from({ length: 8 }, (_, cells) => <option key={cells} value={cells}>{cells} · {cells === 0 ? "تلامس مباشر" : cells + " مربع فارغ"}</option>)}
+            </select>
+          </label>
         </div>
                 <button type="button" className="fx-atlas-danger-button" onClick={() => setCombat(null)}>إزالة إعدادات القتال</button>
       </>}
