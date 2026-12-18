@@ -102,7 +102,6 @@ function FolderCandidate({ candidate, assets = [], disabled, reviewAction, defau
       const result = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(result.error || "تعذرت إدارة ملف الصوت.");
       await onAssetSaved?.(selectedCharacter.id);
-      setReplaceAudioId("");
       setWorkspaceMessage(result.message || "تم تحديث ملفات الصوت.");
     } catch (error) { setWorkspaceMessage(error.message || "تعذرت إدارة ملف الصوت."); }
     finally { setWorkspaceBusy(false); }
