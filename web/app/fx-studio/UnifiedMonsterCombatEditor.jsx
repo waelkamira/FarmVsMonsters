@@ -48,7 +48,7 @@ function createAttack(id, asset) {
   return { ...base, id, clip: { ...base.clip, file: "" } };
 }
 
-export default function UnifiedMonsterCombatEditor({ asset, assets = [], onSaved = () => {}, disabled = false }) {
+export default function UnifiedMonsterCombatEditor({ asset, assets = [], onSaved = () => {}, disabled = false, draftMode = false, onDraftChange = () => {} }) {
   const [profile, setProfile] = useState(() => asset?.unifiedCombatProfile || createDefaultUnifiedMonsterCombatProfile(asset));
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
@@ -91,6 +91,7 @@ export default function UnifiedMonsterCombatEditor({ asset, assets = [], onSaved
 
   async function save(event) {
     event.preventDefault();
+    if (draftMode) { setMessage("ستُحفظ إعدادات القتال الموحد مع استيراد الوحش."); return; }
     setBusy(true);
     setError("");
     setMessage("جارٍ التحقق من إعدادات القتال الموحد…");
@@ -287,7 +288,8 @@ export default function UnifiedMonsterCombatEditor({ asset, assets = [], onSaved
       </details>)}
     </details>
 
-    <button type="submit" className="fx-atlas-import-save" disabled={disabled || busy || asset.status === "archived"}>{busy ? "جارٍ الحفظ…" : "حفظ إعدادات القتال الموحد"}</button>
+    {!draftMode && <button type="submit" className="fx-atlas-import-save" disabled={disabled || busy || asset.status === "archived"}>{busy ? "جارٍ الحفظ…" : "حفظ إعدادات القتال الموحد"}</button>}
+    {draftMode && <p className="fx-help" role="status">إعدادات القتال جزء من مسودة الاستيراد وستُحفظ مع الوحش عند تنفيذ الاستيراد.</p>}
     {error && <p role="alert">{error}</p>}
     {message && <p role="status" aria-live="polite">{message}</p>}
   </form>;
