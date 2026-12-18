@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { createAtlasAudioCuePlayer, resolveAtlasAudioPreviewCues, getAtlasAudioStates } from "../../game/studio/atlasAudioCues.mjs";
+import { createAtlasAudioCuePlayer, resolveAtlasAudioPreviewCues, getAtlasAudioStates, getAtlasAnimationFrameStartMs } from "../../game/studio/atlasAudioCues.mjs";
 import AtlasGameScaleControl from "./AtlasGameScaleControl.jsx";
 import AtlasCombatSettings from "./AtlasCombatSettings.jsx";
 import ProjectileAttachmentEditor from "../components/ProjectileAttachmentEditor.jsx";
@@ -1258,7 +1258,7 @@ export default function AtlasAnimationPreview({ asset, onSaved, onClose, preview
                 </select>
               </label>
               <label>إطار التشغيل
-                <input type="number" min="0" max={Math.max(0, clipLength - 1)} step="1" value={Number(entry.frameIndex ?? 0)} disabled={workspaceDisabled} onChange={(event) => onAudioFilesChange?.((current) => current.map((item, itemIndex) => itemIndex === index ? { ...item, frameIndex: Number(event.target.value), atMs: 0 } : item))}/>
+                <input type="number" min="0" max={Math.max(0, clipLength - 1)} step="1" value={Number(entry.frameIndex ?? 0)} disabled={workspaceDisabled} onChange={(event) => { const frameIndex = Number(event.target.value); const atMs = getAtlasAnimationFrameStartMs(animations?.[state], frameIndex, asset.atlasFrameConfig?.fps || 10); onAudioFilesChange?.((current) => current.map((item, itemIndex) => itemIndex === index ? { ...item, frameIndex, atMs } : item)); }}/>
               </label>
               <label>التوقيت الإضافي (ms)
                 <input type="number" min="0" max="10000" step="1" value={Number(entry.atMs ?? 0)} disabled={workspaceDisabled} onChange={(event) => onAudioFilesChange?.((current) => current.map((item, itemIndex) => itemIndex === index ? { ...item, atMs: Number(event.target.value), frameIndex: null } : item))}/>
