@@ -792,3 +792,8 @@ test("saved Atlas workspace persists the edited selected-character name, not the
 test("saved Atlas workspace displays the selected asset type rather than the import draft type", () => {
   assert.match(folderImporter, /value=\\{selectedCharacter\\?\\.type \\|\\| candidate\\.type\\}/);
 });
+
+test("saving saved Atlas combat and scale does not implicitly save the pending identity edit", () => {
+  assert.match(folderImporter, /settings: \\{ name: selectedCharacter\\.name \\|\\| selectedCharacter\\.id, scale, combatSettings: settings \\}/);
+  assert.match(folderImporter, /operation: "set-asset-name",[\\s\\S]*?name: String\\(workspaceName\\)\\.trim\\(\\)/);
+});
