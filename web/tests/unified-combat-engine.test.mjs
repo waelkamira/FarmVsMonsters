@@ -692,11 +692,12 @@ test("a mirrored direct attack uses mirrored geometry without changing its damag
 });
 
 
-test("melee range stage 1 requires physical contact and stages 2–7 add empty grid cells", () => {
+test("eight melee range stages represent zero through seven empty grid cells", () => {
   assert.equal(resolveUnifiedAttackRangePx(makeAttack({ rangeStage: 1 }), 160), 1);
   assert.equal(resolveUnifiedAttackRangePx(makeAttack({ rangeStage: 2 }), 160), 161);
   assert.equal(resolveUnifiedAttackRangePx(makeAttack({ rangeStage: 4 }), 160), 481);
   assert.equal(resolveUnifiedAttackRangePx(makeAttack({ rangeStage: 7 }), 160), 961);
+  assert.equal(resolveUnifiedAttackRangePx(makeAttack({ rangeStage: 8 }), 160), 1121, "seven empty cells");
   assert.equal(resolveUnifiedAttackRangePx(makeAttack({ rangeStage: 8, means: "projectile" }), 160), 65);
   assert.equal(resolveUnifiedAttackRangePx(makeAttack(), 160), 65, "legacy pixel ranges remain compatible");
   assert.throws(() => resolveUnifiedAttackRangePx(makeAttack({ rangeStage: 2 }), 0), /INVALID_UNIFIED_ATTACK_RANGE_STAGE/);
@@ -716,7 +717,7 @@ test("melee range stage 1 requires physical contact and stages 2–7 add empty g
     "a gap beyond the authored contact tolerance must not trigger a melee attack");
 });
 
-test("stage 8 is reserved for projectile attacks", () => {
-  assert.throws(() => validateUnifiedCombatProfile(makeProfile([makeAttack({ rangeStage: 8 })])), /stage 8 requires a projectile/);
+test("projectiles use stage 8 but keep their own pixel range", () => {
+  assert.doesNotThrow(() => validateUnifiedCombatProfile(makeProfile([makeAttack({ rangeStage: 8 })])));
   assert.throws(() => validateUnifiedCombatProfile(makeProfile([makeAttack({ rangeStage: 2, means: "projectile", projectile: { id: "shot" } })])), /projectile attacks must use stage 8/);
 });
