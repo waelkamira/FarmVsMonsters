@@ -434,3 +434,25 @@
     grid-row:2;
   }
 }
+
+/* Exact parity with Atlas Import: do not enlarge shared controls in the monster workspace. */
+.fx-atlas-monster-page .fx-atlas-preview--import :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]),select,textarea){
+  min-height:unset;
+}
+.fx-atlas-monster-page .fx-atlas-preview--import .fx-atlas-import-transport button{
+  min-width:48px;
+  min-height:48px;
+}
+.fx-atlas-monster-page .fx-atlas-preview--import .fx-atlas-import-zoom button{
+  min-width:40px;
+  min-height:40px;
+}
+.fx-atlas-monster-page .fx-atlas-preview--import .fx-atlas-animation-tabs button{
+  min-height:unset;
+  padding:revert;
+}
+.fx-atlas-monster-page .fx-atlas-preview--import .fx-atlas-save-row button,
+.fx-atlas-monster-page .fx-atlas-preview--import .fx-atlas-import-save{
+  min-height:36px;
+  padding:revert;
+}
