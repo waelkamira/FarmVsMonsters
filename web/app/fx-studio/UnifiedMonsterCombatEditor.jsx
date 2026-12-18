@@ -205,17 +205,6 @@ export default function UnifiedMonsterCombatEditor({ asset, assets = [], onSaved
             maxRange: next === "projectile" ? Math.max(Number(current.maxRange) || 0, 1280) : current.maxRange,
             projectile: next === "projectile" ? current.projectile : null }))} disabled={disabled}/>
         <p className="fx-help">اختر عدد خلايا الشبكة الفارغة بين حدود المهاجم والهدف. 0 يعني التلامس؛ 1 يعني وجود خلية فارغة واحدة. القاعدة نفسها تعمل لهجوم الوحش والنبتة.</p>
-        <SelectField label="وسيلة الهجوم" value={attack.means} options={[["bite","عضّ"],["strike","ضرب"],["tool","أداة"],["projectile","مقذوف"],["energy","طاقة"],["wave","موجة"]]}
-          onChange={(next) => patchAttack(attack.id, (current) => {
-            const rangeStage = next === "projectile" ? 8 : current.rangeStage === 8 ? 1 : (current.rangeStage ?? 1);
-            return { ...current, means: next, rangeStage,
-              maxRange: next === "projectile" && current.rangeStage !== 8
-                ? Math.max(Number(current.maxRange) || 0, (Number(current.minRange) || 0) + 1, 1280)
-                : current.maxRange,
-              range: next === "projectile" ? "global" : rangeStage === 1 ? "close" : rangeStage <= 4 ? "medium" : "long",
-              projectile: next === "projectile" ? current.projectile : null };
-          })} disabled={disabled}/>
-        <p className="fx-help">المرحلة 1 تبدأ عند تلامس حافتي التصادم؛ المراحل 2–7 تضيف من مربع إلى 6 مربعات فارغة. المرحلة 8 تستخدم مدى المقذوف المخصص.</p>
         {attack.means === "projectile" && <>
           <NumberField label="أقل مدى للمقذوف (px)" value={attack.minRange} min={0} onChange={(next) => patchAttack(attack.id, (current) => ({ ...current, minRange: next }))} disabled={disabled}/>
           <NumberField label="أقصى مدى للمقذوف (px)" value={attack.maxRange} min={0.01} onChange={(next) => patchAttack(attack.id, (current) => ({ ...current, maxRange: next }))} disabled={disabled}/>
