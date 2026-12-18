@@ -1269,7 +1269,7 @@ export default function AtlasAnimationPreview({ asset, onSaved, onClose, preview
                 <button type="button" className="fx-atlas-danger-button" onClick={() => setCombat(null)}>إزالة إعدادات القتال</button>
       </>}
     </section>}
-        {previewMode === "import" && belowFrameLibrary}
+        {belowFrameLibrary}
         {previewMode === "import" && projectileAttachment && onProjectileAttachmentChange && <ProjectileAttachmentEditor
           characterSrc={attachmentCharacterPreview}
           projectileSrc={projectileSrc}
