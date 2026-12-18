@@ -888,7 +888,7 @@ test("Atlas import and saved monster editor use the same shared saved-audio file
   assert.match(folderImporter, /<AtlasAudioFileManagement[\s\S]*?onManage=\{manageSavedAudio\}/);
   assert.match(singleImage, /<AtlasAudioFileManagement[\s\S]*?onManage=\{manageAudioFile\}/);
   assert.match(sharedAudio, /getAtlasAudioStates\(assetType\)/);
-  assert.match(sharedAudio, /replaceAudioId \? "replace" : "add"/);
+  assert.match(sharedAudio, /selectedId \\? "replace" : "add"/);
   assert.match(sharedAudio, /entry\.name \|\| entry\.filename \|\| entry\.assetId/);
   assert.match(sharedAudio, /disabled=\{disabled \|\| busy\}/);
 });
