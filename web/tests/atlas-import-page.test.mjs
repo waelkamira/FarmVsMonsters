@@ -31,10 +31,11 @@ test("Atlas Import orders character identity, in-game settings, then Atlas comba
   const identityPosition = folderImporter.indexOf('className="fx-atlas-identity-fields"');
   const inGameSettingsPosition = folderImporter.indexOf("<AtlasCombatSettings");
   const previewPosition = folderImporter.indexOf("<AtlasAnimationPreview");
+  const monsterBehaviorPosition = preview.indexOf("belowFrameLibrary");
   const atlasCombatPosition = preview.indexOf('aria-label="إعدادات قتال Atlas"');
   assert.ok(identityPosition >= 0 && inGameSettingsPosition > identityPosition, "character type and name appear above in-game settings");
   assert.ok(previewPosition > inGameSettingsPosition, "Atlas preview follows in-game settings");
-  assert.ok(atlasCombatPosition >= 0, "Atlas combat settings remain rendered inside the preview after the in-game settings");
+  assert.ok(atlasCombatPosition > monsterBehaviorPosition, "Atlas combat settings appear immediately after the monster behavior section in the import preview");
   assert.doesNotMatch(folderImporter, /identityFields=/);
   assert.doesNotMatch(importer, /المعرّف البرمجي/);
 });
