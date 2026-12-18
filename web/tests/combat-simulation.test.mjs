@@ -523,7 +523,7 @@ test("projectile-only monsters default to contact range and explicit zero distan
   assert.match(profile, /asset\.combat\?\.mode === "projectile"/);
   assert.match(profile, /const defaultProjectileRangeStage = 1/);
   assert.match(profile, /const rawProjectileRange = rawProjectile\.range \?\? rawProjectile\.settings\?\.range \?\? asset\.combat\?\.projectileRange/);
-  assert.match(profile, /Math\.max\(1, hasExplicitProjectileRange \? Number\(rawProjectileRange\) : 1)/);
+  assert.match(profile, /Math\.max\(1, hasExplicitProjectileRange \? Number\(rawProjectileRange\) : 1\)/);
   assert.match(engine, /function getInRangeAttacks\(state, profile, distance\)/);
   assert.match(scene, /event\.type === "projectile-spawn"/);
   assert.match(scene, /this\.fireMonsterLoadoutProjectile\(monster, event\.target/);
