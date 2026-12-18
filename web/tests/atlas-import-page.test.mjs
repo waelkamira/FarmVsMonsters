@@ -625,6 +625,15 @@ test("Atlas import projectile workspace never silently selects an unrelated save
   assert.match(folderImporter, /لا توجد شخصية محفوظة بعد/);
 });
 
+test("Atlas import saves the preview facing direction into the same Studio asset field as the editor", () => {
+  assert.match(preview, /onFacingDirectionChange = null/);
+  assert.match(preview, /if \(previewMode === "import"\) onFacingDirectionChange\?\.\(nextFlipX\)/);
+  assert.match(folderImporter, /onFacingDirectionChange=\{\(value\) => onFacingDirectionChange\(candidate\.key, value\)\}/);
+  assert.match(folderImporter, /candidate\.flipX === true/);
+  assert.match(atlasClient, /form\.set\("flipX", candidate\.flipX === true \? "true" : "false"\)/);
+  assert.match(assetsRoute, /flipX:form\.has\("flipX"\)\?String\(form\.get\("flipX"\)\)==="true":Boolean\(existing\?\.flipX\)/);
+});
+
 test("Atlas import and monster editor render identity fields in the shared Atlas preview heading", () => {
   assert.match(folderImporter, /<AtlasAnimationPreview identityFields=\{candidate\.validation\.valid \?/);
   assert.match(folderImporter, /<label>نوع الشخصية<select value=\{candidate\.type\}/);
