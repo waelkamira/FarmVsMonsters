@@ -32,8 +32,10 @@ function FolderCandidate({ candidate, assets = [], disabled, reviewAction, defau
   const [audioState, setAudioState] = useState("walk");
   const [replaceAudioId, setReplaceAudioId] = useState("");
   const [workspaceOverrides, setWorkspaceOverrides] = useState(null);
-  const selectableCharacters = assets.filter((asset) => ["plant", "monster"].includes(asset.type) && asset.status !== "archived");
+  const selectionTouched = useRef(false);
+  const selectableCharacters = useMemo(() => assets.filter((asset) => ["plant", "monster"].includes(asset.type) && asset.status !== "archived"), [assets]);
   useEffect(() => {
+    if (selectionTouched.current) return;
     const matchingAssetId = candidate.result?.assetId || candidate.id;
     if (matchingAssetId && selectableCharacters.some((asset) => asset.id === matchingAssetId)) {
       setSelectedCharacterId(matchingAssetId);
@@ -184,7 +186,7 @@ function FolderCandidate({ candidate, assets = [], disabled, reviewAction, defau
     <summary><span><small>إعدادات الهجوم</small><strong>ربط قذيفة بالشخصية</strong></span></summary>
     <section className="fx-panel fx-atlas-character-loadout fx-atlas-dashboard-card fx-atlas-dashboard-projectile" aria-label="ربط قذيفة بالشخصية">
       <label className="fx-atlas-character-picker">الشخصية
-        <select value={selectedCharacter?.id || ""} onChange={(event) => setSelectedCharacterId(event.target.value)}>
+        <select value={selectedCharacter?.id || ""} onChange={(event) => { selectionTouched.current = true; setSelectedCharacterId(event.target.value); }}>
           <option value="">اختر نبتة أو وحشاً</option>
           {selectableCharacters.map((asset) => <option key={asset.id} value={asset.id}>{asset.type === "monster" ? "وحش" : "نبتة"} · {asset.name || asset.id}</option>)}
         </select>
