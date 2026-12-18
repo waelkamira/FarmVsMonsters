@@ -889,3 +889,16 @@ test("Atlas import and saved monster editor use the same shared saved-audio file
   assert.match(sharedAudio, /entry\.name \|\| entry\.filename \|\| entry\.assetId/);
   assert.match(sharedAudio, /disabled=\{disabled \|\| busy\}/);
 });
+
+test("Atlas import and saved monster editor use the same add and replace audio controls", () => {
+  const singleImage = readFileSync(new URL("../app/studio/single-image/page.jsx", import.meta.url), "utf8");
+  const sharedAudio = readFileSync(new URL("../app/fx-studio/AtlasAudioFileManagement.jsx", import.meta.url), "utf8");
+  assert.match(folderImporter, /<AtlasAudioFileManagement[\\s\\S]*?draftMode/);
+  assert.match(folderImporter, /onDraftFilesChange=\\{\\(next\\) => onAudioFilesChange/);
+  assert.match(folderImporter, /onManage=\\{manageSavedAudio\\}/);
+  assert.match(singleImage, /<AtlasAudioFileManagement[\\s\\S]*?onManage=\\{manageAudioFile\\}/);
+  assert.match(sharedAudio, /getAtlasAudioStates\\(assetType\\)/);
+  assert.match(sharedAudio, /onDraftFilesChange\\?\\.\\(next\\)/);
+  assert.match(sharedAudio, /onManage\\?\\.\\(file, selectedId \\? "replace" : "add"/);
+  assert.doesNotMatch(preview, /fx-atlas-add-audio-button/);
+});
