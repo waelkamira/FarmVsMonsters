@@ -110,6 +110,7 @@ export default function FxProjectileLibrary({asset,onSaved,draftMode=false,onDra
   *        false when re-saving (anchor/scale/link) — then every value tuned in the editor is preserved.
   */
  async function saveLoadout(projectileRecord,presetKey,anchorValue,trajectory,applyPresetDefaults=false,forceSeparateProjectile=false){
+  if(disabled)throw new Error("تحرير مكتبة القذائف معطل حالياً.");
   let latestAsset=asset;
   if(!draftMode){
    const latestResponse=await fetch("/api/studio/assets",{cache:"no-store",credentials:"same-origin"});
@@ -158,13 +159,13 @@ export default function FxProjectileLibrary({asset,onSaved,draftMode=false,onDra
   return {asset:d.asset,truncated:uniqueEffects.length>characterEffects.length};
  }
  async function choosePreset(item){
-  if(!item)return;
+  if(disabled||!item)return;
   setBusy(true);setMessage("");
   try{const items=await refresh();const id=projectilePrefix+item.id;let projectile=items.find(a=>[id,"fx-plant-"+item.id,"fx-monster-"+item.id].includes(a.id));if(!projectile)projectile=await uploadAsset(id,item.name,await makeProjectilePng(item.shape,item.color),{frameCount:1,rows:1,columns:1});
    setSelectedId(projectile.id);setPresetId(item.id);setPendingPreset(null);setFile(null);const result=await saveLoadout(projectile,item.id,anchor,{points:pathPoints,speed,collisionRadius,projectileSizePercent,height,rotation,rotationMode,rotationOffset,rotationSmoothing,rotationKeyframes,launchX,launchY},true,true);await refresh();setMessage("تم إنشاء القذيفة وربطها بالشخصية وحفظ تأثيراتها."+(result.truncated?" ملاحظة: يُحفظ أول 4 تأثيرات فقط لكل شخصية.":""));
   }catch(e){setMessage(e.message||"تعذر تطبيق القذيفة.");}finally{setBusy(false);}
  }
- async function uploadCustom(){if(!file)return;setBusy(true);setMessage("");try{
+ async function uploadCustom(){if(disabled||!file)return;setBusy(true);setMessage("");try{
   const ascii=file.name.toLowerCase().replace(/\.[^.]+$/,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,30);
   const id=projectilePrefix+(ascii||"custom")+"-"+await hashFile(file);
   const existing=library.find(item=>item.id===id);
@@ -173,6 +174,7 @@ export default function FxProjectileLibrary({asset,onSaved,draftMode=false,onDra
   setSelectedId(projectile.id);setPendingPreset(null);await saveLoadout(projectile,presetId,anchor,{points:pathPoints,speed,collisionRadius,projectileSizePercent,height,rotation,rotationMode,rotationOffset,rotationSmoothing,rotationKeyframes,launchX,launchY},false,true);await refresh();setFile(null);setMessage("تم رفع القذيفة وربطها وحفظها.");
  }catch(e){setMessage(e.message||"تعذر رفع القذيفة.");}finally{setBusy(false);}}
  async function selectSavedProjectile(id){
+  if(disabled)return;
   setSelectedId(id);setPendingPreset(null);setFile(null);
   if(!id)return;
   const saved=library.find(item=>item.id===id);
@@ -190,8 +192,9 @@ export default function FxProjectileLibrary({asset,onSaved,draftMode=false,onDra
   }catch(error){setMessage(error.message||"تعذر ربط القذيفة المحددة.");}
   finally{setBusy(false);}
 }
- async function saveCurrent(){if(!selectedId)return;setBusy(true);setMessage("");try{const result=await saveLoadout(activeProjectile,presetId,anchor,{points:pathPoints,speed,collisionRadius,projectileSizePercent,height,rotation,rotationMode,rotationOffset,rotationSmoothing,rotationKeyframes,launchX,launchY},false);setMessage((projectileBaked?"تم حفظ ربط القذيفة وتأثيراتها؛ لن تظهر قذيفة منفصلة.":"تم حفظ القذيفة وموضع الإطلاق والمؤثرات مع الشخصية.")+(result.truncated?" ملاحظة: يُحفظ أول 4 تأثيرات فقط لكل شخصية.":""));}catch(e){setMessage(e.message||"تعذر الحفظ.");}finally{setBusy(false);}}
+ async function saveCurrent(){if(disabled||!selectedId)return;setBusy(true);setMessage("");try{const result=await saveLoadout(activeProjectile,presetId,anchor,{points:pathPoints,speed,collisionRadius,projectileSizePercent,height,rotation,rotationMode,rotationOffset,rotationSmoothing,rotationKeyframes,launchX,launchY},false);setMessage((projectileBaked?"تم حفظ ربط القذيفة وتأثيراتها؛ لن تظهر قذيفة منفصلة.":"تم حفظ القذيفة وموضع الإطلاق والمؤثرات مع الشخصية.")+(result.truncated?" ملاحظة: يُحفظ أول 4 تأثيرات فقط لكل شخصية.":""));}catch(e){setMessage(e.message||"تعذر الحفظ.");}finally{setBusy(false);}}
  return <section className="fx-projectile-panel fx-projectile-library" data-testid="fx-projectile-library" style={{"--fx-projectile-library-height":`${libraryHeight}px`}}>
+  <fieldset disabled={disabled||busy} aria-label="إعدادات مكتبة القذائف" style={{border:0,margin:0,padding:0,minWidth:0,width:"100%"}}>
   <header className="fx-projectile-library-header">
    <div><small>PROJECTILE WORKSHOP</small><h2>مكتبة القذائف القابلة لإعادة الاستخدام</h2><p>اختر قذيفة لربطها مباشرة بهذه الشخصية، أو أضف قذيفة جديدة. تُحفظ القذائف ومؤثراتها كأصول مشتركة يمكن استخدامها مع النباتات والوحوش.</p></div>
    <div className="fx-projectile-library-count"><strong>{library.length}</strong><span>قذيفة محفوظة</span></div>
@@ -239,5 +242,6 @@ export default function FxProjectileLibrary({asset,onSaved,draftMode=false,onDra
   </>}
   {message&&<p className="fx-projectile-message" role="status">{message}</p>}
   <p className="fx-projectile-library-footnote">القذيفة أصل مشترك بين النباتات والوحوش؛ حذف الشخصية لا يحذف القذيفة أو تأثيراتها.</p>
+  </fieldset>
  </section>;
 }
