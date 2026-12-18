@@ -797,3 +797,10 @@ test("saving saved Atlas combat and scale does not implicitly save the pending i
   assert.match(folderImporter, /settings: \\{ name: selectedCharacter\\.name \\|\\| selectedCharacter\\.id, scale, combatSettings: settings \\}/);
   assert.match(folderImporter, /operation: "set-asset-name",[\\s\\S]*?name: String\\(workspaceName\\)\\.trim\\(\\)/);
 });
+
+test("saved Atlas character selection is stable after manual selection", () => {
+  assert.match(folderImporter, /const selectionTouched = useRef\\(false\\)/);
+  assert.match(folderImporter, /if \\(selectionTouched\\.current\\) return/);
+  assert.match(folderImporter, /selectionTouched\\.current = true; setSelectedCharacterId\\(event\\.target\\.value\\)/);
+  assert.match(folderImporter, /useMemo\\(\\(\\) => assets\\.filter/);
+});
