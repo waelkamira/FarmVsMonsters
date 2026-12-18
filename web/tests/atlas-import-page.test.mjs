@@ -564,13 +564,13 @@ test("Atlas-imported monster identity is editable through one revision-checked S
   assert.match(assetsRoute, /name\.length>80/);
 });
 
-test("Atlas audio loop edits are persisted by the single-image monster editor", () => {
+test("Atlas audio state, frame, timing, and loop edits are persisted by the single-image monster editor", () => {
   const singleImage = readFileSync(new URL("../app/studio/single-image/page.jsx", import.meta.url), "utf8");
   assert.match(singleImage, /onAudioFilesChange=\{changeAudioFiles\}/);
   assert.match(singleImage, /operation:"set-atlas-audio-cues"/);
   assert.match(singleImage, /audioCues:normalized\.filter\(entry=>entry\.assetId\)/);
   assert.match(assetsRoute, /async function setAtlasAudioCues\(id,audioCues,expectedRevision\)/);
   assert.match(assetsRoute, /operation==="set-atlas-audio-cues"/);
-  assert.match(assetsRoute, /updates\.set\(audioId,entry\.loop\)/);
+  assert.match(singleImage, /state:entry\.state,frameIndex:entry\.frameIndex==null\?null:Number\(entry\.frameIndex\),atMs:Number\(entry\.atMs\)/);\n  assert.match(preview, /fx-atlas-audio-cue-editor/);\n  assert.match(preview, /الحالة المرتبطة/);\n  assert.match(preview, /إطار التشغيل/);\n  assert.match(preview, /التوقيت الإضافي/);\n  assert.match(assetsRoute, /updates\.set\(audioId,\{\.\.\.entry,assetId:audioId,state,frameIndex,atMs\}\)/);\n  assert.match(assetsRoute, /ownerAudioState:cue\.state/);
   assert.match(assetsRoute, /atlasAudioCues:nextCues/);
 });
