@@ -554,14 +554,6 @@ test("Atlas monster gameplay settings are persisted through the unified Studio a
 });
 test("Atlas-imported monsters expose and persist the full 1x-10x gameplay scale", () => {
   const singleImage = readFileSync(new URL("../app/studio/single-image/page.jsx", import.meta.url), "utf8");
-  assert.match(singleImage, /onSaveGameScale=\{saveScale\}/);
-  assert.match(singleImage, /operation: "set-character-scale"/);
-  assert.match(assetsRoute, /scale < 1 \|\| scale > 10/);
-  assert.match(battleScene, /monsterSizeFactor = PhaserMath\.Clamp\(\(Number\(studioMonster\.combat\?\.sizePercent\) \|\| 100\) \/ 100, 0\.25, 10\)/);
-});
-
-test("Atlas-imported monsters expose and persist the full 1x-10x gameplay scale", () => {
-  const singleImage = readFileSync(new URL("../app/studio/single-image/page.jsx", import.meta.url), "utf8");
   assert.match(singleImage, /import AtlasGameScaleControl from "\.\.\/\.\.\/fx-studio\/AtlasGameScaleControl\.jsx"/);
   assert.match(singleImage, /<AtlasGameScaleControl value=\{scalePercent\} onChange=\{setScalePercent\}/);
   assert.match(singleImage, /operation:"set-character-scale",scale:scalePercent\/100/);
