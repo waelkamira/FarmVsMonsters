@@ -882,10 +882,10 @@ test("Atlas import and saved monster editor use the same shared saved-audio file
   const sharedAudio = readFileSync(new URL("../app/fx-studio/AtlasAudioFileManagement.jsx", import.meta.url), "utf8");
   assert.match(folderImporter, /import AtlasAudioFileManagement/);
   assert.match(singleImage, /import AtlasAudioFileManagement/);
-  assert.match(folderImporter, /<AtlasAudioFileManagement[\\s\\S]*?onManage=\\{manageSavedAudio\\}/);
-  assert.match(singleImage, /<AtlasAudioFileManagement[\\s\\S]*?onManage=\\{manageAudioFile\\}/);
-  assert.match(sharedAudio, /getAtlasAudioStates\\(assetType\\)/);
-  assert.match(sharedAudio, /replaceAudioId \\? "replace" : "add"/);
-  assert.match(sharedAudio, /entry\\.name \\|\\| entry\\.filename \\|\\| entry\\.assetId/);
-  assert.match(sharedAudio, /disabled=\\{disabled \\|\\| busy\\}/);
+  assert.match(folderImporter, /<AtlasAudioFileManagement[\s\S]*?onManage=\{manageSavedAudio\}/);
+  assert.match(singleImage, /<AtlasAudioFileManagement[\s\S]*?onManage=\{manageAudioFile\}/);
+  assert.match(sharedAudio, /getAtlasAudioStates\(assetType\)/);
+  assert.match(sharedAudio, /replaceAudioId \? "replace" : "add"/);
+  assert.match(sharedAudio, /entry\.name \|\| entry\.filename \|\| entry\.assetId/);
+  assert.match(sharedAudio, /disabled=\{disabled \|\| busy\}/);
 });
