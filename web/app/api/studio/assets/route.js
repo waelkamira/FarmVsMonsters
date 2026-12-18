@@ -1218,6 +1218,7 @@ export async function PATCH(req){
  }
  if(operation==="set-character-scale")return withLocalRegistryLock(()=>setAssetCharacterScale(id,body.scale));
  if(operation==="set-effects")return withLocalRegistryLock(()=>setAssetEffects(id,body.effects));
+ if(operation==="set-asset-name")return withStudioRegistryWriteLock(()=>setAssetName(id,body.name,body.expectedRevision));
  if(operation==="set-facing-direction")return withStudioRegistryWriteLock(()=>setAssetFacingDirection(id,body.flipX,body.expectedRevision));
  if(operation==="set-fx-profile")return withLocalRegistryLock(()=>setAssetFxProfile(id,body.profile,null,body.expectedRevision));
  if(operation==="set-projectile-loadout")return withLocalRegistryLock(()=>setAssetFxProfile(id,body.profile,body.effects,body.expectedRevision,body.combat));
@@ -1687,6 +1688,28 @@ async function setAssetEffects(id,requested){
  }catch(error){return NextResponse.json({error:error.message||"تعذر حفظ التأثيرات."},{status:error.code==="STUDIO_WRITE_CONFLICT"?409:500});}
 }
 
+
+// Persist the Atlas-authored display name as part of the same Studio asset revision.
+async function setAssetName(id,requested,expectedRevision){
+ if(!STUDIO_ID_PATTERN.test(id)||typeof requested!=="string")return NextResponse.json({error:"معرّف الأصل أو اسم الشخصية غير صالح."},{status:400});
+ const name=requested.trim();
+ if(!name||name.length>80)return NextResponse.json({error:"اسم الشخصية مطلوب ويجب ألا يتجاوز 80 حرفاً."},{status:400});
+ try{
+  const snapshot=await studioRegistryWriteSnapshot(),registry=snapshot.registry;
+  const index=registry.assets.findIndex(asset=>asset.id===id);
+  if(index<0)return NextResponse.json({error:"لم يتم العثور على الشخصية في مكتبة Studio."},{status:404});
+  const asset=registry.assets[index];
+  if(expectedRevision!=null&&Number(expectedRevision)!==Number(asset.revision||1))return NextResponse.json({error:"تغير الأصل بعد فتحه. أعد تحميل آخر إصدار قبل حفظ الاسم.",code:"STUDIO_REVISION_CONFLICT",asset},{status:409});
+  if(!["plant","monster"].includes(asset.type))return NextResponse.json({error:"تعديل الاسم متاح للنباتات والوحوش فقط."},{status:400});
+  if(asset.status==="archived")return NextResponse.json({error:"لا يمكن تعديل اسم أصل مؤرشف."},{status:409});
+  if(asset.name===name)return NextResponse.json({success:true,operation:"set-asset-name",asset,message:"لم يتغير اسم الشخصية."});
+  let updated=createStudioAssetRevision(asset,{...asset,name,status:"draft",releaseRequest:null,publishedAt:null,testingAt:null,archivedAt:null,updatedAt:new Date().toISOString()});
+  if(asset.type==="monster")updated=invalidateMonsterLifecycleAfterFxChange(asset,updated);
+  registry.assets[index]=updated;
+  await snapshot.save(registry);
+  return NextResponse.json({success:true,operation:"set-asset-name",asset,storage:snapshot.storage,message:"تم حفظ اسم الشخصية في إصدار Studio جديد."});
+ }catch(error){return NextResponse.json({error:error.message||"تعذر حفظ اسم الشخصية.",code:error.code||undefined},{status:error.code==="STUDIO_WRITE_CONFLICT"?409:500});}
+}
 
 // Persist the character's horizontal facing direction as part of its Studio revision.
 async function setAssetFacingDirection(id,requested,expectedRevision){
