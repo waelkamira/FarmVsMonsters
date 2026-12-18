@@ -90,7 +90,7 @@ test("legacy Studio monster melee and projectile settings migrate into the unifi
   assert.equal(meleeAndProjectile.attacks[0].cooldownMs, 900);
   assert.equal(meleeAndProjectile.attacks[1].means, "projectile");
   assert.equal(meleeAndProjectile.attacks[1].rangeStage, 1, "projectile attacks without an authored range default to contact");
-  assert.equal(meleeAndProjectile.attacks[1].maxRange, 1280);
+  assert.equal(meleeAndProjectile.attacks[1].maxRange, 760);
   assert.equal(meleeAndProjectile.attacks[1].projectile.key, "studio-projectile-shared-shot");
 });
 
@@ -106,7 +106,7 @@ test("a projectile monster with no explicit attack list migrates its saved loado
   assert.equal(profile.attacks.length, 1);
   assert.equal(profile.attacks[0].means, "projectile");
   assert.equal(profile.attacks[0].rangeStage, 1);
-  assert.equal(profile.attacks[0].maxRange, 1280);
+  assert.equal(profile.attacks[0].maxRange, 1);
   assert.equal(profile.attacks[0].projectile.assetId, "shot-id");
   assert.equal(profile.attacks[0].projectile.key, "studio-projectile-shot");
 });
@@ -154,6 +154,17 @@ test("default monster combat profile derives attack and state timing from import
   assert.equal(normalizeUnifiedMonsterCombatProfile(profile, atlasAsset, []).attacks[0].clip.file, "");
 });
 
+test("implicit legacy projectile loadouts default to contact range instead of an unrequested long-range attack", () => {
+  const profile = createDefaultUnifiedMonsterCombatProfile({
+    ...monster,
+    combat: { mode: "projectile", damage: 25, cooldownMs: 1500, projectile: { id: "shot-id", path: "/assets/projectiles/shot.webp" } },
+    projectileTextureKey: "studio-projectile-shot"
+  });
+  assert.equal(profile.attacks[0].rangeStage, 1);
+  assert.equal(profile.attacks[0].range, "close");
+  assert.equal(profile.attacks[0].maxRange, 1);
+});
+
 test("Atlas attack release and windup frames survive profile normalization", () => {
   const atlasAsset = {
     ...monster,
@@ -182,6 +193,12 @@ test("Atlas attack release and windup frames survive profile normalization", () 
   assert.equal(normalized.attacks[0].clip.releaseFrame, 9);
   assert.equal(normalized.attacks[0].clip.windupEndFrame, 7);
   assert.equal(normalized.attacks[0].clip.reloadDoneFrame, 14);
+});
+
+test("unified combat editor exposes the saved attack release frame as an editable field shared by both Atlas workspaces", async () => {
+  const editor = await readFile(new URL("../app/fx-studio/UnifiedMonsterCombatEditor.jsx", import.meta.url), "utf8");
+  assert.match(editor, /"releaseFrame"/);
+  assert.match(editor, /releaseFrame:"إطار إطلاق الهجوم"/);
 });
 
 test("Atlas-native profile normalization needs no external video and retains user-editable settings", () => {
