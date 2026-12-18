@@ -301,6 +301,9 @@ export function validateAtlasStudioData({
     const sourceCombat = Object.fromEntries(combatFields
       .filter((field) => own(atlasCombat, field))
       .map((field) => [field, atlasCombat[field]]));
+    // Older/partial Atlas metadata may omit walkSpeed. Supply the documented
+    // Studio default while preserving every explicitly authored numeric value.
+    if (!own(sourceCombat, "walkSpeed")) sourceCombat.walkSpeed = 72;
     const attack = atlasAnimations.attack;
     const fps = attack?.fps ?? atlasFrameConfig.fps;
     const validated = validateAtlasCombat({

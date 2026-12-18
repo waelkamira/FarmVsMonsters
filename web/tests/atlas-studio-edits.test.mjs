@@ -85,6 +85,19 @@ test("validated Atlas edits persist through a registry round trip and publish fo
   assert.deepEqual(reopened.atlasAnimations.attack.frames.map((reference) => reference.frame), ["1", "1", "2", "1"]);
 });
 
+test("partial Atlas combat metadata receives a positive editable walk speed default", () => {
+  const parsed = atlas();
+  const partialCombat = { ...parsed.atlasCombat };
+  delete partialCombat.walkSpeed;
+  const normalized = validateAtlasStudioData({
+    atlasFrames: parsed.frames,
+    atlasAnimations: parsed.animations,
+    atlasFrameConfig: parsed.frameConfig,
+    atlasCombat: partialCombat
+  });
+  assert.equal(normalized.atlasCombat.walkSpeed, 72);
+});
+
 test("invalid saved Atlas edits reject without mutating the existing record", () => {
   const parsed = atlas();
   const before = JSON.parse(JSON.stringify(savedMonster(parsed)));
