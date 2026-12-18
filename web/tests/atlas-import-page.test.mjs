@@ -556,8 +556,9 @@ test("Atlas monster gameplay settings are persisted through the unified Studio a
 });
 test("Atlas-imported monsters expose and persist the full 1x-10x gameplay scale", () => {
   const singleImage = readFileSync(new URL("../app/studio/single-image/page.jsx", import.meta.url), "utf8");
-  assert.match(singleImage, /onSaveGameScale=\{saveScale\}/);
-  assert.match(singleImage, /operation: "set-character-scale"/);
+  assert.match(singleImage, /onGameScaleChange=\{setScalePercent\}/);
+  assert.match(singleImage, /settings: \{ name: displayName\.trim\(\), scale: scalePercent \/ 100, combatSettings \}/);
+  assert.match(singleImage, /operation: "set-monster-workspace-settings"/);
   assert.match(preview, /AtlasGameScaleControl value=\{gameScalePercent\}/);
   assert.match(preview, /disabled=\{workspaceDisabled\}/);
   assert.match(assetsRoute, /scale < 1 \|\| scale > 10/);
@@ -614,14 +615,13 @@ test("Atlas audio state, frame, timing, and loop edits are persisted by the sing
   assert.match(assetsRoute, /atlasAudioCues:nextCues/);
 });
 
-test("monster editor saves name and in-game scale through one identity action", () => {
+test("monster editor saves identity, gameplay scale, and base combat settings in one revision-checked workspace operation", () => {
   const singleImage = readFileSync(new URL("../app/studio/single-image/page.jsx", import.meta.url), "utf8");
-  assert.match(singleImage, /async function saveIdentity\(\)/);
-  assert.match(singleImage, /operation: "set-asset-name"/);
-  assert.match(singleImage, /operation: "set-character-scale"/);
-  assert.match(singleImage, /onClick=\{saveIdentity\}/);
-  assert.doesNotMatch(singleImage, /async function saveName\(|async function saveScale\(/);
-  assert.doesNotMatch(singleImage, /onSaveGameScale=\{/);
+  assert.match(singleImage, /async function saveWorkspaceSettings\(\)/);
+  assert.match(singleImage, /operation: "set-monster-workspace-settings"/);
+  assert.match(singleImage, /expectedRevision: asset\.revision \|\| 1/);
+  assert.match(singleImage, /settings: \{ name: displayName\.trim\(\), scale: scalePercent \/ 100, combatSettings \}/);
+  assert.match(singleImage, /onClick=\{saveWorkspaceSettings\}/);
 });
 
 test("monster editor uses the same projectile workspace accordion structure as Atlas import", () => {
