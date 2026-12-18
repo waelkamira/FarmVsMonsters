@@ -25,6 +25,8 @@ function displayText(value, fallback = "") {
 function FolderCandidate({ candidate, assets = [], disabled, reviewAction, defaultPreviewOpen = false, onTypeChange, onNameChange, onAnimationsChange, onFacingDirectionChange, onGameScaleChange, onCombatSettingsChange, onReviewChange, onAudioFilesChange, onResolveConflict, onCancelConflict, onAssetSaved }) {
   const [previewOpen, setPreviewOpen] = useState(defaultPreviewOpen);
   const [selectedCharacterId, setSelectedCharacterId] = useState("");
+  const [savingIdentity, setSavingIdentity] = useState(false);
+  const [identityMessage, setIdentityMessage] = useState("");
   const selectableCharacters = assets.filter((asset) => ["plant", "monster"].includes(asset.type) && asset.status !== "archived");
   useEffect(() => {
     const matchingAssetId = candidate.result?.assetId || candidate.id;
@@ -33,6 +35,34 @@ function FolderCandidate({ candidate, assets = [], disabled, reviewAction, defau
     }
   }, [candidate.id, candidate.result?.assetId, selectableCharacters]);
   const selectedCharacter = selectableCharacters.find((asset) => asset.id === selectedCharacterId) || null;
+
+  async function saveSavedIdentity() {
+    if (!selectedCharacter || !candidate.name?.trim() || savingIdentity || disabled) return;
+    setSavingIdentity(true);
+    setIdentityMessage("");
+    try {
+      const response = await fetch("/api/studio/assets", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        credentials: "same-origin",
+        body: JSON.stringify({
+          id: selectedCharacter.id,
+          operation: "set-asset-name",
+          name: candidate.name.trim(),
+          expectedRevision: selectedCharacter.revision || 1
+        })
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(result.error || "تعذر حفظ اسم الشخصية.");
+      await onAssetSaved?.(selectedCharacter.id);
+      setIdentityMessage(result.message || "تم حفظ اسم الشخصية.");
+    } catch (error) {
+      setIdentityMessage(error.message || "تعذر حفظ اسم الشخصية.");
+    } finally {
+      setSavingIdentity(false);
+    }
+  }
+
   const projectileLinkSection = <details id={"atlas-projectile-link-" + candidate.key} className="fx-atlas-dashboard-accordion fx-atlas-dashboard-card">
     <summary><span><small>إعدادات الهجوم</small><strong>ربط قذيفة بالشخصية</strong></span></summary>
     <section className="fx-panel fx-atlas-character-loadout fx-atlas-dashboard-card fx-atlas-dashboard-projectile" aria-label="ربط قذيفة بالشخصية">
@@ -93,8 +123,10 @@ function FolderCandidate({ candidate, assets = [], disabled, reviewAction, defau
       {candidate.validation.valid && candidate.imagePreviewUrl && candidate.validation.parsed && <details open={previewOpen} onToggle={(event) => setPreviewOpen(event.currentTarget.open)}>
         <summary>معاينة الإطارات والأنيميشن</summary>
         {previewOpen && <AtlasAnimationPreview identityFields={candidate.validation.valid ? <div className="fx-atlas-identity-fields" aria-label="بيانات الشخصية">
-        <label>نوع الشخصية<select value={candidate.type} onChange={(event) => onTypeChange(candidate.key, event.target.value)} disabled={disabled}><option value="plant">نبات</option><option value="monster">وحش</option></select></label>
-        <label>اسم الشخصية<input type="text" dir="auto" lang="ar" inputMode="text" autoComplete="off" spellCheck={false} value={candidate.name || ""} maxLength={80} required onChange={(event) => onNameChange(candidate.key, event.target.value)} disabled={disabled} /></label>
+        <label>نوع الشخصية<select value={candidate.type} onChange={(event) => onTypeChange(candidate.key, event.target.value)} disabled={disabled || Boolean(selectedCharacter)}><option value="plant">نبات</option><option value="monster">وحش</option></select></label>
+        <label>اسم الشخصية<input type="text" dir="auto" lang="ar" inputMode="text" autoComplete="off" spellCheck={false} value={candidate.name || ""} maxLength={80} required onChange={(event) => { onNameChange(candidate.key, event.target.value); setIdentityMessage(""); }} disabled={disabled || savingIdentity} /></label>
+        {selectedCharacter && <button type="button" className="fx-atlas-import-save" disabled={disabled || savingIdentity || !candidate.name?.trim() || candidate.name.trim() === (selectedCharacter.name || selectedCharacter.id)} onClick={saveSavedIdentity}>{savingIdentity ? "جارٍ حفظ الاسم…" : "حفظ اسم الشخصية"}</button>}
+        {identityMessage && <p className="fx-help" role="status">{identityMessage}</p>}
       </div> : null} previewMode="import" onClose={() => setPreviewOpen(false)} reviewAction={reviewAction(() => setPreviewOpen(false))} audioFiles={candidate.audioFiles || []} onAudioFilesChange={(update) => onAudioFilesChange(candidate.key, update)} workspaceDisabled={disabled} sourceWarnings={candidate.validation.parsed.warnings || []} asset={{
           id: candidate.id,
           type: candidate.type,
