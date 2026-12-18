@@ -1172,6 +1172,7 @@ async function manageAtlasAudio(form){
     const otherReferences=registry.assets.some(item=>item.id!==id&&JSON.stringify(item.monsterProductionProfile?.behavior||item.monsterBehavior||{}).includes(existing.id));
     if(existing.id!==audioId&&!otherReferences){
      registry.assets[registry.assets.findIndex(item=>item.id===existing.id)]=createStudioAssetRevision(existing,{...existing,status:"archived",archivedAt:now,updatedAt:now});
+     if(!safeAssetPath(existing.path)||!existing.path.startsWith("/assets/"))return NextResponse.json({error:"مسار ملف الصوت السابق غير آمن."},{status:409});
      fileToDelete=path.resolve(process.cwd(),"public",existing.path.slice("/assets/".length));
      if(!fileToDelete.startsWith(path.resolve(process.cwd(),"public/assets")+path.sep))return NextResponse.json({error:"مسار ملف الصوت السابق غير آمن."},{status:409});
     }
@@ -1188,6 +1189,7 @@ async function manageAtlasAudio(form){
    const cueIndex=cues.findIndex(item=>item.assetId===existing.id);if(cueIndex>=0)cues.splice(cueIndex,1);
    const referencedElsewhere=registry.assets.some(item=>item.id!==id&&JSON.stringify(item.monsterProductionProfile?.behavior||item.monsterBehavior||{}).includes(existing.id));
    if(!referencedElsewhere){
+    if(!safeAssetPath(existing.path)||!existing.path.startsWith("/assets/"))return NextResponse.json({error:"مسار ملف الصوت غير آمن."},{status:409});
     fileToDelete=path.resolve(process.cwd(),"public",existing.path.slice("/assets/".length));
     if(!fileToDelete.startsWith(path.resolve(process.cwd(),"public/assets")+path.sep))return NextResponse.json({error:"مسار ملف الصوت غير آمن."},{status:409});
     registry.assets[registry.assets.findIndex(item=>item.id===existing.id)]=createStudioAssetRevision(existing,{...existing,status:"archived",archivedAt:now,updatedAt:now});
