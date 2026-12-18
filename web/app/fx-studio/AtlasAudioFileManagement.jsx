@@ -17,7 +17,7 @@ export default function AtlasAudioFileManagement({ assetType, audioFiles = [], d
     </label>
     <label>استبدال ملف موجود (اختياري)
       <select value={selectedId} onChange={(event) => {
-        const selected = draftMode
+        const selected = !event.target.value ? null : draftMode
           ? audioFiles[Number(event.target.value.slice(6))]
           : audioFiles.find((entry) => entry.assetId === event.target.value);
         setReplaceAudioId(event.target.value);
