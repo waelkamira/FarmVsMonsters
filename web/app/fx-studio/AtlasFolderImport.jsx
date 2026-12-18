@@ -34,14 +34,13 @@ function FolderCandidate({ candidate, assets = [], disabled, reviewAction, defau
   const [workspaceOverrides, setWorkspaceOverrides] = useState(null);
   const selectionTouched = useRef(false);
   const selectableCharacters = useMemo(() => assets.filter((asset) => ["plant", "monster"].includes(asset.type) && asset.status !== "archived"), [assets]);
-  useEffect(() => {
-    if (selectionTouched.current) return;
-    const matchingAssetId = candidate.result?.assetId || candidate.id;
-    if (matchingAssetId && selectableCharacters.some((asset) => asset.id === matchingAssetId)) {
-      setSelectedCharacterId(matchingAssetId);
-    }
-  }, [candidate.id, candidate.result?.assetId, selectableCharacters]);
-  const selectedCharacter = selectableCharacters.find((asset) => asset.id === selectedCharacterId) || null;
+  const matchingAssetId = candidate.result?.assetId || candidate.id;
+  const defaultSelectedCharacterId = !selectionTouched.current &&
+    selectableCharacters.some((asset) => asset.id === matchingAssetId)
+    ? matchingAssetId
+    : "";
+  const activeSelectedCharacterId = selectedCharacterId || defaultSelectedCharacterId;
+  const selectedCharacter = selectableCharacters.find((asset) => asset.id === activeSelectedCharacterId) || null;
   // Keep unsaved edits when another workspace section saves and increments the
   // asset revision. Overrides are scoped to the selected asset, not its revision.
   const activeWorkspaceOverrides = workspaceOverrides?.assetId === selectedCharacter?.id
