@@ -7,6 +7,7 @@ import AtlasAnimationPreview from "../../fx-studio/AtlasImportAnimationPreview.j
 import FxProjectileLibrary from "../../fx-studio/FxProjectileLibrary.jsx";
 import UnifiedMonsterCombatEditor from "../../fx-studio/UnifiedMonsterCombatEditor.jsx";
 import { sortStudioAssetsByLibraryOrder } from "../../../game/studio/studioAssetOrdering.mjs";
+import { getAtlasAudioStates } from "../../../game/studio/atlasAudioCues.mjs";
 import "../studio.css";
 import "../../fx-studio/fx-studio.css";
 import "../../fx-studio/fx-studio-additions.css";
@@ -107,7 +108,7 @@ function AtlasImportedMonsterEditor({ asset, assets, onSaved, readOnly }) {
     <strong>إضافة واستبدال ملفات الصوت</strong>
     <label>الحركة المرتبطة
       <select value={audioState} onChange={(event) => setAudioState(event.target.value)} disabled={readOnly || Boolean(busyAction)}>
-        {["walk","attack","hurt","death","idle","run"].filter((state) => state in (asset.atlasAnimations || {})).map((state) => <option key={state} value={state}>{state}</option>)}
+        {getAtlasAudioStates("monster").map((state) => <option key={state} value={state}>{state}</option>)}
       </select>
     </label>
     <label>استبدال ملف موجود (اختياري)
