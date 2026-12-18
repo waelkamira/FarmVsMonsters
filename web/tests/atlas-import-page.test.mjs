@@ -69,7 +69,8 @@ test("Atlas import allocates new IDs server-side and never reuses deletion tombs
 
 test("Atlas Import presents one expanded workspace and keeps ZIP results on the same page", () => {
   assert.doesNotMatch(importer, /AtlasPackageImport|atlas-package-import|استيراد حزمة تعريف جاهزة/);
-  assert.match(importer, /<AtlasFolderImport/);
+  assert.match(importer, /<AtlasFolderImport assets=\{assets\} busy=\{busy\} defaultType="plant" onImported=\{onImported\} \/>/);
+  assert.doesNotMatch(importer, /setImportProjectileAttachment|importProjectileId|setEditedAnimations|uploadAtlasFiles|<FxProjectileLibrary|<UnifiedMonsterCombatEditor/);
   assert.match(importer, /id="atlas-folder-import"/);
   assert.match(importer, /fx-atlas-import-workspace/);
   assert.doesNotMatch(importer, /<details[^>]*atlas-folder-import/);
