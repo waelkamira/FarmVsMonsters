@@ -280,9 +280,11 @@ export default function UnifiedMonsterCombatEditor({ asset, assets = [], onSaved
           ? { ...current.clips, stateSource: null, file: "" }
           : current.clips
       }))} disabled={disabled || busy}>حذف هذا الهجوم</button>
-    </fieldset>)}
+        </fieldset>
+      </details>)}
+    </details>
 
-    <button type="submit" disabled={disabled || busy || asset.status === "archived"}>{busy ? "جارٍ الحفظ…" : "حفظ إعدادات القتال الموحد"}</button>
+    <button type="submit" className="fx-atlas-import-save" disabled={disabled || busy || asset.status === "archived"}>{busy ? "جارٍ الحفظ…" : "حفظ إعدادات القتال الموحد"}</button>
     {error && <p role="alert">{error}</p>}
     {message && <p role="status" aria-live="polite">{message}</p>}
   </form>;
