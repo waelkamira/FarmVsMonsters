@@ -153,10 +153,10 @@ function addGroupFile(groups, key, kind, file) {
   groups.set(key, group);
 }
 
-const AUDIO_MIME_BY_EXTENSION = Object.freeze({ ogg: "audio/ogg" });
+const AUDIO_MIME_BY_EXTENSION = Object.freeze({ mp3: "audio/mpeg", wav: "audio/wav", ogg: "audio/ogg", m4a: "audio/mp4" });
 const AUDIO_STATES = new Set([...getAtlasAudioStates("plant"), ...getAtlasAudioStates("monster")]);
 const AUDIO_STATE_PATTERN = [...AUDIO_STATES].sort((a, b) => b.length - a.length).join("|");
-const AUDIO_MIME_ALIASES = Object.freeze({ "application/octet-stream": "audio/ogg" });
+
 const ZIP_CRC_TABLE = (() => {
   const table = new Uint32Array(256);
   for (let value = 0; value < 256; value += 1) {
@@ -278,7 +278,7 @@ export async function expandAtlasZip(file, {
     if (content.length !== uncompressedSize) throw new TypeError("حجم الملف بعد فك الضغط غير مطابق: " + name);
     if (zipCrc32(content) !== expectedCrc) throw new TypeError("فشل التحقق من سلامة الملف داخل ZIP: " + name);
     const extension = name.split(".").pop().toLowerCase();
-    const mime = ({ png: "image/png", webp: "image/webp", json: "application/json", ogg: "audio/ogg" })[extension] || "application/octet-stream";
+    const mime = ({ png: "image/png", webp: "image/webp", json: "application/json", mp3: "audio/mpeg", wav: "audio/wav", ogg: "audio/ogg", m4a: "audio/mp4" })[extension] || "application/octet-stream";
     const extracted = new File([content], segments[segments.length - 1], { type: mime });
     Object.defineProperty(extracted, "webkitRelativePath", { value: "ZIP/" + normalized });
     output.push(extracted);
@@ -308,9 +308,8 @@ export function groupAtlasFolderFiles(files) {
     if (audioIndex >= 0) {
       const stateFolder = parts[audioIndex + 1]?.toLowerCase();
       const folder = parts.slice(1, audioIndex).join("/").toLowerCase();
-      // Atlas audio currently accepts OGG only. Keep the character import usable,
-      // but report skipped formats so package contents are never silently lost.
-      if (!/\.ogg$/i.test(filename)) {
+      // Match the audio formats accepted by the saved Studio audio manager.
+      if (!/\.(?:mp3|wav|ogg|m4a)$/i.test(filename)) {
         const skipped = skippedAudioByFolder.get(folder) || [];
         skipped.push(filename);
         skippedAudioByFolder.set(folder, skipped);
@@ -383,14 +382,14 @@ export function groupAtlasFolderFiles(files) {
     for (const entry of audioFiles) {
       const extension = entry.file.name.split(".").pop().toLowerCase();
       const expectedMime = AUDIO_MIME_BY_EXTENSION[extension];
-      const actualMime = AUDIO_MIME_ALIASES[entry.file.type] || entry.file.type;
+      const actualMime = entry.file.type === "application/octet-stream" ? expectedMime : entry.file.type;
       if (!expectedMime || (actualMime && actualMime !== "application/octet-stream" && actualMime !== expectedMime)) errors.push("صيغة ملف الصوت غير متطابقة: " + entry.file.name);
       if (!entry.file.size || entry.file.size > STUDIO_MAX_UPLOAD_BYTES) errors.push("يجب أن يكون حجم كل ملف صوتي بين 1 بايت و8 MB: " + entry.file.name);
     }
     if (!id) errors.push("تعذر إنشاء معرّف صالح من اسم الملف.");
     return {
       key: group.key, image, metadata, animations, audioFiles, id,
-      warnings: [...(skippedAudioByFolder.get(folder) || [])].map((skipped) => skipped + ": لم يُستورد؛ صيغة Atlas الصوتية المدعومة حالياً هي OGG."),
+      warnings: [...(skippedAudioByFolder.get(folder) || [])].map((skipped) => skipped + ": لم يُستورد؛ الصيغ المدعومة هي MP3 وWAV وOGG وM4A."),
       name: atlasFileStem(filename).replace(/[-_]+/g, " "),
       errors, validation: { valid: false, message: errors.join(" ") || "جارٍ التحقق…" }, result: null
     };
