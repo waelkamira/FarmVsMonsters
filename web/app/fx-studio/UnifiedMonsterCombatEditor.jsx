@@ -191,21 +191,20 @@ export default function UnifiedMonsterCombatEditor({ asset, assets = [], onSaved
         <TextField label="معرّف الهجوم" value={attack.id} onChange={(next) => patchAttack(attack.id, (current) => ({ ...current, id: next }))} disabled={disabled}/>
         <label>مفعّل<input type="checkbox" checked={attack.enabled !== false} disabled={disabled}
           onChange={(event) => patchAttack(attack.id, (current) => ({ ...current, enabled: event.target.checked }))}/></label>
-        <SelectField label="مرحلة مدى الهجوم" value={String(attack.rangeStage ?? (attack.means === "projectile" ? 8 : 1))} options={[
-          ["1","1 · قريب — تماس مع النبتة"], ["2","2 · متوسط — مربع فارغ واحد"],
-          ["3","3 · متوسط — مربعان فارغان"], ["4","4 · متوسط — 3 مربعات فارغة"],
-          ["5","5 · متوسط — 4 مربعات فارغة"], ["6","6 · بعيد — 5 مربعات فارغة"],
-          ["7","7 · بعيد جداً — 6 مربعات فارغة"], ["8","8 · بعيد — مقذوف"]
+        <SelectField label="عدد المربعات الفارغة بين المهاجم والهدف" value={String(Math.max(0, Math.min(7, Number(attack.rangeStage ?? 1) - 1)))} options={[
+          ["0","0 · تلامس مباشر"], ["1","1 · مربع فارغ واحد"], ["2","2 · مربعان فارغان"],
+          ["3","3 · ثلاثة مربعات فارغة"], ["4","4 · أربعة مربعات فارغة"],
+          ["5","5 · خمسة مربعات فارغة"], ["6","6 · ستة مربعات فارغة"], ["7","7 · سبعة مربعات فارغة"]
         ]} onChange={(next) => patchAttack(attack.id, (current) => {
-          const rangeStage = Number(next);
-          const range = rangeStage === 8 ? "global" : rangeStage <= 3 ? "close" : rangeStage <= 5 ? "medium" : "long";
-          return { ...current, rangeStage, range,
-            maxRange: rangeStage === 8 && current.rangeStage !== 8
-              ? Math.max(Number(current.maxRange) || 0, (Number(current.minRange) || 0) + 1, 1280)
-              : current.maxRange,
-            means: rangeStage === 8 ? "projectile" : current.means === "projectile" ? "bite" : current.means,
-            projectile: rangeStage === 8 ? current.projectile : null };
+          const rangeStage = Number(next) + 1;
+          const range = rangeStage === 1 ? "close" : rangeStage <= 4 ? "medium" : "long";
+          return { ...current, rangeStage, range };
         })} disabled={disabled}/>
+        <SelectField label="وسيلة الهجوم" value={attack.means} options={[["bite","عضّ"],["strike","ضرب"],["tool","أداة"],["projectile","مقذوف"],["energy","طاقة"],["wave","موجة"]]}
+          onChange={(next) => patchAttack(attack.id, (current) => ({ ...current, means: next,
+            maxRange: next === "projectile" ? Math.max(Number(current.maxRange) || 0, 1280) : current.maxRange,
+            projectile: next === "projectile" ? current.projectile : null }))} disabled={disabled}/>
+        <p className="fx-help">اختر عدد خلايا الشبكة الفارغة بين حدود المهاجم والهدف. 0 يعني التلامس؛ 1 يعني وجود خلية فارغة واحدة. القاعدة نفسها تعمل لهجوم الوحش والنبتة.</p>
         <SelectField label="وسيلة الهجوم" value={attack.means} options={[["bite","عضّ"],["strike","ضرب"],["tool","أداة"],["projectile","مقذوف"],["energy","طاقة"],["wave","موجة"]]}
           onChange={(next) => patchAttack(attack.id, (current) => {
             const rangeStage = next === "projectile" ? 8 : current.rangeStage === 8 ? 1 : (current.rangeStage ?? 1);
@@ -217,7 +216,7 @@ export default function UnifiedMonsterCombatEditor({ asset, assets = [], onSaved
               projectile: next === "projectile" ? current.projectile : null };
           })} disabled={disabled}/>
         <p className="fx-help">المرحلة 1 تبدأ عند تلامس حافتي التصادم؛ المراحل 2–7 تضيف من مربع إلى 6 مربعات فارغة. المرحلة 8 تستخدم مدى المقذوف المخصص.</p>
-        {Number(attack.rangeStage ?? 1) === 8 && <>
+        {attack.means === "projectile" && <>
           <NumberField label="أقل مدى للمقذوف (px)" value={attack.minRange} min={0} onChange={(next) => patchAttack(attack.id, (current) => ({ ...current, minRange: next }))} disabled={disabled}/>
           <NumberField label="أقصى مدى للمقذوف (px)" value={attack.maxRange} min={0.01} onChange={(next) => patchAttack(attack.id, (current) => ({ ...current, maxRange: next }))} disabled={disabled}/>
         </>}
