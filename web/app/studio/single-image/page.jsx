@@ -2,6 +2,9 @@
 import {useCallback,useEffect,useMemo,useRef,useState} from "react";
 import Link from "next/link";
 import StudioAssetThumbnail from "../../components/StudioAssetThumbnail.jsx";
+import AtlasAnimationPreview from "../../fx-studio/AtlasImportAnimationPreview.jsx";
+import UnifiedMonsterCombatEditor from "../../fx-studio/UnifiedMonsterCombatEditor.jsx";
+import FxProjectileLibrary from "../../fx-studio/FxProjectileLibrary.jsx";
 import {drawStudioAtlasThumbnailFrame} from "../../../game/studio/atlasPreview.mjs";
 import {createFullSpriteMotionController,getFullSpriteMotionDefaults} from "../../../game/studio/fullSpriteMotion.mjs";
 import {normalizeMonsterBehavior} from "../../../game/studio/monsterEventRuntime.mjs";
@@ -140,6 +143,21 @@ function MotionPreview({src,statusSources,profile,stateDefinitions,selectedState
 
  return <><div className="sim-stage"><div className="sim-grid"/>{previewSrc?<img key={previewSrc} ref={imageRef} src={previewSrc} alt="معاينة حالة الوحش" style={{transform:"scaleX("+(flipX?-1:1)+")",opacity:1}}/>:<div className="sim-empty">ارفع صورة الوحش لبدء المعاينة</div>}<div ref={effectHostRef} className="sim-effect-overlay" aria-hidden="true"/>{previewControls}</div></>;
 }
+function AtlasImportedMonsterEditor({asset,assets,onSaved,readOnly}) {
+ const combatEditors=<>
+  <FxProjectileLibrary key={asset.id+":"+(asset.revision||1)+":projectiles"} asset={asset}/>
+  <UnifiedMonsterCombatEditor key={asset.id+":"+(asset.revision||1)+":unified-combat"} asset={asset} assets={assets} onSaved={onSaved} disabled={readOnly}/>
+ </>;
+ return <div className="single-atlas-monster-editor">
+  <AtlasAnimationPreview
+   key={asset.id+":"+(asset.revision||1)+":atlas"}
+   asset={asset}
+   onSaved={onSaved}
+   audioFiles={Array.isArray(asset.atlasAudio)?asset.atlasAudio:[]}
+   belowFrameLibrary={combatEditors}
+  />
+ </div>;
+}
 export default function SingleImageStudioPage(){
  const [checking,setChecking]=useState(true),[authenticated,setAuthenticated]=useState(false),[token,setToken]=useState(""),[storage,setStorage]=useState("");
  const [assets,setAssets]=useState([]),[selectedId,setSelectedId]=useState(""),[id,setId]=useState(""),[name,setName]=useState("");
@@ -159,6 +177,7 @@ export default function SingleImageStudioPage(){
  useEffect(()=>{const requested=new URLSearchParams(window.location.search).get("asset");if(requested)setSelectedId(requested);},[]);
  useEffect(()=>{let active=true;(async()=>{try{const r=await fetch("/api/studio/session",{cache:"no-store",credentials:"same-origin"});if(!r.ok)throw Error();if(!active)return;const session=await r.json();setStorage(session.storage||"");setAuthenticated(true);await refresh();}catch{if(active)setAuthenticated(false);}finally{if(active)setChecking(false);}})();return()=>{active=false;};},[refresh]);
  const selected=assets.find(a=>a.id===selectedId)||null;
+ const isAtlasImportedMonster=Boolean(selected?.type==="monster"&&selected.atlasFormat&&selected.atlasFrameConfig&&selected.atlasAnimations&&typeof selected.atlasAnimations==="object");
  const stateDefinitions=useMemo(()=>[...SINGLE_IMAGE_MONSTER_STATES.map(state=>({id:state,label:STATUS_LABELS[state]||state})),...customStates.filter(state=>!SINGLE_IMAGE_MONSTER_STATES.includes(state.id))],[customStates]);
  const statusSources=useMemo(()=>Object.fromEntries([...new Set([...SINGLE_IMAGE_MONSTER_STATES,...Object.keys(selected?.stateAnimations||{}),...customStates.map(state=>state.id)])].filter(state=>!removedStates.includes(state)).map(state=>[state,statusFiles[state]?URL.createObjectURL(statusFiles[state]):selected?.stateAnimations?.[state]?.previewUrl||selected?.stateAnimations?.[state]?.path||""]).filter(([,src])=>Boolean(src))),[statusFiles,removedStates,selected,customStates]);
  const projectilePreview=useMemo(()=>projectileFile?URL.createObjectURL(projectileFile):selected?.combat?.projectile?.previewUrl||selected?.combat?.projectile?.path||"",[projectileFile,selected]);
@@ -219,9 +238,15 @@ export default function SingleImageStudioPage(){
   <div className="single-image-layout">
    <aside className="single-library"><div className="single-section-head"><div><small>MONSTER LIBRARY</small><h2>وحوش النظام</h2></div><b>{assets.length}</b></div><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="ابحث عن وحش…"/><div className="single-library-list">{visibleAssets.map(asset=><button type="button" key={asset.id} className={selectedId===asset.id?"selected":""} onClick={()=>setSelectedId(asset.id)}><StudioAssetThumbnail asset={asset} src={asset.previewUrl||asset.path} fallbackSrc={asset.previewUrl&&asset.previewUrl!==asset.path?asset.path:""} alt="" decorative className="single-library-thumb"/><span><b>{asset.name||asset.id}</b><small>{asset.id}</small></span><em>{asset.status==="published"?"منشور":asset.status==="testing"?"اختبار":"مسودة"}</em></button>)}</div>{filtered.length>100&&<small className="single-library-limit">يعرض أول 100 نتيجة من {filtered.length}. استخدم البحث لتضييق القائمة.</small>}<button type="button" className="single-new" onClick={()=>{setSelectedId("");setId("");setName("");setBaseFile(null);setProjectileFile(null);setStatusFiles({});setRemovedStates([]);setCustomStates([]);setNewStateId("");setNewStateLabel("");setRemoveProjectile(false);setFlipX(false);setProjectileSettings({range:500,speed:460,collisionRadius:22,sizePercent:100,height:110,launchX:0,launchY:0,targetX:0,targetY:0,curveX:0,curveY:110,trajectory:"straight",rotation:0});setProfile(EMPTY_PROFILE);setMonsterBehavior({version:2,attacks:[{id:"primary",label:"الهجوم الأساسي",kind:"melee",enabled:true,cooldownMs:1800}],events:{}});setMonsterProfile(DEFAULT_MONSTER);setMonsterStatusEffects(createMonsterStatusEffectProfile());setBehavior("melee");setPreviewState("idle");}}>＋ وحش جديد</button></aside>
    <section className="single-editor">
+    {isAtlasImportedMonster
+      ? <div className="single-editor-title"><div><small>ATLAS MONSTER EDITOR</small><h2>تحرير وحش Atlas</h2><p>تحرير بيانات Atlas وحركاته وإعدادات قتاله من نفس أدوات الاستيراد.</p></div><div className="single-editor-links"><span className="single-pill">ATLAS · SOURCE OF TRUTH</span></div></div>
+      : <>
     <div className="single-editor-title"><div><small>STEP 01 · IMAGE & IDENTITY</small><h2>{selected?"تعديل الوحش":"إضافة وحش جديد"}</h2><p>صورة PNG أو WebP واحدة، بخلفية شفافة قدر الإمكان. لا تقسيم ولا إطارات.</p></div><div className="single-editor-links">{selected&&<Link href={"/fx-studio?asset="+encodeURIComponent(selected.id)}>فتح قوالب FX Studio لهذا الوحش ↗</Link>}<span className="single-pill">NO RIG · 1 FRAME</span></div></div>
     <div className="single-facing-toolbar"><div><strong>اتجاه الشخصية</strong><small>اعكس اتجاه الوحش قبل ضبط الحركة أو حفظه</small></div><button type="button" className="single-facing-action" aria-pressed={flipX} onClick={onFlip} disabled={busy}>⇄ {flipX?"إعادة الاتجاه الأصلي":"عكس اتجاه الوحش"}</button></div>
-    <form onSubmit={save}>
+      </>}
+    {isAtlasImportedMonster
+      ? <AtlasImportedMonsterEditor asset={selected} assets={assets} onSaved={refresh} readOnly={storage==="github"}/>
+      : <form onSubmit={save}>
      <div className="single-grid"><label>معرّف الوحش<input value={id} onChange={e=>setId(e.target.value)} placeholder="swamp-ogre" required/></label><label>اسم الوحش<input value={name} onChange={e=>setName(e.target.value)} placeholder="وحش المستنقع" required/></label></div>
      <label className="single-upload"><span>الصورة الأساسية للوحش</span><small>{selected?"ارفع صورة بديلة أو اترك الحقل فارغاً للاحتفاظ بالصورة الحالية.":"ارفع صورة واحدة فقط — PNG أو WebP"}</small><input type="file" accept="image/png,image/webp" onChange={e=>setBaseFile(e.target.files?.[0]||null)}/></label>
      <MotionPreview src={basePreview||selected?.previewUrl||selected?.path} spriteSheet={!basePreview&&Boolean(selected?.spriteSheet)} rows={selected?.rows||1} columns={selected?.columns||1} frameCount={selected?.frameCount||1} atlasFormat={selected?.atlasFormat||""} atlasFrames={selected?.atlasFrames||[]} statusSources={statusSources} profile={profile} stateDefinitions={stateDefinitions} selectedState={previewState} onStateChange={setPreviewState} flipX={flipX} onFlip={toggleFacingDirection} statusPreview={statusPreview} previewMode={previewMode} previewControls={<MonsterStatusEffectButtons previewMode={previewMode} selectedId={selectedEffectId} selectedState={previewState} onSelectEffect={(id)=>previewStatusEffect(id,monsterStatusEffects.effects[id])} onSelectState={(state)=>{setPreviewMode("state");setPreviewState(state);}}/>} assetId={selectedId} busy={busy}/><MonsterStatusEffectsEditor value={monsterStatusEffects} selectedId={selectedEffectId} onChange={setMonsterStatusEffects} onPreview={previewStatusEffect} disabled={storage==="github"} previewMode={previewMode} stateControls={previewMode==="state"?<StateMotionControls state={previewState} profile={profile} stateDefinitions={stateDefinitions} onToggle={updateStateEnabled} onChange={updateMotionOverride}/>:null}/>
@@ -235,7 +260,7 @@ export default function SingleImageStudioPage(){
      {selected?<MonsterTestArena asset={selected} onAssetUpdated={refresh} readOnly={storage==="github"}/>:<section className="single-card monster-test-arena"><h3>ساحة اختبار الوحش</h3><p className="single-note">احفظ الوحش أولاً لتجهيز ساحة اختبار BattleScene الخاصة به.</p></section>}
      {storage==="github"&&<p className="single-note">وضع المستودع البعيد للقراءة فقط. احفظ واختبر من بيئة التطوير المحلية أولاً.</p>}
 
-    </form>
+    </form>}
    </section>
   </div>
   <footer>نظام مستقل للوحوش — صورة كاملة واحدة + حركة برمجية + صور حالات اختيارية + قذيفة شخصية.</footer>
