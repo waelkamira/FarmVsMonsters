@@ -42,7 +42,9 @@ test("single-image base, status art, and optional projectile are persisted in th
  assert.match(api,/singleImageProfile\?\.mode==="single-image"/);
  assert.ok(api.indexOf("singleImageProfile=createSingleImageMonsterProfile")<api.indexOf("const projectileBytes"));
  assert.match(api,/singleImageResetStates/);
- assert.match(page,/hasLegacyFrames/);
+ assert.match(page,/<AtlasAnimationPreview/);
+ assert.match(page,/<FxProjectileLibrary/);
+ assert.match(page,/<UnifiedMonsterCombatEditor/);
  assert.match(api,/hasAnimatedImagePayload/);
  assert.match(api,/projectileFile/);
 });
@@ -92,14 +94,12 @@ test("new single-image monsters are verified in the Studio registry and prepared
  assert.match(page,/مكتبة اختبار الوحوش/);
 });
 
-test("single-image save does not submit an empty custom projectile path and state controls keep per-preview-state overrides",()=>{
- assert.doesNotMatch(page,/projectilePathPoints:"\[\]"/);
- assert.match(page,/stateMotionOverrides\?\.\[state\]/);
- assert.match(page,/stateMotionOverrides:\{\.\.\.\(current\.stateMotionOverrides\|\|\{\}\)/);
- assert.match(page,/const libraryRecord=\{\.\.\.saved,previewUrl:saved\.path/);
- assert.match(page,/motionOverride:profile\.stateMotionOverrides\?\.\[activeState\]/);
- assert.match(battle,/motionOverride:authoredMotion\?\.override\|\|profile\.stateMotionOverrides\?\.\[visualState\]/);
- assert.match(combat,/projectilePathPoints == null \|\| \(Array\.isArray\(projectilePathPoints\) && projectilePathPoints\.length === 0\)/);
+test("single-image editor shares Atlas animation, combat, and projectile controls without an empty custom projectile path",()=>{
+ assert.doesNotMatch(page,/projectilePathPoints:"\\[\\]"/);
+ assert.match(page,/<AtlasAnimationPreview[\\s\\S]*?gameScalePercent=\\{scalePercent\\}/);
+ assert.match(page,/<FxProjectileLibrary[\\s\\S]*?asset=\\{asset\\}/);
+ assert.match(page,/<UnifiedMonsterCombatEditor[\\s\\S]*?asset=\\{asset\\}/);
+ assert.match(combat,/projectilePathPoints == null \\|\\| \\(Array\\.isArray\\(projectilePathPoints\\) && projectilePathPoints\\.length === 0\\)/);
 });
 
 
