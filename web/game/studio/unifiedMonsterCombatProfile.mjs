@@ -26,7 +26,7 @@ export function createDefaultUnifiedMonsterCombatProfile(asset = {}, options = {
   const attackFps = Math.max(1, Number(attackAnimation?.fps) || fps);
   const frameCount = (animation, fallback) => Math.max(1, animation?.frames?.length || fallback);
   const attackEndFrame = frameCount(attackAnimation, 48);
-  const releaseFrame = Math.max(1, Math.min(attackEndFrame, Math.ceil(attackEndFrame * 0.7)));
+  const releaseFrame = 1;
   const stateRange = (animation, fallbackEnd) => ({
     startFrame: 1,
     endFrame: frameCount(animation, fallbackEnd),
@@ -94,7 +94,7 @@ export function createDefaultUnifiedMonsterCombatProfile(asset = {}, options = {
       cooldownMs: Math.max(0, Number(raw.cooldownMs) || defaultCooldownMs),
       playbackRate: Math.max(0.1, Number(raw.playbackRate) || 1),
       interruptible: raw.interruptible || "windup_only",
-      clip: { ...defaultClip, ...(raw.clip || {}), file: raw.clip?.file || "" },
+      clip: { ...defaultClip, ...(raw.clip || {}), file: raw.clip?.file || "", releaseFrame: Number(raw.clip?.startFrame) || defaultClip.startFrame },
       spawnPointPct: raw.spawnPointPct || { x: 75, y: 50 },
       hitAreaPct: raw.hitAreaPct || { x: 65, y: 35, w: 25, h: 30 },
       projectile,
