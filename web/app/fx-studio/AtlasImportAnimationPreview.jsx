@@ -505,7 +505,7 @@ function initialCombat(asset) {
   return null;
 }
 
-export default function AtlasAnimationPreview({ asset, onSaved, onClose, previewMode = "workspace", reviewAction = null, audioFiles = EMPTY_AUDIO_FILES, onAudioFilesChange, sourceWarnings = [], onAnimationsChange, gameScalePercent = 100, onGameScaleChange, identityFields = null, characterCombatSettings = null, belowFrameLibrary = null, projectileSrc = "", projectileAttachment = null, onProjectileAttachmentChange = null, onSaveGameScale = null }) {
+export default function AtlasAnimationPreview({ asset, onSaved, onClose, previewMode = "workspace", reviewAction = null, audioFiles = EMPTY_AUDIO_FILES, onAudioFilesChange, sourceWarnings = [], onAnimationsChange, gameScalePercent = 100, onGameScaleChange, identityFields = null, characterCombatSettings = null, belowFrameLibrary = null, projectileSrc = "", projectileAttachment = null, onProjectileAttachmentChange = null, onSaveGameScale = null, workspaceDisabled = false }) {
   const source = asset.previewUrl || asset.path;
   const previewAsset = useMemo(() => ({
     id: asset.id,
@@ -1280,7 +1280,7 @@ export default function AtlasAnimationPreview({ asset, onSaved, onClose, preview
         />}
       </div>
       {previewMode !== "import" && <div className="fx-atlas-controls-column">
-        {previewMode !== "import" && <section className="fx-atlas-workspace-scale"><div className="fx-atlas-editor-heading"><h4>حجم الشخصية داخل اللعبة</h4><small>يؤثر الحجم المحفوظ على ظهور الشخصية في ساحة المعركة.</small></div><AtlasGameScaleControl value={gameScalePercent} onChange={onGameScaleChange || (() => {})} />{onSaveGameScale && <button type="button" className="fx-atlas-import-save" onClick={onSaveGameScale}>حفظ حجم الشخصية</button>}</section>}
+        {previewMode !== "import" && <section className="fx-atlas-workspace-scale"><div className="fx-atlas-editor-heading"><h4>حجم الشخصية داخل اللعبة</h4><small>يؤثر الحجم المحفوظ على ظهور الشخصية في ساحة المعركة.</small></div><AtlasGameScaleControl value={gameScalePercent} onChange={onGameScaleChange || (() => {})} disabled={workspaceDisabled} />{onSaveGameScale && <button type="button" className="fx-atlas-import-save" onClick={onSaveGameScale} disabled={workspaceDisabled}>حفظ حجم الشخصية</button>}</section>}
         <div className="fx-atlas-appearance-controls">
           <label>زووم شاشة المعاينة · {Math.round(previewZoom * 100)}%
             <input type="range" min="50" max="200" step="1" value={Math.max(50, Math.min(200, Math.round(previewZoom * 100)))}
