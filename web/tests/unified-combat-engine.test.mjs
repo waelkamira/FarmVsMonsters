@@ -698,7 +698,7 @@ test("eight melee range stages represent zero through seven empty grid cells", (
   assert.equal(resolveUnifiedAttackRangePx(makeAttack({ rangeStage: 4 }), 160), 481);
   assert.equal(resolveUnifiedAttackRangePx(makeAttack({ rangeStage: 7 }), 160), 961);
   assert.equal(resolveUnifiedAttackRangePx(makeAttack({ rangeStage: 8 }), 160), 1121, "seven empty cells");
-  assert.equal(resolveUnifiedAttackRangePx(makeAttack({ rangeStage: 8, means: "projectile" }), 160), 65);
+  assert.equal(resolveUnifiedAttackRangePx(makeAttack({ rangeStage: 8, means: "projectile" }), 160), 1121, "projectile attacks use the same seven-empty-cell range");
   assert.equal(resolveUnifiedAttackRangePx(makeAttack(), 160), 65, "legacy pixel ranges remain compatible");
   assert.throws(() => resolveUnifiedAttackRangePx(makeAttack({ rangeStage: 2 }), 0), /INVALID_UNIFIED_ATTACK_RANGE_STAGE/);
 
@@ -717,7 +717,8 @@ test("eight melee range stages represent zero through seven empty grid cells", (
     "a gap beyond the authored contact tolerance must not trigger a melee attack");
 });
 
-test("projectiles use stage 8 but keep their own pixel range", () => {
+test("projectiles use the same eight grid-distance stages as direct attacks", () => {
   assert.doesNotThrow(() => validateUnifiedCombatProfile(makeProfile([makeAttack({ rangeStage: 8 })])));
-  assert.throws(() => validateUnifiedCombatProfile(makeProfile([makeAttack({ rangeStage: 2, means: "projectile", projectile: { id: "shot" } })])), /projectile attacks must use stage 8/);
+  assert.doesNotThrow(() => validateUnifiedCombatProfile(makeProfile([makeAttack({ rangeStage: 2, means: "projectile", projectile: { id: "shot" } })])));
+  assert.equal(resolveUnifiedAttackRangePx(makeAttack({ rangeStage: 2, means: "projectile" }), 160), 161);
 });
