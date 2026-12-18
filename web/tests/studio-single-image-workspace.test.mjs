@@ -46,7 +46,7 @@ test("single-image base, status art, and optional projectile are persisted in th
  assert.match(api,/projectileFile/);
 });
 test("saved monster editor accepts only the unified Atlas asset format and does not create a parallel rig editor",()=>{
- assert.match(page,/const isAtlasMonster\s*=\s*Boolean\(selected\?\.atlasFormat&&Array\.isArray\(selected\.atlasFrames\)&&selected\.atlasAnimations\)/);
+ assert.match(page,/const isAtlasMonster\s*=\s*Boolean\(selected\?\.atlasFormat\s*&&\s*Array\.isArray\(selected\.atlasFrames\)\s*&&\s*selected\.atlasAnimations\)/);
  assert.match(page,/isAtlasMonster\s*\?/);
  assert.match(page,/استورد نسخة Atlas جديدة من المسار الموحد/);
  assert.doesNotMatch(page,/createSkeletalRigProfile|rigProfile/);
