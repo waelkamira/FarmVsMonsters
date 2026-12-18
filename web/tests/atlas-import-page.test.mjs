@@ -678,7 +678,7 @@ test("monster editor renders the same identity fields inside the shared Atlas pr
   const singleImage = readFileSync(new URL("../app/studio/single-image/page.jsx", import.meta.url), "utf8");
   assert.match(singleImage, /identityFields=\{identityFields\}/);
   assert.match(singleImage, /<section className="fx-atlas-identity-fields" aria-label="هوية الشخصية">[\s\S]*?<label>نوع الشخصية[\s\S]*?<select value="monster" disabled[\s\S]*?<label>اسم الشخصية/);
-  assert.match(folderImporter, /<label>نوع الشخصية<select value=\{candidate\.type\}/);
+  assert.match(folderImporter, /<label>نوع الشخصية<select value=\{selectedCharacter\?\.type \|\| candidate\.type\}/);
   assert.match(folderImporter, /<label>اسم الشخصية<input/);
   assert.match(preview, /<h3>\{previewMode === "import" \? "استيراد شخصيات Atlas" : "محرر Atlas الموحد"\}<\/h3>\{identityFields\}/);
 });
