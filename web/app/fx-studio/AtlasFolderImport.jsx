@@ -122,19 +122,15 @@ function FolderCandidate({ candidate, assets = [], disabled, reviewAction, defau
       </div>}
       {candidate.validation.valid && candidate.imagePreviewUrl && candidate.validation.parsed && <details open={previewOpen} onToggle={(event) => setPreviewOpen(event.currentTarget.open)}>
         <summary>معاينة الإطارات والأنيميشن</summary>
-        {previewOpen && <AtlasAnimationPreview identityFields={candidate.validation.valid ? <div className="fx-atlas-identity-fields" aria-label="بيانات الشخصية">
+        {previewOpen && <AtlasAnimationPreview key={(selectedCharacter?.id || candidate.id) + ":" + (selectedCharacter?.revision || "draft")} identityFields={candidate.validation.valid ? <div className="fx-atlas-identity-fields" aria-label="بيانات الشخصية">
         <label>نوع الشخصية<select value={candidate.type} onChange={(event) => onTypeChange(candidate.key, event.target.value)} disabled={disabled || Boolean(selectedCharacter)}><option value="plant">نبات</option><option value="monster">وحش</option></select></label>
         <label>اسم الشخصية<input type="text" dir="auto" lang="ar" inputMode="text" autoComplete="off" spellCheck={false} value={candidate.name || ""} maxLength={80} required onChange={(event) => { onNameChange(candidate.key, event.target.value); setIdentityMessage(""); }} disabled={disabled || savingIdentity} /></label>
         {selectedCharacter && <button type="button" className="fx-atlas-import-save" disabled={disabled || savingIdentity || !candidate.name?.trim() || candidate.name.trim() === (selectedCharacter.name || selectedCharacter.id)} onClick={saveSavedIdentity}>{savingIdentity ? "جارٍ حفظ الاسم…" : "حفظ اسم الشخصية"}</button>}
         {identityMessage && <p className="fx-help" role="status">{identityMessage}</p>}
-      </div> : null} previewMode="import" onClose={() => setPreviewOpen(false)} reviewAction={reviewAction(() => setPreviewOpen(false))} audioFiles={candidate.audioFiles || []} onAudioFilesChange={(update) => onAudioFilesChange(candidate.key, update)} workspaceDisabled={disabled} sourceWarnings={candidate.validation.parsed.warnings || []} asset={{
-          id: candidate.id,
-          type: candidate.type,
-          name: candidate.name,
-          path: candidate.imagePreviewUrl,
-          previewUrl: candidate.imagePreviewUrl,
-          atlasFormat: candidate.validation.parsed.format,
-          atlasFrames: candidate.validation.parsed.frames,
+      </div> : null} previewMode={selectedCharacter ? "workspace" : "import"} onClose={() => setPreviewOpen(false)} reviewAction={reviewAction(() => setPreviewOpen(false))} audioFiles={candidate.audioFiles || []} onAudioFilesChange={(update) => onAudioFilesChange(candidate.key, update)} workspaceDisabled={disabled} sourceWarnings={candidate.validation.parsed.warnings || []} asset={selectedCharacter || {
+          id: candidate.id, type: candidate.type, name: candidate.name,
+          path: candidate.imagePreviewUrl, previewUrl: candidate.imagePreviewUrl,
+          atlasFormat: candidate.validation.parsed.format, atlasFrames: candidate.validation.parsed.frames,
           atlasFrameConfig: candidate.validation.parsed.frameConfig,
           atlasAnimations: candidate.editedAnimations ?? candidate.validation.parsed.animations,
           flipX: candidate.flipX === true
