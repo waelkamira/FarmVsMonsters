@@ -95,11 +95,11 @@ test("new single-image monsters are verified in the Studio registry and prepared
 });
 
 test("single-image editor shares Atlas animation, combat, and projectile controls without an empty custom projectile path",()=>{
- assert.doesNotMatch(page,/projectilePathPoints:"\\[\\]"/);
- assert.match(page,/<AtlasAnimationPreview[\\s\\S]*?gameScalePercent=\\{scalePercent\\}/);
- assert.match(page,/<FxProjectileLibrary[\\s\\S]*?asset=\\{asset\\}/);
- assert.match(page,/<UnifiedMonsterCombatEditor[\\s\\S]*?asset=\\{asset\\}/);
- assert.match(combat,/projectilePathPoints == null \\|\\| \\(Array\\.isArray\\(projectilePathPoints\\) && projectilePathPoints\\.length === 0\\)/);
+ assert.doesNotMatch(page,/projectilePathPoints:"\[\]"/);
+ assert.match(page,/<AtlasAnimationPreview[\s\S]*?gameScalePercent=\{scalePercent\}/);
+ assert.match(page,/<FxProjectileLibrary[\s\S]*?asset=\{asset\}/);
+ assert.match(page,/<UnifiedMonsterCombatEditor[\s\S]*?asset=\{asset\}/);
+ assert.match(combat,/projectilePathPoints == null \|\| \(Array\.isArray\(projectilePathPoints\) && projectilePathPoints\.length === 0\)/);
 });
 
 
