@@ -29,14 +29,16 @@ test("new plant and monster imports have one entry point through Atlas Import", 
 
 test("Atlas Import orders character identity, in-game settings, then Atlas combat settings", () => {
   const identityPosition = folderImporter.indexOf('className="fx-atlas-identity-fields"');
-  const inGameSettingsPosition = folderImporter.indexOf("<AtlasCombatSettings");
   const previewPosition = folderImporter.indexOf("<AtlasAnimationPreview");
-  const monsterBehaviorPosition = preview.indexOf("belowFrameLibrary");
+  const inGameSettingsPosition = preview.indexOf("<AtlasCombatSettings");
   const atlasCombatPosition = preview.indexOf('aria-label="إعدادات قتال Atlas"');
-  assert.ok(identityPosition >= 0 && inGameSettingsPosition > identityPosition, "character type and name appear above in-game settings");
-  assert.ok(previewPosition > inGameSettingsPosition, "Atlas preview follows in-game settings");
-  assert.ok(atlasCombatPosition > monsterBehaviorPosition, "Atlas combat settings appear immediately after the monster behavior section in the import preview");
+  const monsterBehaviorPosition = preview.indexOf("belowFrameLibrary", atlasCombatPosition);
+  assert.ok(identityPosition >= 0 && previewPosition > identityPosition, "character type and name appear above the Atlas preview");
+  assert.ok(inGameSettingsPosition > preview.indexOf("AtlasFrameLibrary"), "in-game settings follow the frame library");
+  assert.ok(atlasCombatPosition > inGameSettingsPosition, "Atlas combat settings appear directly after in-game settings");
+  assert.ok(monsterBehaviorPosition > atlasCombatPosition, "monster behavior controls follow Atlas combat settings");
   assert.doesNotMatch(folderImporter, /identityFields=/);
+  assert.match(folderImporter, /characterCombatSettings=\{\{/);
   assert.doesNotMatch(importer, /المعرّف البرمجي/);
 });
 
