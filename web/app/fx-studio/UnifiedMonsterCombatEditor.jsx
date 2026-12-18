@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { createDefaultUnifiedMonsterCombatProfile, normalizeUnifiedMonsterCombatProfile } from "../../game/studio/unifiedMonsterCombatProfile.mjs";
 
 function NumberField({ label, value, onChange, min, max, step = 1, disabled = false }) {
@@ -56,6 +56,9 @@ export default function UnifiedMonsterCombatEditor({ asset, assets = [], onSaved
   const projectiles = useMemo(() => assets.filter((item) =>
     ["projectile", "plantProjectile", "monsterProjectile"].includes(item.type) && item.status !== "archived"
   ), [assets]);
+  useEffect(() => {
+    if (draftMode) onDraftChange(profile);
+  }, [draftMode, onDraftChange, profile]);
 
   if (!asset || asset.type !== "monster") return null;
 
