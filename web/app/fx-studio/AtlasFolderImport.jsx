@@ -3,7 +3,7 @@
 import Image from "next/image";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { groupAtlasFolderFiles, expandAtlasZip, validateAtlasFiles, atlasValidationFailure, uploadAtlasFiles, isAtlasReimportConflict } from "./atlasImportClient.mjs";
-import { getAtlasAudioValidationErrors } from "../../game/studio/atlasAudioCues.mjs";
+import { getAtlasAudioValidationErrors, getAtlasAudioStates } from "../../game/studio/atlasAudioCues.mjs";
 import AtlasAnimationPreview from "./AtlasImportAnimationPreview.jsx";
 import AtlasReimportConflictDialog from "./AtlasReimportConflictDialog.jsx";
 import FxProjectileLibrary from "./FxProjectileLibrary.jsx";
@@ -27,6 +27,10 @@ function FolderCandidate({ candidate, assets = [], disabled, reviewAction, defau
   const [selectedCharacterId, setSelectedCharacterId] = useState("");
   const [savingIdentity, setSavingIdentity] = useState(false);
   const [identityMessage, setIdentityMessage] = useState("");
+  const [workspaceBusy, setWorkspaceBusy] = useState(false);
+  const [workspaceMessage, setWorkspaceMessage] = useState("");
+  const [audioState, setAudioState] = useState("walk");
+  const [replaceAudioId, setReplaceAudioId] = useState("");
   const selectableCharacters = assets.filter((asset) => ["plant", "monster"].includes(asset.type) && asset.status !== "archived");
   useEffect(() => {
     const matchingAssetId = candidate.result?.assetId || candidate.id;
@@ -35,6 +39,72 @@ function FolderCandidate({ candidate, assets = [], disabled, reviewAction, defau
     }
   }, [candidate.id, candidate.result?.assetId, selectableCharacters]);
   const selectedCharacter = selectableCharacters.find((asset) => asset.id === selectedCharacterId) || null;
+  const savedAudioFiles = selectedCharacter?.atlasAudio || [];
+  async function saveSavedAudioCues(update) {
+    if (!selectedCharacter || workspaceBusy) return;
+    const next = typeof update === "function" ? update(savedAudioFiles) : update;
+    setWorkspaceBusy(true); setWorkspaceMessage("");
+    try {
+      const response = await fetch("/api/studio/assets", {
+        method: "PATCH", headers: { "Content-Type": "application/json" }, credentials: "same-origin",
+        body: JSON.stringify({
+          id: selectedCharacter.id, operation: "set-atlas-audio-cues",
+          expectedRevision: selectedCharacter.revision || 1,
+          audioCues: (Array.isArray(next) ? next : []).filter(entry => entry.assetId).map(entry => ({
+            assetId: entry.assetId, state: entry.state,
+            frameIndex: entry.frameIndex == null ? null : Number(entry.frameIndex),
+            atMs: Number(entry.atMs ?? 0), loop: entry.loop === true,
+            volume: entry.volume, rate: entry.rate, weight: entry.weight,
+            probability: entry.probability, priority: entry.priority,
+            cooldownMs: entry.cooldownMs, durationMs: entry.durationMs, group: entry.group
+          }))
+        })
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(result.error || "تعذر حفظ إعدادات الصوت.");
+      await onAssetSaved?.(selectedCharacter.id);
+      setWorkspaceMessage(result.message || "تم حفظ إعدادات الصوت.");
+    } catch (error) { setWorkspaceMessage(error.message || "تعذر حفظ إعدادات الصوت."); }
+    finally { setWorkspaceBusy(false); }
+  }
+  async function manageSavedAudio(file, operation, assetId = "") {
+    if (!selectedCharacter || workspaceBusy || (!file && operation !== "remove")) return;
+    setWorkspaceBusy(true); setWorkspaceMessage("");
+    try {
+      const form = new FormData();
+      form.set("id", selectedCharacter.id);
+      form.set("expectedRevision", String(selectedCharacter.revision || 1));
+      form.set("atlasAudioOperation", operation);
+      if (assetId) form.set("assetId", assetId);
+      if (operation !== "remove") { form.set("file", file); form.set("state", audioState); }
+      const response = await fetch("/api/studio/assets", { method: "POST", credentials: "same-origin", body: form });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(result.error || "تعذرت إدارة ملف الصوت.");
+      await onAssetSaved?.(selectedCharacter.id);
+      setReplaceAudioId("");
+      setWorkspaceMessage(result.message || "تم تحديث ملفات الصوت.");
+    } catch (error) { setWorkspaceMessage(error.message || "تعذرت إدارة ملف الصوت."); }
+    finally { setWorkspaceBusy(false); }
+  }
+  const savedAudioManagement = selectedCharacter ? <section className="fx-atlas-audio-management" aria-label="إدارة ملفات صوت الشخصية">
+    <strong>إضافة واستبدال ملفات الصوت</strong>
+    <label>الحركة المرتبطة
+      <select value={audioState} onChange={(event) => setAudioState(event.target.value)} disabled={disabled || workspaceBusy}>
+        {getAtlasAudioStates(selectedCharacter.type).map((state) => <option key={state} value={state}>{state}</option>)}
+      </select>
+    </label>
+    <label>استبدال ملف موجود (اختياري)
+      <select value={replaceAudioId} onChange={(event) => { const entry = savedAudioFiles.find((item) => item.assetId === event.target.value); setReplaceAudioId(event.target.value); if (entry?.state) setAudioState(entry.state); }} disabled={disabled || workspaceBusy}>
+        <option value="">إضافة ملف جديد</option>
+        {savedAudioFiles.map((entry) => <option key={entry.assetId} value={entry.assetId}>{entry.name || entry.assetId}</option>)}
+      </select>
+    </label>
+    <label>ملف الصوت
+      <input type="file" accept=".mp3,.wav,.ogg,.m4a,audio/mpeg,audio/wav,audio/ogg,audio/mp4" disabled={disabled || workspaceBusy} onChange={(event) => { const file = event.target.files?.[0]; if (file) void manageSavedAudio(file, replaceAudioId ? "replace" : "add", replaceAudioId); event.target.value = ""; }} />
+    </label>
+    <p className="fx-help">الصيغ المدعومة MP3 وWAV وOGG وM4A، بحد أقصى 8 MB لكل ملف.</p>
+  </section> : null;
+
 
   async function saveSavedIdentity() {
     if (!selectedCharacter || !candidate.name?.trim() || savingIdentity || disabled) return;
@@ -126,8 +196,8 @@ function FolderCandidate({ candidate, assets = [], disabled, reviewAction, defau
         <label>نوع الشخصية<select value={candidate.type} onChange={(event) => onTypeChange(candidate.key, event.target.value)} disabled={disabled || Boolean(selectedCharacter)}><option value="plant">نبات</option><option value="monster">وحش</option></select></label>
         <label>اسم الشخصية<input type="text" dir="auto" lang="ar" inputMode="text" autoComplete="off" spellCheck={false} value={candidate.name || ""} maxLength={80} required onChange={(event) => { onNameChange(candidate.key, event.target.value); setIdentityMessage(""); }} disabled={disabled || savingIdentity} /></label>
         {selectedCharacter && <button type="button" className="fx-atlas-import-save" disabled={disabled || savingIdentity || !candidate.name?.trim() || candidate.name.trim() === (selectedCharacter.name || selectedCharacter.id)} onClick={saveSavedIdentity}>{savingIdentity ? "جارٍ حفظ الاسم…" : "حفظ اسم الشخصية"}</button>}
-        {identityMessage && <p className="fx-help" role="status">{identityMessage}</p>}
-      </div> : null} previewMode={selectedCharacter ? "workspace" : "import"} onClose={() => setPreviewOpen(false)} reviewAction={reviewAction(() => setPreviewOpen(false))} audioFiles={candidate.audioFiles || []} onAudioFilesChange={(update) => onAudioFilesChange(candidate.key, update)} workspaceDisabled={disabled} sourceWarnings={candidate.validation.parsed.warnings || []} asset={selectedCharacter || {
+        {identityMessage && <p className="fx-help" role="status">{identityMessage}</p>}{workspaceMessage && <p className="fx-help" role="status">{workspaceMessage}</p>}
+      </div> : null} previewMode={selectedCharacter ? "workspace" : "import"} onClose={() => setPreviewOpen(false)} reviewAction={reviewAction(() => setPreviewOpen(false))} audioFiles={selectedCharacter ? savedAudioFiles : (candidate.audioFiles || [])} onAudioFilesChange={selectedCharacter ? saveSavedAudioCues : (update) => onAudioFilesChange(candidate.key, update)} workspaceDisabled={disabled || workspaceBusy} audioManagement={savedAudioManagement} audioManagementBusy={workspaceBusy} onRemoveAudioFile={(audioId) => { if (window.confirm("سيتم حذف ملف الصوت المملوك وفصله عن الشخصية. هل تريد المتابعة؟")) void manageSavedAudio(null, "remove", audioId); }} sourceWarnings={candidate.validation.parsed.warnings || []} asset={selectedCharacter || {
           id: candidate.id, type: candidate.type, name: candidate.name,
           path: candidate.imagePreviewUrl, previewUrl: candidate.imagePreviewUrl,
           atlasFormat: candidate.validation.parsed.format, atlasFrames: candidate.validation.parsed.frames,
