@@ -197,6 +197,34 @@ function FolderCandidate({ candidate, assets = [], disabled, reviewAction, defau
     }
   }
 
+  const candidateFrameConfig = candidate.validation.parsed?.frameConfig || {};
+  const candidateDraftAsset = {
+    id: candidate.id,
+    type: candidate.type,
+    name: candidate.name,
+    path: candidate.imagePreviewUrl,
+    previewUrl: candidate.imagePreviewUrl,
+    width: candidate.validation.actualDimensions?.width || 128,
+    height: candidate.validation.actualDimensions?.height || 128,
+    frameCount: candidate.validation.frameCount || candidate.validation.parsed?.frames?.length || 1,
+    rows: candidateFrameConfig.rows || 1,
+    columns: candidateFrameConfig.columns || candidate.validation.parsed?.frames?.length || 1,
+    fps: candidate.validation.fps || candidateFrameConfig.fps || 10,
+    atlasFrames: candidate.validation.parsed?.frames || [],
+    atlasFrameConfig: candidateFrameConfig,
+    atlasAnimations: candidate.editedAnimations ?? candidate.validation.parsed?.animations ?? {},
+    flipX: candidate.flipX === true,
+    fxProfile: candidate.fxProfile || { version: 1, profile: {} },
+    combat: {
+      ...(candidate.combatSettings || {}),
+      ...(candidate.projectileCombat || candidate.validation.parsed?.combat || {}),
+      projectile: candidate.projectileAssetId
+        ? { ...(candidate.projectileCombat?.projectile || {}), id: candidate.projectileAssetId }
+        : candidate.projectileCombat?.projectile || null
+    },
+    unifiedCombatProfile: candidate.unifiedCombatProfile,
+    effects: candidate.effects || []
+  };
   const projectileLinkSection = <details id={"atlas-projectile-link-" + candidate.key} className="fx-atlas-dashboard-accordion fx-atlas-dashboard-card">
     <summary><span><small>إعدادات الهجوم</small><strong>ربط قذيفة بالشخصية</strong></span></summary>
     <section className="fx-panel fx-atlas-character-loadout fx-atlas-dashboard-card fx-atlas-dashboard-projectile" aria-label="ربط قذيفة بالشخصية">
@@ -220,14 +248,14 @@ function FolderCandidate({ candidate, assets = [], disabled, reviewAction, defau
         : <div className="fx-atlas-draft-workspace">
           <FxProjectileLibrary
             key={candidate.key + ":draft-projectile:" + (candidate.projectileAssetId || "")}
-            asset={{ id: candidate.id, type: candidate.type, name: candidate.name, frameCount: candidate.validation.frameCount || candidate.validation.parsed?.frames?.length || 1, atlasAnimations: candidate.editedAnimations ?? candidate.validation.parsed?.animations ?? {}, fxProfile: candidate.fxProfile || { version: 1, profile: {} }, combat: { ...(candidate.projectileCombat || candidate.validation.parsed?.combat || {}), projectile: candidate.projectileAssetId ? { ...(candidate.projectileCombat?.projectile || {}), id: candidate.projectileAssetId } : candidate.projectileCombat?.projectile || null }, effects: candidate.effects || [] }}
+            asset={candidateDraftAsset}
             draftMode
             onDraftChange={(value) => onProjectileDraftChange?.(candidate.key, value)}
             disabled={disabled}
           />
           {candidate.type === "monster" && <UnifiedMonsterCombatEditor
             key={candidate.key + ":draft-unified-combat"}
-            asset={{ id: candidate.id, type: "monster", name: candidate.name, frameCount: candidate.validation.frameCount || candidate.validation.parsed?.frames?.length || 1, atlasAnimations: candidate.editedAnimations ?? candidate.validation.parsed?.animations ?? {}, unifiedCombatProfile: candidate.unifiedCombatProfile }}
+            asset={candidateDraftAsset}
             assets={assets}
             draftMode
             onDraftChange={(value) => onProjectileDraftChange?.(candidate.key, { unifiedCombatProfile: value })}
