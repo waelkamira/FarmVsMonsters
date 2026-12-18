@@ -752,6 +752,16 @@ test("saved Atlas characters keep identity editing in the import workspace and p
   assert.match(folderImporter, /حفظ اسم الشخصية/);
 });
 
+test("selecting a saved Studio asset loads and saves that asset's own identity, scale, and combat values", () => {
+  assert.match(folderImporter, /const workspaceName = workspaceOverrides\?\.name \?\?/);
+  assert.match(folderImporter, /const workspaceScalePercent = workspaceOverrides\?\.scalePercent \?\? selectedCharacter\?\.combat\?\.sizePercent/);
+  assert.match(folderImporter, /const workspaceCombatSettings = workspaceOverrides\?\.combatSettings \?\? savedWorkspaceCombatSettings/);
+  assert.match(folderImporter, /settings: \{ name: String\(workspaceName/);
+  assert.match(folderImporter, /name: String\(workspaceName\)\.trim\(\)/);
+  assert.match(folderImporter, /gameScalePercent=\{workspaceScalePercent\}/);
+  assert.match(folderImporter, /value: workspaceCombatSettings/);
+});
+
 test("saved Atlas candidates switch the import preview into the persisted Studio workspace", () => {
   assert.match(folderImporter, /previewMode=\{selectedCharacter \? "workspace" : "import"\}/);
   assert.match(folderImporter, /asset=\{selectedCharacter \|\| \{/);
