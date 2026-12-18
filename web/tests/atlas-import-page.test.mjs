@@ -642,3 +642,10 @@ test("Atlas monster editor manages owned audio files through the same Atlas work
   assert.match(preview, /حذف ملف الصوت/);
   assert.match(atlasCss, /\.fx-atlas-audio-management/);
 });
+
+test("Atlas audio frame edits preserve the selected animation frame start time", () => {
+  assert.match(preview, /getAtlasAnimationFrameStartMs\(animations\?\.\[state\], frameIndex/);
+  assert.match(assetsRoute, /ownerAudioState:cue\.state/);
+  assert.match(assetsRoute, /events\[cue\.state\]/);
+  assert.match(assetsRoute, /safeAssetPath\(existing\.path\)/);
+});
