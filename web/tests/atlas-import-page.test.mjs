@@ -39,6 +39,7 @@ test("Atlas Import orders character identity, in-game settings, then Atlas comba
   assert.ok(monsterBehaviorPosition > atlasCombatPosition, "monster behavior controls follow Atlas combat settings");
   assert.doesNotMatch(folderImporter, /identityFields=/);
   assert.match(folderImporter, /characterCombatSettings=\{\{/);
+  assert.match(preview, /import AtlasCombatSettings from "\.\/AtlasCombatSettings\.jsx";/);
   assert.doesNotMatch(importer, /المعرّف البرمجي/);
 });
 
