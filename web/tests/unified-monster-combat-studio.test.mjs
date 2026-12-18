@@ -89,12 +89,12 @@ test("legacy Studio monster melee and projectile settings migrate into the unifi
   assert.equal(meleeAndProjectile.attacks[0].damage, 60);
   assert.equal(meleeAndProjectile.attacks[0].cooldownMs, 900);
   assert.equal(meleeAndProjectile.attacks[1].means, "projectile");
-  assert.equal(meleeAndProjectile.attacks[1].rangeStage, 8);
+  assert.equal(meleeAndProjectile.attacks[1].rangeStage, 1, "projectile attacks without an authored range default to contact");
   assert.equal(meleeAndProjectile.attacks[1].maxRange, 1280);
   assert.equal(meleeAndProjectile.attacks[1].projectile.key, "studio-projectile-shared-shot");
 });
 
-test("a projectile monster with no explicit attack list migrates its saved loadout to stage eight", () => {
+test("a projectile monster with no explicit attack list migrates its saved loadout to contact range by default", () => {
   const profile = createDefaultUnifiedMonsterCombatProfile({
     ...monster,
     combat: {
@@ -105,7 +105,7 @@ test("a projectile monster with no explicit attack list migrates its saved loado
   });
   assert.equal(profile.attacks.length, 1);
   assert.equal(profile.attacks[0].means, "projectile");
-  assert.equal(profile.attacks[0].rangeStage, 8);
+  assert.equal(profile.attacks[0].rangeStage, 1);
   assert.equal(profile.attacks[0].maxRange, 1280);
   assert.equal(profile.attacks[0].projectile.assetId, "shot-id");
   assert.equal(profile.attacks[0].projectile.key, "studio-projectile-shot");
@@ -289,7 +289,7 @@ test("Atlas-only attack animations resolve and play without legacy state texture
   assert.ok(method.includes("asset.stateAnimationTextureKeys?.[resolvedState]"));
 });
 
-test("monster attacks share the eight grid-distance stages and projectiles default to the farthest cell", () => {
+test("monster attacks share the eight grid-distance stages and missing projectile ranges default to contact", () => {
   const profile = createDefaultUnifiedMonsterCombatProfile(monster);
   assert.equal(profile.attacks[0].rangeStage, 1);
   const projectileProfile = validProfile();
@@ -298,8 +298,8 @@ test("monster attacks share the eight grid-distance stages and projectiles defau
   delete projectileProfile.attacks[0].rangeStage;
   const assets = [{ id: "shared-shot", type: "projectile", status: "draft", path: "/assets/projectiles/shared/shared-shot.webp" }];
   const normalizedProjectile = normalizeUnifiedMonsterCombatProfile(projectileProfile, monster, assets).attacks[0];
-  assert.equal(normalizedProjectile.rangeStage, 8);
-  assert.equal(normalizedProjectile.maxRange, 1280, "legacy projectile attacks default to the full 1280px arena width");
+  assert.equal(normalizedProjectile.rangeStage, 1);
+  assert.equal(normalizedProjectile.maxRange, 1, "legacy projectile attacks without an authored range must not attack across the arena");
 });
 
 
