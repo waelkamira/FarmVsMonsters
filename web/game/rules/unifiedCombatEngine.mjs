@@ -335,12 +335,12 @@ export function resolveUnifiedAttackRangePx(attack, cellSizePx) {
     throw new RangeError("INVALID_UNIFIED_ATTACK_RANGE");
   }
   const stage = attack.rangeStage;
-  if (stage === undefined || stage === null || stage === 8) return attack.maxRange;
-  if (!Number.isInteger(stage) || stage < 1 || stage > 7 ||
+  if (attack.means === "projectile" || stage === undefined || stage === null) return attack.maxRange;
+  if (!Number.isInteger(stage) || stage < 1 || stage > 8 ||
       !finite(cellSizePx) || cellSizePx <= 0) {
     throw new RangeError("INVALID_UNIFIED_ATTACK_RANGE_STAGE");
   }
-  // Stage 1 is physical contact (a 1px tolerance); stages 2–7 add empty grid cells.
+  // Stages 1–8 represent 0–7 empty grid cells; one pixel allows physical contact.
   return (stage - 1) * cellSizePx + 1;
 }
 
