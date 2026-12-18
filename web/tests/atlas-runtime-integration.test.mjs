@@ -78,7 +78,7 @@ test("BattleScene registers atlas textures and feeds explicit authored frames to
   assert.match(battleScene, /for \(const monster of this\.studioMonsters\) \{[\s\S]*?\n    \}\s*this\.stageMonsterEntries = this\.stageMonsterEntries\.filter/);
   assert.match(battleScene, /resolveStudioAtlasAnimationName\(monster\.studioMonster, action\)/);
   assert.match(atlasImportPage, /<AtlasImportPanel/);
-  assert.match(atlasImportPanel, /import AtlasAnimationPreview from "\.\/AtlasImportAnimationPreview\.jsx"/);
+  assert.match(atlasFolderImport, /import AtlasAnimationPreview from "\.\/AtlasImportAnimationPreview\.jsx"/);
 });
 
 test("published Atlas characters keep logical frame metadata and render their individual frames", () => {
