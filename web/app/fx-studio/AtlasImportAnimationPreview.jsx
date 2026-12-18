@@ -1236,7 +1236,7 @@ export default function AtlasAnimationPreview({ asset, onSaved, onClose, preview
           </div>}
           <div className="fx-atlas-import-stage-column">
           <b>معاينة الشخصية</b>
-        <div className={"fx-atlas-stage" + (previewMode === "import" ? " fx-atlas-stage--import" : "")}>
+        <div className={"fx-atlas-stage" + (isAtlasWorkspace ? " fx-atlas-stage--import" : "")}>
           {imageError ? <p role="alert">{displayMessage(imageError, "تعذر تحميل صورة Atlas.")}</p> : !source ? <p role="alert">لا يوجد مسار لصورة Atlas.</p> : !image ? <p role="status">جارٍ تحميل صورة Atlas…</p> : <div ref={phaserHostRef} className="fx-atlas-phaser-host is-preview-draggable" aria-label={`معاينة Phaser للحركة ${animationName || "المحددة"}`}><span className="fx-atlas-phaser-status" hidden={phaserReady}>{phaserError ? "تعذر تشغيل معاينة Phaser: " + phaserError : "جارٍ تجهيز معاينة Phaser…"}</span></div>}
         </div>
           </div>
@@ -1346,18 +1346,18 @@ export default function AtlasAnimationPreview({ asset, onSaved, onClose, preview
             return <div className="fx-atlas-audio-cue-row" key={entry.assetId || entry.id || index}>
               <b>{entry.name || entry.filename || entry.assetId || "ملف صوت " + (index + 1)}</b>
               <label>الحالة المرتبطة
-                <select value={state} onChange={(event) => onAudioFilesChange?.((current) => current.map((item, itemIndex) => itemIndex === index ? { ...item, state: event.target.value, frameIndex: 0, atMs: 0 } : item))}>
+                <select value={state} disabled={workspaceDisabled} onChange={(event) => onAudioFilesChange?.((current) => current.map((item, itemIndex) => itemIndex === index ? { ...item, state: event.target.value, frameIndex: 0, atMs: 0 } : item))}>
                   {getAtlasAudioStates(asset.type).map((value) => <option key={value} value={value}>{value}</option>)}
                 </select>
               </label>
               <label>إطار التشغيل
-                <input type="number" min="0" max={Math.max(0, clipLength - 1)} step="1" value={Number(entry.frameIndex ?? 0)} onChange={(event) => onAudioFilesChange?.((current) => current.map((item, itemIndex) => itemIndex === index ? { ...item, frameIndex: Number(event.target.value), atMs: 0 } : item))}/>
+                <input type="number" min="0" max={Math.max(0, clipLength - 1)} step="1" value={Number(entry.frameIndex ?? 0)} disabled={workspaceDisabled} onChange={(event) => onAudioFilesChange?.((current) => current.map((item, itemIndex) => itemIndex === index ? { ...item, frameIndex: Number(event.target.value), atMs: 0 } : item))}/>
               </label>
               <label>التوقيت الإضافي (ms)
-                <input type="number" min="0" max="10000" step="1" value={Number(entry.atMs ?? 0)} onChange={(event) => onAudioFilesChange?.((current) => current.map((item, itemIndex) => itemIndex === index ? { ...item, atMs: Number(event.target.value), frameIndex: null } : item))}/>
+                <input type="number" min="0" max="10000" step="1" value={Number(entry.atMs ?? 0)} disabled={workspaceDisabled} onChange={(event) => onAudioFilesChange?.((current) => current.map((item, itemIndex) => itemIndex === index ? { ...item, atMs: Number(event.target.value), frameIndex: null } : item))}/>
               </label>
               <label className="fx-atlas-import-audio-loop-setting">
-                <input type="checkbox" checked={entry.loop === true} onChange={(event) => onAudioFilesChange?.((current) => current.map((item, itemIndex) => itemIndex === index ? { ...item, loop: event.target.checked } : item))}/>
+                <input type="checkbox" checked={entry.loop === true} disabled={workspaceDisabled} onChange={(event) => onAudioFilesChange?.((current) => current.map((item, itemIndex) => itemIndex === index ? { ...item, loop: event.target.checked } : item))}/>
                 <span>تكرار الصوت</span>
               </label>
             </div>;
