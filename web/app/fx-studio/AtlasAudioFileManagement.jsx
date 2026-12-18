@@ -4,9 +4,9 @@ import { useState } from "react";
 import { getAtlasAudioStates } from "../../game/studio/atlasAudioCues.mjs";
 
 export default function AtlasAudioFileManagement({ assetType, audioFiles = [], disabled = false, busy = false, draftMode = false, onManage, onDraftFilesChange }) {
-  const [audioState, setAudioState] = useState("walk");
-  const [replaceAudioId, setReplaceAudioId] = useState("");
   const states = getAtlasAudioStates(assetType);
+  const [audioState, setAudioState] = useState(states[0] || "walk");
+  const [replaceAudioId, setReplaceAudioId] = useState("");
   const selectedId = draftMode && !replaceAudioId.startsWith("draft:") ? "" : replaceAudioId;
   return <section className="fx-atlas-audio-management" aria-label="إدارة ملفات صوت الشخصية">
     <strong>إضافة واستبدال ملفات الصوت</strong>
