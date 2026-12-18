@@ -8,7 +8,6 @@ import ProjectileAttachmentEditor from "../components/ProjectileAttachmentEditor
 
 import {
   getStudioAtlasAnimationWarnings,
-  getStudioAtlasPositionTimeMs,
   getStudioAtlasPreviewFrame,
   normalizeStudioAtlasPreviewScale
 } from "../../game/studio/atlasPreview.mjs";
@@ -496,15 +495,13 @@ const EMPTY_AUDIO_FILES = Object.freeze([]);
 
 function describeWarning(warning) {
   if (warning.code === "empty-animation") return `الحركة "${warning.animationName}" فارغة.`;
-  if (warning.code === "attack-without-hit-frame") return "حركة attack لا تملك موضع hitFrame محدداً.";
-  if (warning.code === "hit-frame-out-of-range") return `hitFrame (${warning.hitFrame}) خارج نطاق attack الجديد (0–${warning.frameCount - 1}).`;
   if (warning.code === "transition-to-walk-difference") return `نهاية ${warning.animationName} تختلف كثيراً عن بداية walk في الأبعاد أو الإزاحة؛ لا يوجد انتقال خاص بين الحركتين في Runtime.`;
   if (warning.code === "animation-endpoint-difference") return `بداية ونهاية "${warning.animationName}" تختلفان كثيراً في الأبعاد أو الإزاحة.`;
   return warning.code;
 }
 
 function initialCombat(asset) {
-  if (asset.atlasCombat) return { ...asset.atlasCombat };
+  if (asset.atlasCombat) return { ...asset.atlasCombat, hitFrame: 0 };
   return null;
 }
 
@@ -634,7 +631,7 @@ export default function AtlasAnimationPreview({ asset, onSaved, onClose, preview
   const warnings = useMemo(() => getStudioAtlasAnimationWarnings({
     atlasFrames: frames,
     atlasAnimations: animations,
-    atlasCombat: combat,
+    atlasCombat: combat ? { ...combat, hitFrame: 0 } : combat,
     requireHitFrame: asset.type === "monster"
   }), [frames, animations, combat, asset.type]);
   const frameUsage = useMemo(() => {
@@ -676,15 +673,6 @@ export default function AtlasAnimationPreview({ asset, onSaved, onClose, preview
       return frame ? [] : [{ animationName: name, frameName: frameReferenceName(reference) || "موضع " + (index + 1) }];
     })
   );
-  const attackLength = Array.isArray(animations.attack?.frames) ? animations.attack.frames.length : 0;
-  const attackFps = Number(animations.attack?.fps ?? asset.atlasFrameConfig?.fps) || 10;
-  const invalidHitFrame = Boolean(combat && (
-    combat.hitFrame === "" ||
-    combat.hitFrame == null ||
-    !Number.isInteger(Number(combat.hitFrame)) ||
-    Number(combat.hitFrame) < 0 ||
-    Number(combat.hitFrame) >= attackLength
-  ));
   const outOfBoundsFrames = image ? frames.filter((frame) =>
     frame.x < 0 || frame.y < 0 || frame.width < 1 || frame.height < 1 ||
     frame.x + frame.width > image.width || frame.y + frame.height > image.height
@@ -1088,7 +1076,7 @@ export default function AtlasAnimationPreview({ asset, onSaved, onClose, preview
       walkSpeed: "",
       range: "",
       damage: "",
-      hitFrame: currentAttackPosition ?? "",
+      hitFrame: 0,
       cooldownMs: 2400,
       hurtImmunityMs: 500
     });
@@ -1098,10 +1086,6 @@ export default function AtlasAnimationPreview({ asset, onSaved, onClose, preview
   async function saveEdits() {
     if (!editorValidation.valid) {
       setMessage("لا يمكن الحفظ: أصلح الحركات الفارغة أو مراجع الإطارات المفقودة أولاً.");
-      return;
-    }
-    if (invalidHitFrame) {
-      setMessage("لا يمكن الحفظ: موضع hitFrame يجب أن يكون ضمن تسلسل attack الجديد (0-based).");
       return;
     }
     if (previewMode === "import") {
@@ -1190,10 +1174,6 @@ export default function AtlasAnimationPreview({ asset, onSaved, onClose, preview
 
   const selectedAtlasFrameIndex = currentFrame ? atlasFrameIndex(currentFrame, frames) : -1;
   const currentAttackPosition = animationName === "attack" ? currentSequencePosition : null;
-  const hitPosition = combat && combat.hitFrame !== "" && Number.isInteger(Number(combat.hitFrame))
-    ? Number(combat.hitFrame) : null;
-  const hitPositionTimeMs = hitPosition == null
-    ? null : getStudioAtlasPositionTimeMs(animations.attack, hitPosition, attackFps);
 
   const previewContent = <section className={"fx-atlas-preview" + (previewMode === "import" ? " fx-atlas-preview--import" : "")} aria-label="محرر حركات Atlas" tabIndex={0} onKeyDown={handleEditorKeyDown}>
     <div className="fx-atlas-preview-heading">
@@ -1263,7 +1243,7 @@ export default function AtlasAnimationPreview({ asset, onSaved, onClose, preview
         {previewMode === "import" && <AtlasFrameLibrary frames={frames} image={image} frameUsage={frameUsage} selectedAnimation={animationName} onAddLibraryFrame={(frame) => addFrameToAnimation(frame)} />}
         {previewMode === "import" && characterCombatSettings && <AtlasCombatSettings {...characterCombatSettings} />}
     {asset.type === "monster" && <section className="fx-atlas-combat-editor" aria-label="إعدادات قتال Atlas">
-      <div className="fx-atlas-editor-heading"><h4>إعدادات قتال Atlas</h4><small>hitFrame هو موضع attack يبدأ من 0، وليس رقم إطار Atlas.</small></div>
+      <div className="fx-atlas-editor-heading"><h4>إعدادات قتال Atlas</h4><small>توقيت الإصابة يُؤخذ تلقائياً من أول إطار في حركة attack المحددة في Studio.</small></div>
       {!combat ? <button type="button" onClick={createCombat}>إنشاء إعدادات قتال لهذا الأصل</button> : <>
         <div className="fx-atlas-combat-fields">
           <label>الاتجاه
@@ -1273,23 +1253,20 @@ export default function AtlasAnimationPreview({ asset, onSaved, onClose, preview
           </label>
           {[
             ["walkSpeed", "سرعة المشي"],
-            ["range", "مدى الهجوم"],
             ["damage", "الضرر"],
-            ["hitFrame", "hitFrame · موضع attack"],
             ["cooldownMs", "التبريد (ms)"],
             ["hurtImmunityMs", "مناعة الإصابة (ms)"]
           ].map(([field, label]) => <label key={field}>{label}
-            <input type="number" min={field === "hitFrame" ? 0 : undefined} step="any"
+            <input type="number" step="any"
               value={combat[field] ?? ""}
               onChange={(event) => updateCombat(field, event.target.value === "" ? "" : Number(event.target.value))} />
           </label>)}
+          <div className="fx-attack-range-control" role="group" aria-label="عدد المربعات الفارغة بين الوحش والهدف">
+            <span>عدد المربعات الفارغة بين الوحش والهدف</span>
+            <div className="fx-attack-range-cells">{Array.from({ length: 8 }, (_, cells) => { const selected = Math.max(0, Math.min(7, Math.round((Number(combat.range ?? 190) - 1) / 160))) === cells; return <button type="button" key={cells} aria-pressed={selected} className={selected ? "is-selected" : ""} onClick={() => updateCombat("range", cells * 160 + 1)}><strong>{cells}</strong><small>{cells === 0 ? "تلامس" : "فارغ"}</small></button>; })}</div>
+          </div>
         </div>
-        <p className="fx-atlas-hit-position" aria-live="polite">
-          hitFrame ÷ FPS: {hitPosition == null ? "—" : (hitPosition / attackFps).toFixed(3)} ثانية ·
-          الزمن الفعلي مع مدد المواضع: {hitPositionTimeMs == null ? "—" : (hitPositionTimeMs / 1000).toFixed(3)} ثانية · FPS attack: {attackFps}
-        </p>
-        {invalidHitFrame && <p className="fx-help fx-warning" role="alert">hitFrame خارج نطاق تسلسل attack الحالي ({attackLength} موضعاً). عدّل حدود attack أو اختر موضعاً صالحاً قبل الحفظ.</p>}
-        <button type="button" className="fx-atlas-danger-button" onClick={() => setCombat(null)}>إزالة إعدادات القتال</button>
+                <button type="button" className="fx-atlas-danger-button" onClick={() => setCombat(null)}>إزالة إعدادات القتال</button>
       </>}
     </section>}
         {previewMode === "import" && belowFrameLibrary}
@@ -1347,10 +1324,7 @@ export default function AtlasAnimationPreview({ asset, onSaved, onClose, preview
             stepClipPosition(1);
           }}>خطوة للأمام</button>
           <button type="button" disabled={selectedLength < 1} onClick={() => { stopPlayback(true); seekToPosition(0); }}>إيقاف وإرجاع للبداية</button>
-        <button type="button" disabled={!combat || currentAttackPosition == null} onClick={() => {
-          setCombat((current) => current ? { ...current, hitFrame: currentAttackPosition } : current);
-        }}>تعيين hitFrame للإطار الحالي</button>
-          <label>سرعة التشغيل
+                  <label>سرعة التشغيل
             <select value={speed} onChange={(event) => setSpeed(Number(event.target.value))}>
               <option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="1">1×</option>
               <option value="1.5">1.5×</option><option value="2">2×</option>
@@ -1368,10 +1342,7 @@ export default function AtlasAnimationPreview({ asset, onSaved, onClose, preview
           إطار Atlas: {selectedAtlasFrameIndex < 0 ? "—" : selectedAtlasFrameIndex}
           {currentFrame ? " · الاسم: " + currentFrame.name : ""}
         </p>
-        {currentAttackPosition != null && <p className="fx-atlas-hit-position" aria-live="polite">
-          موضع attack المحدد: {currentAttackPosition} · hitFrame: {combat?.hitFrame ?? "غير محدد"}
-        </p>}
-      </div>}
+              </div>}
     </div>
 
     <div className="fx-atlas-audio-elements" aria-hidden="true">
@@ -1440,7 +1411,7 @@ export default function AtlasAnimationPreview({ asset, onSaved, onClose, preview
     <div className="fx-atlas-save-row">
       <span>سيُحفظ التعديل كمسودة بإصدار جديد؛ ملفات Atlas وJSON الأصلية لا تتغير.</span>
       {previewMode === "import" ? <>
-        <button type="button" className="fx-atlas-import-save" disabled={busy || invalidHitFrame || !editorValidation.valid} onClick={saveEdits}>✓ حفظ التغييرات</button>
+        <button type="button" className="fx-atlas-import-save" disabled={busy || !editorValidation.valid} onClick={saveEdits}>✓ حفظ التغييرات</button>
         <button type="button" className="fx-atlas-import-reset" onClick={() => {
           stopPlayback(true);
           commitAnimations(JSON.parse(JSON.stringify(initialAnimations)));
@@ -1453,7 +1424,7 @@ export default function AtlasAnimationPreview({ asset, onSaved, onClose, preview
         <label className="fx-atlas-add-audio-button">♫ إضافة صوت جديد للحركة الحالية
           <input type="file" accept=".ogg,audio/ogg" multiple hidden onChange={addAudioFiles} />
         </label>
-      </> : <button type="button" disabled={busy || invalidHitFrame || !editorValidation.valid} onClick={saveEdits}>{busy ? "جارٍ الحفظ…" : "حفظ تعديلات Atlas"}</button>}
+      </> : <button type="button" disabled={busy || !editorValidation.valid} onClick={saveEdits}>{busy ? "جارٍ الحفظ…" : "حفظ تعديلات Atlas"}</button>}
       {revisionConflict && <button type="button" onClick={() => onSaved?.(asset.id)}>إعادة تحميل الإصدار الأحدث</button>}
     </div>
     {previewMode === "import" && reviewAction && <div className="fx-atlas-preview-review-action">{reviewAction}</div>}

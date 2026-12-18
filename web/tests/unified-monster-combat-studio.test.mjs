@@ -55,7 +55,7 @@ test("default unified monster profile exposes editable v4 movement, collision, s
   assert.equal(profile.collision.widthPct, 30);
   assert.equal(profile.globalCooldownMs, 0);
   assert.equal(profile.attacks[0].interruptible, "windup_only");
-  assert.equal(profile.attacks[0].clip.releaseFrame, 34);
+  assert.equal(profile.attacks[0].clip.releaseFrame, 1, "impact defaults to the first attack frame");
   assert.equal(profile.attacks[0].clip.reloadDoneFrame, 48);
   assert.equal(profile.targeting.blockersOnly, false);
 });
@@ -111,8 +111,8 @@ test("a projectile monster with no explicit attack list migrates its saved loado
   assert.equal(profile.attacks[0].projectile.key, "studio-projectile-shot");
 });
 
-test("only stage one is classified as close melee; empty-cell stages are medium or long reach", () => {
-  for (const [rangeStage, expected] of [[1, "close"], [2, "medium"], [3, "medium"], [4, "medium"], [5, "medium"], [6, "long"], [7, "long"]]) {
+test("monster melee range stages cover zero through seven empty grid cells", () => {
+  for (const [rangeStage, expected] of [[1, "close"], [2, "medium"], [3, "medium"], [4, "medium"], [5, "long"], [6, "long"], [7, "long"], [8, "long"]]) {
     const profile = createDefaultUnifiedMonsterCombatProfile({
       ...monster,
       monsterBehavior: { attacks: [{ id: "range-test", kind: "melee", rangeStage }] }
@@ -146,7 +146,8 @@ test("default monster combat profile derives attack and state timing from import
   assert.equal(profile.attacks[0].atlasAnimation, "attack");
   assert.equal(profile.attacks[0].clip.fps, 10);
   assert.equal(profile.attacks[0].clip.endFrame, 15);
-  assert.equal(profile.attacks[0].clip.releaseFrame, 11);
+  assert.equal(createDefaultUnifiedMonsterCombatProfile({ ...atlasAsset, monsterBehavior: { attacks: [{ id: "custom-start", clip: { startFrame: 5, endFrame: 15 } }] } }).attacks[0].clip.releaseFrame, 5);
+  assert.equal(profile.attacks[0].clip.releaseFrame, 1, "Atlas attack impact is automatic at the first configured frame");
   assert.equal(profile.clips.states.idle_or_walk.endFrame, 8);
   assert.equal(profile.clips.states.hurt.endFrame, 4);
   assert.equal(profile.clips.states.death.endFrame, 20);
@@ -288,7 +289,7 @@ test("Atlas-only attack animations resolve and play without legacy state texture
   assert.ok(method.includes("asset.stateAnimationTextureKeys?.[resolvedState]"));
 });
 
-test("monster attack range stages default to one empty cell and legacy projectile attacks normalize to stage eight", () => {
+test("monster attacks share the eight grid-distance stages and projectiles default to the farthest cell", () => {
   const profile = createDefaultUnifiedMonsterCombatProfile(monster);
   assert.equal(profile.attacks[0].rangeStage, 1);
   const projectileProfile = validProfile();

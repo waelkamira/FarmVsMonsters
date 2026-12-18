@@ -154,12 +154,6 @@ export function validateUnifiedCombatProfile(profile) {
         (!Number.isInteger(attack.rangeStage) || attack.rangeStage < 1 || attack.rangeStage > 8)) {
       fail(prefix + "rangeStage", "must be an integer from 1 to 8.");
     }
-    if (attack.rangeStage === 8 && attack.means !== "projectile") {
-      fail(prefix + "rangeStage", "stage 8 requires a projectile attack.");
-    }
-    if (attack.rangeStage !== undefined && attack.means === "projectile" && attack.rangeStage !== 8) {
-      fail(prefix + "rangeStage", "projectile attacks must use stage 8.");
-    }
     if (!finite(attack.minRange) || attack.minRange < 0 ||
         !finite(attack.maxRange) || attack.maxRange <= attack.minRange) {
       fail(prefix + "minRange/maxRange", "must define a non-empty non-negative half-open range.");
@@ -335,12 +329,12 @@ export function resolveUnifiedAttackRangePx(attack, cellSizePx) {
     throw new RangeError("INVALID_UNIFIED_ATTACK_RANGE");
   }
   const stage = attack.rangeStage;
-  if (stage === undefined || stage === null || stage === 8) return attack.maxRange;
-  if (!Number.isInteger(stage) || stage < 1 || stage > 7 ||
+  if (stage === undefined || stage === null) return attack.maxRange;
+  if (!Number.isInteger(stage) || stage < 1 || stage > 8 ||
       !finite(cellSizePx) || cellSizePx <= 0) {
     throw new RangeError("INVALID_UNIFIED_ATTACK_RANGE_STAGE");
   }
-  // Stage 1 is physical contact (a 1px tolerance); stages 2–7 add empty grid cells.
+  // Stages 1–8 represent 0–7 empty grid cells; one pixel allows physical contact.
   return (stage - 1) * cellSizePx + 1;
 }
 
@@ -396,7 +390,7 @@ function withinRange(attack, distance, useHysteresis = false) {
   const maxDistance = attack.maxRange * factor;
   // Authored grid stages stop movement at their exact edge distance. Treat that
   // boundary as in-range so a melee unit cannot deadlock one pixel before contact.
-  const reachesBoundary = Number.isInteger(attack.rangeStage) && attack.rangeStage >= 1 && attack.rangeStage <= 7;
+  const reachesBoundary = Number.isInteger(attack.rangeStage) && attack.rangeStage >= 1 && attack.rangeStage <= 8;
   return distance >= attack.minRange / factor &&
     (distance < maxDistance || (reachesBoundary && distance <= maxDistance));
 }

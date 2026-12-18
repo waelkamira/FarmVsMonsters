@@ -38,8 +38,7 @@ test("fires one hit at the sequence position time while preserving repeated sour
     config, deltaMs: 100, target, distance: 100, attackFrameCount: frameCount
   });
   assert.equal(afterHit.events.filter((event) => event.type === "hit").length, 0);
-  assert.equal(config.hitFrame / config.fps, 2 / 12);
-  assert.deepEqual([18, 41, 41, 42].slice(config.hitFrame, config.hitFrame + 1), [41]);
+  assert.equal(config.hitFrame, 2, "the raw fixture remains authored data; runtime validation derives frame zero");
 });
 
 test("fires once when a low-FPS delta skips over the hit position", () => {
@@ -266,5 +265,5 @@ test("a 92-frame custom Atlas sequence validates hit position 34", () => {
     walk: 18, attack: 36, hurt: 12, death: 30
   });
   assert.equal(parsed.animations.attack.frames[34].frame, "51");
-  assert.equal(parsed.atlasCombat.hitFrame / parsed.atlasCombat.fps, 34 / 12);
+  assert.equal(parsed.atlasCombat.hitFrame, 0, "impact is automatically aligned to the first attack sequence position");
 });

@@ -191,36 +191,21 @@ export default function UnifiedMonsterCombatEditor({ asset, assets = [], onSaved
         <TextField label="معرّف الهجوم" value={attack.id} onChange={(next) => patchAttack(attack.id, (current) => ({ ...current, id: next }))} disabled={disabled}/>
         <label>مفعّل<input type="checkbox" checked={attack.enabled !== false} disabled={disabled}
           onChange={(event) => patchAttack(attack.id, (current) => ({ ...current, enabled: event.target.checked }))}/></label>
-        <SelectField label="مرحلة مدى الهجوم" value={String(attack.rangeStage ?? (attack.means === "projectile" ? 8 : 1))} options={[
-          ["1","1 · قريب — تماس مع النبتة"], ["2","2 · متوسط — مربع فارغ واحد"],
-          ["3","3 · متوسط — مربعان فارغان"], ["4","4 · متوسط — 3 مربعات فارغة"],
-          ["5","5 · متوسط — 4 مربعات فارغة"], ["6","6 · بعيد — 5 مربعات فارغة"],
-          ["7","7 · بعيد جداً — 6 مربعات فارغة"], ["8","8 · بعيد — مقذوف"]
-        ]} onChange={(next) => patchAttack(attack.id, (current) => {
-          const rangeStage = Number(next);
-          const range = rangeStage === 8 ? "global" : rangeStage <= 3 ? "close" : rangeStage <= 5 ? "medium" : "long";
-          return { ...current, rangeStage, range,
-            maxRange: rangeStage === 8 && current.rangeStage !== 8
-              ? Math.max(Number(current.maxRange) || 0, (Number(current.minRange) || 0) + 1, 1280)
-              : current.maxRange,
-            means: rangeStage === 8 ? "projectile" : current.means === "projectile" ? "bite" : current.means,
-            projectile: rangeStage === 8 ? current.projectile : null };
-        })} disabled={disabled}/>
+        <div className="fx-attack-range-control" role="group" aria-label="عدد المربعات الفارغة بين المهاجم والهدف">
+          <span>عدد المربعات الفارغة بين المهاجم والهدف</span>
+          <div className="fx-attack-range-cells">{Array.from({ length: 8 }, (_, cells) => {
+            const selected = Math.max(0, Math.min(7, Number(attack.rangeStage ?? 1) - 1)) === cells;
+            return <button type="button" key={cells} disabled={disabled} aria-pressed={selected}
+              className={selected ? "is-selected" : ""} onClick={() => patchAttack(attack.id, (current) => {
+                const rangeStage = cells + 1;
+                return { ...current, rangeStage, range: rangeStage === 1 ? "close" : rangeStage <= 4 ? "medium" : "long" };
+              })}><strong>{cells}</strong><small>{cells === 0 ? "تلامس" : "فارغ"}</small></button>;
+          })}</div>
+        </div>
         <SelectField label="وسيلة الهجوم" value={attack.means} options={[["bite","عضّ"],["strike","ضرب"],["tool","أداة"],["projectile","مقذوف"],["energy","طاقة"],["wave","موجة"]]}
-          onChange={(next) => patchAttack(attack.id, (current) => {
-            const rangeStage = next === "projectile" ? 8 : current.rangeStage === 8 ? 1 : (current.rangeStage ?? 1);
-            return { ...current, means: next, rangeStage,
-              maxRange: next === "projectile" && current.rangeStage !== 8
-                ? Math.max(Number(current.maxRange) || 0, (Number(current.minRange) || 0) + 1, 1280)
-                : current.maxRange,
-              range: rangeStage === 8 ? "global" : rangeStage === 1 ? "close" : rangeStage <= 5 ? "medium" : "long",
-              projectile: next === "projectile" ? current.projectile : null };
-          })} disabled={disabled}/>
-        <p className="fx-help">المرحلة 1 تبدأ عند تلامس حافتي التصادم؛ المراحل 2–7 تضيف من مربع إلى 6 مربعات فارغة. المرحلة 8 تستخدم مدى المقذوف المخصص.</p>
-        {Number(attack.rangeStage ?? 1) === 8 && <>
-          <NumberField label="أقل مدى للمقذوف (px)" value={attack.minRange} min={0} onChange={(next) => patchAttack(attack.id, (current) => ({ ...current, minRange: next }))} disabled={disabled}/>
-          <NumberField label="أقصى مدى للمقذوف (px)" value={attack.maxRange} min={0.01} onChange={(next) => patchAttack(attack.id, (current) => ({ ...current, maxRange: next }))} disabled={disabled}/>
-        </>}
+          onChange={(next) => patchAttack(attack.id, (current) => ({ ...current, means: next,
+            projectile: next === "projectile" ? current.projectile : null }))} disabled={disabled}/>
+        <p className="fx-help">اختر عدد خلايا الشبكة الفارغة بين حدود المهاجم والهدف. 0 يعني التلامس؛ 1 يعني وجود خلية فارغة واحدة. القاعدة نفسها تعمل لهجوم الوحش والنبتة.</p>
         <NumberField label="معامل تثبيت المدى" value={attack.rangeHysteresis} min={1} max={3} step={0.01} onChange={(next) => patchAttack(attack.id, (current) => ({ ...current, rangeHysteresis: next }))} disabled={disabled}/>
         <NumberField label="الأولوية" value={attack.priority} step={1} onChange={(next) => patchAttack(attack.id, (current) => ({ ...current, priority: next }))} disabled={disabled}/>
         <NumberField label="الضرر" value={attack.damage} min={0} onChange={(next) => patchAttack(attack.id, (current) => ({ ...current, damage: next }))} disabled={disabled}/>
@@ -238,12 +223,12 @@ export default function UnifiedMonsterCombatEditor({ asset, assets = [], onSaved
           onChange={(next) => patchAttack(attack.id, (current) => ({ ...current, atlasAnimation: next }))} disabled={disabled}/>
         <TextField label="ملف فيديو للهجوم (اختياري)" value={attack.clip?.file || ""} placeholder="اتركه فارغاً لاستخدام حركة Atlas"
           onChange={(next) => patchAttack(attack.id, (current) => ({ ...current, clip: { ...current.clip, file: next } }))} disabled={disabled}/>
-        {["fps","clipSeconds","sourceOffsetFrame","startFrame","endFrame","releaseFrame","reloadDoneFrame","windupEndFrame"].map((field) => <NumberField key={field}
-          label={{fps:"FPS",clipSeconds:"مدة المقطع (ث)",sourceOffsetFrame:"إزاحة المصدر",startFrame:"بداية المقطع",endFrame:"نهاية المقطع",releaseFrame:"إطار الأثر",reloadDoneFrame:"اكتمال التعبئة",windupEndFrame:"نهاية التهيئة"}[field]}
+        {["fps","clipSeconds","sourceOffsetFrame","startFrame","endFrame","reloadDoneFrame","windupEndFrame"].map((field) => <NumberField key={field}
+          label={{fps:"FPS",clipSeconds:"مدة المقطع (ث)",sourceOffsetFrame:"إزاحة المصدر",startFrame:"بداية المقطع",endFrame:"نهاية المقطع",reloadDoneFrame:"اكتمال التعبئة",windupEndFrame:"نهاية التهيئة"}[field]}
           value={attack.clip?.[field] ?? (field === "sourceOffsetFrame" ? 0 : undefined)}
           min={field === "fps" || field === "clipSeconds" ? 0.01 : field === "sourceOffsetFrame" ? 0 : 1}
           step={field === "clipSeconds" || field === "fps" ? 0.1 : 1}
-          onChange={(next) => patchAttack(attack.id, (current) => ({ ...current, clip: { ...current.clip, [field]: next } }))} disabled={disabled}/>)}
+          onChange={(next) => patchAttack(attack.id, (current) => ({ ...current, clip: { ...current.clip, [field]: next, ...(field === "startFrame" ? { releaseFrame: next, windupEndFrame: next } : {}) } }))} disabled={disabled}/>) }
       </div>
 
       <div className="fx-atlas-combat-grid">

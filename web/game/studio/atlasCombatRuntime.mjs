@@ -26,19 +26,12 @@ export function validateAtlasCombat(metadata, { sourceName = "" } = {}) {
       throw combatError(sourceName, field, "must be a finite number greater than 0.");
     }
   }
-  if (!Number.isInteger(combat.hitFrame) || combat.hitFrame < 0) {
-    throw combatError(sourceName, "hitFrame", "must be a non-negative integer sequence position.");
-  }
-
   const attack = metadata.states?.attack;
   if (!Array.isArray(attack?.sequence) || attack.sequence.length === 0) {
-    throw combatError(sourceName, "hitFrame", 'requires a non-empty states.attack.sequence.');
-  }
-  if (combat.hitFrame >= attack.sequence.length) {
-    throw combatError(sourceName, "hitFrame", "must be within states.attack.sequence (0 to " + (attack.sequence.length - 1) + ").");
+    throw combatError(sourceName, "range", "requires a non-empty states.attack.sequence.");
   }
   if (typeof metadata.fps !== "number" || !Number.isFinite(metadata.fps) || metadata.fps <= 0) {
-    throw combatError(sourceName, "hitFrame", "requires a positive Atlas fps value.");
+    throw combatError(sourceName, "range", "requires a positive Atlas fps value.");
   }
 
   const cooldownMs = combat.cooldownMs ?? 2400;
@@ -55,7 +48,7 @@ export function validateAtlasCombat(metadata, { sourceName = "" } = {}) {
     walkSpeed: combat.walkSpeed,
     range: combat.range,
     damage: combat.damage,
-    hitFrame: combat.hitFrame,
+    hitFrame: 0,
     cooldownMs,
     hurtImmunityMs,
     fps: metadata.fps,

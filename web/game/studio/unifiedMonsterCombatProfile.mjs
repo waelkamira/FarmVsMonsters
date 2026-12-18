@@ -26,7 +26,7 @@ export function createDefaultUnifiedMonsterCombatProfile(asset = {}, options = {
   const attackFps = Math.max(1, Number(attackAnimation?.fps) || fps);
   const frameCount = (animation, fallback) => Math.max(1, animation?.frames?.length || fallback);
   const attackEndFrame = frameCount(attackAnimation, 48);
-  const releaseFrame = Math.max(1, Math.min(attackEndFrame, Math.ceil(attackEndFrame * 0.7)));
+  const releaseFrame = 1;
   const stateRange = (animation, fallbackEnd) => ({
     startFrame: 1,
     endFrame: frameCount(animation, fallbackEnd),
@@ -70,7 +70,7 @@ export function createDefaultUnifiedMonsterCombatProfile(asset = {}, options = {
     const maxRange = isProjectile
       ? Math.max(1280, Number(rawProjectile.range) || Number(rawProjectile.settings?.range) || Number(sharedProjectile?.range) || 0)
       : Math.max(1, Number(raw.maxRange) || Number(raw.range) || 65);
-    const rangeStage = isProjectile ? 8 : Math.max(1, Math.min(7, Math.floor(Number(raw.rangeStage) || 1)));
+    const rangeStage = Math.max(1, Math.min(8, Math.floor(Number(raw.rangeStage) || (isProjectile ? 8 : 1))));
     const rawDamage = Number(raw.damage);
     const rawDamageMultiplier = Number(raw.damageMultiplier);
     const attackDamage = Number.isFinite(rawDamage)
@@ -80,9 +80,9 @@ export function createDefaultUnifiedMonsterCombatProfile(asset = {}, options = {
       id: String(raw.id || (isProjectile ? "projectile-" : "melee-") + (index + 1)),
       atlasAnimation: String(raw.atlasAnimation || raw.animationState || raw.animation || attackAnimationName),
       enabled: true,
-      // Close melee is physical contact only. Stages 2–3 are medium reach;
-      // stages 4–5 are medium and 6–7 are long reach. Projectiles use stage 8.
-      range: isProjectile ? "long" : rangeStage === 1 ? "close" : rangeStage <= 5 ? "medium" : "long",
+      // Stages 1–8 represent zero through seven empty grid cells for every
+      // attack type, including projectiles.
+      range: rangeStage === 1 ? "close" : rangeStage <= 4 ? "medium" : "long",
       rangeStage,
       means: isProjectile ? "projectile" : (raw.means || "bite"),
       minRange: Math.max(0, Number(raw.minRange) || 0),
@@ -94,7 +94,9 @@ export function createDefaultUnifiedMonsterCombatProfile(asset = {}, options = {
       cooldownMs: Math.max(0, Number(raw.cooldownMs) || defaultCooldownMs),
       playbackRate: Math.max(0.1, Number(raw.playbackRate) || 1),
       interruptible: raw.interruptible || "windup_only",
-      clip: { ...defaultClip, ...(raw.clip || {}), file: raw.clip?.file || "" },
+      clip: { ...defaultClip, ...(raw.clip || {}), file: raw.clip?.file || "",
+        releaseFrame: Number(raw.clip?.startFrame) || defaultClip.startFrame,
+        windupEndFrame: Math.max(Number(raw.clip?.startFrame) || defaultClip.startFrame, Number(raw.clip?.windupEndFrame) || Number(raw.clip?.startFrame) || defaultClip.startFrame) },
       spawnPointPct: raw.spawnPointPct || { x: 75, y: 50 },
       hitAreaPct: raw.hitAreaPct || { x: 65, y: 35, w: 25, h: 30 },
       projectile,
@@ -212,10 +214,8 @@ export function normalizeUnifiedMonsterCombatProfile(value, asset, assets = []) 
   }
   for (const attack of profile.attacks || []) {
     if (attack.means === "projectile") {
-      if (attack.rangeStage !== 8) {
-        attack.maxRange = Math.max(Number(attack.maxRange) || 0, (Number(attack.minRange) || 0) + 1, 1280);
-      }
-      attack.rangeStage = 8;
+      if (attack.rangeStage === undefined || attack.rangeStage === null) attack.rangeStage = 8;
+      attack.maxRange = Math.max(Number(attack.maxRange) || 0, (Number(attack.minRange) || 0) + 1, 1);
     } else if (attack.rangeStage === undefined || attack.rangeStage === null) {
       attack.rangeStage = 1;
     }
