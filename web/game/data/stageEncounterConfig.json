@@ -4,40 +4,59 @@
     "1": {
       "monsters": [
         {
-          "key": "entry-mx4t8lw1-i80kw",
-          "id": "monster-1",
-          "count": 1,
-          "wave": 1,
+          "key": "entry-mxr87bvo-01pca",
+          "wave": 2,
           "spawnIntervalMs": 5000,
           "firstSpawnDelayMs": 0,
           "hpMultiplier": 1,
           "speedMultiplier": 1,
           "damageMultiplier": 1,
           "attackIntervalMultiplier": 1,
+          "id": "monster-1",
+          "count": 2,
           "enabled": true
         },
         {
-          "key": "entry-mx71q60v-dligm",
-          "id": "m003",
-          "count": 4,
-          "wave": 1,
+          "key": "entry-mxr87pl7-oi7vz",
+          "wave": 3,
           "spawnIntervalMs": 5000,
           "firstSpawnDelayMs": 0,
           "hpMultiplier": 1,
           "speedMultiplier": 1,
           "damageMultiplier": 1,
           "attackIntervalMultiplier": 1,
+          "id": "monster-1",
+          "count": 2,
+          "enabled": true
+        },
+        {
+          "key": "entry-mxr88i03-dt6iw",
+          "wave": 5,
+          "spawnIntervalMs": 5000,
+          "firstSpawnDelayMs": 0,
+          "hpMultiplier": 1,
+          "speedMultiplier": 1,
+          "damageMultiplier": 1,
+          "attackIntervalMultiplier": 1,
+          "id": "monster-1",
+          "count": 2,
+          "enabled": true
+        },
+        {
+          "key": "entry-mxr88m4z-zq9vl",
+          "wave": 5,
+          "spawnIntervalMs": 15000,
+          "firstSpawnDelayMs": 0,
+          "hpMultiplier": 1,
+          "speedMultiplier": 1,
+          "damageMultiplier": 1,
+          "attackIntervalMultiplier": 1,
+          "id": "monster-1",
+          "count": 2,
           "enabled": true
         }
       ],
       "plants": [
-        {
-          "id": "nut-shooter-level-1",
-          "count": 20,
-          "visible": true,
-          "enabled": true,
-          "unlocked": true
-        },
         {
           "id": "fire-pepper",
           "count": 22,
@@ -46,18 +65,25 @@
           "unlocked": true
         },
         {
-          "id": "p001",
-          "count": 17,
           "visible": true,
-          "enabled": true,
-          "unlocked": true
+          "unlocked": true,
+          "id": "p002",
+          "count": 6,
+          "enabled": true
         },
         {
-          "id": "m004-9-m004-9-atlas",
-          "count": 7,
           "visible": true,
-          "enabled": true,
-          "unlocked": true
+          "unlocked": true,
+          "id": "p008",
+          "count": 5,
+          "enabled": true
+        },
+        {
+          "visible": true,
+          "unlocked": true,
+          "id": "p009",
+          "count": 7,
+          "enabled": true
         }
       ],
       "background": "/assets/backgrounds/farm-battlefield-clean.svg",

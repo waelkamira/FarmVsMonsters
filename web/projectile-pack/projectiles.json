@@ -1,0 +1,1241 @@
+[
+ {
+  "id": "proj-blood-orange",
+  "name": "برتقال الدم الناري",
+  "fire": [
+   "muzzle-flare"
+  ],
+  "hit": [
+   "burn",
+   "juice-splat"
+  ],
+  "color": "#f2541b",
+  "flight": "f",
+  "mirrored": false
+ },
+ {
+  "id": "proj-cactus-ice",
+  "name": "لوح الصبار الجليدي",
+  "fire": [
+   "recoil-pop"
+  ],
+  "hit": [
+   "freeze",
+   "spikes"
+  ],
+  "color": "#7cc9d8",
+  "flight": "s",
+  "mirrored": false
+ },
+ {
+  "id": "proj-sonic-bean",
+  "name": "فاصوليا الموجة الصوتية",
+  "fire": [
+   "charge-glow"
+  ],
+  "hit": [
+   "stun-stars"
+  ],
+  "color": "#a678d8",
+  "flight": "f",
+  "mirrored": true
+ },
+ {
+  "id": "proj-void-avocado",
+  "name": "كرة الثقب الأسود",
+  "fire": [
+   "plasma"
+  ],
+  "hit": [
+   "hypno",
+   "shrink"
+  ],
+  "color": "#5b3a7a",
+  "flight": "f",
+  "mirrored": false
+ },
+ {
+  "id": "proj-lime-acid",
+  "name": "رذاذ الليمون الحمضي",
+  "fire": [
+   "knock"
+  ],
+  "hit": [
+   "splash",
+   "poison"
+  ],
+  "color": "#8fcf3c",
+  "flight": "f",
+  "mirrored": true
+ },
+ {
+  "id": "proj-ruby-pepper",
+  "name": "الفلفل الياقوتي",
+  "fire": [
+   "charge-glow"
+  ],
+  "hit": [
+   "magic-sparkle",
+   "stone-shatter"
+  ],
+  "color": "#ee6f8b",
+  "flight": "f",
+  "mirrored": true
+ },
+ {
+  "id": "proj-thunder-citron",
+  "name": "الأترج الصاعق",
+  "fire": [
+   "charge-glow"
+  ],
+  "hit": [
+   "electric-shock",
+   "stun"
+  ],
+  "color": "#f7cf2a",
+  "flight": "s",
+  "mirrored": false
+ },
+ {
+  "id": "proj-smoke-cacao",
+  "name": "قرن الكاكاو الدخاني",
+  "fire": [
+   "muzzle-flare"
+  ],
+  "hit": [
+   "smoke-puff",
+   "fume"
+  ],
+  "color": "#7a6a62",
+  "flight": "l",
+  "mirrored": false
+ },
+ {
+  "id": "proj-laser-cranberry",
+  "name": "توت الليزر",
+  "fire": [
+   "plasma"
+  ],
+  "hit": [
+   "laser",
+   "burn"
+  ],
+  "color": "#e0262f",
+  "flight": "f",
+  "mirrored": true
+ },
+ {
+  "id": "proj-magma-nut",
+  "name": "الجوزة البركانية",
+  "fire": [
+   "cannon-swell"
+  ],
+  "hit": [
+   "explosion",
+   "burn"
+  ],
+  "color": "#e8631f",
+  "flight": "l",
+  "mirrored": false
+ },
+ {
+  "id": "proj-wind-bean",
+  "name": "الفاصوليا المجنحة الإعصارية",
+  "fire": [
+   "recoil-pop"
+  ],
+  "hit": [
+   "blow",
+   "leaf-burst"
+  ],
+  "color": "#6fae3a",
+  "flight": "s",
+  "mirrored": false
+ },
+ {
+  "id": "proj-toxic-shell",
+  "name": "القشرة السامة",
+  "fire": [
+   "knock"
+  ],
+  "hit": [
+   "poison",
+   "fume"
+  ],
+  "color": "#86b83a",
+  "flight": "l",
+  "mirrored": true
+ },
+ {
+  "id": "proj-honey-seeds",
+  "name": "قرص العسل اللزج",
+  "fire": [
+   "knock"
+  ],
+  "hit": [
+   "sap",
+   "butter"
+  ],
+  "color": "#e8a91e",
+  "flight": "l",
+  "mirrored": false
+ },
+ {
+  "id": "proj-rainbow-pitaya",
+  "name": "شعاع التنين الملون",
+  "fire": [
+   "charge-glow",
+   "plasma"
+  ],
+  "hit": [
+   "magic-sparkle"
+  ],
+  "color": "#ff7fc0",
+  "flight": "f",
+  "mirrored": true
+ },
+ {
+  "id": "proj-magnet-pod",
+  "name": "القرن المغناطيسي",
+  "fire": [
+   "charge-glow"
+  ],
+  "hit": [
+   "magnet",
+   "electric"
+  ],
+  "color": "#6b4a3a",
+  "flight": "f",
+  "mirrored": true
+ },
+ {
+  "id": "proj-golden-ginkgo",
+  "name": "جوزة الجنكة الذهبية",
+  "fire": [
+   "charge-glow"
+  ],
+  "hit": [
+   "magic-sparkle",
+   "stun-stars"
+  ],
+  "color": "#f0c53a",
+  "flight": "s",
+  "mirrored": false
+ },
+ {
+  "id": "proj-water-chayote",
+  "name": "قذيفة الشايوت المائية",
+  "fire": [
+   "knock"
+  ],
+  "hit": [
+   "splash"
+  ],
+  "color": "#8cc86a",
+  "flight": "f",
+  "mirrored": true
+ },
+ {
+  "id": "proj-shadow-blackberry",
+  "name": "توت الظلال",
+  "fire": [
+   "plasma"
+  ],
+  "hit": [
+   "hypno",
+   "fume"
+  ],
+  "color": "#3d2a52",
+  "flight": "f",
+  "mirrored": false
+ },
+ {
+  "id": "proj-burr-swarm",
+  "name": "عناقيد الشوك",
+  "fire": [
+   "recoil-pop"
+  ],
+  "hit": [
+   "spikes"
+  ],
+  "color": "#8a6a3e",
+  "flight": "s",
+  "mirrored": false
+ },
+ {
+  "id": "proj-plasma-mangosteen",
+  "name": "مانغوستين البرق البنفسجي",
+  "fire": [
+   "plasma"
+  ],
+  "hit": [
+   "electric-shock",
+   "juice-splat"
+  ],
+  "color": "#a04ae0",
+  "flight": "f",
+  "mirrored": false
+ },
+ {
+  "id": "proj-frost-turnip",
+  "name": "اللفت البلوري",
+  "fire": [
+   "recoil-pop"
+  ],
+  "hit": [
+   "chill",
+   "stone-shatter"
+  ],
+  "color": "#cfe6ee",
+  "flight": "s",
+  "mirrored": true
+ },
+ {
+  "id": "proj-spore-mushroom",
+  "name": "فطر الأبواغ",
+  "fire": [
+   "knock"
+  ],
+  "hit": [
+   "poison",
+   "smoke-puff"
+  ],
+  "color": "#9a9a55",
+  "flight": "l",
+  "mirrored": true
+ },
+ {
+  "id": "proj-rocket-okra",
+  "name": "صاروخ البامية",
+  "fire": [
+   "muzzle-flare"
+  ],
+  "hit": [
+   "explode"
+  ],
+  "color": "#c6402c",
+  "flight": "f",
+  "mirrored": false
+ },
+ {
+  "id": "proj-frozen-buckthorn",
+  "name": "نبق البحر المتجمد",
+  "fire": [
+   "charge-glow"
+  ],
+  "hit": [
+   "freeze"
+  ],
+  "color": "#f08c1a",
+  "flight": "f",
+  "mirrored": false
+ },
+ {
+  "id": "proj-lotus-cyclone",
+  "name": "إعصار اللوتس",
+  "fire": [
+   "recoil-pop"
+  ],
+  "hit": [
+   "blow",
+   "leaf-burst"
+  ],
+  "color": "#8fbf4a",
+  "flight": "s",
+  "mirrored": false
+ },
+ {
+  "id": "proj-fire-chestnut",
+  "name": "الكستناء المشتعلة",
+  "fire": [
+   "muzzle-flare"
+  ],
+  "hit": [
+   "burn",
+   "explosion"
+  ],
+  "color": "#d96a1e",
+  "flight": "l",
+  "mirrored": false
+ },
+ {
+  "id": "proj-bubble-rambutan",
+  "name": "فقاعة الرامبوتان",
+  "fire": [
+   "charge-glow"
+  ],
+  "hit": [
+   "splash",
+   "jolt-bounce"
+  ],
+  "color": "#e0434f",
+  "flight": "f",
+  "mirrored": false
+ },
+ {
+  "id": "proj-bamboo-lance",
+  "name": "رمح الخيزران",
+  "fire": [
+   "recoil-pop"
+  ],
+  "hit": [
+   "heavy-smash"
+  ],
+  "color": "#9ab84a",
+  "flight": "f",
+  "mirrored": false
+ },
+ {
+  "id": "proj-tamarind-syrup",
+  "name": "قرن التمر الهندي اللزج",
+  "fire": [
+   "knock"
+  ],
+  "hit": [
+   "sap",
+   "squash"
+  ],
+  "color": "#a5601e",
+  "flight": "l",
+  "mirrored": false
+ },
+ {
+  "id": "proj-star-strawberry",
+  "name": "الفراولة البيضاء النجمية",
+  "fire": [
+   "charge-glow"
+  ],
+  "hit": [
+   "magic-sparkle"
+  ],
+  "color": "#f3e3a6",
+  "flight": "f",
+  "mirrored": false
+ },
+ {
+  "id": "proj-durian-meteor",
+  "name": "نيزك الدوريان",
+  "fire": [
+   "cannon-swell"
+  ],
+  "hit": [
+   "explosion",
+   "spikes"
+  ],
+  "color": "#c99a1e",
+  "flight": "l",
+  "mirrored": false
+ },
+ {
+  "id": "proj-flaming-habanero",
+  "name": "الهابانيرو المشتعل",
+  "fire": [
+   "muzzle-flare"
+  ],
+  "hit": [
+   "burn"
+  ],
+  "color": "#ee5a1c",
+  "flight": "f",
+  "mirrored": false
+ },
+ {
+  "id": "proj-ice-blueberries",
+  "name": "عنقود التوت الجليدي",
+  "fire": [
+   "charge-glow"
+  ],
+  "hit": [
+   "freeze",
+   "splash"
+  ],
+  "color": "#4a7fd0",
+  "flight": "f",
+  "mirrored": false
+ },
+ {
+  "id": "proj-melon-blade",
+  "name": "شفرة البطيخ",
+  "fire": [
+   "recoil-pop"
+  ],
+  "hit": [
+   "slash",
+   "juice-splat"
+  ],
+  "color": "#e23b43",
+  "flight": "s",
+  "mirrored": false
+ },
+ {
+  "id": "proj-gas-artichoke",
+  "name": "الأرضي شوكي السام",
+  "fire": [
+   "knock"
+  ],
+  "hit": [
+   "poison",
+   "fume"
+  ],
+  "color": "#8a9a55",
+  "flight": "l",
+  "mirrored": false
+ },
+ {
+  "id": "proj-volt-lemon",
+  "name": "شريحة الليمون الكهربائية",
+  "fire": [
+   "charge-glow"
+  ],
+  "hit": [
+   "electric-shock"
+  ],
+  "color": "#f8d93a",
+  "flight": "s",
+  "mirrored": false
+ },
+ {
+  "id": "proj-carrot-dart",
+  "name": "سهم الجزر",
+  "fire": [
+   "recoil-pop"
+  ],
+  "hit": [
+   "slash"
+  ],
+  "color": "#f07c1e",
+  "flight": "f",
+  "mirrored": false
+ },
+ {
+  "id": "proj-pomegranate-burst",
+  "name": "قنبلة الرمان",
+  "fire": [
+   "cannon-swell"
+  ],
+  "hit": [
+   "explode",
+   "juice-splat"
+  ],
+  "color": "#c52438",
+  "flight": "l",
+  "mirrored": false
+ },
+ {
+  "id": "proj-starfruit-shuriken",
+  "name": "نجمة الكارامبولا",
+  "fire": [
+   "recoil-pop"
+  ],
+  "hit": [
+   "slash",
+   "stun-stars"
+  ],
+  "color": "#f4d13c",
+  "flight": "s",
+  "mirrored": false
+ },
+ {
+  "id": "proj-fig-splash",
+  "name": "التين المتفجر",
+  "fire": [
+   "knock"
+  ],
+  "hit": [
+   "juice-splat",
+   "sap"
+  ],
+  "color": "#a33a5e",
+  "flight": "l",
+  "mirrored": false
+ },
+ {
+  "id": "proj-corn-rocket",
+  "name": "صاروخ الذرة",
+  "fire": [
+   "muzzle-flare"
+  ],
+  "hit": [
+   "explosion",
+   "comic-stars"
+  ],
+  "color": "#f4c430",
+  "flight": "f",
+  "mirrored": false
+ },
+ {
+  "id": "proj-dragon-plasma",
+  "name": "فاكهة التنين الصاعقة",
+  "fire": [
+   "plasma"
+  ],
+  "hit": [
+   "lightning-strike"
+  ],
+  "color": "#e83a92",
+  "flight": "f",
+  "mirrored": false
+ },
+ {
+  "id": "proj-rolling-pumpkin",
+  "name": "اليقطينة المتدحرجة",
+  "fire": [
+   "cannon-swell"
+  ],
+  "hit": [
+   "squash",
+   "smoke-puff"
+  ],
+  "color": "#f08a1e",
+  "flight": "l",
+  "mirrored": false
+ },
+ {
+  "id": "proj-pea-volley",
+  "name": "رشقة البازلاء",
+  "fire": [
+   "recoil-pop"
+  ],
+  "hit": [
+   "jolt-bounce",
+   "leaf-burst"
+  ],
+  "color": "#6db53a",
+  "flight": "f",
+  "mirrored": false
+ },
+ {
+  "id": "proj-spore-toadstool",
+  "name": "الفطر البنفسجي المخدر",
+  "fire": [
+   "knock"
+  ],
+  "hit": [
+   "hypno",
+   "poison"
+  ],
+  "color": "#9a55c0",
+  "flight": "f",
+  "mirrored": false
+ },
+ {
+  "id": "proj-pineapple-grenade",
+  "name": "قنبلة الأناناس",
+  "fire": [
+   "cannon-swell"
+  ],
+  "hit": [
+   "explosion"
+  ],
+  "color": "#e8a81e",
+  "flight": "l",
+  "mirrored": false
+ },
+ {
+  "id": "proj-grape-bunch",
+  "name": "عنقود العنب",
+  "fire": [
+   "knock"
+  ],
+  "hit": [
+   "splash",
+   "juice-splat"
+  ],
+  "color": "#7b4aa8",
+  "flight": "l",
+  "mirrored": false
+ },
+ {
+  "id": "proj-onion-rings",
+  "name": "حلقات البصل",
+  "fire": [
+   "recoil-pop"
+  ],
+  "hit": [
+   "stun",
+   "tangle"
+  ],
+  "color": "#e6cf96",
+  "flight": "s",
+  "mirrored": false
+ },
+ {
+  "id": "proj-coconut-bomb",
+  "name": "قنبلة جوز الهند",
+  "fire": [
+   "cannon-swell"
+  ],
+  "hit": [
+   "heavy-smash",
+   "splash"
+  ],
+  "color": "#8a5a32",
+  "flight": "l",
+  "mirrored": false
+ },
+ {
+  "id": "proj-lime-slice",
+  "name": "شريحة اللايم الحمضية",
+  "fire": [
+   "recoil-pop"
+  ],
+  "hit": [
+   "splash",
+   "slash"
+  ],
+  "color": "#9ed032",
+  "flight": "s",
+  "mirrored": false
+ },
+ {
+  "id": "proj-radish-shot",
+  "name": "الفجل المنطلق",
+  "fire": [
+   "recoil-pop"
+  ],
+  "hit": [
+   "jolt-bounce",
+   "speed-dust"
+  ],
+  "color": "#d8385a",
+  "flight": "s",
+  "mirrored": false
+ },
+ {
+  "id": "proj-pink-crystal",
+  "name": "البلورة الوردية",
+  "fire": [
+   "charge-glow"
+  ],
+  "hit": [
+   "magic-sparkle",
+   "stone-shatter"
+  ],
+  "color": "#ef6f86",
+  "flight": "f",
+  "mirrored": false
+ },
+ {
+  "id": "proj-walnut-crusher",
+  "name": "الجوز المحطم",
+  "fire": [
+   "cannon-swell"
+  ],
+  "hit": [
+   "heavy-smash",
+   "stone-shatter"
+  ],
+  "color": "#b98447",
+  "flight": "l",
+  "mirrored": false
+ },
+ {
+  "id": "proj-avocado-stone",
+  "name": "نصف الأفوكادو",
+  "fire": [
+   "knock"
+  ],
+  "hit": [
+   "squash"
+  ],
+  "color": "#7d9a3a",
+  "flight": "l",
+  "mirrored": false
+ },
+ {
+  "id": "proj-chili-scatter",
+  "name": "بذور الشطة الحارقة",
+  "fire": [
+   "muzzle-flare"
+  ],
+  "hit": [
+   "burn",
+   "comic-stars"
+  ],
+  "color": "#d8261e",
+  "flight": "f",
+  "mirrored": true
+ },
+ {
+  "id": "proj-kiwi-vortex",
+  "name": "دوامة الكيوي",
+  "fire": [
+   "charge-glow"
+  ],
+  "hit": [
+   "blow",
+   "juice-splat"
+  ],
+  "color": "#8cc63a",
+  "flight": "s",
+  "mirrored": false
+ },
+ {
+  "id": "proj-garlic-stink",
+  "name": "الثوم الكريه",
+  "fire": [
+   "knock"
+  ],
+  "hit": [
+   "fume",
+   "stun-stars"
+  ],
+  "color": "#d9cfe0",
+  "flight": "l",
+  "mirrored": false
+ },
+ {
+  "id": "proj-cucumber-torpedo",
+  "name": "طوربيد الخيار",
+  "fire": [
+   "knock"
+  ],
+  "hit": [
+   "heavy-smash",
+   "splash"
+  ],
+  "color": "#3f8a3a",
+  "flight": "f",
+  "mirrored": false
+ },
+ {
+  "id": "proj-cherry-bombs",
+  "name": "كرز مفخخ",
+  "fire": [
+   "muzzle-flare"
+  ],
+  "hit": [
+   "explode"
+  ],
+  "color": "#d0202e",
+  "flight": "l",
+  "mirrored": false
+ },
+ {
+  "id": "proj-golden-mango",
+  "name": "مذنب المانجو",
+  "fire": [
+   "charge-glow"
+  ],
+  "hit": [
+   "burn",
+   "juice-splat"
+  ],
+  "color": "#f6a81c",
+  "flight": "f",
+  "mirrored": false
+ },
+ {
+  "id": "proj-ice-diamond",
+  "name": "الماسة الجليدية",
+  "fire": [
+   "charge-glow"
+  ],
+  "hit": [
+   "freeze"
+  ],
+  "color": "#8fd0ff",
+  "flight": "s",
+  "mirrored": false
+ },
+ {
+  "id": "proj-leaf-tornado",
+  "name": "إعصار أوراق الخريف",
+  "fire": [
+   "recoil-pop"
+  ],
+  "hit": [
+   "blow",
+   "leaf-burst"
+  ],
+  "color": "#c8964a",
+  "flight": "f",
+  "mirrored": false
+ },
+ {
+  "id": "proj-golden-rose",
+  "name": "الوردة الذهبية",
+  "fire": [
+   "charge-glow"
+  ],
+  "hit": [
+   "magic-sparkle"
+  ],
+  "color": "#f3c33c",
+  "flight": "f",
+  "mirrored": false
+ },
+ {
+  "id": "proj-hypno-mushroom",
+  "name": "فطر التنويم",
+  "fire": [
+   "charge-glow"
+  ],
+  "hit": [
+   "hypno"
+  ],
+  "color": "#9a4fd6",
+  "flight": "f",
+  "mirrored": false
+ },
+ {
+  "id": "proj-green-burr",
+  "name": "قشرة الكستناء الشائكة",
+  "fire": [
+   "recoil-pop"
+  ],
+  "hit": [
+   "spikes"
+  ],
+  "color": "#6f8a2e",
+  "flight": "s",
+  "mirrored": false
+ },
+ {
+  "id": "proj-rune-stone",
+  "name": "حجر الرموز",
+  "fire": [
+   "cannon-swell"
+  ],
+  "hit": [
+   "stone-shatter",
+   "stun"
+  ],
+  "color": "#8c8370",
+  "flight": "l",
+  "mirrored": false
+ },
+ {
+  "id": "proj-amber-blob",
+  "name": "كتلة الكهرمان",
+  "fire": [
+   "knock"
+  ],
+  "hit": [
+   "sap",
+   "burn"
+  ],
+  "color": "#e46a14",
+  "flight": "l",
+  "mirrored": false
+ },
+ {
+  "id": "proj-emerald-orb",
+  "name": "جوهرة الزمرد",
+  "fire": [
+   "plasma"
+  ],
+  "hit": [
+   "magic-sparkle"
+  ],
+  "color": "#1f9e72",
+  "flight": "f",
+  "mirrored": false
+ },
+ {
+  "id": "proj-galaxy-vortex",
+  "name": "دوامة المجرة",
+  "fire": [
+   "plasma"
+  ],
+  "hit": [
+   "shrink",
+   "hypno"
+  ],
+  "color": "#2a4fa8",
+  "flight": "s",
+  "mirrored": false
+ },
+ {
+  "id": "proj-golden-larva",
+  "name": "الشرنقة الذهبية",
+  "fire": [
+   "knock"
+  ],
+  "hit": [
+   "squash",
+   "sap"
+  ],
+  "color": "#e89a22",
+  "flight": "l",
+  "mirrored": false
+ },
+ {
+  "id": "proj-gear-thorns",
+  "name": "كتلة الأشواك والتروس",
+  "fire": [
+   "cannon-swell"
+  ],
+  "hit": [
+   "tangle",
+   "spikes"
+  ],
+  "color": "#66705c",
+  "flight": "s",
+  "mirrored": false
+ },
+ {
+  "id": "proj-meteor-rock",
+  "name": "النيزك المشتعل",
+  "fire": [
+   "muzzle-flare"
+  ],
+  "hit": [
+   "explosion",
+   "burn"
+  ],
+  "color": "#e8661c",
+  "flight": "l",
+  "mirrored": false
+ },
+ {
+  "id": "proj-four-elements",
+  "name": "كرة العناصر الأربعة",
+  "fire": [
+   "charge-glow",
+   "plasma"
+  ],
+  "hit": [
+   "explosion",
+   "freeze"
+  ],
+  "color": "#3fa8e0",
+  "flight": "s",
+  "mirrored": false
+ },
+ {
+  "id": "proj-ice-spikes",
+  "name": "رماح الجليد",
+  "fire": [
+   "charge-glow"
+  ],
+  "hit": [
+   "freeze",
+   "stone-shatter"
+  ],
+  "color": "#9fd4f4",
+  "flight": "f",
+  "mirrored": false
+ },
+ {
+  "id": "proj-sun-orb",
+  "name": "كرة الشمس",
+  "fire": [
+   "charge-glow"
+  ],
+  "hit": [
+   "burn",
+   "magic-sparkle"
+  ],
+  "color": "#f8d65a",
+  "flight": "f",
+  "mirrored": false
+ },
+ {
+  "id": "proj-poison-blob",
+  "name": "فقاعة السم",
+  "fire": [
+   "knock"
+  ],
+  "hit": [
+   "poison",
+   "splash"
+  ],
+  "color": "#8f3cc4",
+  "flight": "l",
+  "mirrored": false
+ },
+ {
+  "id": "proj-water-tornado",
+  "name": "الإعصار المائي",
+  "fire": [
+   "knock"
+  ],
+  "hit": [
+   "splash",
+   "blow"
+  ],
+  "color": "#4fb4e4",
+  "flight": "f",
+  "mirrored": false
+ },
+ {
+  "id": "proj-spiked-flail",
+  "name": "الكرة الحديدية الشائكة",
+  "fire": [
+   "cannon-swell"
+  ],
+  "hit": [
+   "heavy-smash",
+   "spikes"
+  ],
+  "color": "#50545c",
+  "flight": "l",
+  "mirrored": false
+ },
+ {
+  "id": "proj-red-sun",
+  "name": "الشمس الحمراء",
+  "fire": [
+   "muzzle-flare"
+  ],
+  "hit": [
+   "explode",
+   "burn"
+  ],
+  "color": "#e8431c",
+  "flight": "f",
+  "mirrored": false
+ },
+ {
+  "id": "proj-thorn-ring",
+  "name": "طوق الأشواك",
+  "fire": [
+   "recoil-pop"
+  ],
+  "hit": [
+   "tangle",
+   "spikes"
+  ],
+  "color": "#6c8a34",
+  "flight": "s",
+  "mirrored": false
+ },
+ {
+  "id": "proj-lava-rock",
+  "name": "صخرة الحمم",
+  "fire": [
+   "cannon-swell"
+  ],
+  "hit": [
+   "stone-shatter",
+   "burn"
+  ],
+  "color": "#d8641c",
+  "flight": "l",
+  "mirrored": false
+ },
+ {
+  "id": "proj-rainbow-orb",
+  "name": "الكرة القزحية",
+  "fire": [
+   "charge-glow"
+  ],
+  "hit": [
+   "magic-sparkle",
+   "comic-stars"
+  ],
+  "color": "#c06ae0",
+  "flight": "f",
+  "mirrored": false
+ },
+ {
+  "id": "proj-pinecone",
+  "name": "كوز الصنوبر",
+  "fire": [
+   "recoil-pop"
+  ],
+  "hit": [
+   "jolt-bounce",
+   "stone-shatter"
+  ],
+  "color": "#8a5a32",
+  "flight": "l",
+  "mirrored": false
+ },
+ {
+  "id": "proj-bone",
+  "name": "العظمة",
+  "fire": [
+   "recoil-pop"
+  ],
+  "hit": [
+   "heavy-smash"
+  ],
+  "color": "#d8c9a2",
+  "flight": "s",
+  "mirrored": false
+ },
+ {
+  "id": "proj-comet-sparks",
+  "name": "مذنب الشرر",
+  "fire": [
+   "charge-glow"
+  ],
+  "hit": [
+   "magic-sparkle",
+   "stun-stars"
+  ],
+  "color": "#f4b0a0",
+  "flight": "f",
+  "mirrored": true
+ },
+ {
+  "id": "proj-leaf-tornado-small",
+  "name": "زوبعة الأوراق",
+  "fire": [
+   "recoil-pop"
+  ],
+  "hit": [
+   "leaf-burst"
+  ],
+  "color": "#c8964a",
+  "flight": "f",
+  "mirrored": false
+ },
+ {
+  "id": "proj-smiling-sunflower",
+  "name": "دوار الشمس المبتسم",
+  "fire": [
+   "charge-glow"
+  ],
+  "hit": [
+   "comic-stars",
+   "burn"
+  ],
+  "color": "#f0a824",
+  "flight": "f",
+  "mirrored": false
+ },
+ {
+  "id": "proj-flaming-melon",
+  "name": "البطيخة المشتعلة",
+  "fire": [
+   "cannon-swell"
+  ],
+  "hit": [
+   "explosion",
+   "juice-splat"
+  ],
+  "color": "#e8561c",
+  "flight": "l",
+  "mirrored": true
+ },
+ {
+  "id": "proj-acorn-helmet",
+  "name": "ثمرة البلوط",
+  "fire": [
+   "recoil-pop"
+  ],
+  "hit": [
+   "heavy-smash"
+  ],
+  "color": "#a8702e",
+  "flight": "l",
+  "mirrored": false
+ },
+ {
+  "id": "proj-spiky-lime-orb",
+  "name": "الكرة الشوكية الخضراء",
+  "fire": [
+   "knock"
+  ],
+  "hit": [
+   "spikes",
+   "poison"
+  ],
+  "color": "#86d02a",
+  "flight": "s",
+  "mirrored": false
+ }
+]
