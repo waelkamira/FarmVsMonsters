@@ -810,6 +810,11 @@ test("selecting a saved Studio asset loads and saves that asset's own identity, 
   assert.match(folderImporter, /value: workspaceCombatSettings/);
 });
 
+test("Atlas import workspace and saved monster editor clamp the game scale to the same 1x-10x range", () => {
+  assert.match(folderImporter, /const workspaceScalePercent = Math\.max\(100, Math\.min\(1000, Number\(activeWorkspaceOverrides\?\.scalePercent \?\? selectedCharacter\?\.combat\?\.sizePercent \?\? candidate\.gameScalePercent\) \|\| 100\)\)/);
+  assert.match(singleImagePage, /const scalePercent = activeWorkspaceOverrides\?\.scalePercent \?\? Math\.max\(100, Math\.min\(1000, Number\(asset\.combat\?\.sizePercent\) \|\| 100\)\)/);
+});
+
 test("editing projectile loadout or unified combat after review requires reviewing the Atlas candidate again", () => {
   assert.match(folderImporter, /onProjectileDraftChange=\{\(key, value\) => setCandidates\(\(current\) => current\.map\(\(item\) => item\.key === key \? \{ \.\.\.item, \.\.\.value, reviewed: false \} : item\)\)\}/);
 });
