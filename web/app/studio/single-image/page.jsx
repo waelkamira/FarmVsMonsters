@@ -151,6 +151,7 @@ function AtlasImportedMonsterEditor({ asset, assets, onSaved, readOnly }) {
       onGameScaleChange={setScalePercent}
       onSaveGameScale={saveScale}
       characterCombatSettings={characterCombatSettings}
+      workspaceDisabled={readOnly}
       belowFrameLibrary={belowFrameLibrary}
     />
     {busyAction === "audio" && <p className="fx-help" role="status">جارٍ حفظ إعدادات الصوت…</p>}
