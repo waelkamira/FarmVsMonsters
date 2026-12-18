@@ -34,7 +34,6 @@ test("Atlas import and monster editor expose the same audio file and cue managem
   assert.match(folderImporter, /const draftAudioManagement = !selectedCharacter/);
   assert.match(folderImporter, /next\.push\(\{ file, state: audioState \}\)/);
   assert.match(folderImporter, /const \{ previewUrl, \.\.\.entry \} = next\[index\];[\s\S]*?next\[index\] = \{ \.\.\.entry, file \}/);
-  assert.match(folderImporter, /replaceAudioId && !replaceAudioId\.startsWith\("draft:"\)/);
   assert.match(folderImporter, /previewUrl: URL\.createObjectURL\(entry\.file\)/);
   assert.match(folderImporter, /URL\.revokeObjectURL\(entry\.previewUrl\)/);
   assert.match(folderImporter, /إزالة من مسودة الاستيراد/);
@@ -762,7 +761,7 @@ test("Atlas monster editor manages owned audio files through the same Atlas work
   assert.match(assetsRoute, /withFileRollback\(mutationPaths/);
   assert.match(assetsRoute, /normalizeMonsterBehavior\(behavior/);
   assert.match(singleImage, /atlasAudioOperation/);
-  assert.ok(singleImage.includes('replaceAudioId ? "replace" : "add"'));
+  assert.match(singleImage, /<AtlasAudioFileManagement/);
   assert.match(singleImage, /onRemoveAudioFile=/);
   assert.match(preview, /audioManagement/);
   assert.match(preview, /حذف ملف الصوت/);
@@ -875,4 +874,18 @@ test("saved Atlas character selection is stable after manual selection", () => {
   assert.match(folderImporter, /const activeSelectedCharacterId = selectedCharacterId \|\| defaultSelectedCharacterId/);
   assert.match(folderImporter, /setSelectionTouched\(true\); setSelectedCharacterId\(event\.target\.value\)/);
   assert.match(folderImporter, /useMemo\(\(\) => assets\.filter/);
+});
+
+
+test("Atlas import and saved monster editor use the same shared saved-audio file controls", () => {
+  const singleImage = readFileSync(new URL("../app/studio/single-image/page.jsx", import.meta.url), "utf8");
+  const sharedAudio = readFileSync(new URL("../app/fx-studio/AtlasAudioFileManagement.jsx", import.meta.url), "utf8");
+  assert.match(folderImporter, /import AtlasAudioFileManagement/);
+  assert.match(singleImage, /import AtlasAudioFileManagement/);
+  assert.match(folderImporter, /<AtlasAudioFileManagement[\\s\\S]*?onManage=\\{manageSavedAudio\\}/);
+  assert.match(singleImage, /<AtlasAudioFileManagement[\\s\\S]*?onManage=\\{manageAudioFile\\}/);
+  assert.match(sharedAudio, /getAtlasAudioStates\\(assetType\\)/);
+  assert.match(sharedAudio, /replaceAudioId \\? "replace" : "add"/);
+  assert.match(sharedAudio, /entry\\.name \\|\\| entry\\.filename \\|\\| entry\\.assetId/);
+  assert.match(sharedAudio, /disabled=\\{disabled \\|\\| busy\\}/);
 });
