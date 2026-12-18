@@ -402,7 +402,7 @@ async function saveAtlasImport(form,registry,registrySha,id,type,existing){
    ]
   }:{}),
   status:"draft",createdAt:existing?.createdAt||now,updatedAt:now,releaseRequest:null,publishedAt:null,testingAt:null,archivedAt:null,
-  flipX:Boolean(existing?.flipX),effects:existing?.effects||[]
+  flipX:form.has("flipX")?String(form.get("flipX"))==="true":Boolean(existing?.flipX),effects:existing?.effects||[]
  };
  const record=createStudioAssetRevision(existing,recordData);
  const replacedAudioStates=new Set(audioStates);

@@ -505,7 +505,7 @@ function initialCombat(asset) {
   return null;
 }
 
-export default function AtlasAnimationPreview({ asset, onSaved, onClose, previewMode = "workspace", reviewAction = null, audioFiles = EMPTY_AUDIO_FILES, onAudioFilesChange, sourceWarnings = [], onAnimationsChange, gameScalePercent = 100, onGameScaleChange, identityFields = null, characterCombatSettings = null, belowFrameLibrary = null, audioManagement = null, onRemoveAudioFile = null, audioManagementBusy = false, projectileSrc = "", projectileAttachment = null, onProjectileAttachmentChange = null, onSaveGameScale = null, workspaceDisabled = false }) {
+export default function AtlasAnimationPreview({ asset, onSaved, onClose, previewMode = "workspace", reviewAction = null, audioFiles = EMPTY_AUDIO_FILES, onAudioFilesChange, sourceWarnings = [], onAnimationsChange, onFacingDirectionChange = null, gameScalePercent = 100, onGameScaleChange, identityFields = null, characterCombatSettings = null, belowFrameLibrary = null, audioManagement = null, onRemoveAudioFile = null, audioManagementBusy = false, projectileSrc = "", projectileAttachment = null, onProjectileAttachmentChange = null, onSaveGameScale = null, workspaceDisabled = false }) {
   const isAtlasWorkspace = previewMode === "import" || previewMode === "workspace";
   const source = asset.previewUrl || asset.path;
   const previewAsset = useMemo(() => ({
@@ -684,7 +684,9 @@ export default function AtlasAnimationPreview({ asset, onSaved, onClose, preview
   }
 
   function togglePreviewDirection() {
-    setPreviewSettings({ revisionKey, flipX: !flipX });
+    const nextFlipX = !flipX;
+    setPreviewSettings({ revisionKey, flipX: nextFlipX });
+    if (previewMode === "import") onFacingDirectionChange?.(nextFlipX);
   }
 
   useEffect(() => {
