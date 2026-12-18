@@ -1137,7 +1137,9 @@ async function setAtlasAudioCues(id,audioCues,expectedRevision){
   const updates=new Map();
   for(const entry of audioCues){
    const audioId=String(entry?.assetId||"");
-   if(!ownedAudioIds.has(audioId)||!registry.assets.some(item=>item.id===audioId&&item.type==="audio"&&item.ownerAssetId===id&&item.status!=="archived"))return NextResponse.json({error:"ملف الصوت المحدد غير مرتبط بهذه الشخصية."},{status:400});
+   const audio=registry.assets.find(item=>item.id===audioId&&item.type==="audio"&&item.ownerAssetId===id&&item.status!=="archived");
+   if(!ownedAudioIds.has(audioId)||!audio)return NextResponse.json({error:"ملف الصوت المحدد غير مرتبط بهذه الشخصية."},{status:400});
+   if(!allowedStates.has(String(audio.ownerAudioState||"")))return NextResponse.json({error:"حالة الصوت غير مدعومة لهذه الشخصية."},{status:400});
    if(typeof entry.loop!=="boolean")return NextResponse.json({error:"قيمة تكرار الصوت غير صالحة."},{status:400});
    updates.set(audioId,entry.loop);
   }
