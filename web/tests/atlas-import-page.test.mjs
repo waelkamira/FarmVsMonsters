@@ -129,7 +129,7 @@ test("Atlas import keeps projectile selection, trajectory editing, and combat pe
   const projectile = readFileSync(new URL("../app/fx-studio/FxProjectileLibrary.jsx", import.meta.url), "utf8");
   const trajectory = readFileSync(new URL("../app/fx-studio/ProjectileTrajectoryEditor.jsx", import.meta.url), "utf8");
   const unifiedEditor = readFileSync(new URL("../app/fx-studio/UnifiedMonsterCombatEditor.jsx", import.meta.url), "utf8");
-  assert.match(importer, /<FxProjectileLibrary/);
+  assert.match(folderImporter, /<FxProjectileLibrary/);
   assert.match(folderImporter, /import UnifiedMonsterCombatEditor from "\.\/UnifiedMonsterCombatEditor\.jsx"/);
   assert.match(folderImporter, /selectedCharacter\.type === "monster"/);
   assert.match(folderImporter, /<UnifiedMonsterCombatEditor[\s\S]*?onSaved=/);
@@ -165,7 +165,7 @@ test("Atlas import exposes and persists a gameplay-size control for single and f
   assert.match(importPageCss, /fx-atlas-import-range-column>\.fx-atlas-game-size-control--panel\{[\s\S]*padding:7px 9px!important/);
   assert.match(importPageCss, /fx-atlas-import-range-column>\.fx-atlas-game-size-control--panel>small\{\s*display:none/);
   assert.match(folderImporter, /const workspaceScalePercent = activeWorkspaceOverrides\?\.scalePercent \?\? selectedCharacter\?\.combat\?\.sizePercent \?\? candidate\.gameScalePercent \?\? 100/);
-  assert.match(importer, /gameScaleEdited = gameScaleSelection/);
+  assert.match(folderImporter, /gameScaleEdited: true/);
   assert.match(folderImporter, /gameScalePercent=\{workspaceScalePercent\}/);
   assert.match(folderImporter, /onGameScaleChange=\{changeGameScale\}/);
   assert.match(folderImporter, /onGameScaleChange=\{\(value\) => \{ if \(selectedCharacter\)[\s\S]*?else onGameScaleChange\(candidate\.key, value\); \}\}/);
@@ -378,8 +378,8 @@ test("Atlas Import places projectile linking immediately below the Atlas frame l
   const atlasCombatPosition = preview.indexOf('aria-label="إعدادات قتال Atlas"');
   assert.ok(projectilePosition > atlasCombatPosition, "shared projectile and unified combat editors follow Atlas combat settings");
   assert.ok(folderImporter.includes("defaultSelectedCharacterId"));
-  assert.ok(importer.includes("selectedCharacter?.id"));
-  assert.ok(importer.includes("fx-atlas-projectile-empty-state"));
+  assert.ok(folderImporter.includes("selectedCharacter?.id"));
+  assert.ok(folderImporter.includes("fx-atlas-draft-workspace"));
 });
 
 
@@ -443,14 +443,14 @@ test("Folder-wide review action stays visible and navigates to the next unreview
 test("Atlas Import removes the complete character test and status workflow card", () => {
   assert.doesNotMatch(importer, /CharacterTestArena|MonsterTestArena|fx-atlas-character-workflow|fx-atlas-workflow-toolbar|fx-atlas-plant-test-gate|اختبار الشخصية وحفظ حالتها/);
   assert.doesNotMatch(importPageCss, /fx-atlas-character-workflow|fx-atlas-workflow-toolbar|fx-atlas-plant-test-gate/);
-  assert.ok(importer.includes('id="atlas-projectile-link"'));
-  assert.ok(importer.includes("<FxProjectileLibrary"));
+  assert.ok(folderImporter.includes('id={"atlas-projectile-link-" + candidate.key}'));
+  assert.ok(folderImporter.includes("<FxProjectileLibrary"));
 });
 
 
 test("Atlas Import retains the projectile library and trajectory editor", () => {
-  assert.ok(importer.includes('import FxProjectileLibrary from "./FxProjectileLibrary.jsx"'));
-  assert.ok(importer.includes("<FxProjectileLibrary") && importer.includes("asset={selected}") && importer.includes("onSaved="));
+  assert.ok(folderImporter.includes('import FxProjectileLibrary from "./FxProjectileLibrary.jsx"'));
+  assert.match(folderImporter, /<FxProjectileLibrary[\s\S]*?draftMode[\s\S]*?onDraftChange=/);
   assert.match(projectileLibrary, /ProjectileTrajectoryEditor/);
 });
 
@@ -534,9 +534,7 @@ test("Folder Atlas identity fields let the user edit type and display name only"
 });
 
 test("Atlas character imports show accessible success and failure notifications", () => {
-  assert.match(importer, /fx-atlas-import-notice is-\" \+ notice\.type/);
-  assert.match(importer, /setNotice\(\{ type: \"success\", message: successMessage \}\)/);
-  assert.match(importer, /setNotice\(\{ type: \"error\", message: \"فشل استيراد الشخصية:/);
+  assert.match(importer, /<AtlasFolderImport/);
   assert.match(folderImporter, /fx-atlas-import-notice is-\" \+ notice\.type/);
   assert.match(folderImporter, /setNotice\(\{ type: \"success\", message: summaryMessage \}\)/);
   assert.match(folderImporter, /setNotice\(\{ type: \"error\", message: \"فشل استيراد الشخصية \"/);
