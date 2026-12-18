@@ -557,7 +557,9 @@ test("Monster editor mirrors the Atlas workspace and removes the parallel single
   assert.match(singleImage, /operation: "set-monster-workspace-settings"/);
   assert.match(singleImage, /operation: "set-atlas-audio-cues"/);
   assert.match(singleImage, /<UnifiedMonsterCombatEditor[\s\S]*?asset=\{asset\}[\s\S]*?assets=\{assets\}/);
-  assert.match(singleImage, /<FxProjectileLibrary[\s\S]*?asset=\{asset\}/);
+  assert.match(singleImage, /<FxProjectileLibrary[\s\S]*?asset=\{asset\}[\s\S]*?disabled=\{readOnly \|\| Boolean\(busyAction\)\}/);
+  assert.match(folderImporter, /<FxProjectileLibrary[\s\S]*?asset=\{selectedCharacter\}[\s\S]*?disabled=\{disabled \|\| workspaceBusy\}/);
+  assert.match(projectileLibrary, /fieldset disabled=\{disabled\|\|busy\}/);
   assert.doesNotMatch(singleImage, /SINGLE_IMAGE_MONSTER_STATES|StateMotionControls|MotionPreview|MonsterStatusEffectsEditor/);
   assert.match(preview, /characterCombatSettings &&/);
   assert.match(preview, /onSaveGameScale/);
