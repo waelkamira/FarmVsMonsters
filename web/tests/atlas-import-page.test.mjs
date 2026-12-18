@@ -27,19 +27,17 @@ test("new plant and monster imports have one entry point through Atlas Import", 
   assert.doesNotMatch(mainStudio, /fx-kit-entry-link/);
 });
 
-test("Atlas Import orders character identity, in-game settings, then Atlas combat settings", () => {
+test("Monster editor reuses the Atlas workspace without duplicate legacy combat panels or nested controls", () => {
+  const singleImage = readFileSync(new URL("../app/studio/single-image/page.jsx", import.meta.url), "utf8");
   const identityPosition = folderImporter.indexOf('className="fx-atlas-identity-fields"');
   const previewPosition = folderImporter.indexOf("<AtlasAnimationPreview");
-  const inGameSettingsPosition = preview.indexOf("<AtlasCombatSettings");
-  const atlasCombatPosition = preview.indexOf('aria-label="إعدادات قتال Atlas"');
-  const monsterBehaviorPosition = preview.indexOf("belowFrameLibrary", atlasCombatPosition);
-  assert.ok(identityPosition >= 0 && previewPosition > identityPosition, "character type and name appear above the Atlas preview");
-  assert.ok(inGameSettingsPosition > preview.indexOf("AtlasFrameLibrary"), "in-game settings follow the frame library");
-  assert.ok(atlasCombatPosition > inGameSettingsPosition, "Atlas combat settings appear directly after in-game settings");
-  assert.ok(monsterBehaviorPosition > atlasCombatPosition, "monster behavior controls follow Atlas combat settings");
-  assert.doesNotMatch(folderImporter, /identityFields=/);
-  assert.match(folderImporter, /characterCombatSettings=\{\{/);
-  assert.match(preview, /import AtlasCombatSettings from "\.\/AtlasCombatSettings\.jsx";/);
+  assert.ok(identityPosition >= 0 && previewPosition > identityPosition, "character identity appears above the Atlas preview");
+  assert.match(preview, /<AtlasCombatSettings/);
+  assert.doesNotMatch(preview, /fx-atlas-combat-editor|إزالة إعدادات القتال|إنشاء إعدادات قتال لهذا الأصل/);
+  assert.match(singleImage, /<AtlasAnimationPreview/);
+  assert.match(singleImage, /<FxProjectileLibrary/);
+  assert.match(singleImage, /<UnifiedMonsterCombatEditor/);
+  assert.doesNotMatch(singleImage, /<details[^>]*fx-atlas-dashboard-accordion[^>]*open/);
   assert.doesNotMatch(importer, /المعرّف البرمجي/);
 });
 
