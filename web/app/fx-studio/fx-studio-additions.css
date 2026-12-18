@@ -1508,8 +1508,28 @@
 .fx-atlas-preview--import .fx-atlas-import-all-ranges-heading>span{padding:3px 7px;font-size:10px}
 .fx-atlas-preview--import .fx-atlas-import-all-ranges-grid{grid-template-columns:minmax(0,1fr);gap:6px}
 .fx-atlas-preview--import .fx-atlas-import-range-row{
-  grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px;padding:7px;
-  border-color:rgba(255,255,255,.12);background:rgba(255,255,255,.055);
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  gap:6px;
+  padding:7px;
+  border-color:rgba(255,255,255,.12);
+  background:rgba(255,255,255,.055);
+}
+.fx-atlas-preview--import .fx-atlas-import-range-fields{
+  display:grid;
+  grid-column:1/-1;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  align-items:end;
+  gap:8px;
+  width:100%;
+  min-width:0;
+}
+.fx-atlas-preview--import .fx-atlas-import-range-fields>label{
+  display:grid;
+  min-width:0;
+  gap:3px;
+  white-space:nowrap;
+  line-height:1.35;
 }
 .fx-atlas-preview--import .fx-atlas-import-range-row-heading{grid-column:1/-1;align-items:center;gap:5px}
 .fx-atlas-preview--import .fx-atlas-import-range-name{gap:1px}
