@@ -1261,12 +1261,10 @@ export default function AtlasAnimationPreview({ asset, onSaved, onClose, preview
               value={combat[field] ?? ""}
               onChange={(event) => updateCombat(field, event.target.value === "" ? "" : Number(event.target.value))} />
           </label>)}
-          <label>عدد المربعات الفارغة بين الوحش والهدف
-            <select value={String(Math.max(0, Math.min(7, Math.round((Number(combat.range ?? 190) - 1) / 160))))}
-              onChange={(event) => updateCombat("range", Number(event.target.value) * 160 + 1)}>
-              {Array.from({ length: 8 }, (_, cells) => <option key={cells} value={cells}>{cells} · {cells === 0 ? "تلامس مباشر" : cells + " مربع فارغ"}</option>)}
-            </select>
-          </label>
+          <div className="fx-attack-range-control" role="group" aria-label="عدد المربعات الفارغة بين الوحش والهدف">
+            <span>عدد المربعات الفارغة بين الوحش والهدف</span>
+            <div className="fx-attack-range-cells">{Array.from({ length: 8 }, (_, cells) => { const selected = Math.max(0, Math.min(7, Math.round((Number(combat.range ?? 190) - 1) / 160))) === cells; return <button type="button" key={cells} aria-pressed={selected} className={selected ? "is-selected" : ""} onClick={() => updateCombat("range", cells * 160 + 1)}><strong>{cells}</strong><small>{cells === 0 ? "تلامس" : "فارغ"}</small></button>; })}</div>
+          </div>
         </div>
                 <button type="button" className="fx-atlas-danger-button" onClick={() => setCombat(null)}>إزالة إعدادات القتال</button>
       </>}
