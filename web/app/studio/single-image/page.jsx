@@ -57,10 +57,26 @@ function AtlasImportedMonsterEditor({ asset, assets, onSaved, readOnly }) {
         id: asset.id,
         operation: "set-monster-workspace-settings",
         expectedRevision: asset.revision || 1,
-        settings: { name: displayName.trim(), scale: scalePercent / 100, combatSettings }
+        settings: { name: asset.name || asset.id, scale: scalePercent / 100, combatSettings }
       });
       await onSaved(asset.id);
       setMessage(result.message || "تم حفظ إعدادات الوحش.");
+    } catch (error) { setMessage(error.message); }
+    finally { setBusyAction(""); }
+  }
+
+  async function saveWorkspaceIdentity() {
+    if (!displayName.trim() || displayName.trim() === (asset.name || asset.id)) return;
+    setBusyAction("identity"); setMessage("");
+    try {
+      const result = await studioRequest({
+        id: asset.id,
+        operation: "set-asset-name",
+        expectedRevision: asset.revision || 1,
+        name: displayName.trim()
+      });
+      await onSaved(asset.id);
+      setMessage(result.message || "تم حفظ اسم الوحش.");
     } catch (error) { setMessage(error.message); }
     finally { setBusyAction(""); }
   }
@@ -147,8 +163,8 @@ function AtlasImportedMonsterEditor({ asset, assets, onSaved, readOnly }) {
     energyIntervalMs: asset.combat?.energyIntervalMs ?? 12000,
     statusEffectId: asset.combat?.statusEffectId || ""
   };
-  const workspaceSettingsChanged = displayName.trim() !== (asset.name || asset.id)
-    || scalePercent !== Math.max(100, Math.min(1000, Number(asset.combat?.sizePercent) || 100))
+  const identityChanged = displayName.trim() !== (asset.name || asset.id);
+  const workspaceSettingsChanged = scalePercent !== Math.max(100, Math.min(1000, Number(asset.combat?.sizePercent) || 100))
     || JSON.stringify(combatSettings) !== JSON.stringify(savedCombatSettings);
 
   const identityFields = <section className="fx-atlas-identity-fields" aria-label="هوية الشخصية">
@@ -158,8 +174,8 @@ function AtlasImportedMonsterEditor({ asset, assets, onSaved, readOnly }) {
     <label>اسم الشخصية
       <input type="text" dir="auto" lang="ar" inputMode="text" autoComplete="off" spellCheck={false} maxLength={80} value={displayName} disabled={readOnly || Boolean(busyAction)} onChange={event => setDisplayName(event.target.value)} />
     </label>
-    <button type="button" className="fx-atlas-import-save" disabled={readOnly || Boolean(busyAction) || !displayName.trim() || !workspaceSettingsChanged} onClick={saveWorkspaceSettings}>
-      {busyAction === "workspace" ? "جارٍ حفظ إعدادات الوحش…" : "حفظ إعدادات الوحش"}
+    <button type="button" className="fx-atlas-import-save" disabled={readOnly || Boolean(busyAction) || !displayName.trim() || !identityChanged} onClick={saveWorkspaceIdentity}>
+      {busyAction === "identity" ? "جارٍ حفظ الاسم…" : "حفظ اسم الشخصية"}
     </button>
   </section>;
 
@@ -168,7 +184,8 @@ function AtlasImportedMonsterEditor({ asset, assets, onSaved, readOnly }) {
     value: combatSettings,
     onChange: setCombatSettings,
     disabled: readOnly || Boolean(busyAction),
-    
+    onSave: saveWorkspaceSettings,
+    saving: busyAction === "workspace"
   };
 
   const belowFrameLibrary = <details id="atlas-projectile-link" className="fx-atlas-dashboard-accordion fx-atlas-dashboard-card">
@@ -191,6 +208,7 @@ function AtlasImportedMonsterEditor({ asset, assets, onSaved, readOnly }) {
       onAudioFilesChange={changeAudioFiles}
       gameScalePercent={scalePercent}
       onGameScaleChange={setScalePercent}
+      onSaveGameScale={saveWorkspaceSettings}
       characterCombatSettings={characterCombatSettings}
       identityFields={identityFields}
       workspaceDisabled={readOnly || Boolean(busyAction)}
