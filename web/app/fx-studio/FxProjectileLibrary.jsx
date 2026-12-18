@@ -90,6 +90,35 @@ export default function FxProjectileLibrary({asset,onSaved,draftMode=false,onDra
  const [speed,setSpeed]=useState(Number.isFinite(Number(combat.projectileSpeed))?Number(combat.projectileSpeed):280),[collisionRadius,setCollisionRadius]=useState(Number(combat.projectileCollisionRadius)||22),[projectileSizePercent,setProjectileSizePercent]=useState(Math.max(25,Math.min(200,(Number.isFinite(Number(combat.projectileSizePercent))?Number(combat.projectileSizePercent):100)*(Number.isFinite(Number(initial.scale))?Number(initial.scale):1)))),[height,setHeight]=useState(Number(combat.projectileHeight)||0),[rotation,setRotation]=useState(Number(combat.projectileRotation)||0);
  const [rotationMode,setRotationMode]=useState(combat.projectileRotationMode||"auto"),[rotationOffset,setRotationOffset]=useState(Number(combat.projectileRotationOffset)||0),[rotationSmoothing,setRotationSmoothing]=useState(Number(combat.projectileRotationSmoothing??35)),[rotationKeyframes,setRotationKeyframes]=useState(combat.projectileRotationKeyframes||[{progress:0,angle:0},{progress:1,angle:0}]);
  const [launchX,setLaunchX]=useState((Number((initial.anchor||{x:defaultAnchorX}).x)-.5)*frameWidth),[launchY,setLaunchY]=useState((Number((initial.anchor||{y:.42}).y)-.5)*frameHeight),[playing,setPlaying]=useState(false);
+ useEffect(()=>{
+  const nextAttachment=asset.fxProfile?.profile?.projectileAttachment||{};
+  const nextAnchor=nextAttachment.anchor||{x:defaultAnchorX,y:.42};
+  const nextCombat=asset.combat||{};
+  setSelectedId(nextAttachment.assetId||nextCombat.projectile?.id||"");
+  setPresetId(nextAttachment.presetId||"explosive-shell");
+  setAnchor(nextAnchor);
+  setProjectileBaked(Boolean(nextCombat.projectileBaked));
+  setPathPoints(Array.isArray(nextCombat.projectilePathPoints)&&nextCombat.projectilePathPoints.length>=2?nextCombat.projectilePathPoints:[{progress:0,x:0,y:0},{progress:.5,x:0,y:110},{progress:1,x:0,y:0}]);
+  setSpeed(Number.isFinite(Number(nextCombat.projectileSpeed))?Number(nextCombat.projectileSpeed):280);
+  setCollisionRadius(Number(nextCombat.projectileCollisionRadius)||22);
+  setProjectileSizePercent(Math.max(25,Math.min(200,(Number.isFinite(Number(nextCombat.projectileSizePercent))?Number(nextCombat.projectileSizePercent):100)*(Number.isFinite(Number(nextAttachment.scale))?Number(nextAttachment.scale):1))));
+  setHeight(Number(nextCombat.projectileHeight)||0);
+  setRotation(Number(nextCombat.projectileRotation)||0);
+  setRotationMode(nextCombat.projectileRotationMode||"auto");
+  setRotationOffset(Number(nextCombat.projectileRotationOffset)||0);
+  setRotationSmoothing(Number(nextCombat.projectileRotationSmoothing??35));
+  setRotationKeyframes(nextCombat.projectileRotationKeyframes||[{progress:0,angle:0},{progress:1,angle:0}]);
+  setLaunchX((Number(nextAnchor.x)-.5)*frameWidth);
+  setLaunchY((Number(nextAnchor.y)-.5)*frameHeight);
+ },[
+  asset.id,asset.fxProfile?.profile?.projectileAttachment?.assetId,asset.fxProfile?.profile?.projectileAttachment?.presetId,
+  asset.fxProfile?.profile?.projectileAttachment?.anchor?.x,asset.fxProfile?.profile?.projectileAttachment?.anchor?.y,
+  asset.fxProfile?.profile?.projectileAttachment?.scale,asset.combat?.projectile?.id,asset.combat?.projectileBaked,
+  asset.combat?.projectilePathPoints,asset.combat?.projectileSpeed,asset.combat?.projectileCollisionRadius,
+  asset.combat?.projectileSizePercent,asset.combat?.projectileHeight,asset.combat?.projectileRotation,
+  asset.combat?.projectileRotationMode,asset.combat?.projectileRotationOffset,asset.combat?.projectileRotationSmoothing,
+  asset.combat?.projectileRotationKeyframes,defaultAnchorX,frameWidth,frameHeight
+ ]);
  const imageUrl=asset.previewUrl||asset.path||"",projectilePrefix="fx-projectile-";
  const activeProjectile=library.find(item=>item.id===selectedId)||null;
  async function refresh(){const r=await fetch("/api/studio/assets",{cache:"no-store",credentials:"same-origin"});const d=await r.json();if(!r.ok)throw new Error(d.error||"تعذر قراءة مكتبة القذائف.");const items=sortStudioAssetsByLibraryOrder((d.assets||[]).filter(item=>["projectile","plantProjectile","monsterProjectile"].includes(item.type)&&item.status!=="archived"));setLibrary(items);return items;}
