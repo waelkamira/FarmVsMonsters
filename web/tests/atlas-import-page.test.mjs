@@ -572,6 +572,13 @@ test("Atlas-imported monster identity is editable through one revision-checked S
   assert.match(assetsRoute, /name\.length>80/);
 });
 
+test("Atlas folder import selects the newly saved candidate for unified combat editing", () => {
+  assert.match(folderImporter, /const savedAssetId = candidate\.result\?\.assetId/);
+  assert.match(folderImporter, /assetId: result\.asset\.id/);
+  assert.match(folderImporter, /setSelectedCharacterId\(savedAssetId\)/);
+  assert.match(folderImporter, /selectedCharacter\?\.id/);
+});
+
 test("Atlas import accepts the same audio formats as the saved Studio editor", () => {
   assert.match(atlasClient, /mp3: "audio\/mpeg", wav: "audio\/wav", ogg: "audio\/ogg", m4a: "audio\/mp4"/);
   assert.match(atlasClient, /\.(?:mp3|wav|ogg|m4a)$/i);

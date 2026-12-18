@@ -26,6 +26,12 @@ function FolderCandidate({ candidate, assets = [], disabled, reviewAction, defau
   const [previewOpen, setPreviewOpen] = useState(defaultPreviewOpen);
   const [selectedCharacterId, setSelectedCharacterId] = useState("");
   const selectableCharacters = assets.filter((asset) => ["plant", "monster"].includes(asset.type) && asset.status !== "archived");
+  useEffect(() => {
+    const savedAssetId = candidate.result?.assetId;
+    if (savedAssetId && selectableCharacters.some((asset) => asset.id === savedAssetId)) {
+      setSelectedCharacterId(savedAssetId);
+    }
+  }, [candidate.result?.assetId, selectableCharacters]);
   const selectedCharacter = selectableCharacters.find((asset) => asset.id === selectedCharacterId) || selectableCharacters[0] || null;
   const projectileLinkSection = <details id={"atlas-projectile-link-" + candidate.key} className="fx-atlas-dashboard-accordion fx-atlas-dashboard-card">
     <summary><span><small>إعدادات الهجوم</small><strong>ربط قذيفة بالشخصية</strong></span></summary>
@@ -223,7 +229,7 @@ export default function AtlasFolderImport({ assets = [], busy, defaultType, onIm
           importedIds.current.add(result.asset.id);
           setNotice({ type: "success", message: "تم استيراد الشخصية " + (result.asset?.name || candidate.name) + " بنجاح كمسودة." });
           setCandidates((current) => current.map((item) => item.key === candidate.key
-            ? { ...item, pendingConflict: null, result: { ok: true, message: "تم الاستيراد كمسودة." } }
+            ? { ...item, pendingConflict: null, result: { ok: true, assetId: result.asset.id, message: "تم الاستيراد كمسودة." } }
             : item));
         } catch (error) {
           if (error?.status === 401 || error?.code === "STUDIO_SESSION_EXPIRED") {
