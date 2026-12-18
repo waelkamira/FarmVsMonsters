@@ -1195,10 +1195,14 @@ async function setAtlasStudioData(id,body){
   if(asset.status==="archived")return NextResponse.json({error:"لا يمكن تعديل Atlas مؤرشف. استعد الأصل أولاً."},{status:409});
   let validated;
   try{
+   const submittedCombat=body.atlasCombat==null?body.atlasCombat:{
+    ...body.atlasCombat,
+    walkSpeed:body.atlasCombat.walkSpeed??asset.atlasCombat?.walkSpeed??72
+   };
    validated=validateAtlasStudioData({
     atlasFrames:asset.atlasFrames,
     atlasAnimations:body.atlasAnimations,
-    atlasCombat:body.atlasCombat,
+    atlasCombat:submittedCombat,
     atlasFrameConfig:asset.atlasFrameConfig||{},
     sourceName:asset.atlasMetadataPath||asset.filename||id
    });
