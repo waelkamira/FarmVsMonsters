@@ -1143,8 +1143,6 @@ async function manageAtlasAudio(form){
   if(operation==="add"||operation==="replace"){
    const file=form.get("file"),state=String(form.get("state")||"");
    if(operation==="add"&&ownedIds.size>=16)return NextResponse.json({error:"الحد الأقصى 16 ملف صوت للوحش."},{status:400});
-   const ownedAudioBytes=registry.assets.filter(item=>ownedIds.has(item.id)&&item.type==="audio").reduce((sum,item)=>sum+Number(item.sizeBytes||0),0);
-   if(operation==="add"&&ownedAudioBytes+Number(file?.size||0)>64*1024*1024)return NextResponse.json({error:"إجمالي ملفات الصوت المرتبطة بالوحش يتجاوز 64 MB."},{status:413});
    const allowedStates=new Set(getAtlasAudioStates(asset.type));
    if(!file||typeof file.arrayBuffer!=="function"||!file.size||file.size>STUDIO_MAX_UPLOAD_BYTES||!allowedStates.has(state))return NextResponse.json({error:"اختر ملف صوت صالحاً وحالة مدعومة."},{status:400});
    const extByMime={"audio/mpeg":".mp3","audio/wav":".wav","audio/ogg":".ogg","audio/mp4":".m4a"};
