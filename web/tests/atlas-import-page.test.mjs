@@ -702,7 +702,9 @@ test("Atlas re-import initializes editable settings from the existing Studio cha
 
 test("Atlas import saves the preview facing direction into the same Studio asset field as the editor", () => {
   assert.match(preview, /onFacingDirectionChange = null/);
-  assert.match(preview, /if \(previewMode === "import"\) onFacingDirectionChange\?\.\(nextFlipX\)/);
+  assert.match(preview, /onFacingDirectionChange\?\.\(nextFlipX\)/);
+  assert.match(preview, /isAtlasWorkspace && \(asset\.type === "monster" \|\| asset\.type === "plant"\)[\s\S]*?fx-atlas-facing-direction-toggle/);
+  assert.match(preview, /operation: "set-facing-direction"[\s\S]*?flipX/);
   assert.match(folderImporter, /onFacingDirectionChange=\{\(value\) => \{ if \(!selectedCharacter\) onFacingDirectionChange\(candidate\.key, value\); \}\}/);
   assert.match(folderImporter, /candidate\.flipX === true/);
   assert.match(atlasClient, /candidate\.facingDirectionEdited === true\) form\.set\("flipX", candidate\.flipX === true \? "true" : "false"\)/);
