@@ -58,7 +58,7 @@ function FolderCandidate({ candidate, assets = [], disabled, reviewAction, defau
     statusEffectId: selectedCharacter.combat?.statusEffectId || ""
   } : candidate.combatSettings || {};
   const workspaceName = activeWorkspaceOverrides?.name ?? (selectedCharacter?.name || selectedCharacter?.id || candidate.name);
-  const workspaceScalePercent = activeWorkspaceOverrides?.scalePercent ?? selectedCharacter?.combat?.sizePercent ?? candidate.gameScalePercent ?? 100;
+  const workspaceScalePercent = Math.max(100, Math.min(1000, Number(activeWorkspaceOverrides?.scalePercent ?? selectedCharacter?.combat?.sizePercent ?? candidate.gameScalePercent) || 100));
   const workspaceCombatSettings = activeWorkspaceOverrides?.combatSettings ?? savedWorkspaceCombatSettings;
   const savedAudioFiles = selectedCharacter?.atlasAudio || [];
   async function saveSavedAudioCues(update) {
