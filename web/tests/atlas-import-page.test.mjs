@@ -615,3 +615,13 @@ test("monster editor places identity before the same expanded Atlas preview used
   assert.match(singleImage.slice(previewDetailsPosition, previewPosition), /<summary>معاينة الإطارات والأنيميشن<\/summary>/);
   assert.doesNotMatch(singleImage, /identityFields=\{identityFields\}/);
 });
+
+test("monster editor saves identity, scale and base combat settings through one workspace action", () => {
+  const singleImage = readFileSync(new URL("../app/studio/single-image/page.jsx", import.meta.url), "utf8");
+  assert.match(singleImage, /async function saveWorkspaceSettings\(\)/);
+  assert.match(singleImage, /operation: "set-monster-workspace-settings"/);
+  assert.match(singleImage, /settings: \{ name: displayName\.trim\(\), scale: scalePercent \/ 100, combatSettings \}/);
+  assert.match(singleImage, /onClick=\{saveWorkspaceSettings\}/);
+  assert.doesNotMatch(singleImage, /async function saveIdentity\(|async function saveCombatSettings\(/);
+  assert.doesNotMatch(singleImage, /onSave: saveCombatSettings/);
+});
