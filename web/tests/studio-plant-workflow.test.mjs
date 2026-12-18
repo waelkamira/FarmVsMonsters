@@ -334,6 +334,7 @@ test("Atlas import drafts and saved Studio editors share the normalized projecti
   const singleImage = read("../app/studio/single-image/page.jsx");
   const projectileLibrary = read("../app/fx-studio/FxProjectileLibrary.jsx");
   assert.match(singleImage, /<FxProjectileLibrary[\s\S]*?asset=\{asset\}/);
+  assert.match(singleImage, /projectileEditorManaged: true/);
   assert.match(atlasFolderImport, /<FxProjectileLibrary[\s\S]*?draftMode[\s\S]*?onDraftChange=/);
   assert.match(projectileLibrary, /projectileAttachment:\{assetId:projectileId/);
   assert.match(projectileLibrary, /<ProjectileTrajectoryEditor[\s\S]*?launchX=/);
