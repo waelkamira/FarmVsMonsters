@@ -31,12 +31,15 @@ test("new plant and monster imports have one entry point through Atlas Import", 
 
 test("Atlas import and monster editor expose the same audio file and cue management controls", () => {
   const singleImage = readFileSync(new URL("../app/studio/single-image/page.jsx", import.meta.url), "utf8");
+  const sharedAudio = readFileSync(new URL("../app/fx-studio/AtlasAudioFileManagement.jsx", import.meta.url), "utf8");
   assert.match(folderImporter, /const draftAudioManagement = !selectedCharacter/);
-  assert.match(folderImporter, /next\.push\(\{ file, state: audioState \}\)/);
-  assert.match(folderImporter, /const \{ previewUrl, \.\.\.entry \} = next\[index\];[\s\S]*?next\[index\] = \{ \.\.\.entry, file \}/);
+  assert.match(folderImporter, /<AtlasAudioFileManagement/);
+  assert.match(folderImporter, /onDraftFilesChange=/);
+  assert.match(sharedAudio, /draftMode = false/);
+  assert.match(sharedAudio, /onDraftFilesChange\?\.\(next\)/);
   assert.match(folderImporter, /previewUrl: URL\.createObjectURL\(entry\.file\)/);
   assert.match(folderImporter, /URL\.revokeObjectURL\(entry\.previewUrl\)/);
-  assert.match(folderImporter, /إزالة من مسودة الاستيراد/);
+  assert.match(preview, /إزالة من حزمة الاستيراد/);
   assert.match(folderImporter, /audioManagement=\{selectedCharacter \? savedAudioManagement : draftAudioManagement\}/);
   assert.match(singleImage, /audioManagement=\{audioManagement\}/);
   assert.match(preview, /\{audioManagement\}/);
@@ -893,12 +896,14 @@ test("Atlas import and saved monster editor use the same shared saved-audio file
 test("Atlas import and saved monster editor use the same add and replace audio controls", () => {
   const singleImage = readFileSync(new URL("../app/studio/single-image/page.jsx", import.meta.url), "utf8");
   const sharedAudio = readFileSync(new URL("../app/fx-studio/AtlasAudioFileManagement.jsx", import.meta.url), "utf8");
-  assert.match(folderImporter, /<AtlasAudioFileManagement[\\s\\S]*?draftMode/);
-  assert.match(folderImporter, /onDraftFilesChange=\\{\\(next\\) => onAudioFilesChange/);
-  assert.match(folderImporter, /onManage=\\{manageSavedAudio\\}/);
-  assert.match(singleImage, /<AtlasAudioFileManagement[\\s\\S]*?onManage=\\{manageAudioFile\\}/);
-  assert.match(sharedAudio, /getAtlasAudioStates\\(assetType\\)/);
-  assert.match(sharedAudio, /onDraftFilesChange\\?\\.\\(next\\)/);
-  assert.match(sharedAudio, /onManage\\?\\.\\(file, selectedId \\? "replace" : "add"/);
-  assert.doesNotMatch(preview, /fx-atlas-add-audio-button/);
+  assert.ok(folderImporter.includes("<AtlasAudioFileManagement"));
+  assert.ok(folderImporter.includes("draftMode"));
+  assert.ok(folderImporter.includes("onDraftFilesChange="));
+  assert.ok(folderImporter.includes("onManage={manageSavedAudio}"));
+  assert.ok(singleImage.includes("<AtlasAudioFileManagement"));
+  assert.ok(singleImage.includes("onManage={manageAudioFile}"));
+  assert.ok(sharedAudio.includes("getAtlasAudioStates(assetType)"));
+  assert.ok(sharedAudio.includes("onDraftFilesChange?.(next)"));
+  assert.ok(sharedAudio.includes('selectedId ? "replace" : "add"'));
+  assert.ok(!preview.includes("fx-atlas-add-audio-button"));
 });
