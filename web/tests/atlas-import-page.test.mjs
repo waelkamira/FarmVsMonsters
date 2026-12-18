@@ -819,7 +819,7 @@ test("saved Atlas candidates switch the import preview into the persisted Studio
   assert.match(folderImporter, /audioFiles=\{selectedCharacter \? savedAudioFiles/);
   assert.match(folderImporter, /operation: "set-atlas-audio-cues"/);
   assert.match(folderImporter, /atlasAudioOperation/);
-  assert.match(folderImporter, /audioManagement=\{savedAudioManagement\}/);
+  assert.match(folderImporter, /audioManagement=\{selectedCharacter \? savedAudioManagement : draftAudioManagement\}/);
   assert.match(folderImporter, /onRemoveAudioFile=/);
   assert.match(folderImporter, /operation: "set-monster-workspace-settings"/);
   assert.match(folderImporter, /operation: "set-monster-workspace-settings"/);
