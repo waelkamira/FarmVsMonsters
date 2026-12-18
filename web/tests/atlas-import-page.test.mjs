@@ -529,3 +529,17 @@ test("Atlas character imports show accessible success and failure notifications"
   assert.match(atlasCss, /\.fx-atlas-import-notice\.is-success/);
   assert.match(atlasCss, /\.fx-atlas-import-notice\.is-error/);
 });
+
+
+test("Atlas-imported monsters use Atlas animation and unified combat editors in the single-image route", () => {
+  const singleImage = readFileSync(new URL("../app/studio/single-image/page.jsx", import.meta.url), "utf8");
+  assert.match(singleImage, /import AtlasAnimationPreview from "\.\.\/\.\.\/fx-studio\/AtlasImportAnimationPreview\.jsx"/);
+  assert.match(singleImage, /import UnifiedMonsterCombatEditor from "\.\.\/\.\.\/fx-studio\/UnifiedMonsterCombatEditor\.jsx"/);
+  assert.match(singleImage, /import FxProjectileLibrary from "\.\.\/\.\.\/fx-studio\/FxProjectileLibrary\.jsx"/);
+  assert.match(singleImage, /isAtlasImportedMonster=Boolean\(selected\?\.type==="monster"&&selected\.atlasFormat&&selected\.atlasFrameConfig&&selected\.atlasAnimations/);
+  assert.match(singleImage, /isAtlasImportedMonster\s*\? <AtlasImportedMonsterEditor/);
+  assert.match(singleImage, /audioFiles=\{Array\.isArray\(asset\.atlasAudio\)\?asset\.atlasAudio:\[\]\}/);
+  assert.match(singleImage, /belowFrameLibrary=\{combatEditors\}/);
+  assert.match(singleImage, /<UnifiedMonsterCombatEditor[\s\S]*?asset=\{asset\}[\s\S]*?assets=\{assets\}/);
+  assert.match(singleImage, /<FxProjectileLibrary[\s\S]*?asset=\{asset\}/);
+});
