@@ -571,6 +571,13 @@ test("Atlas-imported monster identity is editable through one revision-checked S
   assert.match(assetsRoute, /name\.length>80/);
 });
 
+test("Atlas import and monster editor share per-file audio cue controls", () => {
+  assert.match(preview, /Array\.isArray\(audioFiles\) && audioFiles\.length > 0 && <section className="fx-atlas-audio-cue-editor"/);
+  assert.match(preview, /previewMode === "import"[\s\S]*إزالة من حزمة الاستيراد/);
+  assert.match(preview, /getAtlasAudioStates\(asset\.type\)/);
+  assert.match(folderImporter, /workspaceDisabled=\{disabled\}/);
+});
+
 test("Atlas audio state, frame, timing, and loop edits are persisted by the single-image monster editor", () => {
   const singleImage = readFileSync(new URL("../app/studio/single-image/page.jsx", import.meta.url), "utf8");
   assert.match(singleImage, /onAudioFilesChange=\{changeAudioFiles\}/);
