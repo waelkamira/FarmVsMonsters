@@ -158,7 +158,7 @@ test("Atlas import exposes and persists a gameplay-size control for single and f
   assert.match(atlasClient, /candidate\.gameScaleEdited === true/);
   assert.match(assetsRoute, /gameScalePercent=form\.has\("gameScalePercent"\)/);
   assert.match(assetsRoute, /sizePercent:gameScalePercent/);
-  assert.match(assetsRoute, /gameScalePercent<25\|\|gameScalePercent>200/);
+  assert.match(assetsRoute, /gameScalePercent<100\\|\\|gameScalePercent>1000/);
   assert.match(battleScene, /sizeFactor = PhaserMath\.Clamp\(\(Number\(studioPlant\.combat\?\.sizePercent\) \|\| 100\) \/ 100, 0\.25, 2\)/);
   assert.match(previewScene, /Math\.max\(0\.25, Math\.min\(2, Number\(characterScale\)/);
   assert.match(battleScene, /sizeFactor = PhaserMath\.Clamp\(\(Number\(studioPlant\.combat\?\.sizePercent\) \|\| 100\) \/ 100/);
@@ -544,4 +544,13 @@ test("Atlas-imported monsters use Atlas animation and unified combat editors in 
   assert.match(preview, /\\{belowFrameLibrary\\}/);
   assert.match(singleImage, /<UnifiedMonsterCombatEditor[\s\S]*?asset=\{asset\}[\s\S]*?assets=\{assets\}/);
   assert.match(singleImage, /<FxProjectileLibrary[\s\S]*?asset=\{asset\}/);
+});
+
+test("Atlas-imported monsters expose and persist the full 1x-10x gameplay scale", () => {
+  const singleImage = readFileSync(new URL("../app/studio/single-image/page.jsx", import.meta.url), "utf8");
+  assert.match(singleImage, /import AtlasGameScaleControl from "\.\.\/\.\.\/fx-studio\/AtlasGameScaleControl\.jsx"/);
+  assert.match(singleImage, /<AtlasGameScaleControl value=\{scalePercent\} onChange=\{setScalePercent\}/);
+  assert.match(singleImage, /operation:"set-character-scale",scale:scalePercent\/100/);
+  assert.match(assetsRoute, /scale < 1 \|\| scale > 10/);
+  assert.match(assetsRoute, /gameScalePercent<100\|\|gameScalePercent>1000/);
 });
