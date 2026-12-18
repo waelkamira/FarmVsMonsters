@@ -73,6 +73,16 @@ export function createDefaultUnifiedMonsterCombatProfile(asset = {}, options = {
     const rangeStage = Math.max(1, Math.min(8, Math.floor(Number(raw.rangeStage) || 1)));
     const rawDamage = Number(raw.damage);
     const rawDamageMultiplier = Number(raw.damageMultiplier);
+    const clip = {
+      ...defaultClip,
+      ...(raw.clip || {}),
+      file: raw.clip?.file || "",
+      releaseFrame: raw.clip?.releaseFrame ?? raw.clip?.startFrame ?? defaultClip.releaseFrame,
+      windupEndFrame: raw.clip?.windupEndFrame ?? raw.clip?.startFrame ?? defaultClip.windupEndFrame
+    };
+    // A legacy/default reload frame may precede a newly-authored release frame.
+    // Use the clip end as the fallback; explicit authored values remain validated.
+    clip.reloadDoneFrame = raw.clip?.reloadDoneFrame ?? clip.endFrame;
     const attackDamage = Number.isFinite(rawDamage)
       ? Math.max(0, rawDamage)
       : Math.round(defaultDamage * (Number.isFinite(rawDamageMultiplier) ? Math.max(0, rawDamageMultiplier) : 1));
@@ -94,9 +104,7 @@ export function createDefaultUnifiedMonsterCombatProfile(asset = {}, options = {
       cooldownMs: Math.max(0, Number(raw.cooldownMs) || defaultCooldownMs),
       playbackRate: Math.max(0.1, Number(raw.playbackRate) || 1),
       interruptible: raw.interruptible || "windup_only",
-      clip: { ...defaultClip, ...(raw.clip || {}), file: raw.clip?.file || "",
-        releaseFrame: raw.clip?.releaseFrame ?? raw.clip?.startFrame ?? defaultClip.releaseFrame,
-        windupEndFrame: raw.clip?.windupEndFrame ?? raw.clip?.startFrame ?? defaultClip.windupEndFrame },
+      clip,
       spawnPointPct: raw.spawnPointPct || { x: 75, y: 50 },
       hitAreaPct: raw.hitAreaPct || { x: 65, y: 35, w: 25, h: 30 },
       projectile,
@@ -214,8 +222,14 @@ export function normalizeUnifiedMonsterCombatProfile(value, asset, assets = []) 
   }
   for (const attack of profile.attacks || []) {
     if (attack.means === "projectile") {
-      if (attack.rangeStage === undefined || attack.rangeStage === null) attack.rangeStage = 1;
-      attack.maxRange = Math.max(Number(attack.maxRange) || 0, (Number(attack.minRange) || 0) + 1, 1);
+      if (attack.rangeStage === undefined || attack.rangeStage === null) {
+        attack.rangeStage = 1;
+        // A missing stage identifies a legacy/default profile, not a request
+        // for its old 65px melee range to become a ranged projectile attack.
+        attack.maxRange = Math.max((Number(attack.minRange) || 0) + 1, 1);
+      } else {
+        attack.maxRange = Math.max(Number(attack.maxRange) || 0, (Number(attack.minRange) || 0) + 1, 1);
+      }
     } else if (attack.rangeStage === undefined || attack.rangeStage === null) {
       attack.rangeStage = 1;
     }
