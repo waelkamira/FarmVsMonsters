@@ -1140,7 +1140,7 @@ async function setAtlasAudioCues(id,audioCues,expectedRevision){
    const audio=registry.assets.find(item=>item.id===audioId&&item.type==="audio"&&item.ownerAssetId===id&&item.status!=="archived");
    if(!ownedAudioIds.has(audioId)||!audio)return NextResponse.json({error:"ملف الصوت المحدد غير مرتبط بهذه الشخصية."},{status:400});
    const state=String(entry?.state||audio.ownerAudioState||"");
-   if(!allowedStates.has(state)||state!==audio.ownerAudioState)return NextResponse.json({error:"حالة الصوت غير مدعومة أو لا تطابق ربط الملف."},{status:400});
+   if(!allowedStates.has(state))return NextResponse.json({error:"حالة الصوت غير مدعومة لهذه الشخصية."},{status:400});
    const clip=asset.atlasAnimations?.[state],frameIndex=Number(entry?.frameIndex??0),atMs=Number(entry?.atMs??0);
    if(!Number.isInteger(frameIndex)||frameIndex<0||(clip?.frames?.length&&frameIndex>=clip.frames.length))return NextResponse.json({error:"إطار توقيت الصوت خارج الحركة المحددة."},{status:400});
    if(!Number.isFinite(atMs)||atMs<0||atMs>10000)return NextResponse.json({error:"توقيت الصوت يجب أن يكون بين 0 و10000 ms."},{status:400});
@@ -1159,7 +1159,22 @@ async function setAtlasAudioCues(id,audioCues,expectedRevision){
   }
   if(isDeepStrictEqual(prior,nextCues))return NextResponse.json({success:true,operation:"set-atlas-audio-cues",asset,message:"لم تتغير إعدادات الصوت."});
   const now=new Date().toISOString();
-  let updated=createStudioAssetRevision(asset,{...asset,atlasAudioCues:nextCues,status:"draft",releaseRequest:null,publishedAt:null,testingAt:null,archivedAt:null,updatedAt:now});
+  const nextAudioAssets={...(asset.atlasAudioAssets||{})};
+  for(const [audioId,cue] of updates){
+   const audioIndex=registry.assets.findIndex(item=>item.id===audioId);
+   if(audioIndex<0)continue;
+   const audio=registry.assets[audioIndex],previousState=audio.ownerAudioState;
+   if(previousState!==cue.state){
+    const previousIds=Array.isArray(nextAudioAssets[previousState])?[...nextAudioAssets[previousState]]:[nextAudioAssets[previousState]].filter(Boolean);
+    nextAudioAssets[previousState]=previousIds.filter(value=>value!==audioId);
+    if(!nextAudioAssets[previousState].length)delete nextAudioAssets[previousState];
+    const nextIds=Array.isArray(nextAudioAssets[cue.state])?[...nextAudioAssets[cue.state]]:[nextAudioAssets[cue.state]].filter(Boolean);
+    if(!nextIds.includes(audioId))nextIds.push(audioId);
+    nextAudioAssets[cue.state]=nextIds;
+    registry.assets[audioIndex]=createStudioAssetRevision(audio,{...audio,ownerAudioState:cue.state,updatedAt:now});
+   }
+  }
+  let updated=createStudioAssetRevision(asset,{...asset,atlasAudioAssets:nextAudioAssets,atlasAudioCues:nextCues,status:"draft",releaseRequest:null,publishedAt:null,testingAt:null,archivedAt:null,updatedAt:now});
   if(asset.type==="monster")updated=invalidateMonsterLifecycleAfterFxChange(asset,updated);
   registry.assets[index]=updated;
   await snapshot.save(registry);
