@@ -40,6 +40,7 @@ test("Atlas import and monster editor expose the same audio file and cue managem
   assert.match(preview, /\{audioManagement\}/);
   assert.match(preview, /onAudioFilesChange/);
   assert.match(preview, /إعدادات أصوات Atlas/);
+  assert.match(preview, /entry\.file\?\.name \|\| entry\.name/);
 });
 
 test("Monster editor reuses the Atlas workspace without duplicate legacy combat panels or nested controls", () => {
