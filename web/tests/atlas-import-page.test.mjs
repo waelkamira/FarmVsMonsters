@@ -827,6 +827,6 @@ test("saved Atlas character selection is stable after manual selection", () => {
   assert.match(folderImporter, /const selectionTouched = useRef\(false\)/);
   assert.match(folderImporter, /const matchingAssetId = candidate\.result\?\.assetId \|\| candidate\.id/);
   assert.match(folderImporter, /const activeSelectedCharacterId = selectedCharacterId \|\| defaultSelectedCharacterId/);
-  assert.match(folderImporter, /selectionTouched\.current = true; setSelectedCharacterId\(event\.target\.value\)/);
+  assert.match(folderImporter, /setSelectionTouched\(true\); setSelectedCharacterId\(event\.target\.value\)/);
   assert.match(folderImporter, /useMemo\(\(\) => assets\.filter/);
 });
