@@ -70,7 +70,7 @@ export function createDefaultUnifiedMonsterCombatProfile(asset = {}, options = {
     const maxRange = isProjectile
       ? Math.max(1280, Number(rawProjectile.range) || Number(rawProjectile.settings?.range) || Number(sharedProjectile?.range) || 0)
       : Math.max(1, Number(raw.maxRange) || Number(raw.range) || 65);
-    const rangeStage = isProjectile ? 8 : Math.max(1, Math.min(7, Math.floor(Number(raw.rangeStage) || 1)));
+    const rangeStage = isProjectile ? 8 : Math.max(1, Math.min(8, Math.floor(Number(raw.rangeStage) || 1)));
     const rawDamage = Number(raw.damage);
     const rawDamageMultiplier = Number(raw.damageMultiplier);
     const attackDamage = Number.isFinite(rawDamage)
@@ -82,7 +82,7 @@ export function createDefaultUnifiedMonsterCombatProfile(asset = {}, options = {
       enabled: true,
       // Close melee is physical contact only. Stages 2–3 are medium reach;
       // stages 4–5 are medium and 6–7 are long reach. Projectiles use stage 8.
-      range: isProjectile ? "long" : rangeStage === 1 ? "close" : rangeStage <= 5 ? "medium" : "long",
+      range: isProjectile ? "long" : rangeStage === 1 ? "close" : rangeStage <= 4 ? "medium" : "long",
       rangeStage,
       means: isProjectile ? "projectile" : (raw.means || "bite"),
       minRange: Math.max(0, Number(raw.minRange) || 0),
