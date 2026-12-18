@@ -46,7 +46,12 @@ test("Monster editor reuses the Atlas workspace without duplicate legacy combat 
 test("Atlas import and monster editor share unified combat and projectile authoring before asset creation", () => {
   assert.match(folderImporter, /<UnifiedMonsterCombatEditor[\s\S]*?draftMode[\s\S]*?onDraftChange=/);
   assert.match(folderImporter, /<FxProjectileLibrary[\s\S]*?draftMode[\s\S]*?onDraftChange=/);
-  assert.match(folderImporter, /unifiedCombatProfile: candidate\.type === "monster" \? candidate\.unifiedCombatProfile : null/);
+  assert.match(folderImporter, /const candidateDraftAsset = \{/);
+  assert.match(folderImporter, /path: candidate\.imagePreviewUrl/);
+  assert.match(folderImporter, /atlasFrames: candidate\.validation\.parsed\?\.frames/);
+  assert.match(folderImporter, /atlasFrameConfig: candidateFrameConfig/);
+  assert.match(folderImporter, /key=\{candidate\.key \+ \":draft-projectile:\" \+ \(candidate\.projectileAssetId \|\| \"\"\)\}/);
+  assert.match(folderImporter, /unifiedCombatProfile: candidate\.unifiedCombatProfile/);
   assert.match(projectileLibrary, /draftMode=false,onDraftChange/);
   assert.match(projectileLibrary, /if\(draftMode\)[\s\S]*?onDraftChange\(draft\)/);
   assert.match(atlasClient, /unifiedMonsterCombatProfile/);
