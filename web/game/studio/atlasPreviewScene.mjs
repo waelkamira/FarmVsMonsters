@@ -184,6 +184,10 @@ export function createStudioAtlasPreviewScene(Phaser, {
           });
         }
         this.sprite.on("animationupdate", (animation, animationFrame) => {
+          // setPreview() may synchronously emit animationupdate while React is
+          // applying a seek or switching clips. Those programmatic events must
+          // not feed state updates back into the React effect that caused them.
+          if (this.applyingPreviewState) return;
           const index = Number(animationFrame?.index);
           if (Number.isInteger(index)) onFrame?.(this.animationName, index);
         });
@@ -226,44 +230,49 @@ export function createStudioAtlasPreviewScene(Phaser, {
 
     setPreview({ animationName, playing, repeat, speed = 1, frameIndex = 0, flipX = false, zoom = 1, characterScale = 1, animations, seekToken = 0 }) {
       if (!this.sprite) return;
-      if (animations && animations !== this.animationsData) {
-        this.registerAnimations(animations);
-        this.animationName = "";
-      }
-      const clip = this.animationsData?.[animationName];
-      if (!clip?.frames?.length) {
-        this.sprite.anims.stop();
-        return;
-      }
-      const key = this.keyPrefix + "-" + animationName;
-      if (this.animationName !== animationName || this.sprite.anims.currentAnim?.key !== key) {
-        // Clear a paused state before changing clips; Phaser may carry it across stop()/play().
-        if (this.sprite.anims.isPaused) this.sprite.anims.resume();
-        this.sprite.anims.stop();
-        this.sprite.play(key);
-        this.animationName = animationName;
-        this.lastSeekToken = -1;
-      }
-      this.sprite.setFlipX(Boolean(flipX));
-      this.sprite.setScale(this.fitScale * Math.max(0.25, Math.min(2, Number(characterScale) || 1)));
-      this.sprite.anims.timeScale = Math.max(0.1, Math.min(4, Number(speed) || 1));
-      const shouldRepeat = repeat == null ? clip.loop === true : Boolean(repeat);
-      // Phaser 3.90 maps setRepeat(-1) to its internal unbounded repeat counter.
-      // Writing -1 directly to repeatCounter makes the animation complete instead.
-      this.sprite.anims.setRepeat(shouldRepeat ? -1 : 0);
-      this.cameras.main.centerOn(WIDTH / 2, HEIGHT / 2);
-      this.cameras.main.setZoom(Math.max(0.5, Math.min(4, Number(zoom) || 1)));
-      if (seekToken !== this.lastSeekToken) {
-        const boundedIndex = Math.max(0, Math.min(clip.frames.length - 1, Number(frameIndex) || 0));
-        this.sprite.anims.setProgress(clip.frames.length <= 1 ? 0 : boundedIndex / (clip.frames.length - 1));
-        this.lastSeekToken = seekToken;
-      }
-      if (playing) {
-        if (this.sprite.anims.isPaused) this.sprite.anims.resume();
-        // Phaser can retain a paused state after switching clips; verify resume actually started it.
-        if (!this.sprite.anims.isPlaying) this.sprite.play(key);
-      } else {
-        this.sprite.anims.pause();
+      this.applyingPreviewState = true;
+      try {
+        if (animations && animations !== this.animationsData) {
+          this.registerAnimations(animations);
+          this.animationName = "";
+        }
+        const clip = this.animationsData?.[animationName];
+        if (!clip?.frames?.length) {
+          this.sprite.anims.stop();
+          return;
+        }
+        const key = this.keyPrefix + "-" + animationName;
+        if (this.animationName !== animationName || this.sprite.anims.currentAnim?.key !== key) {
+          // Clear a paused state before changing clips; Phaser may carry it across stop()/play().
+          if (this.sprite.anims.isPaused) this.sprite.anims.resume();
+          this.sprite.anims.stop();
+          this.sprite.play(key);
+          this.animationName = animationName;
+          this.lastSeekToken = -1;
+        }
+        this.sprite.setFlipX(Boolean(flipX));
+        this.sprite.setScale(this.fitScale * Math.max(0.25, Math.min(2, Number(characterScale) || 1)));
+        this.sprite.anims.timeScale = Math.max(0.1, Math.min(4, Number(speed) || 1));
+        const shouldRepeat = repeat == null ? clip.loop === true : Boolean(repeat);
+        // Phaser 3.90 maps setRepeat(-1) to its internal unbounded repeat counter.
+        // Writing -1 directly to repeatCounter makes the animation complete instead.
+        this.sprite.anims.setRepeat(shouldRepeat ? -1 : 0);
+        this.cameras.main.centerOn(WIDTH / 2, HEIGHT / 2);
+        this.cameras.main.setZoom(Math.max(0.5, Math.min(4, Number(zoom) || 1)));
+        if (seekToken !== this.lastSeekToken) {
+          const boundedIndex = Math.max(0, Math.min(clip.frames.length - 1, Number(frameIndex) || 0));
+          this.sprite.anims.setProgress(clip.frames.length <= 1 ? 0 : boundedIndex / (clip.frames.length - 1));
+          this.lastSeekToken = seekToken;
+        }
+        if (playing) {
+          if (this.sprite.anims.isPaused) this.sprite.anims.resume();
+          // Phaser can retain a paused state after switching clips; verify resume actually started it.
+          if (!this.sprite.anims.isPlaying) this.sprite.play(key);
+        } else {
+          this.sprite.anims.pause();
+        }
+      } finally {
+        this.applyingPreviewState = false;
       }
     }
 
