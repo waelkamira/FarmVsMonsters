@@ -615,6 +615,15 @@ test("Atlas audio state, frame, timing, and loop edits are persisted by the sing
   assert.match(assetsRoute, /atlasAudioCues:nextCues/);
 });
 
+test("Atlas import and monster editor render identity fields in the shared Atlas preview heading", () => {
+  assert.match(folderImporter, /<AtlasAnimationPreview identityFields=\{candidate\.validation\.valid \?/);
+  assert.match(folderImporter, /<label>نوع الشخصية<select value=\{candidate\.type\}/);
+  assert.match(folderImporter, /<label>اسم الشخصية<input/);
+  const singleImage = readFileSync(new URL("../app/studio/single-image/page.jsx", import.meta.url), "utf8");
+  assert.match(singleImage, /identityFields=\{identityFields\}/);
+  assert.match(preview, /<h3>\{previewMode === "import" \? "استيراد شخصيات Atlas" : "محرر Atlas الموحد"\}<\/h3>\{identityFields\}/);
+});
+
 test("monster editor renders the same identity fields inside the shared Atlas preview heading", () => {
   const singleImage = readFileSync(new URL("../app/studio/single-image/page.jsx", import.meta.url), "utf8");
   assert.match(singleImage, /identityFields=\{identityFields\}/);

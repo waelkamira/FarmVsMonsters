@@ -83,10 +83,7 @@ function FolderCandidate({ candidate, assets = [], disabled, reviewAction, defau
         onResolve={(resolution) => onResolveConflict(candidate.key, resolution)}
         onCancel={() => onCancelConflict(candidate.key)}
       />
-      {candidate.validation.valid && <div className="fx-atlas-identity-fields" aria-label="بيانات الشخصية">
-        <label>نوع الشخصية<select value={candidate.type} onChange={(event) => onTypeChange(candidate.key, event.target.value)} disabled={disabled}><option value="plant">نبات</option><option value="monster">وحش</option></select></label>
-        <label>اسم الشخصية<input type="text" dir="auto" lang="ar" inputMode="text" autoComplete="off" spellCheck={false} value={candidate.name || ""} maxLength={80} required onChange={(event) => onNameChange(candidate.key, event.target.value)} disabled={disabled} /></label>
-      </div>}
+
       {candidate.warnings?.length > 0 && <div className="fx-atlas-audio-errors" role="status">
         {candidate.warnings.map((warning, index) => <p key={index} className="fx-help fx-warning">{displayText(warning, "تم تجاهل ملف صوت غير مدعوم.")}</p>)}
       </div>}
@@ -95,7 +92,10 @@ function FolderCandidate({ candidate, assets = [], disabled, reviewAction, defau
       </div>}
       {candidate.validation.valid && candidate.imagePreviewUrl && candidate.validation.parsed && <details open={previewOpen} onToggle={(event) => setPreviewOpen(event.currentTarget.open)}>
         <summary>معاينة الإطارات والأنيميشن</summary>
-        {previewOpen && <AtlasAnimationPreview previewMode="import" onClose={() => setPreviewOpen(false)} reviewAction={reviewAction(() => setPreviewOpen(false))} audioFiles={candidate.audioFiles || []} onAudioFilesChange={(update) => onAudioFilesChange(candidate.key, update)} workspaceDisabled={disabled} sourceWarnings={candidate.validation.parsed.warnings || []} asset={{
+        {previewOpen && <AtlasAnimationPreview identityFields={candidate.validation.valid ? <div className="fx-atlas-identity-fields" aria-label="بيانات الشخصية">
+        <label>نوع الشخصية<select value={candidate.type} onChange={(event) => onTypeChange(candidate.key, event.target.value)} disabled={disabled}><option value="plant">نبات</option><option value="monster">وحش</option></select></label>
+        <label>اسم الشخصية<input type="text" dir="auto" lang="ar" inputMode="text" autoComplete="off" spellCheck={false} value={candidate.name || ""} maxLength={80} required onChange={(event) => onNameChange(candidate.key, event.target.value)} disabled={disabled} /></label>
+      </div> : null} previewMode="import" onClose={() => setPreviewOpen(false)} reviewAction={reviewAction(() => setPreviewOpen(false))} audioFiles={candidate.audioFiles || []} onAudioFilesChange={(update) => onAudioFilesChange(candidate.key, update)} workspaceDisabled={disabled} sourceWarnings={candidate.validation.parsed.warnings || []} asset={{
           id: candidate.id,
           type: candidate.type,
           name: candidate.name,
