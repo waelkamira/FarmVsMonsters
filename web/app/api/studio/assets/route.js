@@ -1276,6 +1276,27 @@ async function setAtlasAudioCues(id,audioCues,expectedRevision){
     registry.assets[audioIndex]=createStudioAssetRevision(audio,{...audio,ownerAudioState:cue.state,updatedAt:now});
    }
   }
+  if(asset.type==="monster"){
+   let behavior=asset.monsterProductionProfile?.behavior||asset.monsterBehavior||{};
+   const events={...(behavior.events||{})};
+   for(const [audioId,cue] of updates){
+    const audio=registry.assets.find(item=>item.id===audioId&&item.type==="audio"&&item.ownerAssetId===id);
+    for(const [eventId,event] of Object.entries(events)){
+     events[eventId]={...event,steps:(event.steps||[]).map(step=>({...step,sounds:(step.sounds||[]).filter(sound=>sound.assetId!==audioId)})).filter(step=>step.kind!=="sound"||(step.sounds||[]).length)};
+    }
+    if(!audio)continue;
+    const event=events[cue.state]||{enabled:true,steps:[]};
+    const sound={key:"studio-monster-sound-"+audioId,path:audio.path,assetId:audioId,weight:cue.weight??1,volume:cue.volume??1,rate:cue.rate??1,probability:cue.probability??1};
+    const group=cue.group||("atlas-"+createHash("sha256").update(id+":"+cue.state+":"+audioId).digest("hex").slice(0,12));
+    events[cue.state]={...event,enabled:event.enabled!==false,steps:[...(event.steps||[]),{id:"atlas-audio-"+cue.state+"-"+createHash("sha256").update(audioId).digest("hex").slice(0,8),kind:"sound",atMs:cue.atMs,sounds:[sound],loop:cue.loop===true,cooldownMs:cue.cooldownMs??0,priority:cue.priority??5,group,durationMs:cue.durationMs??null}]};
+   }
+   const behaviorWithAudio={...behavior,events};
+   const knownSoundKeys=new Set([...(soundAssets.assets||[]).map(item=>item.key),...(effectSoundAssets.assets||[]).map(item=>item.key),...registry.assets.filter(item=>item.type==="audio"&&item.status!=="archived").map(item=>"studio-monster-sound-"+item.id)]);
+   const normalized=normalizeMonsterBehavior(behaviorWithAudio,{soundKeys:key=>knownSoundKeys.has(key)});
+   if(!normalized.valid)return NextResponse.json({error:"تعذر مزامنة أصوات الحركات مع إعدادات الوحش.",details:normalized.errors},{status:400});
+   asset.monsterBehavior=normalized.behavior;
+   asset.monsterProductionProfile={...(asset.monsterProductionProfile||{}),version:3,behavior:normalized.behavior,lifecycle:createMonsterLifecycle({stage:"draft"}),configHash:null};
+  }
   let updated=createStudioAssetRevision(asset,{...asset,atlasAudioAssets:nextAudioAssets,atlasAudioCues:nextCues,status:"draft",releaseRequest:null,publishedAt:null,testingAt:null,archivedAt:null,updatedAt:now});
   if(asset.type==="monster")updated=invalidateMonsterLifecycleAfterFxChange(asset,updated);
   registry.assets[index]=updated;
