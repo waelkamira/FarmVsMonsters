@@ -1189,8 +1189,8 @@ async function manageAtlasAudio(form){
    if(!referencedElsewhere){
     fileToDelete=path.resolve(process.cwd(),"public",existing.path.slice("/assets/".length));
     if(!fileToDelete.startsWith(path.resolve(process.cwd(),"public/assets")+path.sep))return NextResponse.json({error:"مسار ملف الصوت غير آمن."},{status:409});
+    registry.assets[registry.assets.findIndex(item=>item.id===existing.id)]=createStudioAssetRevision(existing,{...existing,status:"archived",archivedAt:now,updatedAt:now});
    }
-   registry.assets[registry.assets.findIndex(item=>item.id===existing.id)]=createStudioAssetRevision(existing,{...existing,status:"archived",archivedAt:now,updatedAt:now});
   }
   let behavior=asset.monsterProductionProfile?.behavior||asset.monsterBehavior||{};
   if(operation==="remove"||operation==="replace"){
