@@ -615,11 +615,13 @@ test("Atlas audio state, frame, timing, and loop edits are persisted by the sing
   assert.match(assetsRoute, /atlasAudioCues:nextCues/);
 });
 
-test("monster editor identity row mirrors Atlas import type and name fields", () => {
+test("monster editor renders the same identity fields inside the shared Atlas preview heading", () => {
   const singleImage = readFileSync(new URL("../app/studio/single-image/page.jsx", import.meta.url), "utf8");
+  assert.match(singleImage, /identityFields=\{identityFields\}/);
   assert.match(singleImage, /<section className="fx-atlas-identity-fields" aria-label="هوية الشخصية">[\s\S]*?<label>نوع الشخصية[\s\S]*?<select value="monster" disabled[\s\S]*?<label>اسم الشخصية/);
   assert.match(folderImporter, /<label>نوع الشخصية<select value=\{candidate\.type\}/);
   assert.match(folderImporter, /<label>اسم الشخصية<input/);
+  assert.match(preview, /<h3>\{previewMode === "import" \? "استيراد شخصيات Atlas" : "محرر Atlas الموحد"\}<\/h3>\{identityFields\}/);
 });
 
 test("monster editor saves identity, gameplay scale, and base combat settings in one revision-checked workspace operation", () => {
@@ -639,14 +641,14 @@ test("monster editor uses the same projectile workspace accordion structure as A
   assert.match(singleImage, /<FxProjectileLibrary[\s\S]*?<UnifiedMonsterCombatEditor/);
 });
 
-test("monster editor places identity before the same expanded Atlas preview used during import", () => {
+test("monster editor places identity in the shared Atlas heading rather than outside the workspace", () => {
   const singleImage = readFileSync(new URL("../app/studio/single-image/page.jsx", import.meta.url), "utf8");
-  const identityPosition = singleImage.indexOf("{identityFields}");
-  const previewDetailsPosition = singleImage.indexOf("<details open>", identityPosition);
+  const previewDetailsPosition = singleImage.indexOf("<details open>");
   const previewPosition = singleImage.indexOf("<AtlasAnimationPreview", previewDetailsPosition);
-  assert.ok(identityPosition >= 0 && previewDetailsPosition > identityPosition && previewPosition > previewDetailsPosition);
+  assert.ok(previewDetailsPosition >= 0 && previewPosition > previewDetailsPosition);
   assert.match(singleImage.slice(previewDetailsPosition, previewPosition), /<summary>معاينة الإطارات والأنيميشن<\/summary>/);
-  assert.doesNotMatch(singleImage, /identityFields=\{identityFields\}/);
+  assert.match(singleImage, /identityFields=\{identityFields\}/);
+  assert.doesNotMatch(singleImage, /return <div className="fx-atlas-monster-editor">\s*\{identityFields\}/);
 });
 
 test("monster editor saves identity, scale and base combat settings through one workspace action", () => {

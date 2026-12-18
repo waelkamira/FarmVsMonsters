@@ -198,7 +198,6 @@ function AtlasImportedMonsterEditor({ asset, assets, onSaved, readOnly }) {
   </details>;
 
   return <div className="fx-atlas-monster-editor">
-    {identityFields}
     <details open>
       <summary>معاينة الإطارات والأنيميشن</summary>
       <AtlasAnimationPreview
@@ -210,6 +209,7 @@ function AtlasImportedMonsterEditor({ asset, assets, onSaved, readOnly }) {
       gameScalePercent={scalePercent}
       onGameScaleChange={setScalePercent}
       characterCombatSettings={characterCombatSettings}
+      identityFields={identityFields}
       workspaceDisabled={readOnly || Boolean(busyAction)}
       audioManagement={audioManagement}
       onRemoveAudioFile={(audioId) => { if (window.confirm("سيتم حذف ملف الصوت المملوك وفصله عن الوحش. هل تريد المتابعة؟")) void manageAudioFile(null, "remove", audioId); }}
