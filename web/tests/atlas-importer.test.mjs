@@ -327,7 +327,7 @@ test("custom trimmed Atlas validates, retains, and warns about its optional comb
     })
   });
   assert.deepEqual(parsed.atlasCombat, {
-    facing: "left", walkSpeed: 40, range: 190, damage: 25, hitFrame: 1,
+    facing: "left", walkSpeed: 40, range: 190, damage: 25, hitFrame: 0,
     cooldownMs: 2400, hurtImmunityMs: 500, fps: 12, attackSequenceLength: 3,
     unsupportedFields: ["customTuning"]
   });
@@ -347,18 +347,15 @@ test("custom trimmed Atlas reports combat validation errors with the source file
     (error) => error.code === "INVALID_COMBAT_CONFIG" &&
       /bad_atlas\.json: combat\.range/.test(error.message)
   );
-  assert.throws(
-    () => parseAtlasImport({
-      imageDimensions: { width: 24, height: 12 },
-      sourceName: "bad_hit_atlas.json",
-      metadata: trimmedAtlas({
-        combat: { facing: "left", walkSpeed: 40, range: 190, damage: 25, hitFrame: 3 },
-        states: { attack: { count: 3, sequence: [0, 1, 1] } }
-      })
-    }),
-    (error) => error.code === "INVALID_COMBAT_CONFIG" &&
-      /bad_hit_atlas\.json: combat\.hitFrame/.test(error.message)
-  );
+  const automaticImpact = parseAtlasImport({
+    imageDimensions: { width: 24, height: 12 },
+    sourceName: "bad_hit_atlas.json",
+    metadata: trimmedAtlas({
+      combat: { facing: "left", walkSpeed: 40, range: 190, damage: 25, hitFrame: 3 },
+      states: { attack: { count: 3, sequence: [0, 1, 1] } }
+    })
+  });
+  assert.equal(automaticImpact.atlasCombat.hitFrame, 0);
 });
 
 test("custom trimmed Atlas uses looping defaults for movement and one-shot defaults for actions", () => {
