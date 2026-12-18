@@ -1061,7 +1061,7 @@ export default function AtlasAnimationPreview({ asset, onSaved, onClose, preview
   }
 
   function addAudioFiles(event) {
-    const added = Array.from(event.target.files || []).filter((file) => /\\.(?:mp3|wav|ogg|m4a)$/i.test(file.name))
+    const added = Array.from(event.target.files || []).filter((file) => /\.(?:mp3|wav|ogg|m4a)$/i.test(file.name))
       .map((file) => ({ file, state: animationName, frameIndex: 0, atMs: 0, loop: animationName === "walk", previewUrl: URL.createObjectURL(file) }));
     event.target.value = "";
     if (added.length) onAudioFilesChange?.((current) => [...(current || []), ...added]);
@@ -1070,7 +1070,7 @@ export default function AtlasAnimationPreview({ asset, onSaved, onClose, preview
   function replacePendingAudioFile(event, index) {
     const file = event.target.files?.[0];
     event.target.value = "";
-    if (!file || !/\\.(?:mp3|wav|ogg|m4a)$/i.test(file.name)) return;
+    if (!file || !/\.(?:mp3|wav|ogg|m4a)$/i.test(file.name)) return;
     const previewUrl = URL.createObjectURL(file);
     onAudioFilesChange?.((current) => (Array.isArray(current) ? current : []).map((entry, entryIndex) =>
       entryIndex === index ? { ...entry, file, name: file.name, filename: file.name, previewUrl } : entry));
