@@ -104,11 +104,26 @@ function AtlasImportedMonsterEditor({ asset, assets, onSaved, readOnly }) {
     } finally { setBusyAction(""); }
   }
 
+  const savedCombatSettings = {
+    behavior: asset.combat?.mode || "melee",
+    hp: asset.combat?.hp ?? 150,
+    energyCost: asset.combat?.energyCost ?? 60,
+    damage: asset.combat?.damage ?? 30,
+    cooldownMs: asset.combat?.cooldownMs ?? 1800,
+    range: asset.combat?.range ?? 500,
+    energyAmount: asset.combat?.energyAmount ?? 15,
+    energyIntervalMs: asset.combat?.energyIntervalMs ?? 12000,
+    statusEffectId: asset.combat?.statusEffectId || ""
+  };
+  const workspaceSettingsChanged = displayName.trim() !== (asset.name || asset.id)
+    || scalePercent !== Math.max(100, Math.min(1000, Number(asset.combat?.sizePercent) || 100))
+    || JSON.stringify(combatSettings) !== JSON.stringify(savedCombatSettings);
+
   const identityFields = <section className="fx-atlas-identity-fields" aria-label="هوية الشخصية">
     <label>اسم الوحش
       <input type="text" dir="auto" lang="ar" inputMode="text" autoComplete="off" spellCheck={false} maxLength={80} value={displayName} disabled={readOnly || Boolean(busyAction)} onChange={event => setDisplayName(event.target.value)} />
     </label>
-    <button type="button" className="fx-atlas-import-save" disabled={readOnly || Boolean(busyAction) || !displayName.trim() || (displayName.trim() === (asset.name || asset.id) && scalePercent === Math.max(100, Math.min(1000, Number(asset.combat?.sizePercent) || 100)))} onClick={saveWorkspaceSettings}>
+    <button type="button" className="fx-atlas-import-save" disabled={readOnly || Boolean(busyAction) || !displayName.trim() || !workspaceSettingsChanged} onClick={saveWorkspaceSettings}>
       {busyAction === "workspace" ? "جارٍ حفظ إعدادات الوحش…" : "حفظ إعدادات الوحش"}
     </button>
   </section>;
