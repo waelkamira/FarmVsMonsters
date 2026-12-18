@@ -597,3 +597,11 @@ test("monster editor saves name and in-game scale through one identity action", 
   assert.doesNotMatch(singleImage, /async function saveName\(|async function saveScale\(/);
   assert.doesNotMatch(singleImage, /onSaveGameScale=\{/);
 });
+
+test("monster editor uses the same projectile workspace accordion structure as Atlas import", () => {
+  const singleImage = readFileSync(new URL("../app/studio/single-image/page.jsx", import.meta.url), "utf8");
+  assert.match(singleImage, /<details id="atlas-projectile-link" className="fx-atlas-dashboard-accordion fx-atlas-dashboard-card">/);
+  assert.match(singleImage, /<summary><span><small>إعدادات الهجوم<\/small><strong>ربط قذيفة بالشخصية<\/strong><\/span><\/summary>/);
+  assert.match(singleImage, /fx-atlas-character-loadout fx-atlas-dashboard-card fx-atlas-dashboard-projectile/);
+  assert.match(singleImage, /<FxProjectileLibrary[\s\S]*?<UnifiedMonsterCombatEditor/);
+});
