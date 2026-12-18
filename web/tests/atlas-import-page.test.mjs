@@ -29,6 +29,7 @@ test("new plant and monster imports have one entry point through Atlas Import", 
 
 test("Atlas Import orders character identity, in-game settings, then Atlas combat settings", () => {
   const identityPosition = folderImporter.indexOf('className="fx-atlas-identity-fields"');
+  const previewPosition = folderImporter.indexOf("<AtlasAnimationPreview");
   const inGameSettingsPosition = preview.indexOf("<AtlasCombatSettings");
   const atlasCombatPosition = preview.indexOf('aria-label="إعدادات قتال Atlas"');
   const monsterBehaviorPosition = preview.indexOf("belowFrameLibrary", atlasCombatPosition);
