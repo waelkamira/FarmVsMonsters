@@ -604,7 +604,7 @@ test("Atlas monster gameplay settings are persisted through the unified Studio a
 test("Atlas-imported monsters expose and persist the full 1x-10x gameplay scale", () => {
   const singleImage = readFileSync(new URL("../app/studio/single-image/page.jsx", import.meta.url), "utf8");
   assert.match(singleImage, /onGameScaleChange=\{setScalePercent\}/);
-  assert.match(singleImage, /settings: \{ name: asset\.name \|\| asset\.id, scale: scalePercent \/ 100, combatSettings \}/);
+  assert.match(singleImage, /settings: \{ name: asset\.name \|\| asset\.id, scale: scalePercent \/ 100, combatSettings: mergeAtlasWorkspaceCombatSettings\(combatSettings, asset\.combat \|\| \{\}\) \}/);
   assert.match(singleImage, /operation: "set-monster-workspace-settings"/);
   assert.match(preview, /AtlasGameScaleControl value=\{gameScalePercent\}/);
   assert.match(preview, /disabled=\{workspaceDisabled\}/);
@@ -718,7 +718,7 @@ test("monster editor saves identity, gameplay scale, and base combat settings in
   assert.match(singleImage, /async function saveWorkspaceSettings\(\)/);
   assert.match(singleImage, /operation: "set-monster-workspace-settings"/);
   assert.match(singleImage, /expectedRevision: asset\.revision \|\| 1/);
-  assert.match(singleImage, /settings: \{ name: asset\.name \|\| asset\.id, scale: scalePercent \/ 100, combatSettings \}/);
+  assert.match(singleImage, /settings: \{ name: asset\.name \|\| asset\.id, scale: scalePercent \/ 100, combatSettings: mergeAtlasWorkspaceCombatSettings\(combatSettings, asset\.combat \|\| \{\}\) \}/);
   assert.match(singleImage, /onSave: saveWorkspaceSettings/);
   assert.match(singleImage, /onSaveGameScale=\{saveWorkspaceSettings\}/);
 });
@@ -745,7 +745,7 @@ test("monster editor saves identity, scale and base combat settings through one 
   const singleImage = readFileSync(new URL("../app/studio/single-image/page.jsx", import.meta.url), "utf8");
   assert.match(singleImage, /async function saveWorkspaceSettings\(\)/);
   assert.match(singleImage, /operation: "set-monster-workspace-settings"/);
-  assert.match(singleImage, /settings: \{ name: asset\.name \|\| asset\.id, scale: scalePercent \/ 100, combatSettings \}/);
+  assert.match(singleImage, /settings: \{ name: asset\.name \|\| asset\.id, scale: scalePercent \/ 100, combatSettings: mergeAtlasWorkspaceCombatSettings\(combatSettings, asset\.combat \|\| \{\}\) \}/);
   assert.match(singleImage, /onSave: saveWorkspaceSettings/);
   assert.match(singleImage, /onSaveGameScale=\{saveWorkspaceSettings\}/);
   assert.doesNotMatch(singleImage, /async function saveIdentity\(|async function saveCombatSettings\(/);
@@ -841,9 +841,8 @@ test("saved Atlas candidates switch the import preview into the persisted Studio
   assert.match(folderImporter, /onRemoveAudioFile=/);
   assert.match(folderImporter, /operation: "set-monster-workspace-settings"/);
   assert.match(folderImporter, /operation: "set-monster-workspace-settings"/);
-  assert.match(folderImporter, /const savedProjectileSettings = \[/);
-  assert.match(folderImporter, /settings\[key\] = savedCombat\[key\]/);
-  assert.match(folderImporter, /const savedProjectileId = savedCombat\.projectile\?\.id \|\| savedCombat\.projectileAssetId/);
+  assert.match(folderImporter, /import \{ mergeAtlasWorkspaceCombatSettings \} from "\.\/atlasWorkspaceCombatSettings\.mjs"/);
+  assert.match(folderImporter, /mergeAtlasWorkspaceCombatSettings\(workspaceCombatSettings, selectedCharacter\.combat \|\| \{\}\)/);
   assert.match(folderImporter, /onSaveGameScale=\{selectedCharacter \? saveSavedWorkspaceSettings/);
 });
 
@@ -853,7 +852,7 @@ test("saved monster editor exposes the same separate identity, combat, and scale
   assert.match(singleImagePage, /onSaveGameScale=\{saveWorkspaceSettings\}/);
   assert.match(singleImagePage, /onClick=\{saveWorkspaceIdentity\}/);
   assert.match(singleImagePage, /operation: "set-asset-name"/);
-  assert.match(singleImagePage, /settings: \{ name: asset\.name \|\| asset\.id, scale: scalePercent \/ 100, combatSettings \}/);
+  assert.match(singleImagePage, /settings: \{ name: asset\.name \|\| asset\.id, scale: scalePercent \/ 100, combatSettings: mergeAtlasWorkspaceCombatSettings\(combatSettings, asset\.combat \|\| \{\}\) \}/);
 });
 
 test("saved Atlas workspace persists the edited selected-character name, not the import draft name", () => {
