@@ -178,12 +178,31 @@ export default function AtlasFolderImport({ assets = [], busy, defaultType, onIm
         candidate.audioErrors = candidate.validation.valid
           ? getAtlasAudioValidationErrors(candidate.type, candidate.audioFiles, candidate.validation.parsed?.animations || {})
           : [];
-        candidate.gameScalePercent = 100;
+        const existingAsset = assets.find((asset) => asset.id === candidate.id && asset.type === candidate.type && asset.status !== "archived");
+        const existingCombat = existingAsset?.combat || {};
+        candidate.gameScalePercent = Math.max(100, Math.min(1000, Math.round(Number(existingCombat.sizePercent) || 100)));
         candidate.gameScaleEdited = false;
-        candidate.flipX = false;
+        candidate.flipX = existingAsset?.flipX === true;
         candidate.facingDirectionEdited = false;
-        candidate.combatSettings = { behavior: "melee", energyCost: 60, hp: 150, cooldownMs: 1800, damage: 30, range: 500, energyAmount: 15, energyIntervalMs: 12000, statusEffectId: "", projectileSpeed: 280, projectileHeight: 0, projectileSizePercent: 100, projectileCollisionRadius: 24, projectileRotation: 0, projectileTrajectoryType: "arc", projectileEffectColor: "#ffc247" };
-        candidate.projectileAssetId = "";
+        candidate.combatSettings = {
+          behavior: existingCombat.mode || "melee",
+          energyCost: existingCombat.energyCost ?? 60,
+          hp: existingCombat.hp ?? 150,
+          cooldownMs: existingCombat.cooldownMs ?? 1800,
+          damage: existingCombat.damage ?? 30,
+          range: existingCombat.range ?? 500,
+          energyAmount: existingCombat.energyAmount ?? 15,
+          energyIntervalMs: existingCombat.energyIntervalMs ?? 12000,
+          statusEffectId: existingCombat.statusEffectId || "",
+          projectileSpeed: existingCombat.projectileSpeed ?? 280,
+          projectileHeight: existingCombat.projectileHeight ?? 0,
+          projectileSizePercent: existingCombat.projectileSizePercent ?? 100,
+          projectileCollisionRadius: existingCombat.projectileCollisionRadius ?? 24,
+          projectileRotation: existingCombat.projectileRotation ?? 0,
+          projectileTrajectoryType: existingCombat.projectileTrajectoryType || "arc",
+          projectileEffectColor: existingCombat.projectileEffectColor || "#ffc247"
+        };
+        candidate.projectileAssetId = existingCombat.projectile?.id || existingAsset?.fxProfile?.profile?.projectileAttachment?.assetId || "";
         inspected.push(candidate);
       }
       setCandidates(inspected);
