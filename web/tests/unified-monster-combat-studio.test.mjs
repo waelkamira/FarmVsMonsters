@@ -55,7 +55,7 @@ test("default unified monster profile exposes editable v4 movement, collision, s
   assert.equal(profile.collision.widthPct, 30);
   assert.equal(profile.globalCooldownMs, 0);
   assert.equal(profile.attacks[0].interruptible, "windup_only");
-  assert.equal(profile.attacks[0].clip.releaseFrame, 34);
+  assert.equal(profile.attacks[0].clip.releaseFrame, 1, "impact defaults to the first attack frame");
   assert.equal(profile.attacks[0].clip.reloadDoneFrame, 48);
   assert.equal(profile.targeting.blockersOnly, false);
 });
@@ -146,7 +146,8 @@ test("default monster combat profile derives attack and state timing from import
   assert.equal(profile.attacks[0].atlasAnimation, "attack");
   assert.equal(profile.attacks[0].clip.fps, 10);
   assert.equal(profile.attacks[0].clip.endFrame, 15);
-  assert.equal(profile.attacks[0].clip.releaseFrame, 11);
+  assert.equal(createDefaultUnifiedMonsterCombatProfile({ ...atlasAsset, monsterBehavior: { attacks: [{ id: "custom-start", clip: { startFrame: 5, endFrame: 15 } }] } }).attacks[0].clip.releaseFrame, 5);
+  assert.equal(profile.attacks[0].clip.releaseFrame, 1, "Atlas attack impact is automatic at the first configured frame");
   assert.equal(profile.clips.states.idle_or_walk.endFrame, 8);
   assert.equal(profile.clips.states.hurt.endFrame, 4);
   assert.equal(profile.clips.states.death.endFrame, 20);
