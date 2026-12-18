@@ -113,7 +113,7 @@ function AtlasImportedMonsterEditor({ asset, assets, onSaved, readOnly }) {
       </select>
     </label>
     <label>استبدال ملف موجود (اختياري)
-      <select value={replaceAudioId} onChange={(event) => setReplaceAudioId(event.target.value)} disabled={readOnly || Boolean(busyAction)}>
+      <select value={replaceAudioId} onChange={(event) => { const selected = audioFiles.find((entry) => entry.assetId === event.target.value); setReplaceAudioId(event.target.value); if (selected?.state) setAudioState(selected.state); }} disabled={readOnly || Boolean(busyAction)}>
         <option value="">إضافة ملف جديد</option>
         {audioFiles.map((entry) => <option key={entry.assetId} value={entry.assetId}>{entry.name || entry.filename || entry.assetId}</option>)}
       </select>
@@ -190,7 +190,7 @@ function AtlasImportedMonsterEditor({ asset, assets, onSaved, readOnly }) {
     <section className="fx-panel fx-atlas-character-loadout fx-atlas-dashboard-card fx-atlas-dashboard-projectile" aria-label="ربط قذيفة بالشخصية">
       <p className="fx-help">القذائف مكتبة مشتركة؛ ربطها بالوحش لا ينشئ نسخة إضافية منها. إعدادات الهجوم والمدى والتوقيت تُحرر في المحرك الموحد أدناه.</p>
       <FxProjectileLibrary key={asset.id + ":" + (asset.revision || 1) + ":projectiles"} asset={asset} onSaved={() => onSaved(asset.id)} />
-      <UnifiedMonsterCombatEditor key={asset.id + ":" + (asset.revision || 1) + ":combat"} asset={asset} assets={assets} onSaved={onSaved} disabled={readOnly} />
+      <UnifiedMonsterCombatEditor key={asset.id + ":" + (asset.revision || 1) + ":combat"} asset={asset} assets={assets} onSaved={onSaved} disabled={readOnly || Boolean(busyAction)} />
     </section>
   </details>;
 

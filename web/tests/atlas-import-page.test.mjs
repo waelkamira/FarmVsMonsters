@@ -649,3 +649,8 @@ test("Atlas audio frame edits preserve the selected animation frame start time",
   assert.match(assetsRoute, /events\[cue\.state\]/);
   assert.match(assetsRoute, /safeAssetPath\(existing\.path\)/);
 });
+
+test("Replacing an owned Atlas audio file preserves its cue metadata when its event state is unchanged", () => {
+  assert.match(assetsRoute, /previousCue=cues\.find\(item=>item\.assetId===existing\.id\)/);
+  assert.match(assetsRoute, /existing\.ownerAudioState===state\?\{\.\.\.previousCue,state\}/);
+});

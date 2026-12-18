@@ -1158,7 +1158,8 @@ async function manageAtlasAudio(form){
    const audioId="atlas-"+createHash("sha256").update(id).digest("hex").slice(0,12)+"-"+state+"-"+hash;
    if(registry.assets.some(item=>item.id===audioId&&item.ownerAssetId!==id))return NextResponse.json({error:"ملف الصوت مطابق لملف مرتبط بشخصية أخرى؛ لم يتم نقله أو استبداله."},{status:409});
    relative=createImmutableAssetPath("audio",audioId,extByMime[resolvedMime],bytes);
-   const cue={state,frameIndex:0,atMs:0,loop:state==="walk",volume:1,rate:1,weight:1,probability:1};
+   const previousCue=operation==="replace"?(cues.find(item=>item.assetId===existing.id)||existing.atlasAudioCue||{}):{};
+   const cue=operation==="replace"&&existing.ownerAudioState===state?{...previousCue,state}:{state,frameIndex:0,atMs:0,loop:state==="walk",volume:1,rate:1,weight:1,probability:1};
    audioRecord=createStudioAssetRevision(registry.assets.find(item=>item.id===audioId)||null,{
     ...(registry.assets.find(item=>item.id===audioId)||{}),id:audioId,type:"audio",name:(asset.name||id)+" - "+state,
     filename:String(file.name||audioId).slice(0,120),path:"/assets/"+relative,category:"character-movement",
