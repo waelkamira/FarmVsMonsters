@@ -731,3 +731,14 @@ test("Replacing an owned Atlas audio file preserves its cue metadata when its ev
   assert.match(assetsRoute, /previousCue=cues\.find\(item=>item\.assetId===existing\.id\)/);
   assert.match(assetsRoute, /existing\.ownerAudioState===state\?\{\.\.\.previousCue,state\}/);
 });
+
+
+test("Atlas import refreshes the selected Studio character after projectile loadout saves", () => {
+  assert.match(folderImporter, /<FxProjectileLibrary[\\s\\S]*?asset=\\{selectedCharacter\\}[\\s\\S]*?onSaved=\\{\\(\\) => onAssetSaved\\?\\.\\(selectedCharacter\\.id\\)\\}/);
+  assert.match(folderImporter, /<UnifiedMonsterCombatEditor[\\s\\S]*?onSaved=\\{\\(\\) => onAssetSaved\\?\\.\\(selectedCharacter\\.id\\)\\}/);
+  assert.match(singleImagePageForRefresh(), /<FxProjectileLibrary[\\s\\S]*?asset=\\{asset\\}[\\s\\S]*?onSaved=\\{\\(\\) => onSaved\\(asset\\.id\\)\\}/);
+});
+
+function singleImagePageForRefresh() {
+  return readFileSync(new URL("../app/studio/single-image/page.jsx", import.meta.url), "utf8");
+}
