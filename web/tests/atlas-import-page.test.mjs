@@ -625,3 +625,20 @@ test("monster editor saves identity, scale and base combat settings through one 
   assert.doesNotMatch(singleImage, /async function saveIdentity\(|async function saveCombatSettings\(/);
   assert.doesNotMatch(singleImage, /onSave: saveCombatSettings/);
 });
+
+
+test("Atlas monster editor manages owned audio files through the same Atlas workspace", () => {
+  const singleImage = readFileSync(new URL("../app/studio/single-image/page.jsx", import.meta.url), "utf8");
+  assert.match(assetsRoute, /async function manageAtlasAudio\(form\)/);
+  assert.match(assetsRoute, /form\.has\("atlasAudioOperation"\)/);
+  assert.match(assetsRoute, /ownerAssetId===id&&ownedIds\.has\(targetId\)/);
+  assert.match(assetsRoute, /operation==="remove"/);
+  assert.match(assetsRoute, /withFileRollback\(mutationPaths/);
+  assert.match(assetsRoute, /normalizeMonsterBehavior\(behavior/);
+  assert.match(singleImage, /atlasAudioOperation/);
+  assert.match(singleImage, /operation==="replace"\s*\?\s*"replace"\s*:\s*"add"/);
+  assert.match(singleImage, /onRemoveAudioFile=/);
+  assert.match(preview, /audioManagement/);
+  assert.match(preview, /حذف ملف الصوت/);
+  assert.match(atlasCss, /\.fx-atlas-audio-management/);
+});
