@@ -636,7 +636,7 @@ test("Atlas monster editor manages owned audio files through the same Atlas work
   assert.match(assetsRoute, /withFileRollback\(mutationPaths/);
   assert.match(assetsRoute, /normalizeMonsterBehavior\(behavior/);
   assert.match(singleImage, /atlasAudioOperation/);
-  assert.match(singleImage, /operation==="replace"\s*\?\s*"replace"\s*:\s*"add"/);
+  assert.ok(singleImage.includes('replaceAudioId ? "replace" : "add"'));
   assert.match(singleImage, /onRemoveAudioFile=/);
   assert.match(preview, /audioManagement/);
   assert.match(preview, /حذف ملف الصوت/);
