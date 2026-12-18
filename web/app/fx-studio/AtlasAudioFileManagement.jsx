@@ -3,10 +3,11 @@
 import { useState } from "react";
 import { getAtlasAudioStates } from "../../game/studio/atlasAudioCues.mjs";
 
-export default function AtlasAudioFileManagement({ assetType, audioFiles = [], disabled = false, busy = false, onManage }) {
+export default function AtlasAudioFileManagement({ assetType, audioFiles = [], disabled = false, busy = false, draftMode = false, onManage, onDraftFilesChange }) {
   const [audioState, setAudioState] = useState("walk");
   const [replaceAudioId, setReplaceAudioId] = useState("");
   const states = getAtlasAudioStates(assetType);
+  const selectedId = draftMode && !replaceAudioId.startsWith("draft:") ? "" : replaceAudioId;
   return <section className="fx-atlas-audio-management" aria-label="إدارة ملفات صوت الشخصية">
     <strong>إضافة واستبدال ملفات الصوت</strong>
     <label>الحركة المرتبطة
@@ -15,15 +16,33 @@ export default function AtlasAudioFileManagement({ assetType, audioFiles = [], d
       </select>
     </label>
     <label>استبدال ملف موجود (اختياري)
-      <select value={replaceAudioId} onChange={(event) => { const selected = audioFiles.find((entry) => entry.assetId === event.target.value); setReplaceAudioId(event.target.value); if (selected?.state) setAudioState(selected.state); }} disabled={disabled || busy}>
+      <select value={selectedId} onChange={(event) => {
+        const selected = draftMode
+          ? audioFiles[Number(event.target.value.slice(6))]
+          : audioFiles.find((entry) => entry.assetId === event.target.value);
+        setReplaceAudioId(event.target.value);
+        if (selected?.state) setAudioState(selected.state);
+      }} disabled={disabled || busy}>
         <option value="">إضافة ملف جديد</option>
-        {audioFiles.map((entry) => <option key={entry.assetId} value={entry.assetId}>{entry.name || entry.filename || entry.assetId}</option>)}
+        {audioFiles.map((entry, index) => <option key={entry.assetId || entry.id || index} value={draftMode ? "draft:" + index : entry.assetId}>{entry.file?.name || entry.name || entry.filename || entry.assetId || entry.state}</option>)}
       </select>
     </label>
     <label>ملف الصوت
       <input type="file" accept=".mp3,.wav,.ogg,.m4a,audio/mpeg,audio/wav,audio/ogg,audio/mp4" disabled={disabled || busy} onChange={(event) => {
         const file = event.target.files?.[0];
-        if (file) void onManage?.(file, replaceAudioId ? "replace" : "add", replaceAudioId, audioState);
+        if (file && draftMode) {
+          const index = selectedId.startsWith("draft:") ? Number(selectedId.slice(6)) : -1;
+          const next = [...audioFiles];
+          if (index >= 0 && index < next.length) {
+            const { previewUrl, ...entry } = next[index];
+            next[index] = { ...entry, file };
+          } else next.push({ file, state: audioState });
+          onDraftFilesChange?.(next);
+          setReplaceAudioId("");
+        } else if (file) {
+          void onManage?.(file, selectedId ? "replace" : "add", selectedId, audioState);
+          setReplaceAudioId("");
+        }
         event.target.value = "";
       }} />
     </label>
