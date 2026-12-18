@@ -906,4 +906,5 @@ test("Atlas import and saved monster editor use the same add and replace audio c
   assert.ok(sharedAudio.includes("onDraftFilesChange?.(next)"));
   assert.ok(sharedAudio.includes('selectedId ? "replace" : "add"'));
   assert.ok(!preview.includes("fx-atlas-add-audio-button"));
+  assert.ok(!preview.includes("addAudioFiles"));
 });
