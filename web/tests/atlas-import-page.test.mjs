@@ -572,6 +572,10 @@ test("Atlas-imported monster identity is editable through one revision-checked S
   assert.match(assetsRoute, /name\.length>80/);
 });
 
+test("Atlas folder picker exposes the same audio formats as the shared editor", () => {
+  assert.match(folderImporter, /accept="\.png,\.webp,\.json,\.jpg,\.jpeg,\.gif,\.mp3,\.wav,\.ogg,\.m4a,audio\/mpeg,audio\/wav,audio\/ogg,audio\/mp4"/);
+});
+
 test("Atlas folder import selects the newly saved candidate for unified combat editing", () => {
   assert.match(folderImporter, /const savedAssetId = candidate\.result\?\.assetId/);
   assert.match(folderImporter, /assetId: result\.asset\.id/);
