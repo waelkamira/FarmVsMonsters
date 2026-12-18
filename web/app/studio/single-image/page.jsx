@@ -45,6 +45,8 @@ function AtlasImportedMonsterEditor({ asset, assets, onSaved, readOnly }) {
   const [audioFiles, setAudioFiles] = useState(() => Array.isArray(asset.atlasAudio) ? asset.atlasAudio : []);
   const [busyAction, setBusyAction] = useState("");
   const [message, setMessage] = useState("");
+  const [audioState, setAudioState] = useState("walk");
+  const [replaceAudioId, setReplaceAudioId] = useState("");
 
   useEffect(() => {
     setDisplayName(asset.name || asset.id);
@@ -78,6 +80,51 @@ function AtlasImportedMonsterEditor({ asset, assets, onSaved, readOnly }) {
     } catch (error) { setMessage(error.message); }
     finally { setBusyAction(""); }
   }
+
+  async function manageAudioFile(file, operation, assetId = "") {
+    if (!file && operation !== "remove") return;
+    setBusyAction("audio"); setMessage("");
+    try {
+      const form = new FormData();
+      form.set("id", asset.id);
+      form.set("expectedRevision", String(asset.revision || 1));
+      form.set("atlasAudioOperation", operation);
+      if (assetId) form.set("assetId", assetId);
+      if (operation !== "remove") {
+        form.set("file", file);
+        form.set("state", audioState);
+      }
+      const response = await fetch("/api/studio/assets", { method: "POST", credentials: "same-origin", body: form });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(result.error || "تعذرت إدارة ملف الصوت.");
+      await onSaved(asset.id);
+      setMessage(result.message || "تم تحديث ملفات الصوت.");
+    } catch (error) { setMessage(error.message); }
+    finally { setBusyAction(""); }
+  }
+
+  const audioManagement = <section className="fx-atlas-audio-management" aria-label="إدارة ملفات صوت الوحش">
+    <strong>إضافة واستبدال ملفات الصوت</strong>
+    <label>الحركة المرتبطة
+      <select value={audioState} onChange={(event) => setAudioState(event.target.value)} disabled={readOnly || Boolean(busyAction)}>
+        {["walk","attack","hurt","death","idle","run"].filter((state) => state in (asset.atlasAnimations || {})).map((state) => <option key={state} value={state}>{state}</option>)}
+      </select>
+    </label>
+    <label>استبدال ملف موجود (اختياري)
+      <select value={replaceAudioId} onChange={(event) => setReplaceAudioId(event.target.value)} disabled={readOnly || Boolean(busyAction)}>
+        <option value="">إضافة ملف جديد</option>
+        {audioFiles.map((entry) => <option key={entry.assetId} value={entry.assetId}>{entry.name || entry.filename || entry.assetId}</option>)}
+      </select>
+    </label>
+    <label>ملف الصوت
+      <input type="file" accept=".mp3,.wav,.ogg,.m4a,audio/mpeg,audio/wav,audio/ogg,audio/mp4" disabled={readOnly || Boolean(busyAction)} onChange={(event) => {
+        const file = event.target.files?.[0];
+        if (file) void manageAudioFile(file, replaceAudioId ? "replace" : "add", replaceAudioId);
+        event.target.value = "";
+      }} />
+    </label>
+    <p className="fx-help">الصيغ المدعومة MP3 وWAV وOGG وM4A، بحد أقصى 8 MB لكل ملف.</p>
+  </section>;
 
   async function changeAudioFiles(update) {
     const next = typeof update === "function" ? update(audioFiles) : update;
@@ -159,6 +206,9 @@ function AtlasImportedMonsterEditor({ asset, assets, onSaved, readOnly }) {
       onGameScaleChange={setScalePercent}
       characterCombatSettings={characterCombatSettings}
       workspaceDisabled={readOnly || Boolean(busyAction)}
+      audioManagement={audioManagement}
+      onRemoveAudioFile={(audioId) => manageAudioFile(null, "remove", audioId)}
+      audioManagementBusy={busyAction === "audio"}
       belowFrameLibrary={belowFrameLibrary}
       />
     </details>
