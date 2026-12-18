@@ -1062,13 +1062,6 @@ export default function AtlasAnimationPreview({ asset, onSaved, onClose, preview
     }
   }
 
-  function addAudioFiles(event) {
-    const added = Array.from(event.target.files || []).filter((file) => /\.(?:mp3|wav|ogg|m4a)$/i.test(file.name))
-      .map((file) => ({ file, state: animationName, frameIndex: 0, atMs: 0, loop: animationName === "walk", previewUrl: URL.createObjectURL(file) }));
-    event.target.value = "";
-    if (added.length) onAudioFilesChange?.((current) => [...(current || []), ...added]);
-  }
-
   function updateCombat(field, value) {
     setCombat((current) => ({ ...current, [field]: value }));
   }
@@ -1429,9 +1422,6 @@ export default function AtlasAnimationPreview({ asset, onSaved, onClose, preview
           setSeekToken((value) => value + 1);
           setMessage("تمت إعادة الحركات إلى بيانات Atlas الأصلية؛ لم تُحذف ملفات الصوت.");
         }}>↻ إعادة تعيين</button>
-        <label className="fx-atlas-add-audio-button">♫ إضافة صوت جديد للحركة الحالية
-          <input type="file" accept=".mp3,.wav,.ogg,.m4a,audio/mpeg,audio/wav,audio/ogg,audio/mp4" multiple hidden onChange={addAudioFiles} />
-        </label>
       </> : <button type="button" className="fx-atlas-import-save" disabled={busy || !editorValidation.valid} onClick={saveEdits}>{busy ? "جارٍ الحفظ…" : "حفظ تعديلات Atlas"}</button>}
       {revisionConflict && <button type="button" onClick={() => onSaved?.(asset.id)}>إعادة تحميل الإصدار الأحدث</button>}
     </div>
