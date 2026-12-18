@@ -194,7 +194,7 @@ export default function FxProjectileLibrary({asset,onSaved,draftMode=false,onDra
 }
  async function saveCurrent(){if(disabled||!selectedId)return;setBusy(true);setMessage("");try{const result=await saveLoadout(activeProjectile,presetId,anchor,{points:pathPoints,speed,collisionRadius,projectileSizePercent,height,rotation,rotationMode,rotationOffset,rotationSmoothing,rotationKeyframes,launchX,launchY},false);setMessage((projectileBaked?"تم حفظ ربط القذيفة وتأثيراتها؛ لن تظهر قذيفة منفصلة.":"تم حفظ القذيفة وموضع الإطلاق والمؤثرات مع الشخصية.")+(result.truncated?" ملاحظة: يُحفظ أول 4 تأثيرات فقط لكل شخصية.":""));}catch(e){setMessage(e.message||"تعذر الحفظ.");}finally{setBusy(false);}}
  return <section className="fx-projectile-panel fx-projectile-library" data-testid="fx-projectile-library" style={{"--fx-projectile-library-height":`${libraryHeight}px`}}>
-  <fieldset disabled={disabled||busy} aria-label="إعدادات مكتبة القذائف" style={{border:0,margin:0,padding:0,minWidth:0,width:"100%"}}>
+  <fieldset disabled={disabled||busy} aria-label="إعدادات مكتبة القذائف" style={{display:"contents",border:0,margin:0,padding:0,minWidth:0,width:"100%"}}>
   <header className="fx-projectile-library-header">
    <div><small>PROJECTILE WORKSHOP</small><h2>مكتبة القذائف القابلة لإعادة الاستخدام</h2><p>اختر قذيفة لربطها مباشرة بهذه الشخصية، أو أضف قذيفة جديدة. تُحفظ القذائف ومؤثراتها كأصول مشتركة يمكن استخدامها مع النباتات والوحوش.</p></div>
    <div className="fx-projectile-library-count"><strong>{library.length}</strong><span>قذيفة محفوظة</span></div>
