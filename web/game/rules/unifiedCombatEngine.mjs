@@ -154,9 +154,6 @@ export function validateUnifiedCombatProfile(profile) {
         (!Number.isInteger(attack.rangeStage) || attack.rangeStage < 1 || attack.rangeStage > 8)) {
       fail(prefix + "rangeStage", "must be an integer from 1 to 8.");
     }
-    if (attack.rangeStage === 8 && attack.means !== "projectile") {
-      fail(prefix + "rangeStage", "stage 8 requires a projectile attack.");
-    }
     if (attack.rangeStage !== undefined && attack.means === "projectile" && attack.rangeStage !== 8) {
       fail(prefix + "rangeStage", "projectile attacks must use stage 8.");
     }
@@ -396,7 +393,7 @@ function withinRange(attack, distance, useHysteresis = false) {
   const maxDistance = attack.maxRange * factor;
   // Authored grid stages stop movement at their exact edge distance. Treat that
   // boundary as in-range so a melee unit cannot deadlock one pixel before contact.
-  const reachesBoundary = Number.isInteger(attack.rangeStage) && attack.rangeStage >= 1 && attack.rangeStage <= 7;
+  const reachesBoundary = Number.isInteger(attack.rangeStage) && attack.rangeStage >= 1 && attack.rangeStage <= 8;
   return distance >= attack.minRange / factor &&
     (distance < maxDistance || (reachesBoundary && distance <= maxDistance));
 }
