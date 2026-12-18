@@ -1061,10 +1061,19 @@ export default function AtlasAnimationPreview({ asset, onSaved, onClose, preview
   }
 
   function addAudioFiles(event) {
-    const added = Array.from(event.target.files || []).filter((file) => /\.(?:mp3|wav|ogg|m4a)$/i.test(file.name))
+    const added = Array.from(event.target.files || []).filter((file) => /\\.(?:mp3|wav|ogg|m4a)$/i.test(file.name))
       .map((file) => ({ file, state: animationName, frameIndex: 0, atMs: 0, loop: animationName === "walk", previewUrl: URL.createObjectURL(file) }));
     event.target.value = "";
     if (added.length) onAudioFilesChange?.((current) => [...(current || []), ...added]);
+  }
+
+  function replacePendingAudioFile(event, index) {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file || !/\\.(?:mp3|wav|ogg|m4a)$/i.test(file.name)) return;
+    const previewUrl = URL.createObjectURL(file);
+    onAudioFilesChange?.((current) => (Array.isArray(current) ? current : []).map((entry, entryIndex) =>
+      entryIndex === index ? { ...entry, file, name: file.name, filename: file.name, previewUrl } : entry));
   }
 
   function updateCombat(field, value) {
@@ -1267,9 +1276,12 @@ export default function AtlasAnimationPreview({ asset, onSaved, onClose, preview
                 <input type="checkbox" checked={entry.loop === true} disabled={workspaceDisabled} onChange={(event) => onAudioFilesChange?.((current) => current.map((item, itemIndex) => itemIndex === index ? { ...item, loop: event.target.checked } : item))}/>
                 <span>تكرار الصوت</span>
               </label>
-              {previewMode === "import"
-                ? <button type="button" className="fx-atlas-audio-remove" disabled={workspaceDisabled} onClick={() => onAudioFilesChange?.((current) => current.filter((_, itemIndex) => itemIndex !== index))}>إزالة من حزمة الاستيراد</button>
-                : <button type="button" className="fx-atlas-audio-remove" disabled={workspaceDisabled || audioManagementBusy || !onRemoveAudioFile} onClick={() => onRemoveAudioFile?.(entry.assetId)}>حذف ملف الصوت</button>}
+              {previewMode === "import" ? <>
+                <label className="fx-atlas-add-audio-button">استبدال الملف الصوتي
+                  <input type="file" accept=".mp3,.wav,.ogg,.m4a,audio/mpeg,audio/wav,audio/ogg,audio/mp4" hidden disabled={workspaceDisabled} onChange={(event) => replacePendingAudioFile(event, index)} />
+                </label>
+                <button type="button" className="fx-atlas-audio-remove" disabled={workspaceDisabled} onClick={() => onAudioFilesChange?.((current) => current.filter((_, itemIndex) => itemIndex !== index))}>إزالة من حزمة الاستيراد</button>
+              </> : <button type="button" className="fx-atlas-audio-remove" disabled={workspaceDisabled || audioManagementBusy || !onRemoveAudioFile} onClick={() => onRemoveAudioFile?.(entry.assetId)}>حذف ملف الصوت</button>}
             </div>;
           })}
         </section>}
