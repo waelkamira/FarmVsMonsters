@@ -442,7 +442,10 @@ test("Atlas folder import opens only the first valid preview and wires audio upl
   assert.ok(folderImporter.includes("<AtlasAudioFileManagement"));
   assert.ok(folderImporter.includes("onDraftFilesChange="));
   assert.ok(sharedAudio.includes("draftMode = false"));
-  assert.ok(sharedAudio.includes("multiple hidden"));
+  assert.ok(sharedAudio.includes('type="file"'));
+  assert.ok(sharedAudio.includes('accept=".mp3,.wav,.ogg,.m4a'));
+  assert.ok(sharedAudio.includes("audioFiles.map((entry, index)"));
+  assert.ok(sharedAudio.includes("onDraftFilesChange?.(next)"));
 });
 
 test("Atlas import animation previews render inline inside their character card", () => {
