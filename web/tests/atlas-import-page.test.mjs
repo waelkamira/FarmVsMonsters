@@ -571,6 +571,13 @@ test("Atlas-imported monster identity is editable through one revision-checked S
   assert.match(assetsRoute, /name\.length>80/);
 });
 
+test("Atlas import accepts the same audio formats as the saved Studio editor", () => {
+  assert.match(atlasClient, /mp3: "audio\/mpeg", wav: "audio\/wav", ogg: "audio\/ogg", m4a: "audio\/mp4"/);
+  assert.match(atlasClient, /\\.(?:mp3\|wav\|ogg\|m4a)\$/i);
+  assert.match(audioCues, /mp3: "audio\/mpeg", wav: "audio\/wav", ogg: "audio\/ogg", m4a: "audio\/mp4"/);
+  assert.match(preview, /accept=".mp3,.wav,.ogg,.m4a,audio\/mpeg,audio\/wav,audio\/ogg,audio\/mp4"/);
+});
+
 test("Atlas import and monster editor share per-file audio cue controls", () => {
   assert.match(preview, /Array\.isArray\(audioFiles\) && audioFiles\.length > 0 && <section className="fx-atlas-audio-cue-editor"/);
   assert.match(preview, /previewMode === "import"[\s\S]*إزالة من حزمة الاستيراد/);
