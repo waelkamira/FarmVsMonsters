@@ -67,7 +67,8 @@ test("Atlas import and monster editor share unified combat and projectile author
   assert.match(folderImporter, /path: candidate\.imagePreviewUrl/);
   assert.match(folderImporter, /atlasFrames: candidate\.validation\.parsed\?\.frames/);
   assert.match(folderImporter, /atlasFrameConfig: candidateFrameConfig/);
-  assert.match(folderImporter, /key=\{candidate\.key \+ \":draft-projectile:\" \+ JSON\.stringify\(\[candidate\.type, candidate\.flipX, candidate\.projectileAssetId, candidate\.projectileCombat, candidate\.fxProfile, candidate\.effects\]\)\}/);
+  assert.match(folderImporter, /key=\{candidate\.key \+ \":draft-projectile:\" \+ candidate\.type\}/);
+  assert.doesNotMatch(folderImporter, /key=\{candidate\.key \+ \":draft-projectile:\" \+ JSON\.stringify/);
   assert.match(folderImporter, /unifiedCombatProfile: candidate\.unifiedCombatProfile/);
   assert.match(projectileLibrary, /draftMode=false,onDraftChange/);
   assert.match(projectileLibrary, /if\(draftMode\)[\s\S]*?onDraftChange\(draft\)/);
