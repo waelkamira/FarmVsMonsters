@@ -190,7 +190,7 @@ function AtlasImportedMonsterEditor({ asset, assets, onSaved, readOnly }) {
     <section className="fx-panel fx-atlas-character-loadout fx-atlas-dashboard-card fx-atlas-dashboard-projectile" aria-label="ربط قذيفة بالشخصية">
       <p className="fx-help">القذائف مكتبة مشتركة؛ ربطها بالوحش لا ينشئ نسخة إضافية منها. إعدادات الهجوم والمدى والتوقيت تُحرر في المحرك الموحد أدناه.</p>
       <FxProjectileLibrary key={asset.id + ":" + (asset.revision || 1) + ":projectiles"} asset={asset} onSaved={() => onSaved(asset.id)} />
-      <UnifiedMonsterCombatEditor key={asset.id + ":" + (asset.revision || 1) + ":combat"} asset={asset} assets={assets} onSaved={onSaved} disabled={readOnly} />
+      <UnifiedMonsterCombatEditor key={asset.id + ":" + (asset.revision || 1) + ":combat"} asset={asset} assets={assets} onSaved={onSaved} disabled={readOnly || Boolean(busyAction)} />
     </section>
   </details>;
 
