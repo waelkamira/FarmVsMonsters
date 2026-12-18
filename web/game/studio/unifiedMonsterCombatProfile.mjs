@@ -80,8 +80,8 @@ export function createDefaultUnifiedMonsterCombatProfile(asset = {}, options = {
       id: String(raw.id || (isProjectile ? "projectile-" : "melee-") + (index + 1)),
       atlasAnimation: String(raw.atlasAnimation || raw.animationState || raw.animation || attackAnimationName),
       enabled: true,
-      // Stages 1–8 represent zero through seven empty grid cells. Projectiles
-      // keep stage 8 as an internal marker; their range is resolved in pixels.
+      // Stages 1–8 represent zero through seven empty grid cells for every
+      // attack type, including projectiles.
       range: rangeStage === 1 ? "close" : rangeStage <= 4 ? "medium" : "long",
       rangeStage,
       means: isProjectile ? "projectile" : (raw.means || "bite"),
