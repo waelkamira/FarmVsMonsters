@@ -106,6 +106,33 @@ function FolderCandidate({ candidate, assets = [], disabled, reviewAction, defau
   </section> : null;
 
 
+  async function saveSavedWorkspaceSettings() {
+    if (!selectedCharacter || workspaceBusy || disabled) return;
+    setWorkspaceBusy(true); setWorkspaceMessage("");
+    try {
+      const settings = candidate.combatSettings || {};
+      const operations = selectedCharacter.type === "monster"
+        ? [{ operation: "set-monster-workspace-settings", settings: { name: candidate.name.trim(), scale: Number(candidate.gameScalePercent ?? 100) / 100, combatSettings: settings } }]
+        : [
+            { operation: "set-character-combat-settings", settings },
+            { operation: "set-character-scale", scale: Number(candidate.gameScalePercent ?? 100) / 100 }
+          ];
+      let revision = selectedCharacter.revision || 1;
+      for (const operation of operations) {
+        const response = await fetch("/api/studio/assets", {
+          method: "PATCH", headers: { "Content-Type": "application/json" }, credentials: "same-origin",
+          body: JSON.stringify({ id: selectedCharacter.id, expectedRevision: revision, ...operation })
+        });
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(result.error || "تعذر حفظ إعدادات الشخصية.");
+        revision = result.asset?.revision || revision;
+      }
+      await onAssetSaved?.(selectedCharacter.id);
+      setWorkspaceMessage("تم حفظ إعدادات الشخصية داخل Studio.");
+    } catch (error) { setWorkspaceMessage(error.message || "تعذر حفظ إعدادات الشخصية."); }
+    finally { setWorkspaceBusy(false); }
+  }
+
   async function saveSavedIdentity() {
     if (!selectedCharacter || !candidate.name?.trim() || savingIdentity || disabled) return;
     setSavingIdentity(true);
@@ -204,7 +231,7 @@ function FolderCandidate({ candidate, assets = [], disabled, reviewAction, defau
           atlasFrameConfig: candidate.validation.parsed.frameConfig,
           atlasAnimations: candidate.editedAnimations ?? candidate.validation.parsed.animations,
           flipX: candidate.flipX === true
-        }} onFacingDirectionChange={(value) => onFacingDirectionChange(candidate.key, value)} gameScalePercent={candidate.gameScalePercent ?? 100} onGameScaleChange={(value) => onGameScaleChange(candidate.key, value)} onAnimationsChange={(animations) => onAnimationsChange(candidate.key, animations)} characterCombatSettings={{ type: candidate.type, value: candidate.combatSettings, onChange: (value) => onCombatSettingsChange(candidate.key, value), assets, projectileId: candidate.projectileAssetId || "", onProjectileChange: (value) => onCombatSettingsChange(candidate.key, { ...candidate.combatSettings, projectileAssetId: value }, value), disabled }} belowFrameLibrary={projectileLinkSection} />}
+        }} onFacingDirectionChange={(value) => onFacingDirectionChange(candidate.key, value)} gameScalePercent={candidate.gameScalePercent ?? 100} onGameScaleChange={(value) => onGameScaleChange(candidate.key, value)} onAnimationsChange={(animations) => onAnimationsChange(candidate.key, animations)} characterCombatSettings={{ type: candidate.type, value: candidate.combatSettings, onChange: (value) => onCombatSettingsChange(candidate.key, value), assets, projectileId: candidate.projectileAssetId || "", onProjectileChange: (value) => onCombatSettingsChange(candidate.key, { ...candidate.combatSettings, projectileAssetId: value }, value), disabled: disabled || workspaceBusy, onSave: selectedCharacter ? saveSavedWorkspaceSettings : undefined, saving: workspaceBusy }} onSaveGameScale={selectedCharacter ? saveSavedWorkspaceSettings : undefined} belowFrameLibrary={projectileLinkSection} />}
       </details>}
       {!previewOpen && candidate.validation.valid && candidate.audioErrors?.length === 0 && <label className="fx-atlas-review-check">
         <input type="checkbox" data-atlas-review-pending={candidate.reviewed !== true && !candidate.result?.ok ? "true" : undefined} checked={candidate.reviewed === true} disabled={disabled}
