@@ -183,6 +183,7 @@ function AtlasImportedMonsterEditor({ asset, assets, onSaved, readOnly }) {
     type: "monster",
     value: combatSettings,
     onChange: setCombatSettings,
+    projectileEditorManaged: true,
     disabled: readOnly || Boolean(busyAction),
     onSave: saveWorkspaceSettings,
     saving: busyAction === "workspace"
