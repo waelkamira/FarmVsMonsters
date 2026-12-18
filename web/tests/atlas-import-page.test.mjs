@@ -76,7 +76,8 @@ test("Atlas Import presents one expanded workspace and keeps ZIP results on the 
   assert.match(folderImporter, /expandAtlasZip\(file\)/);
   assert.match(folderImporter, /className="fx-atlas-source-picker-grid"/);
   assert.match(folderImporter, /<FxProjectileLibrary/);
-  assert.match(folderImporter, /<AtlasCombatSettings/);
+  assert.match(preview, /<AtlasCombatSettings \{\.\.\.characterCombatSettings\}/);
+  assert.match(folderImporter, /<AtlasAnimationPreview/);
 });
 
 test("Atlas ZIP package controls use the standalone Studio palette and responsive layout", () => {
@@ -553,7 +554,7 @@ test("Monster editor mirrors the Atlas workspace and removes the parallel single
   assert.match(singleImage, /identityFields=\{identityFields\}/);
   assert.match(singleImage, /characterCombatSettings=\{characterCombatSettings\}/);
   assert.match(singleImage, /belowFrameLibrary=\{belowFrameLibrary\}/);
-  assert.match(singleImage, /operation: "set-character-combat-settings"/);
+  assert.match(singleImage, /operation: "set-monster-workspace-settings"/);
   assert.match(singleImage, /operation: "set-atlas-audio-cues"/);
   assert.match(singleImage, /<UnifiedMonsterCombatEditor[\s\S]*?asset=\{asset\}[\s\S]*?assets=\{assets\}/);
   assert.match(singleImage, /<FxProjectileLibrary[\s\S]*?asset=\{asset\}/);
@@ -573,7 +574,7 @@ test("Atlas monster gameplay settings are persisted through the unified Studio a
 test("Atlas-imported monsters expose and persist the full 1x-10x gameplay scale", () => {
   const singleImage = readFileSync(new URL("../app/studio/single-image/page.jsx", import.meta.url), "utf8");
   assert.match(singleImage, /onGameScaleChange=\{setScalePercent\}/);
-  assert.match(singleImage, /settings: \{ name: displayName\.trim\(\), scale: scalePercent \/ 100, combatSettings \}/);
+  assert.match(singleImage, /settings: \{ name: asset\.name \|\| asset\.id, scale: scalePercent \/ 100, combatSettings \}/);
   assert.match(singleImage, /operation: "set-monster-workspace-settings"/);
   assert.match(preview, /AtlasGameScaleControl value=\{gameScalePercent\}/);
   assert.match(preview, /disabled=\{workspaceDisabled\}/);
@@ -583,7 +584,7 @@ test("Atlas-imported monsters expose and persist the full 1x-10x gameplay scale"
 
 test("Atlas-imported monster identity is editable through one revision-checked Studio operation", () => {
   const singleImage = readFileSync(new URL("../app/studio/single-image/page.jsx", import.meta.url), "utf8");
-  assert.match(singleImage, /operation: "set-asset-name", name: displayName, expectedRevision: asset\.revision \|\| 1/);
+  assert.match(singleImage, /operation: "set-asset-name",[\s\S]*?name: displayName\.trim\(\),[\s\S]*?expectedRevision: asset\.revision \|\| 1/);
   assert.match(assetsRoute, /async function setAssetName\(id,requested,expectedRevision\)/);
   assert.match(assetsRoute, /operation==="set-asset-name"/);
   assert.match(assetsRoute, /name\.length>80/);
@@ -613,7 +614,7 @@ test("Atlas import and monster editor share per-file audio cue controls", () => 
   assert.match(preview, /Array\.isArray\(audioFiles\) && audioFiles\.length > 0 && <section className="fx-atlas-audio-cue-editor"/);
   assert.match(preview, /previewMode === "import"[\s\S]*إزالة من حزمة الاستيراد/);
   assert.match(preview, /getAtlasAudioStates\(asset\.type\)/);
-  assert.match(folderImporter, /workspaceDisabled=\{disabled\}/);
+  assert.match(folderImporter, /workspaceDisabled=\{disabled \|\| workspaceBusy\}/);
 });
 
 test("Atlas audio state, frame, timing, and loop edits are persisted by the single-image monster editor", () => {
@@ -634,7 +635,7 @@ test("Atlas audio state, frame, timing, and loop edits are persisted by the sing
 });
 
 test("Atlas import projectile workspace never silently selects an unrelated saved character", () => {
-  assert.match(folderImporter, /const selectedCharacter = selectableCharacters\.find\(\(asset\) => asset\.id === selectedCharacterId\) \|\| null;/);
+  assert.match(folderImporter, /const selectedCharacter = selectableCharacters\.find\(\(asset\) => asset\.id === activeSelectedCharacterId\) \|\| null;/);
   assert.match(folderImporter, /const savedAssetId = candidate\.result\?\.assetId/);
   assert.match(folderImporter, /setSelectedCharacterId\(savedAssetId\)/);
   assert.match(folderImporter, /selectedCharacter \? <>/);
@@ -768,10 +769,10 @@ test("saved Atlas characters keep identity editing in the import workspace and p
 });
 
 test("selecting a saved Studio asset loads and saves that asset's own identity, scale, and combat values", () => {
-  assert.match(folderImporter, /const workspaceName = workspaceOverrides\?\.name \?\?/);
-  assert.match(folderImporter, /const workspaceScalePercent = workspaceOverrides\?\.scalePercent \?\? selectedCharacter\?\.combat\?\.sizePercent/);
-  assert.match(folderImporter, /const workspaceCombatSettings = workspaceOverrides\?\.combatSettings \?\? savedWorkspaceCombatSettings/);
-  assert.match(folderImporter, /settings: \{ name: String\(workspaceName/);
+  assert.match(folderImporter, /const workspaceName = activeWorkspaceOverrides\?\.name \?\?/);
+  assert.match(folderImporter, /const workspaceScalePercent = activeWorkspaceOverrides\?\.scalePercent \?\? selectedCharacter\?\.combat\?\.sizePercent/);
+  assert.match(folderImporter, /const workspaceCombatSettings = activeWorkspaceOverrides\?\.combatSettings \?\? savedWorkspaceCombatSettings/);
+  assert.match(folderImporter, /settings: \{ name: selectedCharacter\.name \|\| selectedCharacter\.id, scale, combatSettings: settings \}/);
   assert.match(folderImporter, /name: String\(workspaceName\)\.trim\(\)/);
   assert.match(folderImporter, /gameScalePercent=\{workspaceScalePercent\}/);
   assert.match(folderImporter, /value: workspaceCombatSettings/);
@@ -796,7 +797,7 @@ test("saved Atlas candidates switch the import preview into the persisted Studio
   assert.match(folderImporter, /audioManagement=\{savedAudioManagement\}/);
   assert.match(folderImporter, /onRemoveAudioFile=/);
   assert.match(folderImporter, /operation: "set-monster-workspace-settings"/);
-  assert.match(folderImporter, /operation: "set-character-combat-settings"/);
+  assert.match(folderImporter, /operation: "set-monster-workspace-settings"/);
   assert.match(folderImporter, /onSaveGameScale=\{selectedCharacter \? saveSavedWorkspaceSettings/);
 });
 
@@ -824,7 +825,7 @@ test("saving saved Atlas combat and scale does not implicitly save the pending i
 });
 
 test("saved Atlas character selection is stable after manual selection", () => {
-  assert.match(folderImporter, /const selectionTouched = useRef\(false\)/);
+  assert.match(folderImporter, /const \[selectionTouched, setSelectionTouched\] = useState\(false\)/);
   assert.match(folderImporter, /const matchingAssetId = candidate\.result\?\.assetId \|\| candidate\.id/);
   assert.match(folderImporter, /const activeSelectedCharacterId = selectedCharacterId \|\| defaultSelectedCharacterId/);
   assert.match(folderImporter, /setSelectionTouched\(true\); setSelectedCharacterId\(event\.target\.value\)/);
