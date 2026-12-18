@@ -30,20 +30,18 @@ async function studioRequest(body) {
 }
 
 function AtlasImportedMonsterEditor({ asset, assets, onSaved, readOnly }) {
-  const [displayName, setDisplayName] = useState(asset.name || asset.id);
-  const [scalePercent, setScalePercent] = useState(Math.max(100, Math.min(1000, Number(asset.combat?.sizePercent) || 100)));
-  const [combatSettings, setCombatSettings] = useState({
-    behavior: asset.combat?.mode || "melee",
-    hp: asset.combat?.hp ?? 150,
-    energyCost: asset.combat?.energyCost ?? 60,
-    damage: asset.combat?.damage ?? 30,
-    cooldownMs: asset.combat?.cooldownMs ?? 1800,
-    range: asset.combat?.range ?? 500,
-    energyAmount: asset.combat?.energyAmount ?? 15,
-    energyIntervalMs: asset.combat?.energyIntervalMs ?? 12000,
-    statusEffectId: asset.combat?.statusEffectId || ""
-  });
+  const [workspaceOverrides, setWorkspaceOverrides] = useState(null);
+  const activeWorkspaceOverrides = workspaceOverrides?.assetId === asset.id ? workspaceOverrides : null;
+  const displayName = activeWorkspaceOverrides?.name ?? (asset.name || asset.id);
+  const scalePercent = activeWorkspaceOverrides?.scalePercent ?? Math.max(100, Math.min(1000, Number(asset.combat?.sizePercent) || 100));
+  const combatSettings = activeWorkspaceOverrides?.combatSettings ?? savedCombatSettings;
+  const setDisplayName = (value) => setWorkspaceOverrides((current) => ({ ...(current || {}), assetId: asset.id, name: value }));
+  const setScalePercent = (value) => setWorkspaceOverrides((current) => ({ ...(current || {}), assetId: asset.id, scalePercent: value }));
+  const setCombatSettings = (value) => setWorkspaceOverrides((current) => ({ ...(current || {}), assetId: asset.id, combatSettings: value }));
   const [audioFiles, setAudioFiles] = useState(() => Array.isArray(asset.atlasAudio) ? asset.atlasAudio : []);
+  useEffect(() => {
+    setAudioFiles(Array.isArray(asset.atlasAudio) ? asset.atlasAudio : []);
+  }, [asset.id, asset.revision, asset.atlasAudio]);
   const [busyAction, setBusyAction] = useState("");
   const [message, setMessage] = useState("");
   const [audioState, setAudioState] = useState("walk");
@@ -60,6 +58,13 @@ function AtlasImportedMonsterEditor({ asset, assets, onSaved, readOnly }) {
         settings: { name: asset.name || asset.id, scale: scalePercent / 100, combatSettings }
       });
       await onSaved(asset.id);
+      setWorkspaceOverrides((current) => {
+        if (!current || current.assetId !== asset.id) return current;
+        const next = { ...current };
+        delete next.scalePercent;
+        delete next.combatSettings;
+        return Object.keys(next).length > 1 ? next : null;
+      });
       setMessage(result.message || "تم حفظ إعدادات الوحش.");
     } catch (error) { setMessage(error.message); }
     finally { setBusyAction(""); }
@@ -76,6 +81,12 @@ function AtlasImportedMonsterEditor({ asset, assets, onSaved, readOnly }) {
         name: displayName.trim()
       });
       await onSaved(asset.id);
+      setWorkspaceOverrides((current) => {
+        if (!current || current.assetId !== asset.id) return current;
+        const next = { ...current };
+        delete next.name;
+        return Object.keys(next).length > 1 ? next : null;
+      });
       setMessage(result.message || "تم حفظ اسم الوحش.");
     } catch (error) { setMessage(error.message); }
     finally { setBusyAction(""); }
