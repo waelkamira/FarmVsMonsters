@@ -30,9 +30,9 @@ test("new plant and monster imports have one entry point through Atlas Import", 
 
 test("Monster editor reuses the Atlas workspace without duplicate legacy combat panels or nested controls", () => {
   const singleImage = readFileSync(new URL("../app/studio/single-image/page.jsx", import.meta.url), "utf8");
-  const identityPosition = folderImporter.indexOf('className="fx-atlas-identity-fields"');
   const previewPosition = folderImporter.indexOf("<AtlasAnimationPreview");
-  assert.ok(identityPosition >= 0 && previewPosition > identityPosition, "character identity appears above the Atlas preview");
+  const identityPosition = folderImporter.indexOf('className="fx-atlas-identity-fields"', previewPosition);
+  assert.ok(previewPosition >= 0 && identityPosition > previewPosition, "character identity is passed into the shared Atlas preview heading");
   assert.match(preview, /<AtlasCombatSettings/);
   assert.doesNotMatch(preview, /fx-atlas-combat-editor|إزالة إعدادات القتال|إنشاء إعدادات قتال لهذا الأصل/);
   assert.match(singleImage, /<AtlasAnimationPreview/);
@@ -510,7 +510,7 @@ test("Folder Atlas passes the combat settings callback to each candidate", () =>
 });
 
 test("Folder Atlas identity fields let the user edit type and display name only", () => {
-  assert.ok(folderImporter.includes('identityFields={<div className="fx-atlas-identity-fields"'));
+  assert.match(folderImporter, /<AtlasAnimationPreview identityFields=\{candidate\.validation\.valid \? <div className="fx-atlas-identity-fields"/);
   assert.ok(folderImporter.includes('نوع الشخصية<select value={candidate.type}'));
   assert.ok(folderImporter.includes('onNameChange(candidate.key, event.target.value)'));
   assert.ok(folderImporter.includes('function changeName(key, name)'));
