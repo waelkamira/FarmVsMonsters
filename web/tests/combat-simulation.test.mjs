@@ -517,12 +517,13 @@ test("Studio placement rejects a missing or malformed custom combat profile", ()
   assert.equal(resolvePlantPlacement({ ...base, customConfig: { plantingEnergyCost: 10, hp: 0 } }).reason, "UNKNOWN_PLANT_TYPE");
 });
 
-test("projectile-only monsters use the unified stage-eight attack even at close contact distance", () => {
+test("projectile-only monsters default to contact range unless a longer range is explicitly configured", () => {
   const profile = readFileSync(resolve(here, "../game/studio/unifiedMonsterCombatProfile.mjs"), "utf8");
   const engine = readFileSync(resolve(here, "../game/rules/unifiedCombatEngine.mjs"), "utf8");
   assert.match(profile, /asset\.combat\?\.mode === "projectile"/);
-  assert.match(profile, /rangeStage: 8/);
-  assert.match(profile, /maxRange: Math\.max\(1280/);
+  assert.match(profile, /range: "close", rangeStage: 1/);
+  assert.match(profile, /Math\.max\(1, Number\(rawProjectile\.range\)/);
+  assert.doesNotMatch(profile, /rangeStage: 8, maxRange: Math\.max\(1280/);
   assert.match(engine, /function getInRangeAttacks\(state, profile, distance\)/);
   assert.match(scene, /event\.type === "projectile-spawn"/);
   assert.match(scene, /this\.fireMonsterLoadoutProjectile\(monster, event\.target/);
