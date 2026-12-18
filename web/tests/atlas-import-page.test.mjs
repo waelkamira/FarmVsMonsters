@@ -625,6 +625,12 @@ test("Atlas import projectile workspace never silently selects an unrelated save
   assert.match(folderImporter, /لا توجد شخصية محفوظة بعد/);
 });
 
+test("Atlas import opens the unified combat editor for a matching existing character before re-import", () => {
+  assert.match(folderImporter, /const matchingAssetId = candidate\.result\?\.assetId \|\| candidate\.id/);
+  assert.match(folderImporter, /selectableCharacters\.some\(\(asset\) => asset\.id === matchingAssetId\)/);
+  assert.match(folderImporter, /selectedCharacter\.type === "monster" && <UnifiedMonsterCombatEditor/);
+});
+
 test("Atlas re-import initializes editable settings from the existing Studio character", () => {
   assert.match(folderImporter, /const existingAsset = assets\.find\(\(asset\) => asset\.id === candidate\.id && asset\.type === candidate\.type && asset\.status !== "archived"\)/);
   assert.match(folderImporter, /candidate\.gameScalePercent = Math\.max\(100, Math\.min\(1000, Math\.round\(Number\(existingCombat\.sizePercent\) \|\| 100\)\)\)/);
