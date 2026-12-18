@@ -32,6 +32,7 @@ function FolderCandidate({ candidate, assets = [], disabled, reviewAction, defau
   const [audioState, setAudioState] = useState("walk");
   const [replaceAudioId, setReplaceAudioId] = useState("");
   const [workspaceOverrides, setWorkspaceOverrides] = useState(null);
+  const [unifiedCombatDraft, setUnifiedCombatDraft] = useState(null);
   const selectionTouched = useRef(false);
   const selectableCharacters = useMemo(() => assets.filter((asset) => ["plant", "monster"].includes(asset.type) && asset.status !== "archived"), [assets]);
   useEffect(() => {
@@ -202,7 +203,14 @@ function FolderCandidate({ candidate, assets = [], disabled, reviewAction, defau
             disabled={disabled}
           />}
         </>
-        : <div className="fx-atlas-projectile-empty-state"><strong>لا توجد شخصية محفوظة بعد</strong><p>احفظ الشخصية المستوردة أولاً، ثم اخترها هنا لربط القذيفة وضبط مسارها.</p></div>}
+        : <>{candidate.type === "monster" && <UnifiedMonsterCombatEditor
+          key={candidate.key + ":draft-unified-combat"}
+          asset={{ id: candidate.id, type: "monster", name: candidate.name, frameCount: candidate.validation.frameCount || candidate.validation.parsed?.frames?.length || 1, atlasAnimations: candidate.editedAnimations ?? candidate.validation.parsed?.animations ?? {} }}
+          assets={assets}
+          draftMode
+          onDraftChange={setUnifiedCombatDraft}
+          disabled={disabled}
+        />}<div className="fx-atlas-projectile-empty-state"><strong>ربط القذيفة المشتركة</strong><p>يمكن إعداد الهجمات واختيار القذائف المسجلة أعلاه الآن. إدارة مكتبة القذائف ومسارها التفصيلي متاحة بعد إنشاء أصل الشخصية، وتبقى إعدادات الهجوم محفوظة ضمن مسودة الاستيراد.</p></div></>}
     </section>
   </details>;
   return <article className="fx-atlas-folder-item">
@@ -392,6 +400,7 @@ export default function AtlasFolderImport({ assets = [], busy, defaultType, onIm
         try {
           const result = await uploadAtlasFiles({
             ...candidate,
+            unifiedCombatProfile: candidate.type === "monster" ? unifiedCombatDraft : null,
             parsedAnimations: candidate.editedAnimations ?? candidate.validation.parsed?.animations ?? {},
             animationDraftEdited: candidate.editedAnimations != null
           }, resolution);
