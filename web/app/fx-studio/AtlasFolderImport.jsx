@@ -299,7 +299,7 @@ function FolderCandidate({ candidate, assets = [], disabled, reviewAction, defau
         </>
         : <div className="fx-atlas-draft-workspace">
           <FxProjectileLibrary
-            key={candidate.key + ":draft-projectile:" + JSON.stringify([candidate.type, candidate.flipX, candidate.projectileAssetId, candidate.projectileCombat, candidate.fxProfile, candidate.effects])}
+            key={candidate.key + ":draft-projectile:" + candidate.type}
             asset={candidateDraftAsset}
             draftMode
             onDraftChange={(value) => onProjectileDraftChange?.(candidate.key, value)}
