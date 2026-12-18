@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createAtlasAudioCuePlayer, resolveAtlasAudioPreviewCues } from "../../game/studio/atlasAudioCues.mjs";
 import AtlasGameScaleControl from "./AtlasGameScaleControl.jsx";
+import AtlasCombatSettings from "./AtlasCombatSettings.jsx";
 import ProjectileAttachmentEditor from "../components/ProjectileAttachmentEditor.jsx";
 
 import {
