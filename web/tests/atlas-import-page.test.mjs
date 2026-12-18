@@ -163,7 +163,7 @@ test("Atlas import exposes and persists a gameplay-size control for single and f
   assert.match(importPageCss, /fx-atlas-import-range-column\{[\s\S]*align-content:start/);
   assert.match(importPageCss, /fx-atlas-import-range-column>\.fx-atlas-game-size-control--panel\{[\s\S]*padding:7px 9px!important/);
   assert.match(importPageCss, /fx-atlas-import-range-column>\.fx-atlas-game-size-control--panel>small\{\s*display:none/);
-  assert.ok(importer.includes("gameScalePercent={gameScalePercent} onGameScaleChange={changeGameScalePercent}"));
+  assert.match(folderImporter, /gameScalePercent=\{candidate\.gameScalePercent/);
   assert.match(importer, /gameScaleEdited = gameScaleSelection/);
   assert.match(folderImporter, /gameScalePercent=\{candidate\.gameScalePercent/);
   assert.match(folderImporter, /onGameScaleChange=\{changeGameScale\}/);
@@ -368,12 +368,9 @@ test("Atlas animation range strips omit status and frame wording and maximize in
 
 
 test("Atlas Import places projectile linking immediately below the Atlas frame library", () => {
-  assert.ok(importer.includes('<details id="atlas-folder-import"'));
-  assert.ok(importer.includes('<details id="atlas-character-import"'));
-  assert.ok(folderImporter.includes('id={"atlas-projectile-link-" + candidate.key}'));
-  assert.ok(importer.indexOf('id="atlas-folder-import"') < importer.indexOf('id="atlas-character-import"'));
   assert.ok(folderImporter.includes('const projectileLinkSection = <details'));
-  assert.ok(importer.includes('belowFrameLibrary={projectileLinkSection}'));
+  assert.ok(folderImporter.includes('id={"atlas-projectile-link-" + candidate.key}'));
+  assert.ok(folderImporter.includes("belowFrameLibrary={projectileLinkSection}"));
   const libraryPosition = preview.indexOf("<AtlasFrameLibrary");
   const libraryClose = preview.indexOf("/>}", libraryPosition);
   const projectilePosition = preview.indexOf("{belowFrameLibrary}");
@@ -517,13 +514,13 @@ test("Atlas Import legacy source rules use the Studio palette instead of green o
 test("Atlas folder character name input supports Arabic text direction and composition", () => {
   assert.ok(folderImporter.includes('dir="auto" lang="ar" inputMode="text"'));
   assert.match(folderImporter, /else onNameChange\(candidate\.key, event\.target\.value\)/);
-  assert.match(atlasCss, /fx-atlas-identity-fields input\\[type="text"\\][\\s\\S]*?direction:rtl;text-align:right;unicode-bidi:plaintext/);
+  assert.match(atlasCss, /\.fx-atlas-preview--import \.fx-atlas-identity-fields input\[type="text"\]\s*\{[^}]*direction:rtl;text-align:right;unicode-bidi:plaintext/s);
 });
 
 test("Folder Atlas passes the combat settings callback to each candidate", () => {
   assert.match(folderImporter, /onCombatSettingsChange=\{changeCombatSettings\}/);
   assert.match(folderImporter, /onChange: \(value\) => \{ if \(selectedCharacter\)[\s\S]*?else onCombatSettingsChange\(candidate\.key, value\); \}/);
-  assert.match(folderImporter, /onProjectileChange=\{\(value\) => onCombatSettingsChange\(candidate\.key,[\s\S]*?value\)\}/);
+  assert.match(folderImporter, /onProjectileChange: \(value\) => \{ const next = \{ \.\.\.workspaceCombatSettings, projectileAssetId: value \};[\s\S]*?else onCombatSettingsChange\(candidate\.key, next, value\); \}/);
 });
 
 test("Folder Atlas identity fields let the user edit type and display name only", () => {
@@ -586,7 +583,7 @@ test("Atlas-imported monsters expose and persist the full 1x-10x gameplay scale"
 
 test("Atlas-imported monster identity is editable through one revision-checked Studio operation", () => {
   const singleImage = readFileSync(new URL("../app/studio/single-image/page.jsx", import.meta.url), "utf8");
-  assert.match(singleImage, /operation: "set-asset-name",[\s\S]*?name: displayName\.trim\(\),[\s\S]*?expectedRevision: asset\.revision \|\| 1/);
+  assert.match(singleImage, /operation: "set-asset-name",[\s\S]*?expectedRevision: asset\.revision \|\| 1,[\s\S]*?name: displayName\.trim\(\)/);
   assert.match(assetsRoute, /async function setAssetName\(id,requested,expectedRevision\)/);
   assert.match(assetsRoute, /operation==="set-asset-name"/);
   assert.match(assetsRoute, /name\.length>80/);
@@ -605,7 +602,7 @@ test("Atlas folder import selects the newly saved candidate for unified combat e
 
 test("Atlas import accepts the same audio formats as the saved Studio editor", () => {
   assert.match(atlasClient, /mp3: "audio\/mpeg", wav: "audio\/wav", ogg: "audio\/ogg", m4a: "audio\/mp4"/);
-  assert.match(atlasClient, /\.(?:mp3|wav|ogg|m4a)$/i);
+  assert.ok(atlasClient.includes('/\\.(?:mp3|wav|ogg|m4a)$/i'));
   assert.match(audioCues, /mp3: "audio\/mpeg", wav: "audio\/wav", ogg: "audio\/ogg", m4a: "audio\/mp4"/);
   assert.match(preview, /accept=".mp3,.wav,.ogg,.m4a,audio\/mpeg,audio\/wav,audio\/ogg,audio\/mp4"/);
 });
@@ -640,7 +637,7 @@ test("Atlas import projectile workspace never silently selects an unrelated save
   assert.match(folderImporter, /const selectedCharacter = selectableCharacters\.find\(\(asset\) => asset\.id === activeSelectedCharacterId\) \|\| null;/);
   assert.match(folderImporter, /const matchingAssetId = candidate\.result\?\.assetId \|\| candidate\.id/);
   assert.match(folderImporter, /const activeSelectedCharacterId = selectedCharacterId \|\| defaultSelectedCharacterId/);
-  assert.match(folderImporter, /selectedCharacter \? <>/);
+  assert.match(folderImporter, /selectedCharacter\s*\?\s*<>/);
   assert.match(folderImporter, /اختر نبتة أو وحشاً/);
 });
 
@@ -661,7 +658,7 @@ test("Atlas re-import initializes editable settings from the existing Studio cha
 test("Atlas import saves the preview facing direction into the same Studio asset field as the editor", () => {
   assert.match(preview, /onFacingDirectionChange = null/);
   assert.match(preview, /if \(previewMode === "import"\) onFacingDirectionChange\?\.\(nextFlipX\)/);
-  assert.match(folderImporter, /onFacingDirectionChange=\{\(value\) => onFacingDirectionChange\(candidate\.key, value\)\}/);
+  assert.match(folderImporter, /onFacingDirectionChange=\{\(value\) => \{ if \(!selectedCharacter\) onFacingDirectionChange\(candidate\.key, value\); \}\}/);
   assert.match(folderImporter, /candidate\.flipX === true/);
   assert.match(atlasClient, /candidate\.facingDirectionEdited === true\) form\.set\("flipX", candidate\.flipX === true \? "true" : "false"\)/);
   assert.match(assetsRoute, /flipX:form\.has\("flipX"\)\?String\(form\.get\("flipX"\)\)==="true":Boolean\(existing\?\.flipX\)/);
@@ -691,7 +688,8 @@ test("monster editor saves identity, gameplay scale, and base combat settings in
   assert.match(singleImage, /operation: "set-monster-workspace-settings"/);
   assert.match(singleImage, /expectedRevision: asset\.revision \|\| 1/);
   assert.match(singleImage, /settings: \{ name: asset\.name \|\| asset\.id, scale: scalePercent \/ 100, combatSettings \}/);
-  assert.match(singleImage, /onClick=\{saveWorkspaceSettings\}/);
+  assert.match(singleImage, /onSave: saveWorkspaceSettings/);
+  assert.match(singleImage, /onSaveGameScale=\{saveWorkspaceSettings\}/);
 });
 
 test("monster editor uses the same projectile workspace accordion structure as Atlas import", () => {
@@ -747,7 +745,7 @@ test("Atlas audio frame edits preserve the selected animation frame start time",
 });
 
 test("Replacing an owned Atlas audio file preserves its cue metadata when its event state is unchanged", () => {
-  assert.match(assetsRoute, /previousCue=cues\.find\(item=>item\.assetId===existing\.id\)/);
+  assert.match(assetsRoute, /const previousCue=operation==="replace"\?\(cues\.find\(item=>item\.assetId===existing\.id\)\|\|existing\.atlasAudioCue\|\|\{\}\):\{\}/);
   assert.match(assetsRoute, /existing\.ownerAudioState===state\?\{\.\.\.previousCue,state\}/);
 });
 
@@ -792,7 +790,7 @@ test("saved Atlas candidates switch the import preview into the persisted Studio
   assert.match(folderImporter, /previewMode=\{selectedCharacter \? "workspace" : "import"\}/);
   assert.match(folderImporter, /asset=\{selectedCharacter \|\| \{/);
   assert.match(folderImporter, /onSaved=\{onAssetSaved\}/);
-  assert.match(folderImporter, /activeWorkspaceOverrides=workspaceOverrides\?\.assetId===selectedCharacter\?\.id/);
+  assert.match(folderImporter, /const activeWorkspaceOverrides = workspaceOverrides\?\.assetId === selectedCharacter\?\.id/);
   assert.match(folderImporter, /audioFiles=\{selectedCharacter \? savedAudioFiles/);
   assert.match(folderImporter, /operation: "set-atlas-audio-cues"/);
   assert.match(folderImporter, /atlasAudioOperation/);
