@@ -51,6 +51,9 @@ function AtlasImportedMonsterEditor({ asset, assets, onSaved, readOnly }) {
   const setCombatSettings = (value) => setWorkspaceOverrides((current) => ({ ...(current || {}), assetId: asset.id, combatSettings: value }));
   const [audioFiles, setAudioFiles] = useState(() => Array.isArray(asset.atlasAudio) ? asset.atlasAudio : []);
   useEffect(() => {
+    // The audio cue list is a local editable mirror of the canonical saved asset.
+    // Refresh it when another shared editor publishes a new asset revision.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setAudioFiles(Array.isArray(asset.atlasAudio) ? asset.atlasAudio : []);
   }, [asset.id, asset.revision, asset.atlasAudio]);
   const [busyAction, setBusyAction] = useState("");
