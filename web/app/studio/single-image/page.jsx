@@ -169,7 +169,10 @@ function AtlasImportedMonsterEditor({ asset, assets, onSaved, readOnly }) {
     || JSON.stringify(combatSettings) !== JSON.stringify(savedCombatSettings);
 
   const identityFields = <section className="fx-atlas-identity-fields" aria-label="هوية الشخصية">
-    <label>اسم الوحش
+    <label>نوع الشخصية
+      <select value="monster" disabled aria-label="نوع الشخصية"><option value="monster">وحش</option></select>
+    </label>
+    <label>اسم الشخصية
       <input type="text" dir="auto" lang="ar" inputMode="text" autoComplete="off" spellCheck={false} maxLength={80} value={displayName} disabled={readOnly || Boolean(busyAction)} onChange={event => setDisplayName(event.target.value)} />
     </label>
     <button type="button" className="fx-atlas-import-save" disabled={readOnly || Boolean(busyAction) || !displayName.trim() || !workspaceSettingsChanged} onClick={saveWorkspaceSettings}>
