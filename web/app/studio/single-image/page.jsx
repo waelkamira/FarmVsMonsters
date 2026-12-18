@@ -134,18 +134,12 @@ function AtlasImportedMonsterEditor({ asset, assets, onSaved, readOnly }) {
     saving: busyAction === "combat"
   };
 
-  const belowFrameLibrary = <details id="atlas-projectile-link" className="fx-atlas-dashboard-accordion fx-atlas-dashboard-card" open>
-    <summary><span><small>إعدادات الهجوم</small><strong>ربط قذيفة بالشخصية</strong></span></summary>
-    <section className="fx-panel fx-atlas-character-loadout fx-atlas-dashboard-card fx-atlas-dashboard-projectile" aria-label="إعدادات القذائف وهجمات الوحش">
-      <div className="fx-panel-heading"><div><small>إعدادات المحرك الموحد</small><h2>القذائف وهجمات الوحش ومدياتها وتوقيتها</h2></div></div>
-      <p className="fx-help">القذائف محفوظة كمكتبة مشتركة مستقلة عن الشخصية. اختر القذيفة واضبط مسارها، ثم حرّر هجمات الوحش ومدياتها وتوقيتها من المحرك الموحد.</p>
-      <FxProjectileLibrary key={asset.id + ":" + (asset.revision || 1) + ":projectiles"} asset={asset} onSaved={() => onSaved(asset.id)} />
-      <details className="fx-atlas-dashboard-accordion fx-atlas-dashboard-card" open>
-        <summary><span><small>إعدادات المحرك الموحد</small><strong>هجمات الوحش ومدياتها وتوقيتها</strong></span></summary>
-        <UnifiedMonsterCombatEditor key={asset.id + ":" + (asset.revision || 1) + ":combat"} asset={asset} assets={assets} onSaved={onSaved} disabled={readOnly} />
-      </details>
-    </section>
-  </details>;
+  const belowFrameLibrary = <section id="atlas-projectile-link" className="fx-panel fx-atlas-character-loadout fx-atlas-dashboard-card fx-atlas-dashboard-projectile" aria-label="القذائف وسلوك الوحش في المعركة">
+    <div className="fx-panel-heading"><div><small>إعدادات المعركة</small><h2>القذائف وسلوك الوحش في المعركة</h2></div></div>
+    <p className="fx-help">القذائف مكتبة مشتركة؛ ربطها بالوحش لا ينشئ نسخة إضافية منها. إعدادات الهجوم والمدى والتوقيت تُحرر في المحرك الموحد أدناه.</p>
+    <FxProjectileLibrary key={asset.id + ":" + (asset.revision || 1) + ":projectiles"} asset={asset} onSaved={() => onSaved(asset.id)} />
+    <UnifiedMonsterCombatEditor key={asset.id + ":" + (asset.revision || 1) + ":combat"} asset={asset} assets={assets} onSaved={onSaved} disabled={readOnly} />
+  </section>;
 
   return <div className="fx-atlas-monster-editor">
     <AtlasAnimationPreview
