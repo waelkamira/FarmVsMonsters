@@ -29,8 +29,8 @@ test("Atlas import and saved editor align start/end inputs and place Apply on a 
   const fieldsEnd = preview.indexOf('</div>', fieldsStart);
   const fields = preview.slice(fieldsStart, fieldsEnd);
   assert.ok(fields.indexOf('className="fx-atlas-import-range-apply"') > fields.indexOf('نهاية حركة '), "apply button must be inside the start/end fields row");
-  assert.match(styles, /\.fx-atlas-import-range-fields\s*\{[\s\S]*grid-template-columns:minmax\(0,1fr\) minmax\(0,1fr\) auto!important/);
-  assert.match(styles, /\.fx-atlas-import-range-fields \.fx-atlas-import-range-apply\s*\{[\s\S]*align-self:end!important/);
+  assert.match(styles, /\.fx-atlas-preview--import \.fx-atlas-import-range-fields\{[\s\S]*grid-template-columns:repeat\(2,minmax\(0,1fr\)\)!important/);
+  assert.match(styles, /\.fx-atlas-preview--import \.fx-atlas-import-range-fields \.fx-atlas-import-range-apply\{[\s\S]*grid-column:1\/-1!important;[\s\S]*width:100%!important/);
 });
 
 test("Atlas import preview carries edited Atlas combat metadata through validation and persistence", () => {
