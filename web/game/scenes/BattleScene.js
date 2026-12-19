@@ -40,6 +40,7 @@ import {
   resolveUnifiedAttackRangePx,
   resolveUnifiedCollisionBounds,
   resolveUnifiedEdgeDistance,
+  resolveUnifiedGridCellDistance,
   resolveUnifiedTargetBodyBounds,
   resolveUnifiedHitAreaBounds
 } from "../rules/unifiedCombatEngine.mjs";
@@ -5678,7 +5679,25 @@ export default class BattleScene extends Scene {
       // characters occupy the same gameplay lane; including that visual offset
       // in attack range makes close-range monsters walk past their targets.
       const laneOnly = profile.targeting?.laneOnly !== false;
-      if (laneOnly) return horizontal;
+      if (laneOnly) {
+        // Contact range is defined by the calibrated board cell, not by sprite
+        // overlap: stage 1 is legal only while both character centers occupy
+        // the exact same grid cell. This prevents large artwork/collision boxes
+        // from turning an adjacent-cell gap into a zero-cell contact attack.
+        const attackerCell = this.boardCoordinates(frameMetrics.centerX, frameMetrics.centerY);
+        const targetCell = this.boardCoordinates(candidate.view.x, candidate.view.y);
+        if (attackerCell.inside && targetCell.inside) {
+          return resolveUnifiedGridCellDistance({
+            attackerCol: Math.floor(attackerCell.u * COLUMNS),
+            attackerRow: Math.floor(attackerCell.v * LANES),
+            targetCol: Math.floor(targetCell.u * COLUMNS),
+            targetRow: Math.floor(targetCell.v * LANES),
+            cellWidthPx: gridCellWidthPx
+          });
+        }
+        // Outside the board, never treat a visual overlap as same-cell contact.
+        return Math.max(gridCellWidthPx, horizontal);
+      }
       const vertical = Math.max(0, Math.abs(targetBounds.centerY - frameMetrics.centerY) -
         (targetBounds.height + frameMetrics.height) * 0.5);
       return Math.hypot(horizontal, vertical);
