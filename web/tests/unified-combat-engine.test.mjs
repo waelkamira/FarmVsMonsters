@@ -8,6 +8,7 @@ import {
   resolveUnifiedAttackRangePx,
   resolveUnifiedCollisionBounds,
   resolveUnifiedEdgeDistance,
+  resolveUnifiedTargetBodyBounds,
   resolveUnifiedHitAreaBounds,
   validateUnifiedCombatProfile,
   resolveUnifiedTargeting,
@@ -764,4 +765,28 @@ test("authored contact attack is cancelled at release if a full cell gap opens",
 
   assert.equal(release.events.some((event) => event.type === "direct-attack-release"), false);
   assert.equal(release.events.some((event) => event.type === "attack-missed"), true);
+});
+
+
+test("unified combat target distance uses character bounds instead of visual effects bounds", () => {
+  const target = resolveUnifiedTargetBodyBounds({
+    characterBounds: { x: 0, y: -80, width: 64, height: 80 },
+    centerX: 320,
+    scaleX: -1,
+    fallbackBounds: { centerX: 320, width: 150, centerY: 210, height: 120 }
+  });
+  assert.deepEqual(target, { centerX: 320, width: 64, centerY: 210, height: 120 });
+  assert.equal(resolveUnifiedEdgeDistance({
+    attackerX: 0, targetX: target.centerX,
+    attackerWidthPx: 64, targetWidthPx: target.width
+  }), 256);
+});
+
+test("unified combat target bounds preserve legacy visual fallback when no character bounds exist", () => {
+  assert.deepEqual(resolveUnifiedTargetBodyBounds({
+    characterBounds: null,
+    centerX: 100,
+    scaleX: 1,
+    fallbackBounds: { centerX: 100, width: 180, centerY: 220, height: 140 }
+  }), { centerX: 100, width: 180, centerY: 220, height: 140 });
 });
