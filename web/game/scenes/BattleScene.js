@@ -40,6 +40,7 @@ import {
   resolveUnifiedAttackRangePx,
   resolveUnifiedCollisionBounds,
   resolveUnifiedEdgeDistance,
+  resolveUnifiedTargetBodyBounds,
   resolveUnifiedHitAreaBounds
 } from "../rules/unifiedCombatEngine.mjs";
 import { resolveUnifiedMonsterFrameGeometry } from "../rules/unifiedMonsterFrameGeometry.mjs";
@@ -5656,7 +5657,15 @@ export default class BattleScene extends Scene {
           !monster.testArenaSuppressAttacks);
     const distanceToTarget = (candidate) => {
       if (!candidate?.view?.active) return Infinity;
-      const targetBounds = candidate.view.getBounds();
+      const visualBounds = candidate.view.getBounds();
+      // Gameplay range uses the authored character body, not the combined
+      // Phaser bounds of artwork, ground shadows, and attached visual effects.
+      const targetBounds = resolveUnifiedTargetBodyBounds({
+        characterBounds: candidate.view.getData?.("studioCharacterBounds"),
+        centerX: candidate.view.x,
+        scaleX: candidate.view.scaleX,
+        fallbackBounds: visualBounds
+      }) || visualBounds;
       const horizontal = resolveUnifiedEdgeDistance({
         attackerX: frameMetrics.centerX,
         targetX: targetBounds.centerX,
@@ -5684,7 +5693,16 @@ export default class BattleScene extends Scene {
           attackerHalfWidth,
           targetLocalX: (candidate) => isCharmed ? candidate.localX : this.worldToLane(candidate).localX,
           targetRow: (candidate) => candidate.row,
-          targetHalfWidth: (candidate) => candidate.view.getBounds().width * 0.5 / lanePixelStep,
+          targetHalfWidth: (candidate) => {
+            const visualBounds = candidate.view.getBounds();
+            const bodyBounds = resolveUnifiedTargetBodyBounds({
+              characterBounds: candidate.view.getData?.("studioCharacterBounds"),
+              centerX: candidate.view.x,
+              scaleX: candidate.view.scaleX,
+              fallbackBounds: visualBounds
+            }) || visualBounds;
+            return bodyBounds.width * 0.5 / lanePixelStep;
+          },
           direction: targetDirection,
           isValid: (candidate) => candidate?.alive && candidate.view?.active
         })
