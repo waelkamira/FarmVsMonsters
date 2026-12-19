@@ -202,6 +202,52 @@ test("reviewed animation-card drafts are sent with the original Atlas files for 
   }
 });
 
+test("Atlas reimport serializes the saved projectile attachment instead of replacing it with defaults", async () => {
+  const previousFetch = globalThis.fetch;
+  const previousFormData = globalThis.FormData;
+  class MockFormData {
+    values = new Map();
+    set(key, value) { this.values.set(key, value); }
+    get(key) { return this.values.get(key); }
+  }
+  globalThis.FormData = MockFormData;
+  let submitted;
+  globalThis.fetch = async (_url, options) => {
+    submitted = options.body;
+    return { ok: true, json: async () => ({ success: true, asset: { id: "m004" } }) };
+  };
+  const attachment = {
+    assetId: "proj-saved",
+    anchor: { x: 0.73, y: 0.38 },
+    scale: 1.65,
+    flipX: true,
+    frameCount: 6,
+    rows: 2,
+    columns: 3
+  };
+  const fxProfile = { version: 1, profile: { projectileAttachment: attachment, projectile: { speed: 0.7 } } };
+  try {
+    await uploadAtlasFiles({
+      type: "monster", id: "m004", name: "M004",
+      image: { name: "m004.webp" }, metadata: { name: "m004.json" },
+      projectileAssetId: "proj-saved",
+      fxProfile,
+      projectileCombat: { projectileSpeed: 390, projectileCollisionRadius: 31 },
+      effects: ["impact-spark"]
+    });
+    assert.deepEqual(JSON.parse(submitted.get("projectileAttachment")), attachment);
+    assert.deepEqual(JSON.parse(submitted.get("projectileLoadout")), {
+      fxProfile,
+      combat: { projectileSpeed: 390, projectileCollisionRadius: 31 },
+      effects: ["impact-spark"]
+    });
+    assert.equal(submitted.get("projectileAssetId"), "proj-saved");
+  } finally {
+    globalThis.fetch = previousFetch;
+    globalThis.FormData = previousFormData;
+  }
+});
+
 test("Atlas upload classifies a 401 as an expired Studio session without losing the response status", async () => {
   const previousFetch = globalThis.fetch;
   const previousFormData = globalThis.FormData;
