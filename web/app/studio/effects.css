@@ -209,3 +209,121 @@
 .studio-character-scale-ticks span:before{content:"";position:absolute;top:-3px;left:50%;width:1px;height:5px;background:#91ad6b}
 .studio-character-scale-control>small{color:#bdcbaa;line-height:1.6}
 @media(max-width:560px){.studio-character-scale-control{padding:10px}.studio-character-scale-heading{font-size:13px}}
+
+
+/* Effect picker layout repair: keep the full library in normal document flow. */
+.fx-picker {
+  min-width: 0;
+  padding-bottom: max(32px, env(safe-area-inset-bottom));
+  color: #f7f0dc;
+}
+.fx-picker .fx-picker-hint {
+  color: #e2d6b8;
+  line-height: 1.75;
+}
+.fx-picker .fx-browser-toolbar,
+.fx-picker .fx-filters,
+.fx-picker .fx-browser-scroll,
+.fx-picker .fx-grid {
+  min-width: 0;
+}
+.fx-picker .fx-browser-scroll {
+  max-height: none;
+  height: auto;
+  overflow: visible;
+  overscroll-behavior: auto;
+  padding: 4px 0 16px;
+  border: 0;
+  background: transparent;
+  scrollbar-width: auto;
+}
+.fx-picker .fx-browser-scroll .fx-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
+  align-items: stretch;
+  gap: 14px;
+  padding: 0;
+}
+.fx-picker .fx-card {
+  min-width: 0;
+  height: 100%;
+}
+.fx-picker .fx-card-visual {
+  box-sizing: border-box;
+  flex: 0 0 176px;
+  height: 176px;
+  min-height: 176px;
+  max-height: 176px;
+  overflow: hidden;
+  background: radial-gradient(circle at 50% 45%, #46563e, #202b20 76%);
+}
+.fx-picker .fx-card-icon {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: min(72%, 116px);
+  max-height: 116px;
+  object-fit: contain;
+  object-position: center;
+}
+.fx-picker .fx-card-canvas {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.fx-picker .fx-card-body {
+  min-width: 0;
+}
+.fx-picker .fx-card-body h3 {
+  color: #fff0c8;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.fx-picker .fx-card-body p {
+  color: #e0d4b8;
+}
+.fx-picker .fx-badge {
+  color: #f0e5ca;
+}
+.fx-picker .fx-card-toggle {
+  min-height: 42px;
+  color: #fff2d1;
+  border-color: #b69a62;
+  background: #4a3b25;
+}
+.fx-picker .fx-card-toggle:hover:not(:disabled) {
+  background: #65502f;
+}
+.fx-picker .fx-card-selected .fx-card-toggle {
+  background: #245c2b;
+  border-color: #8ed28f;
+  color: #e2ffe2;
+}
+.fx-picker .fx-selected {
+  color: #f7f0dc;
+}
+@media (max-width: 560px) {
+  .fx-picker .fx-browser-scroll {
+    max-height: none;
+    overflow: visible;
+  }
+  .fx-picker .fx-browser-scroll .fx-grid {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 160px), 1fr));
+    gap: 10px;
+  }
+  .fx-picker .fx-card-visual {
+    flex-basis: 148px;
+    height: 148px;
+    min-height: 148px;
+    max-height: 148px;
+  }
+  .fx-picker .fx-card-icon {
+    max-width: min(76%, 96px);
+    max-height: 96px;
+  }
+}
+
+/* Leave room for the Studio's persistent bottom navigation/action strip. */
+.studio-shell:has(.fx-picker) {
+  padding-bottom: max(132px, calc(96px + env(safe-area-inset-bottom)));
+}
