@@ -6,7 +6,7 @@ import path from "node:path";
 import { createStudioCatalogRecord } from "../game/studio/catalogRecords.mjs";
 
 const apiRoute = readFileSync(new URL("../app/api/studio/assets/route.js", import.meta.url), "utf8");
-const atlasPanel = readFileSync(new URL("../app/fx-studio/AtlasImportPanel.jsx", import.meta.url), "utf8");
+const monsterEditorPage = readFileSync(new URL("../app/studio/single-image/page.jsx", import.meta.url), "utf8");
 const projectileLibrary = readFileSync(new URL("../app/fx-studio/FxProjectileLibrary.jsx", import.meta.url), "utf8");
 const syncScript = readFileSync(new URL("../scripts/sync-studio-source-assets.mjs", import.meta.url), "utf8");
 import {
@@ -104,7 +104,7 @@ test("Studio registry writes and reads persist ascending order for all three lib
   assert.match(apiRoute, /nextStudioAssetSortOrder\(type,registry\.assets\)/);
   assert.match(apiRoute, /nextStudioAssetSortOrder\(type,old\.assets\)/);
   assert.match(apiRoute, /cloneSortOrder=nextStudioAssetSortOrder/);
-  assert.match(atlasPanel, /sortStudioAssetsByLibraryOrder/);
+  assert.match(monsterEditorPage, /sortStudioAssetsByLibraryOrder/);
   assert.match(projectileLibrary, /sortStudioAssetsByLibraryOrder/);
 });
 
