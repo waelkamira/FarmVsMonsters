@@ -1244,6 +1244,39 @@ export default function AtlasAnimationPreview({ asset, onSaved, onClose, preview
         </div>
         {isAtlasWorkspace && <AtlasFrameLibrary frames={frames} image={image} frameUsage={frameUsage} selectedAnimation={animationName} onAddLibraryFrame={(frame) => addFrameToAnimation(frame)} />}
         {characterCombatSettings && <><AtlasCombatSettings {...characterCombatSettings} />{characterCombatSettings.onSave && <button type="button" className="fx-atlas-import-save" onClick={characterCombatSettings.onSave} disabled={characterCombatSettings.disabled || characterCombatSettings.saving}>{characterCombatSettings.saving ? "جارٍ حفظ إعدادات الشخصية…" : "حفظ إعدادات الشخصية داخل اللعبة"}</button>}</> }
+        {asset.type === "monster" && <section className="fx-atlas-combat-editor" aria-label="إعدادات قتال Atlas">
+          <div className="fx-atlas-editor-heading"><h4>إعدادات قتال Atlas</h4><small>اضبط المسافة التي يبدأ عندها الوحش هجومه على النبتة.</small></div>
+          {!combat ? <button type="button" disabled={workspaceDisabled || busy} onClick={createCombat}>إنشاء إعدادات قتال لهذا الوحش</button> : <>
+            <div className="fx-atlas-combat-fields">
+              <label>الاتجاه
+                <select value={combat.facing || "right"} disabled={workspaceDisabled || busy} onChange={(event) => updateCombat("facing", event.target.value)}>
+                  <option value="right">يمين</option><option value="left">يسار</option>
+                </select>
+              </label>
+              {[
+                ["walkSpeed", "سرعة المشي"],
+                ["damage", "الضرر"],
+                ["cooldownMs", "التبريد (ms)"],
+                ["hurtImmunityMs", "مناعة الإصابة (ms)"]
+              ].map(([field, label]) => <label key={field}>{label}
+                <input type="number" step="any" disabled={workspaceDisabled || busy}
+                  value={combat[field] ?? ""}
+                  onChange={(event) => updateCombat(field, event.target.value === "" ? "" : Number(event.target.value))} />
+              </label>)}
+              <div className="fx-attack-range-control" role="group" aria-label="عدد المربعات الفارغة بين الوحش والنبتة">
+                <span>عدد المربعات الفارغة بين الوحش والنبتة</span>
+                <div className="fx-attack-range-cells">{Array.from({ length: 8 }, (_, cells) => {
+                  const selected = Math.max(0, Math.min(7, Math.round((Number(combat.range ?? 190) - 1) / 160))) === cells;
+                  return <button type="button" key={cells} disabled={workspaceDisabled || busy} aria-pressed={selected}
+                    className={selected ? "is-selected" : ""} onClick={() => updateCombat("range", cells * 160 + 1)}>
+                    <strong>{cells}</strong><small>{cells === 0 ? "تلامس" : "فارغ"}</small>
+                  </button>;
+                })}</div>
+              </div>
+            </div>
+            <button type="button" className="fx-atlas-danger-button" disabled={workspaceDisabled || busy} onClick={() => setCombat(null)}>إزالة إعدادات القتال</button>
+          </>}
+        </section>}
         {belowFrameLibrary}
         {audioManagement}
         {Array.isArray(audioFiles) && audioFiles.length > 0 && <section className="fx-atlas-audio-cue-editor" aria-label="إعدادات أصوات Atlas">
