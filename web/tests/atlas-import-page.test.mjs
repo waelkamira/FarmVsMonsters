@@ -1066,3 +1066,10 @@ test("mobile Atlas import range cards grow naturally and do not clip the Apply b
   assert.match(atlasCss, /\.fx-atlas-preview--import \.fx-atlas-import-range-fields\{[\s\S]*?grid-template-columns:minmax\(0,1fr\) minmax\(0,1fr\) minmax\(58px,auto\)!important/);
   assert.match(atlasCss, /\.fx-atlas-preview--import \.fx-atlas-import-range-fields \.fx-atlas-import-range-apply\{[\s\S]*?min-height:40px!important;[\s\S]*?height:40px!important/);
 });
+
+
+test("Atlas import and monster editor keep Apply beside both range fields on narrow screens", () => {
+  assert.match(atlasCss, /\.fx-atlas-preview--import \.fx-atlas-import-range-fields>button\.fx-atlas-import-range-apply\{[\s\S]*?grid-column:3!important;grid-row:1!important/);
+  assert.match(atlasCss, /\.fx-atlas-unified-range-row>button:last-child\.fx-atlas-unified-range-apply\{[\s\S]*?grid-column:4!important;grid-row:1!important/);
+  assert.match(atlasCss, /@media\(max-width:760px\)[\s\S]*?grid-column:3!important;grid-row:1!important[\s\S]*?grid-column:4!important;grid-row:1!important/);
+});
