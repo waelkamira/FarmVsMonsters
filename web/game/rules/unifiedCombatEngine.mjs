@@ -334,6 +334,25 @@ export function resolveUnifiedAttackRangePx(attack, cellSizePx) {
   return (stage - 1) * cellSizePx + 1;
 }
 
+export function resolveUnifiedTargetBodyBounds({ characterBounds, centerX, scaleX = 1, fallbackBounds } = {}) {
+  const fallback = fallbackBounds && {
+    centerX: fallbackBounds.centerX,
+    width: fallbackBounds.width,
+    centerY: fallbackBounds.centerY,
+    height: fallbackBounds.height
+  };
+  if (!characterBounds || !finite(characterBounds.width) || characterBounds.width <= 0 ||
+      !finite(centerX) || !finite(scaleX) || scaleX === 0) {
+    return fallback;
+  }
+  return {
+    centerX,
+    width: characterBounds.width * Math.abs(scaleX),
+    centerY: fallback?.centerY,
+    height: fallback?.height
+  };
+}
+
 export function resolveUnifiedEdgeDistance({
   attackerX, targetX, attackerWidthPx, targetWidthPx,
   attackerOffsetXPx = 0, targetOffsetXPx = 0
