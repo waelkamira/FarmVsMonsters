@@ -3959,7 +3959,9 @@ export default class BattleScene extends Scene {
           : false;
         const animationKey = "studio-" + plant.studioPlant.id + "-attack";
         const applyStudioHit = () => {
-          if (!plant.alive || !target.alive || (studioProfile.mode === "contact" && !target.isEating) || this.gameOver) return;
+          if (!plant.alive || !target.alive ||
+              (requiresSameGridCell && !sharesGridCell(target)) ||
+              (studioProfile.mode === "contact" && !target.isEating) || this.gameOver) return;
           if (skeletalRig && target.studioRig && !this.studioRigHitboxesOverlap(skeletalRig, plant.view, target.studioRig, target.view)) return;
           this.playEffects(this.effectIdsForPlantType(plant.type), "fire", this.effectPoint(plant.view));
           this.applyMonsterDamage(target, studioProfile.damage, plant.type);
