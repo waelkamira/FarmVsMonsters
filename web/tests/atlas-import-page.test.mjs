@@ -700,6 +700,14 @@ test("Atlas re-import initializes editable settings from the existing Studio cha
   assert.match(folderImporter, /candidate\.flipX = existingAsset\?\.flipX === true/);
 });
 
+test("Atlas import preview receives parsed Atlas combat settings just like the saved editor", () => {
+  assert.match(folderImporter, /atlasCombat: candidate\.validation\.parsed\?\.atlasCombat \|\| null/);
+  assert.match(folderImporter, /atlasCombat: candidate\.validation\.parsed\.atlasCombat \|\| null/);
+  assert.match(preview, /function initialCombat\(asset\)[\s\S]*?if \(asset\.atlasCombat\)/);
+  const singleImage = readFileSync(new URL("../app/studio/single-image/page.jsx", import.meta.url), "utf8");
+  assert.match(singleImage, /asset=\{asset\}/);
+});
+
 test("Atlas import saves the preview facing direction into the same Studio asset field as the editor", () => {
   assert.match(preview, /onFacingDirectionChange = null/);
   assert.match(preview, /onFacingDirectionChange\?\.\(nextFlipX\)/);
