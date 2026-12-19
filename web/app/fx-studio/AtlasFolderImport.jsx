@@ -328,6 +328,7 @@ export default function AtlasFolderImport({ assets = [], busy, defaultType, onIm
   const [focusPendingReview, setFocusPendingReview] = useState(false);
   const imagePreviewUrls = useRef(new Set());
   const importedIds = useRef(new Set());
+  const draftSessionCounter = useRef(0);
   const readyCount = candidates.filter((candidate) => candidate.validation.valid && !candidate.audioErrors?.length && Boolean(candidate.name?.trim()) && !candidate.result?.ok).length;
   const unreviewedCount = candidates.filter((candidate) => candidate.validation.valid && !candidate.audioErrors?.length && Boolean(candidate.name?.trim()) && !candidate.result?.ok && candidate.reviewed !== true).length;
   const disabled = busy || scanning || importing || sessionLoginBusy;
@@ -355,7 +356,9 @@ export default function AtlasFolderImport({ assets = [], busy, defaultType, onIm
     setMessage("");
     try {
       const grouped = groupAtlasFolderFiles(files);
+      const draftSessionId = ++draftSessionCounter.current;
       for (const candidate of grouped) {
+        candidate.draftSessionId = draftSessionId;
         if (candidate.image) {
           candidate.imagePreviewUrl = URL.createObjectURL(candidate.image);
           imagePreviewUrls.current.add(candidate.imagePreviewUrl);
@@ -659,7 +662,7 @@ export default function AtlasFolderImport({ assets = [], busy, defaultType, onIm
       <p className="fx-help">تظهر معاينة مستقلة لكل شخصية صالحة، بما فيها تشغيل الحركات وفحص الإطارات وتجربة ملفات الصوت. راجع واختبر كل شخصية ثم أكد ذلك قبل الاستيراد.</p>
       <div className="fx-atlas-folder-list" aria-label="معاينة واختبار جميع شخصيات الحزمة">
         {candidates.map((candidate, index) => <FolderCandidate
-          key={candidate.key}
+          key={candidate.key + ":" + candidate.draftSessionId}
           candidate={candidate}
           assets={assets}
           defaultPreviewOpen={index === firstPreviewIndex}
