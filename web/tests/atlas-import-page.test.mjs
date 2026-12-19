@@ -694,6 +694,13 @@ test("Atlas import opens the unified combat editor for a matching existing chara
   assert.match(folderImporter, /selectedCharacter\.type === "monster" && <UnifiedMonsterCombatEditor/);
 });
 
+test("re-inspecting the same Atlas folder starts a fresh draft editor session without remounting during edits", () => {
+  assert.match(folderImporter, /const draftSessionCounter = useRef\(0\)/);
+  assert.match(folderImporter, /const draftSessionId = \+\+draftSessionCounter\.current/);
+  assert.match(folderImporter, /candidate\.draftSessionId = draftSessionId/);
+  assert.match(folderImporter, /key=\{candidate\.key \+ ":" \+ candidate\.draftSessionId\}/);
+});
+
 test("Atlas re-import initializes editable settings from the existing Studio character", () => {
   assert.match(folderImporter, /const existingAsset = assets\.find\(\(asset\) => asset\.id === candidate\.id && asset\.type === candidate\.type && asset\.status !== "archived"\)/);
   assert.match(folderImporter, /candidate\.gameScalePercent = normalizeAtlasWorkspaceScalePercent\(existingCombat\.sizePercent\)/);
