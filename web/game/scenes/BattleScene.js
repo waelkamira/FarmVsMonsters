@@ -39,7 +39,6 @@ import {
   mirrorUnifiedAttackGeometry,
   resolveUnifiedAttackRangePx,
   resolveUnifiedCollisionBounds,
-  resolveUnifiedEdgeDistance,
   resolveUnifiedGridCellDistance,
   resolveUnifiedTargetBodyBounds,
   resolveUnifiedHitAreaBounds
