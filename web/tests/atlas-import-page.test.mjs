@@ -1073,3 +1073,12 @@ test("Atlas import and monster editor keep Apply beside both range fields on nar
   assert.match(atlasCss, /\.fx-atlas-unified-range-row>button:last-child\.fx-atlas-unified-range-apply\{[\s\S]*?grid-column:3!important;grid-row:2!important/);
   assert.match(atlasCss, /@media\(max-width:760px\)[\s\S]*?grid-column:3!important;grid-row:1!important[\s\S]*?grid-column:3!important;grid-row:2!important/);
 });
+
+
+test("saved monster editor groups start, end and Apply in one dedicated controls row", () => {
+  const savedPreview = readFileSync(new URL("../app/fx-studio/AtlasAnimationPreview.jsx", import.meta.url), "utf8");
+  assert.match(savedPreview, /className="fx-atlas-unified-range-controls"[\s\S]*?البداية[\s\S]*?النهاية[\s\S]*?className="fx-atlas-unified-range-apply"/);
+  assert.match(atlasCss, /\.fx-atlas-unified-range-controls\{[\s\S]*?grid-template-columns:minmax\(0,1fr\) minmax\(0,1fr\) minmax\(76px,auto\)!important/);
+  assert.match(atlasCss, /\.fx-atlas-unified-range-controls>\.fx-atlas-unified-range-apply\{[\s\S]*?grid-column:3!important;[\s\S]*?grid-row:1!important/);
+  assert.match(atlasCss, /@media\(max-width:640px\)[\s\S]*?\.fx-atlas-unified-range-controls\{[\s\S]*?minmax\(58px,auto\)!important/);
+});
