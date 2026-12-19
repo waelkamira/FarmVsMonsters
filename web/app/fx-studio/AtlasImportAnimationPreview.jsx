@@ -1085,9 +1085,13 @@ export default function AtlasAnimationPreview({ asset, onSaved, onClose, preview
       return;
     }
     if (previewMode === "import") {
-      onAnimationsChange?.(animations);
-      onAtlasCombatChange?.(combat);
-      setMessage("تم حفظ تعديلات الحركات والقتال في مسودة الاستيراد. اضغط زر Import Atlas لإتمام الاستيراد.");
+      const animationsChanged = JSON.stringify(animations) !== JSON.stringify(initialAnimations);
+      const combatChanged = JSON.stringify(combat) !== JSON.stringify(initialCombat(asset));
+      if (animationsChanged) onAnimationsChange?.(animations);
+      if (combatChanged) onAtlasCombatChange?.(combat);
+      setMessage(animationsChanged || combatChanged
+        ? "تم حفظ التعديلات في مسودة الاستيراد. اضغط زر Import Atlas لإتمام الاستيراد."
+        : "لا توجد تعديلات جديدة في الحركات أو القتال.");
       return;
     }
     setBusy(true);
