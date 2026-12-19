@@ -3939,7 +3939,7 @@ export default class BattleScene extends Scene {
         attackerLocalX: plantLaneX,
         attackerHalfWidth: plantHalfWidth,
         targetHalfWidth: (monster) => (monster.view?.getBounds?.().width || 0) * 0.5 / plantLanePixelStep,
-        maxRange: studioProfile?.range ?? GRID_WIDTH,
+        maxRange: requiresSameGridCell ? CELL_W : (studioProfile?.range ?? GRID_WIDTH),
         direction: 1,
         // Contact plants may only engage an enemy currently eating; treat that
         // as target eligibility so another valid nearby enemy can be selected.
