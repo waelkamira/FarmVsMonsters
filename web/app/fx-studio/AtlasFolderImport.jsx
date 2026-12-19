@@ -396,6 +396,15 @@ export default function AtlasFolderImport({ assets = [], busy, defaultType, onIm
           ? getAtlasAudioValidationErrors(candidate.type, candidate.audioFiles, candidate.validation.parsed?.animations || {})
           : [];
         const existingAsset = assets.find((asset) => asset.id === candidate.id && asset.type === candidate.type && asset.status !== "archived");
+        // Re-import must preview the same manually authored Atlas combat values
+        // shown by the saved editor. Keep incoming JSON separate for the explicit
+        // keep/apply conflict decision performed by the import API.
+        if (existingAsset?.atlasUserEdits?.atlasCombat?.userEdited === true && existingAsset.atlasCombat && candidate.validation.valid) {
+          candidate.validation = {
+            ...candidate.validation,
+            parsed: { ...candidate.validation.parsed, atlasCombat: existingAsset.atlasCombat }
+          };
+        }
         const existingCombat = existingAsset?.combat || {};
         candidate.savedCombat = existingCombat;
         candidate.gameScalePercent = normalizeAtlasWorkspaceScalePercent(existingCombat.sizePercent);
