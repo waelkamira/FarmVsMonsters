@@ -198,13 +198,13 @@ export default function UnifiedMonsterCombatEditor({ asset, assets = [], onSaved
         <div><small>إعدادات الهجوم والمدى والتوقيت</small></div>
         <button type="button" onClick={addAttack} disabled={disabled || busy}>إضافة هجوم</button>
       </div>
-      {profile.attacks.map((attack, index) => <details className="fx-unified-attack-details" key={attack.id}>
+      {profile.attacks.map((attack, index) => <details className="fx-unified-attack-details" key={attack.id} open>
         <summary>الهجوم {index + 1}</summary>
         <fieldset className="fx-unified-attack-fields">
           <div className="fx-atlas-combat-grid">
             <label>مفعّل<input type="checkbox" checked={attack.enabled !== false} disabled={disabled}
               onChange={(event) => patchAttack(attack.id, (current) => ({ ...current, enabled: event.target.checked }))}/></label>
-            <AttackRangeCellsControl label="المربعات الفارغة بين الوحش والنبتة" value={attack.rangeStage ?? 1} disabled={disabled} onChange={(rangeStage) => patchAttack(attack.id, (current) => ({ ...current, rangeStage, range: rangeStage === 1 ? "close" : rangeStage <= 4 ? "medium" : "long" }))}/>
+            <AttackRangeCellsControl label="عدد المربعات الفارغة بين الوحش والنبتة" value={attack.rangeStage ?? 1} disabled={disabled} onChange={(rangeStage) => patchAttack(attack.id, (current) => ({ ...current, rangeStage, range: rangeStage === 1 ? "close" : rangeStage <= 4 ? "medium" : "long" }))}/>
             <SelectField label="وسيلة الهجوم" value={attack.means} options={[["bite","عضّ"],["strike","ضرب"],["tool","أداة"],["projectile","مقذوف"],["energy","طاقة"],["wave","موجة"]]}
               onChange={(next) => patchAttack(attack.id, (current) => ({ ...current, means: next, projectile: next === "projectile" ? current.projectile : null }))} disabled={disabled}/>
             <NumberField label="الضرر" value={attack.damage} min={0} onChange={(next) => patchAttack(attack.id, (current) => ({ ...current, damage: next }))} disabled={disabled}/>
