@@ -22,6 +22,17 @@ const trajectoryEditor = readFileSync(new URL("../app/fx-studio/ProjectileTrajec
 const battleScene = readFileSync(new URL("../game/scenes/BattleScene.js", import.meta.url), "utf8");
 const previewScene = readFileSync(new URL("../game/studio/atlasPreviewScene.mjs", import.meta.url), "utf8");
 
+test("Atlas import preview carries edited Atlas combat metadata through validation and persistence", () => {
+  assert.match(preview, /onAtlasCombatChange = null/);
+  assert.match(preview, /onAtlasCombatChange\?\.\(combat\)/);
+  assert.match(folderImporter, /onAtlasCombatChange=\{\(value\) => \{ if \(!selectedCharacter\) onAtlasCombatChange\(candidate\.key, value\); \}\}/);
+  assert.match(folderImporter, /atlasCombatEdited: true/);
+  assert.match(folderImporter, /onAtlasCombatChange=\{changeAtlasCombat\}/);
+  assert.match(atlasClient, /form\.set\("atlasCombatDraft", JSON\.stringify\(candidate\.validation\?\.parsed\?\.atlasCombat \?\? null\)\)/);
+  assert.match(assetsRoute, /form\.get\("atlasCombatDraft"\)/);
+  assert.match(assetsRoute, /atlasCombat: atlasCombatDraft/);
+});
+
 test("new plant and monster imports have one entry point through Atlas Import", () => {
   assert.match(mainStudio, /useState\("background"\)/);
   assert.match(mainStudio, /if\(v==="plant"\|\|v==="monster"\)\{window\.location\.href="\/studio\/atlas-import";return;\}/);
