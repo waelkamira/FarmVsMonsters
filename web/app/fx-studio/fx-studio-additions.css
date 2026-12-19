@@ -410,19 +410,23 @@
 .fx-atlas-ruler-ticks{display:flex;justify-content:space-between;color:#b9cbbd;font-size:.75rem;font-variant-numeric:tabular-nums}
 .fx-atlas-unified-range-list{display:grid;gap:8px}
 .fx-atlas-unified-range-title{padding-bottom:4px}
-.fx-atlas-unified-range-row{display:grid;grid-template-columns:minmax(100px,1fr) minmax(100px,.7fr) minmax(100px,.7fr) auto;align-items:end;gap:9px;padding:9px;border:1px solid #3b5142;border-radius:8px;background:#17251d}
+.fx-atlas-unified-range-row{display:grid;grid-template-columns:minmax(100px,1fr) minmax(100px,.7fr) minmax(100px,.7fr) auto;grid-auto-rows:auto;align-items:end;gap:9px;padding:10px;border:1px solid #3b5142;border-radius:8px;background:#17251d;box-sizing:border-box;height:auto!important;min-height:0;overflow:visible}
 .fx-atlas-unified-range-row.is-selected{border-color:#e8bd59;box-shadow:inset 3px 0 #e8bd59}
 .fx-atlas-unified-range-row label{display:grid;gap:4px;color:#d9e7da;font-size:.82rem}
 .fx-atlas-unified-range-row input{width:100%;min-width:0;padding:7px;border:1px solid #587362;border-radius:6px;background:#0d1711;color:#f3f8f2;color-scheme:dark}
 .fx-atlas-unified-range-name{min-height:36px;border:0;background:transparent;color:#f4d17c;text-align:start;font-weight:700}
-.fx-atlas-unified-range-row>button:last-child{min-height:36px;padding:7px 12px;border:1px solid #718b76;border-radius:7px;background:#294433;color:#f4f8f3}
+.fx-atlas-unified-range-row>button:last-child,.fx-atlas-unified-range-apply{display:flex;align-items:center;justify-content:center;min-height:40px;padding:8px 14px;border:1px solid #718b76;border-radius:7px;background:#294433;color:#f4f8f3;box-sizing:border-box;white-space:nowrap}
 .fx-atlas-unified-range-row>button:disabled{opacity:.45;cursor:not-allowed}
+.fx-atlas-unified-range-list{min-width:0;overflow:visible}
+.fx-atlas-unified-range-row label{min-width:0}
+.fx-atlas-unified-range-row input{min-height:40px;box-sizing:border-box}
+.fx-atlas-unified-range-apply{grid-column:auto;align-self:end}
 @media(max-width:640px){
  .fx-atlas-unified-strip{padding:9px}
  .fx-atlas-unified-strip-heading>label{grid-template-columns:1fr;min-width:100%}
- .fx-atlas-unified-range-row{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .fx-atlas-unified-range-row{grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch;gap:8px;padding:10px;overflow:visible}
  .fx-atlas-unified-range-name{grid-column:1/-1}
- .fx-atlas-unified-range-row>button:last-child{grid-column:1/-1}
+ .fx-atlas-unified-range-row>button:last-child,.fx-atlas-unified-range-apply{grid-column:1/-1!important;width:100%;min-height:40px;margin:0}
 }
 
 /* Atlas preview: keep repeat playback control compact beside transport buttons. */
@@ -1190,10 +1194,11 @@
   width:100%;
   margin:14px 0 0;
   padding:16px;
-  border:1px solid #b9c9dc;
-  border-radius:12px;
-  background:linear-gradient(180deg,#f5f9ff,#fff);
-  color:#1b304c;
+  border:1px solid #716b57;
+  border-radius:14px;
+  background:linear-gradient(180deg,#3b3930,#292820);
+  color:#f1e7c9;
+  direction:rtl;
   box-sizing:border-box;
 }
 .fx-atlas-import-page .fx-atlas-game-size-control--panel .fx-atlas-game-size-heading{
@@ -1205,19 +1210,19 @@
 .fx-atlas-import-page .fx-atlas-game-size-control--panel .fx-atlas-game-size-heading output{
   font-size:1.35rem;
   font-weight:800;
-  color:#147a49;
+  color:#f1c66d;
 }
 .fx-atlas-import-page .fx-atlas-game-size-control--panel input[type="range"]{
   width:100%;
   min-height:30px;
-  accent-color:#168d58;
+  accent-color:#d9aa50;
   cursor:pointer;
 }
 .fx-atlas-import-page .fx-atlas-game-size-control--panel .fx-atlas-game-size-ruler{
   display:grid;
   grid-template-columns:repeat(10,minmax(0,1fr));
   gap:3px;
-  color:#53657c;
+  color:#c8bea0;
   font-size:11px;
   text-align:center;
 }
@@ -1229,10 +1234,10 @@
 .fx-atlas-import-page .fx-atlas-game-size-control--panel .fx-atlas-game-size-ruler i{
   width:1px;
   height:8px;
-  background:#8194aa;
+  background:#b9a36e;
 }
 .fx-atlas-import-page .fx-atlas-game-size-control--panel>small{
-  color:#52657c;
+  color:#c9bea0;
   line-height:1.5;
 }
 
