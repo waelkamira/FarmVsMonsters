@@ -12,7 +12,7 @@ export default function AttackRangeCellsControl({ value, onChange, label = "عد
         const selected = selectedStage === stage;
         return <button type="button" key={stage} disabled={disabled} aria-pressed={selected}
           className={selected ? "is-selected" : ""} onClick={() => onChange(stage)}>
-          <strong>{index}</strong><small>{index === 0 ? "تلامس" : "فارغ"}</small>
+          <strong>{index}</strong><small>{index === 0 ? "نفس الخلية" : "فارغ"}</small>
         </button>;
       })}
     </div>
