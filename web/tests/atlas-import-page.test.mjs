@@ -1042,9 +1042,11 @@ test("Atlas import workspace and saved monster editor hydrate combat and scale f
   assert.match(workspaceSettings, /return Math\.max\(100, Math\.min\(1000/);
 });
 
-test("Atlas import range Apply remains below aligned start/end inputs on mobile", () => {
-  assert.match(atlasCss, /\.fx-atlas-preview--import \.fx-atlas-import-range-fields\{[\s\S]*grid-template-columns:repeat\(2,minmax\(0,1fr\)\)!important/);
-  assert.match(atlasCss, /\.fx-atlas-preview--import \.fx-atlas-import-range-fields \.fx-atlas-import-range-apply\{[\s\S]*grid-column:1\/-1!important;[\s\S]*min-height:40px!important/);
+test("Atlas import and saved monster Apply buttons align with start/end fields on mobile", () => {
+  assert.match(atlasCss, /grid-template-columns:minmax\(0,1fr\) minmax\(0,1fr\) minmax\(58px,auto\)!important/);
+  assert.match(atlasCss, /\.fx-atlas-preview--import \.fx-atlas-import-range-fields \.fx-atlas-import-range-apply\{[\s\S]*grid-column:auto!important;[\s\S]*height:40px!important/);
+  assert.match(atlasCss, /\.fx-atlas-unified-range-row\{[\s\S]*grid-template-columns:minmax\(0,1fr\) minmax\(0,1fr\) minmax\(0,1fr\) minmax\(76px,auto\)!important/);
+  assert.match(atlasCss, /\.fx-atlas-unified-range-row>\.fx-atlas-unified-range-apply\{[\s\S]*grid-column:auto!important/);
 });
 
 
