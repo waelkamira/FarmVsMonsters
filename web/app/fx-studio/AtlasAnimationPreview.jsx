@@ -1319,8 +1319,8 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
               value={combat[field] ?? ""}
               onChange={(event) => updateCombat(field, event.target.value === "" ? "" : Number(event.target.value))} />
           </label>)}
-          <div className="fx-attack-range-control" role="group" aria-label="عدد المربعات الفارغة بين الوحش والهدف">
-            <span>عدد المربعات الفارغة بين الوحش والهدف</span>
+          <div className="fx-attack-range-control" role="group" aria-label="عدد المربعات الفارغة بين الوحش والنبتة">
+            <span>عدد المربعات الفارغة بين الوحش والنبتة</span>
             <div className="fx-attack-range-cells">{Array.from({ length: 8 }, (_, cells) => { const selected = Math.max(0, Math.min(7, Math.round((Number(combat.range ?? 190) - 1) / 160))) === cells; return <button type="button" key={cells} aria-pressed={selected} className={selected ? "is-selected" : ""} onClick={() => updateCombat("range", cells * 160 + 1)}><strong>{cells}</strong><small>{cells === 0 ? "تلامس" : "فارغ"}</small></button>; })}</div>
           </div>
         </div>
