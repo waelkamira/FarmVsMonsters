@@ -1109,3 +1109,11 @@ Final anti-tunneling check: replay now compares the claimed travelled distance w
 - The test shares the Phaser Game-scoped audio cache across scenes, verifies that the second manager reuses the retained entry without queueing another load, and confirms the final release removes the manager-owned audio.
 - This complements the existing retained-texture test and covers the audio branch of the same ownership lifecycle.
 - Validation is pending the workflow triggered by this test commit. No local npm execution or Chrome audio playback test is claimed.
+
+
+## 2026-12-19 — Repair teardown-during-audio-load regression timing
+
+- Inspected Web quality gate run 50220940319 for the shared-audio-scene regression. Dependency installation passed, but the Phase 1 suite reported 189/190 passing; lint and production build were skipped.
+- The failing test was `asset-manager-destroy-during-load.test.mjs`: it asserted that the loader queue had been populated after only one resolved microtask. The manager's shared serialized load queue schedules the task through a promise continuation, so the assertion raced the queue setup rather than exposing a production lifecycle defect.
+- Updated the test to wait one event-loop turn with `setImmediate` before asserting the two queued audio files. Production asset-manager behavior was not changed.
+- A new GitHub Actions run is required to verify the corrected test, lint, and production build. No local npm or Chrome runtime result is claimed.
