@@ -253,7 +253,7 @@ function AnimationCard({
 }
 
 
-function AtlasFrameStripEditor({ animations, frames, image, selectedAnimation, onSelectAnimation, onSelectFrame, onSetFrameRange }) {
+function AtlasFrameStripEditor({ animations, frames, image, selectedAnimation, onSelectAnimation, onSelectFrame, onSetFrameRange, characterType }) {
   const [zoom, setZoom] = useState(0.7);
   const [drafts, setDrafts] = useState({});
   const maxPosition = Math.max(0, frames.length - 1);
@@ -333,7 +333,7 @@ function AtlasFrameStripEditor({ animations, frames, image, selectedAnimation, o
           Number(range.start) <= Number(range.end);
         return <div className={"fx-atlas-unified-range-row" + (name === selectedAnimation ? " is-selected" : "")} key={name}>
           <div className="fx-atlas-unified-range-controls">
-            <button type="button" className="fx-atlas-unified-range-name" onClick={() => onSelectAnimation(name)}>{name}</button>
+            <button type="button" className="fx-atlas-unified-range-name" onClick={() => onSelectAnimation(name)}>{name === "walk" && characterType === "plant" ? "الخمول" : ({ idle: "الخمول", walk: "المشي", run: "الجري", attack: "الهجوم", hurt: "الضرر", death: "الموت" }[name] || name)}</button>
             <label>البداية
               <input type="number" min="0" max={Math.max(0, ...frames.map((frame) => atlasFrameIndex(frame, frames)))}
                 step="1" value={range.start} onFocus={() => onSelectAnimation(name)}
