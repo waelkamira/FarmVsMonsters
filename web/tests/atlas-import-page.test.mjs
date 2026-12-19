@@ -44,6 +44,16 @@ test("Atlas import and saved editor keep movement name, start, end and Apply in 
   assert.match(styles, /grid-template-columns:minmax\(54px,\.62fr\) minmax\(0,1fr\) minmax\(0,1fr\) minmax\(56px,auto\)!important/);
 });
 
+
+test("plant Atlas movement range displays idle while monster keeps walk", () => {
+  const importPreview = readFileSync(new URL("../app/fx-studio/AtlasImportAnimationPreview.jsx", import.meta.url), "utf8");
+  const savedPreview = readFileSync(new URL("../app/fx-studio/AtlasAnimationPreview.jsx", import.meta.url), "utf8");
+  assert.match(importPreview, /walk: characterType === "plant" \? "الخمول" : "المشي"/);
+  assert.match(importPreview, /<AnimationRangesPanel animations=\{animations\} frames=\{frames\} characterType=\{asset\.type\}/);
+  assert.match(savedPreview, /name === "walk" && characterType === "plant" \? "الخمول"/);
+  assert.match(savedPreview, /<AtlasFrameStripEditor[\s\S]*?characterType=\{asset\.type\}/);
+});
+
 test("Atlas import preview carries edited Atlas combat metadata through validation and persistence", () => {
   assert.match(preview, /onAtlasCombatChange = null/);
   assert.match(preview, /hitFrame: asset\.atlasCombat\.hitFrame \?\? 0/);
