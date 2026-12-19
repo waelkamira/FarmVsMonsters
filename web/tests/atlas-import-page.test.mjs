@@ -948,6 +948,8 @@ test("Atlas import workspace and saved monster editor hydrate combat and scale f
   assert.equal(normalizeAtlasWorkspaceScalePercent(550), 550);
   assert.equal(normalizeAtlasWorkspaceScalePercent(1500), 1000);
   assert.match(folderImporter, /getAtlasWorkspaceCombatSettings\(selectedCharacter\)/);
+  assert.match(folderImporter, /candidate\.combatSettings = \{[\s\S]*?\.\.\.getAtlasWorkspaceCombatSettings\(existingAsset \|\| \{ combat: existingCombat \}\)/);
+  assert.match(folderImporter, /candidate\.gameScalePercent = normalizeAtlasWorkspaceScalePercent\(existingCombat\.sizePercent\)/);
   assert.match(singleImage, /getAtlasWorkspaceCombatSettings\(asset\)/);
   assert.match(folderImporter, /normalizeAtlasWorkspaceScalePercent\(activeWorkspaceOverrides\?\.scalePercent/);
   assert.match(singleImage, /normalizeAtlasWorkspaceScalePercent\(activeWorkspaceOverrides\?\.scalePercent \?\? asset\.combat\?\.sizePercent\)/);
