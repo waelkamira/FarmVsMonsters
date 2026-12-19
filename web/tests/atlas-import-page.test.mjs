@@ -33,6 +33,7 @@ test("Atlas import and monster editor expose the same audio file and cue managem
   const singleImage = readFileSync(new URL("../app/studio/single-image/page.jsx", import.meta.url), "utf8");
   const sharedAudio = readFileSync(new URL("../app/fx-studio/AtlasAudioFileManagement.jsx", import.meta.url), "utf8");
   assert.match(folderImporter, /const draftAudioManagement = !selectedCharacter/);
+  assert.match(folderImporter, /key=\{candidate\.key \+ ":draft-audio:" \+ candidate\.type\}/);
   assert.match(folderImporter, /<AtlasAudioFileManagement/);
   assert.match(folderImporter, /onDraftFilesChange=/);
   assert.match(sharedAudio, /draftMode = false/);
