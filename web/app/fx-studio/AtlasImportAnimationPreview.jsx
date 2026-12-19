@@ -339,10 +339,10 @@ function AnimationRangeRow({ name, clip, frames, onApply }) {
         <input aria-label={"نهاية حركة " + name} type="number" inputMode="numeric" min={minFrameNumber} max={maxFrameNumber} value={end}
           onChange={(event) => setEnd(event.target.value)} />
       </label>
+      <button className="fx-atlas-import-range-apply" type="button" disabled={!valid || applied}
+        onClick={() => onApply(name, startIndex, endIndex)}>تطبيق</button>
       <div className="fx-atlas-import-range-count"><strong>{valid ? selectedCount : "—"}</strong><small>إطار في الحركة</small></div>
     </div>
-    <button className="fx-atlas-import-range-apply" type="button" disabled={!valid || applied}
-      onClick={() => onApply(name, startIndex, endIndex)}>تطبيق</button>
     <div className="fx-atlas-import-range-track-wrap">
       <div className="fx-atlas-import-range-track" role="img" aria-label={"النطاق المحدد للحركة " + name}>
         <span className="fx-atlas-import-range-track-selection" style={{ left: startPercent + "%", width: widthPercent + "%" }} />
