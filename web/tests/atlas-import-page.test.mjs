@@ -724,7 +724,7 @@ test("Atlas re-import initializes editable settings from the existing Studio cha
   assert.match(folderImporter, /projectileAttachment: candidate\.projectileAttachment \|\| candidate\.fxProfile\?\.profile\?\.projectileAttachment \|\| null/);
   assert.match(folderImporter, /candidate\.effects = Array\.isArray\(existingAsset\?\.effects\)/);
   assert.match(folderImporter, /candidate\.unifiedCombatProfile = existingAsset\?\.unifiedCombatProfile/);
-  assert.match(folderImporter, /candidate\.projectileAssetId = existingCombat\.projectile\?\.id \|\| existingAsset\?\.fxProfile\?\.profile\?\.projectileAttachment\?\.assetId \|\| ""/);
+  assert.match(folderImporter, /candidate\.projectileAssetId = existingCombat\.projectile\?\.id \|\| existingAsset\?\.fxProfile\?\.profile\?\.projectileAttachment\?\.assetId \|\| existingAsset\?\.projectile\?\.assetId \|\| ""/);
   assert.match(folderImporter, /candidate\.flipX = existingAsset\?\.flipX === true/);
 });
 
