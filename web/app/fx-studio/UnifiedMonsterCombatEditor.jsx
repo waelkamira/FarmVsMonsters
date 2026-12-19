@@ -205,8 +205,8 @@ export default function UnifiedMonsterCombatEditor({ asset, assets = [], onSaved
         <TextField label="معرّف الهجوم" value={attack.id} onChange={(next) => patchAttack(attack.id, (current) => ({ ...current, id: next }))} disabled={disabled}/>
         <label>مفعّل<input type="checkbox" checked={attack.enabled !== false} disabled={disabled}
           onChange={(event) => patchAttack(attack.id, (current) => ({ ...current, enabled: event.target.checked }))}/></label>
-        <div className="fx-attack-range-control" role="group" aria-label="عدد المربعات الفارغة بين المهاجم والهدف">
-          <span>عدد المربعات الفارغة بين المهاجم والهدف</span>
+        <div className="fx-attack-range-control" role="group" aria-label="عدد المربعات الفارغة بين الوحش والنبتة">
+          <span>عدد المربعات الفارغة بين الوحش والنبتة</span>
           <div className="fx-attack-range-cells">{Array.from({ length: 8 }, (_, cells) => {
             const selected = Math.max(0, Math.min(7, Number(attack.rangeStage ?? 1) - 1)) === cells;
             return <button type="button" key={cells} disabled={disabled} aria-pressed={selected}
@@ -219,7 +219,7 @@ export default function UnifiedMonsterCombatEditor({ asset, assets = [], onSaved
         <SelectField label="وسيلة الهجوم" value={attack.means} options={[["bite","عضّ"],["strike","ضرب"],["tool","أداة"],["projectile","مقذوف"],["energy","طاقة"],["wave","موجة"]]}
           onChange={(next) => patchAttack(attack.id, (current) => ({ ...current, means: next,
             projectile: next === "projectile" ? current.projectile : null }))} disabled={disabled}/>
-        <p className="fx-help">اختر عدد خلايا الشبكة الفارغة بين حدود المهاجم والهدف. 0 يعني التلامس؛ 1 يعني وجود خلية فارغة واحدة. القاعدة نفسها تعمل لهجوم الوحش والنبتة.</p>
+        <p className="fx-help">اختر عدد خلايا الشبكة الفارغة بين حدود الوحش والنبتة. 0 يعني التلامس؛ 1 يعني وجود خلية فارغة واحدة.</p>
         <NumberField label="معامل تثبيت المدى" value={attack.rangeHysteresis} min={1} max={3} step={0.01} onChange={(next) => patchAttack(attack.id, (current) => ({ ...current, rangeHysteresis: next }))} disabled={disabled}/>
         <NumberField label="الأولوية" value={attack.priority} step={1} onChange={(next) => patchAttack(attack.id, (current) => ({ ...current, priority: next }))} disabled={disabled}/>
         <NumberField label="الضرر" value={attack.damage} min={0} onChange={(next) => patchAttack(attack.id, (current) => ({ ...current, damage: next }))} disabled={disabled}/>
