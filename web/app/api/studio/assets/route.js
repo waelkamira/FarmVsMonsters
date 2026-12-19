@@ -190,6 +190,21 @@ async function saveAtlasImport(form,registry,registrySha,id,type,existing){
    parsed={...parsed,animations:validatedDraft.atlasAnimations,atlasCombat:validatedDraft.atlasCombat};
   }catch(error){return NextResponse.json({error:"تعديلات بطاقات الحركات غير صالحة: "+(error.message||"بيانات غير صالحة."),code:error.code||"INVALID_ANIMATION_SEQUENCE"},{status:400});}
  }
+ const rawAtlasCombatDraft=String(form.get("atlasCombatDraft")||"");
+ if(rawAtlasCombatDraft){
+  let atlasCombatDraft;
+  try{atlasCombatDraft=JSON.parse(rawAtlasCombatDraft);}catch{return NextResponse.json({error:"إعدادات قتال Atlas المرسلة ليست JSON صالحاً.",code:"INVALID_COMBAT_CONFIG"},{status:400});}
+  try{
+   const validatedDraft=validateAtlasStudioData({
+    atlasFrames:parsed.frames,
+    atlasAnimations:parsed.animations,
+    atlasFrameConfig:parsed.frameConfig||{},
+    atlasCombat:atlasCombatDraft,
+    sourceName:metadataFile.name
+   });
+   parsed={...parsed,atlasCombat:validatedDraft.atlasCombat};
+  }catch(error){return NextResponse.json({error:"تعديلات قتال Atlas غير صالحة: "+(error.message||"بيانات غير صالحة."),code:error.code||"INVALID_COMBAT_CONFIG"},{status:400});}
+ }
  const atlasEditResolution=String(form.get("atlasEditResolution")||"")||null;
  const atlasConflicts=existing?getAtlasReimportConflicts(existing,parsed):[];
  if(atlasConflicts.length&&!atlasEditResolution)return NextResponse.json({
