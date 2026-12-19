@@ -83,7 +83,7 @@ test("single-image monster jump lifecycle is enabled through its deterministic r
 test("saved Atlas editor refreshes canonical settings after child saves without discarding unsaved workspace edits",()=>{
  assert.match(page,/const activeWorkspaceOverrides = workspaceOverrides\?\.assetId === asset\.id/);
  assert.match(page,/const displayName = activeWorkspaceOverrides\?\.name \?\?/);
- assert.match(page,/const scalePercent = activeWorkspaceOverrides\?\.scalePercent \?\?/);
+ assert.match(page,/const scalePercent = normalizeAtlasWorkspaceScalePercent\(activeWorkspaceOverrides\?\.scalePercent/);
  assert.match(page,/const combatSettings = activeWorkspaceOverrides\?\.combatSettings \?\? savedCombatSettings/);
  assert.match(page,/delete next\.scalePercent;[\s\S]*?delete next\.combatSettings/);
  assert.match(page,/delete next\.name/);
