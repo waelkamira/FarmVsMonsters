@@ -501,7 +501,7 @@ function describeWarning(warning) {
 }
 
 function initialCombat(asset) {
-  if (asset.atlasCombat) return { ...asset.atlasCombat, hitFrame: 0 };
+  if (asset.atlasCombat) return { ...asset.atlasCombat, hitFrame: asset.atlasCombat.hitFrame ?? 0 };
   return null;
 }
 
