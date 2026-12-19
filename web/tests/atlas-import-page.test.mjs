@@ -938,7 +938,7 @@ test("Atlas import workspace and saved monster editor hydrate combat and scale f
   assert.match(folderImporter, /getAtlasWorkspaceCombatSettings\(selectedCharacter\)/);
   assert.match(singleImage, /getAtlasWorkspaceCombatSettings\(asset\)/);
   assert.match(folderImporter, /normalizeAtlasWorkspaceScalePercent\(activeWorkspaceOverrides\?\.scalePercent/);
-  assert.match(singleImage, /normalizeAtlasWorkspaceScalePercent\(asset\.combat\?\.sizePercent\)/);
+  assert.match(singleImage, /normalizeAtlasWorkspaceScalePercent\(activeWorkspaceOverrides\?\.scalePercent \?\? asset\.combat\?\.sizePercent\)/);
   for (const field of ["behavior", "hp", "energyCost", "damage", "cooldownMs", "range", "energyAmount", "energyIntervalMs", "statusEffectId"]) {
     assert.ok(workspaceSettings.includes(field + ":"), "shared Atlas combat hydration is missing " + field);
   }
