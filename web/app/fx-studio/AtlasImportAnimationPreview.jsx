@@ -325,12 +325,8 @@ function AnimationRangeRow({ name, clip, frames, onApply }) {
   const startPercent = ((rangeStart - minFrameNumber) / indexSpan) * 100;
   const widthPercent = (Math.max(1, rangeEnd - rangeStart + 1) / indexSpan) * 100;
   return <article className={"fx-atlas-import-range-row" + (applied ? " is-applied" : "")} data-animation={name}>
-    <header className="fx-atlas-import-range-row-heading">
-      <div className="fx-atlas-import-range-name">
-        <strong>{labels[name] || name}</strong>
-      </div>
-    </header>
     <div className="fx-atlas-import-range-fields">
+      <div className="fx-atlas-import-range-name"><strong>{labels[name] || name}</strong></div>
       <label>البداية
         <input aria-label={"بداية حركة " + name} type="number" inputMode="numeric" min={minFrameNumber} max={maxFrameNumber} value={start}
           onChange={(event) => setStart(event.target.value)} />
