@@ -318,6 +318,12 @@ function FolderCandidate({ candidate, assets = [], disabled, reviewAction, defau
           atlasFrameConfig: candidate.validation.parsed.frameConfig,
           atlasAnimations: candidate.editedAnimations ?? candidate.validation.parsed.animations,
           atlasCombat: candidate.validation.parsed.atlasCombat || null,
+          // Keep the import preview's audio resolver on the same legacy cue
+          // contract as the saved editor when metadata contains behavior events.
+          atlasAudio: candidate.atlasAudio || [],
+          monsterBehavior: candidate.monsterBehavior || candidate.validation.parsed.monsterBehavior || null,
+          monsterProductionProfile: candidate.monsterProductionProfile || candidate.validation.parsed.monsterProductionProfile || null,
+          behavior: candidate.behavior || candidate.combatSettings?.behavior || candidate.validation.parsed.combat?.mode || null,
           flipX: candidate.flipX === true
         }} onFacingDirectionChange={(value) => { if (!selectedCharacter) onFacingDirectionChange(candidate.key, value); }} gameScalePercent={workspaceScalePercent} onGameScaleChange={(value) => { if (selectedCharacter) setWorkspaceOverrides((current) => ({ ...(current || {}), assetId: selectedCharacter.id, scalePercent: value })); else onGameScaleChange(candidate.key, value); }} onAnimationsChange={(animations) => { if (!selectedCharacter) onAnimationsChange(candidate.key, animations); }} characterCombatSettings={{ type: selectedCharacter?.type || candidate.type, value: workspaceCombatSettings, onChange: (value) => { if (selectedCharacter) setWorkspaceOverrides((current) => ({ ...(current || {}), assetId: selectedCharacter.id, combatSettings: value })); else onCombatSettingsChange(candidate.key, value); }, projectileEditorManaged: true, disabled: disabled || workspaceBusy, onSave: selectedCharacter ? saveSavedWorkspaceSettings : undefined, saving: workspaceBusy }} onSaveGameScale={selectedCharacter ? saveSavedWorkspaceSettings : undefined} belowFrameLibrary={projectileLinkSection} />}
       </details>}
@@ -430,6 +436,9 @@ export default function AtlasFolderImport({ assets = [], busy, defaultType, onIm
         candidate.fxProfile = existingAsset?.fxProfile || { version: 1, profile: {} };
         candidate.effects = Array.isArray(existingAsset?.effects) ? existingAsset.effects : [];
         candidate.monsterBehavior = existingAsset?.monsterBehavior || null;
+        candidate.monsterProductionProfile = existingAsset?.monsterProductionProfile || null;
+        candidate.behavior = existingAsset?.behavior || existingCombat.mode || null;
+        candidate.atlasAudio = Array.isArray(existingAsset?.atlasAudio) ? existingAsset.atlasAudio : [];
         candidate.projectileTextureKey = existingAsset?.projectileTextureKey || null;
         candidate.fxLoadoutProjectileTextureKey = existingAsset?.fxLoadoutProjectileTextureKey || null;
         candidate.projectile = existingAsset?.projectile || null;
