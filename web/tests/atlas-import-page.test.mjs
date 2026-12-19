@@ -728,7 +728,7 @@ test("Atlas re-import initializes editable settings from the existing Studio cha
 
 test("Atlas import preview receives parsed Atlas combat settings just like the saved editor", () => {
   assert.match(folderImporter, /atlasCombat: candidate\.validation\.parsed\?\.atlasCombat \|\| null/);
-  assert.match(folderImporter, /atlasCombat: candidate\.validation\.parsed\.atlasCombat \|\| null/);
+  assert.match(folderImporter, /atlasCombat: candidate\.validation\.parsed\?\.atlasCombat \|\| null/);
   assert.match(preview, /function initialCombat\(asset\)[\s\S]*?if \(asset\.atlasCombat\)/);
   const singleImage = readFileSync(new URL("../app/studio/single-image/page.jsx", import.meta.url), "utf8");
   assert.match(singleImage, /asset=\{asset\}/);
@@ -883,7 +883,7 @@ test("editing a saved Atlas character never mutates the pending import draft", (
 test("saved Atlas candidates switch the import preview into the persisted Studio workspace", () => {
   assert.match(folderImporter, /previewMode=\{selectedCharacter \? "workspace" : "import"\}/);
   assert.match(folderImporter, /sourceWarnings=\{selectedCharacter \? \[\] : \(candidate\.validation\.parsed\.warnings \|\| \[\]\)\}/);
-  assert.match(folderImporter, /asset=\{selectedCharacter \|\| \{/);
+  assert.match(folderImporter, /asset=\{selectedCharacter \|\| candidateDraftAsset\}/);
   assert.match(folderImporter, /onSaved=\{onAssetSaved\}/);
   assert.match(folderImporter, /const activeWorkspaceOverrides = workspaceOverrides\?\.assetId === selectedCharacter\?\.id/);
   assert.match(folderImporter, /if \(nextId !== selectedCharacter\?\.id\) setWorkspaceOverrides\(null\); setSelectedCharacterId\(nextId\)/);
@@ -973,10 +973,10 @@ test("Atlas reimport drafts preserve legacy monster combat inputs used by the sa
   assert.match(folderImporter, /projectile: candidate\.projectile \|\| null/);
   assert.match(folderImporter, /projectileImpactAnchor: candidate\.projectileImpactAnchor \|\| null/);
   assert.match(folderImporter, /candidate\.monsterProductionProfile = existingAsset\?\.monsterProductionProfile \|\| null/);
-  assert.match(folderImporter, /monsterProductionProfile: candidate\.monsterProductionProfile \|\| candidate\.validation\.parsed\.monsterProductionProfile \|\| null/);
-  assert.match(folderImporter, /monsterBehavior: candidate\.monsterBehavior \|\| candidate\.validation\.parsed\.monsterBehavior \|\| null/);
+  assert.match(folderImporter, /monsterProductionProfile: candidate\.monsterProductionProfile \|\| candidate\.validation\.parsed\?\.monsterProductionProfile \|\| null/);
+  assert.match(folderImporter, /monsterBehavior: candidate\.monsterBehavior \|\| candidate\.validation\.parsed\?\.monsterBehavior \|\| null/);
   assert.match(folderImporter, /atlasAudio: candidate\.atlasAudio \|\| candidate\.validation\.parsed\?\.atlasAudio \|\| \[\]/);
-  assert.match(folderImporter, /behavior: candidate\.behavior \|\| candidate\.combatSettings\?\.behavior \|\| candidate\.validation\.parsed\.combat\?\.mode \|\| null/);
+  assert.match(folderImporter, /behavior: candidate\.behavior \|\| candidate\.combatSettings\?\.behavior \|\| candidate\.validation\.parsed\?\.combat\?\.mode \|\| null/);
   assert.match(folderImporter, /atlasFormat: candidate\.validation\.parsed\?\.format \|\| null/);
   assert.match(folderImporter, /atlasAudio: candidate\.atlasAudio \|\| candidate\.validation\.parsed\?\.atlasAudio \|\| \[\]/);
   assert.match(folderImporter, /asset=\{selectedCharacter \|\| candidateDraftAsset\}/);
