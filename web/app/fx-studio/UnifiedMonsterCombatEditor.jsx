@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createDefaultUnifiedMonsterCombatProfile, normalizeUnifiedMonsterCombatProfile } from "../../game/studio/unifiedMonsterCombatProfile.mjs";
+import AttackRangeCellsControl from "./AttackRangeCellsControl.jsx";
 
 function NumberField({ label, value, onChange, min, max, step = 1, disabled = false }) {
   return <label>{label}<input type="number" value={value ?? ""} min={min} max={max} step={step} disabled={disabled}
@@ -197,7 +198,7 @@ export default function UnifiedMonsterCombatEditor({ asset, assets = [], onSaved
         <div><small>إعدادات الهجوم والمدى والتوقيت</small></div>
         <button type="button" onClick={addAttack} disabled={disabled || busy}>إضافة هجوم</button>
       </div>
-      {profile.attacks.map((attack, index) => <details className="fx-unified-attack-details" key={attack.id}>
+      {profile.attacks.map((attack, index) => <details className="fx-unified-attack-details" key={attack.id} open>
         <summary>الهجوم {index + 1} · {attack.id}</summary>
         <fieldset className="fx-unified-attack-fields">
       <legend>الهجوم {index + 1} · {attack.id}</legend>
@@ -205,17 +206,7 @@ export default function UnifiedMonsterCombatEditor({ asset, assets = [], onSaved
         <TextField label="معرّف الهجوم" value={attack.id} onChange={(next) => patchAttack(attack.id, (current) => ({ ...current, id: next }))} disabled={disabled}/>
         <label>مفعّل<input type="checkbox" checked={attack.enabled !== false} disabled={disabled}
           onChange={(event) => patchAttack(attack.id, (current) => ({ ...current, enabled: event.target.checked }))}/></label>
-        <div className="fx-attack-range-control" role="group" aria-label="عدد المربعات الفارغة بين الوحش والنبتة">
-          <span>عدد المربعات الفارغة بين الوحش والنبتة</span>
-          <div className="fx-attack-range-cells">{Array.from({ length: 8 }, (_, cells) => {
-            const selected = Math.max(0, Math.min(7, Number(attack.rangeStage ?? 1) - 1)) === cells;
-            return <button type="button" key={cells} disabled={disabled} aria-pressed={selected}
-              className={selected ? "is-selected" : ""} onClick={() => patchAttack(attack.id, (current) => {
-                const rangeStage = cells + 1;
-                return { ...current, rangeStage, range: rangeStage === 1 ? "close" : rangeStage <= 4 ? "medium" : "long" };
-              })}><strong>{cells}</strong><small>{cells === 0 ? "تلامس" : "فارغ"}</small></button>;
-          })}</div>
-        </div>
+        <AttackRangeCellsControl value={attack.rangeStage ?? 1} disabled={disabled} onChange={(rangeStage) => patchAttack(attack.id, (current) => ({ ...current, rangeStage, range: rangeStage === 1 ? "close" : rangeStage <= 4 ? "medium" : "long" }))}/>
         <SelectField label="وسيلة الهجوم" value={attack.means} options={[["bite","عضّ"],["strike","ضرب"],["tool","أداة"],["projectile","مقذوف"],["energy","طاقة"],["wave","موجة"]]}
           onChange={(next) => patchAttack(attack.id, (current) => ({ ...current, means: next,
             projectile: next === "projectile" ? current.projectile : null }))} disabled={disabled}/>
