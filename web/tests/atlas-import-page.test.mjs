@@ -1041,3 +1041,10 @@ test("Atlas import workspace and saved monster editor hydrate combat and scale f
   }
   assert.match(workspaceSettings, /return Math\.max\(100, Math\.min\(1000/);
 });
+
+test("Atlas animation range Apply stays beside start and end inputs at mobile widths", async () => {
+  const styles = await readFile(new URL("../app/fx-studio/fx-studio-additions.css", import.meta.url), "utf8");
+  const mobileRule = styles.slice(styles.lastIndexOf("@media(max-width:560px)"));
+  assert.match(mobileRule, /grid-template-columns:minmax\(0,1fr\) minmax\(0,1fr\) minmax\(58px,auto\)!important/);
+  assert.match(mobileRule, /\.fx-atlas-import-range-apply[\s\S]*grid-column:auto!important/);
+});
