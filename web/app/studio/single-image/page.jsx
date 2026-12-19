@@ -177,7 +177,7 @@ function AtlasImportedMonsterEditor({ asset, assets, onSaved, readOnly }) {
     saving: busyAction === "workspace"
   };
 
-  const belowFrameLibrary = <details id="atlas-projectile-link" className="fx-atlas-dashboard-accordion fx-atlas-dashboard-card" open>
+  const belowFrameLibrary = <details id="atlas-projectile-link" className="fx-atlas-dashboard-accordion fx-atlas-dashboard-card">
     <summary><span><small>إعدادات الهجوم</small><strong>ربط قذيفة بالشخصية</strong></span></summary>
     <section className="fx-panel fx-atlas-character-loadout fx-atlas-dashboard-card fx-atlas-dashboard-projectile" aria-label="ربط قذيفة بالشخصية">
       <p className="fx-help">القذائف مكتبة مشتركة؛ ربطها بالوحش لا ينشئ نسخة إضافية منها. إعدادات الهجوم والمدى والتوقيت تُحرر في المحرك الموحد أدناه.</p>
