@@ -20,10 +20,11 @@ test("Atlas audio cues support frame-based and millisecond-based timing independ
 });
 const atlasEditor = readFileSync(new URL("../app/fx-studio/AtlasAnimationPreview.jsx", import.meta.url), "utf8");
 const atlasImportEditor = readFileSync(new URL("../app/fx-studio/AtlasImportAnimationPreview.jsx", import.meta.url), "utf8");
+const atlasAudioManagement = readFileSync(new URL("../app/fx-studio/AtlasAudioFileManagement.jsx", import.meta.url), "utf8");
+const atlasFolderImport = readFileSync(new URL("../app/fx-studio/AtlasFolderImport.jsx", import.meta.url), "utf8");
 const atlasImportCss = readFileSync(new URL("../app/studio/atlas-import/atlas-import-legacy.css", import.meta.url), "utf8");
 const atlasMultitrackTimeline = readFileSync(new URL("../app/fx-studio/AtlasMultitrackTimeline.jsx", import.meta.url), "utf8");
 const atlasImportPanel = readFileSync(new URL("../app/fx-studio/AtlasImportPanel.jsx", import.meta.url), "utf8");
-const atlasFolderImport = readFileSync(new URL("../app/fx-studio/AtlasFolderImport.jsx", import.meta.url), "utf8");
 const atlasAnimationEditor = readFileSync(new URL("../game/studio/atlasAnimationEditor.mjs", import.meta.url), "utf8");
 const atlasPreview = readFileSync(new URL("../game/studio/atlasPreview.mjs", import.meta.url), "utf8");
 const atlasCss = readFileSync(new URL("../app/fx-studio/fx-studio-additions.css", import.meta.url), "utf8");
@@ -242,8 +243,9 @@ test("Import Atlas uses the pre-timeline Phaser preview and independent animatio
   assert.match(atlasImportEditor, /<AnimationCardsEditor/);
   assert.match(atlasImportEditor, /className="fx-atlas-frame-library"/);
   assert.doesNotMatch(atlasImportEditor, /AtlasPreviewStage|AtlasMultitrackTimeline|AtlasFrameStripEditor|fx-atlas-unified/);
-  assert.match(atlasImportPanel, /AtlasImportAnimationPreview/);
-  assert.match(atlasFolderImport, /AtlasImportAnimationPreview/);
+  assert.match(atlasImportPanel, /<AtlasFolderImport/);
+  assert.match(atlasFolderImport, /import AtlasAnimationPreview from "\.\/AtlasImportAnimationPreview\.jsx"/);
+  assert.match(atlasFolderImport, /<AtlasAnimationPreview/);
 });
 
 test("Import Atlas page scopes the restored pre-timeline layout without changing FX Studio styles", () => {
@@ -304,15 +306,15 @@ test("Import Atlas shows preview first, then animation cards containing the full
 test("Import preview publishes animation edits to the pending candidate", () => {
   assert.match(atlasImportEditor, /onAnimationsChange/);
   assert.match(atlasImportEditor, /onAnimationsChange\?\.\(next\)/);
-  assert.match(atlasImportPanel, /onAnimationsChange=\{setEditedAnimations\}/);
-  assert.match(atlasFolderImport, /onAnimationsChange=\{\(animations\) => onAnimationsChange\(candidate\.key, animations\)\}/);
+  assert.match(atlasImportPanel, /<AtlasFolderImport/);
+  assert.match(atlasFolderImport, /onAnimationsChange=\{\(animations\) => \{ if \(!selectedCharacter\) onAnimationsChange\(candidate\.key, animations\); \}\}/);
 });
 
 test("Import Atlas preview no longer inherits the later compact-stage override chain", () => {
-  assert.match(atlasImportEditor, /className=\{"fx-atlas-stage" \+ \(previewMode === "import" \? " fx-atlas-stage--import" : ""\)\}/);
+  assert.match(atlasImportEditor, /className=\{"fx-atlas-stage" \+ \(isAtlasWorkspace \? " fx-atlas-stage--import" : ""\)\}/);
   assert.match(atlasImportCss, /\.fx-atlas-import-page \.fx-atlas-preview/);
   assert.match(atlasImportCss, /\.fx-atlas-import-page \.fx-atlas-phaser-host canvas\{display:block;width:auto!important;height:auto!important;max-width:100%;max-height:100%;aspect-ratio:16\/9;object-fit:contain\}/);
-  assert.doesNotMatch(atlasImportCss, /max-width:\s*680px|Final Import Atlas bounds/);
+  assert.doesNotMatch(atlasImportCss, /\.fx-atlas-import-page \.fx-atlas-preview\{[^}]*max-width:\s*680px|Final Import Atlas bounds/);
 });
 
 
@@ -323,7 +325,7 @@ test("Import Atlas places the complete frame library under the preview and appli
   assert.match(atlasCss, /\.fx-atlas-preview--import \.fx-atlas-animation-range\{\s*display:flex!important/);
   assert.doesNotMatch(atlasCss, /\.fx-atlas-preview--import \.fx-atlas-animation-range,[\s\S]*?display:none!important/);
   assert.match(atlasImportEditor, /تطبيق النطاق الشامل/);
-  assert.match(atlasImportEditor, /importMode=\{previewMode === "import"\}/);
+  assert.match(atlasImportEditor, /importMode=\{isAtlasWorkspace\}/);
   assert.match(atlasImportEditor, /<AnimationRangesPanel animations=\{animations\} frames=\{frames\} onRange=\{/);
   assert.match(atlasImportCss, /\.fx-atlas-frame-library\{order:2/);
   assert.match(atlasImportCss, /\.fx-atlas-animation-cards\{order:3/);
@@ -345,7 +347,7 @@ test("Import Atlas places compact animation ranges beside the preview and the fr
   assert.ok(atlasCss.includes(".fx-atlas-preview--import .fx-atlas-import-preview-workspace{"));
   assert.ok(atlasCss.includes("grid-template-columns:minmax(230px, min(30%, 340px)) minmax(0,1fr)"));
   assert.ok(atlasCss.includes("max-height:clamp(420px,72vh,900px)"));
-  assert.ok(atlasCss.includes("grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px;padding:7px"));
+  assert.ok(atlasCss.includes("grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:9px"));
 });
 
 test("Import Atlas frame library is a single horizontally scrollable row", () => {
@@ -355,7 +357,8 @@ test("Import Atlas frame library is a single horizontally scrollable row", () =>
 });
 
 test("Import Atlas keeps audio import controls but removes per-animation audio tracks", () => {
-  assert.match(atlasImportEditor, /إضافة صوت جديد/);
+  assert.match(atlasAudioManagement, /إضافة واستبدال ملفات الصوت/);
+  assert.match(atlasFolderImport, /<AtlasAudioFileManagement/);
   assert.match(atlasImportEditor, /onAudioFilesChange/);
   assert.doesNotMatch(atlasImportEditor, /fx-atlas-animation-audio-row/);
   assert.doesNotMatch(atlasImportEditor, /fx-atlas-animation-audio-track/);
@@ -374,7 +377,7 @@ test("Import Atlas retains the focused animation and frame preview layout withou
 test("Import Atlas exposes its preview transport and retains audio import entry point", () => {
   assert.match(atlasImportEditor, /fx-atlas-import-preview-toolbar/);
   assert.match(atlasImportEditor, /fx-atlas-import-frame-ruler/);
-  assert.match(atlasImportEditor, /إضافة صوت جديد/);
+  assert.match(atlasAudioManagement, /إضافة واستبدال ملفات الصوت/);
   assert.match(atlasImportEditor, /إعادة تعيين/);
   assert.ok(atlasCss.includes(".fx-atlas-preview--import .fx-atlas-import-motion-heading{"));
   assert.ok(atlasCss.includes("linear-gradient(180deg,#299b58 0%,#08713c 100%)"));

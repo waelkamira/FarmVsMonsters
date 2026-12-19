@@ -290,10 +290,11 @@ test("single-image Studio plants receive visible procedural attack motion and im
   assert.match(battleScene, /setOrigin\(0\.5, 1\)\.setDisplaySize\(width, displayHeight\)/);
 });
 
-test("Atlas import exposes type-specific plant and monster combat behavior headings", () => {
+test("Atlas import exposes type-specific plant and monster combat behavior through the shared preview", () => {
   assert.ok(atlasCombatSettings.includes('isMonster ? "سلوك الوحش في المعركة" : "سلوك النبتة في المعركة"'));
   assert.ok(atlasCombatSettings.includes('aria-label={isMonster ? "سلوك الوحش في المعركة" : "سلوك النبتة في المعركة"}'));
-  assert.ok(atlasFolderImport.includes('<AtlasCombatSettings type={candidate.type}'));
+  assert.ok(atlasImportPreview.includes("<AtlasCombatSettings {...characterCombatSettings} />"));
+  assert.ok(atlasFolderImport.includes("characterCombatSettings={{"));
 });
 
 test("Atlas combat settings keep every projectile input controlled from initial render", () => {
@@ -308,45 +309,44 @@ test("Atlas combat settings keep every projectile input controlled from initial 
   ]) {
     assert.ok(atlasCombatSettings.includes(field), `Missing controlled default: ${field}`);
   }
-  assert.ok(atlasFolderImport.includes('projectileEffectColor: "#ffc247"'));
+  assert.ok(atlasImportPreview.includes("<AtlasCombatSettings {...characterCombatSettings} />"));
+  assert.ok(atlasFolderImport.includes("characterCombatSettings={{"));
 });
 
-test("Atlas import exposes and persists Studio-equivalent combat settings for single and batch imports", () => {
+test("Atlas import exposes and persists Studio-equivalent combat settings through the single shared import route", () => {
   for (const behavior of ["projectile", "melee", "contact", "blocker", "energy"]) assert.ok(atlasCombatSettings.includes('value="' + behavior + '"'));
   for (const field of ["energyCost", "hp", "cooldownMs", "damage", "range", "energyAmount", "energyIntervalMs", "statusEffectId", "projectileSpeed", "projectileHeight", "projectileSizePercent", "projectileCollisionRadius", "projectileRotation", "projectileTrajectoryType", "projectileEffectColor"]) {
     assert.ok(atlasCombatSettings.includes(field), "Atlas combat editor is missing " + field);
   }
-  assert.match(atlasImportPanel, /AtlasCombatSettings/);
-  assert.match(atlasFolderImport, /AtlasCombatSettings/);
-  assert.match(atlasFolderImport, /combatSettings:/);
+  assert.match(atlasImportPanel, /<AtlasFolderImport/);
+  assert.match(atlasFolderImport, /characterCombatSettings=\{\{/);
+  assert.match(atlasFolderImport, /projectileEditorManaged: true/);
+  assert.match(atlasImportPreview, /<AtlasCombatSettings \{\.\.\.characterCombatSettings\} \/>/);
+  assert.match(atlasCombatSettings, /!projectileEditorManaged && settings\.behavior === "projectile"/);
+  assert.match(atlasFolderImport, /const workspaceCombatSettings =/);
   assert.match(atlasImportClient, /form\.set\("combatSettings", JSON\.stringify\(candidate\.combatSettings\)\)/);
   assert.match(assetsRoute, /JSON\.parse\(String\(form\.get\("combatSettings"\)\|\|"\{\}"\)\)/);
-  assert.match(assetsRoute, /createStudioPlantCombatProfile\(\.\.\.atlasCombatInput/);
+  assert.match(assetsRoute, /createStudioPlantCombatProfile\(\{\.\.\.atlasCombatInput/);
   assert.match(assetsRoute, /atlasBehavior/);
 });
 
-test("projectile attachment editor uses a normalized image anchor in Studio and Atlas import drafts", () => {
-  assert.match(studioPage, /ProjectileAttachmentEditor/);
-  assert.match(studioPage, /projectileAttachment:JSON\.stringify\(projectileAttachment\)/);
-  assert.match(assetsRoute, /projectileAttachment=\{assetId:currentProjectile\.id,anchor:\{x,y\},scale,flipX:submitted\.flipX===true\}/);
-  assert.match(assetsRoute, /profile\.projectileAttachment=projectileAttachment/);
+test("Atlas import drafts and saved Studio editors share the normalized projectile attachment editor", () => {
+  const singleImage = read("../app/studio/single-image/page.jsx");
+  const projectileLibrary = read("../app/fx-studio/FxProjectileLibrary.jsx");
+  assert.match(singleImage, /<FxProjectileLibrary[\s\S]*?asset=\{asset\}/);
+  assert.match(singleImage, /projectileEditorManaged: true/);
+  assert.match(atlasFolderImport, /<FxProjectileLibrary[\s\S]*?draftMode[\s\S]*?onDraftChange=/);
+  assert.match(projectileLibrary, /projectileAttachment:\{assetId:projectileId/);
+  assert.match(projectileLibrary, /<ProjectileTrajectoryEditor[\s\S]*?launchX=/);
+  assert.match(projectileLibrary, /anchorValue/);
+  assert.match(assetsRoute, /submittedProjectileLoadout\.fxProfile/);
+  assert.match(assetsRoute, /submittedProjectileLoadout\.combat/);
+  assert.match(assetsRoute, /anchor:\{x,y\},scale,flipX:submitted\.flipX===true/);
   assert.match(battleScene, /bodyBounds\.left \+ bodyBounds\.width \* attachment\.anchor\.x/);
   assert.match(battleScene, /bodyBounds\.top \+ bodyBounds\.height \* attachment\.anchor\.y/);
   assert.match(battleScene, /attachmentScale = Math\.max\(0\.25, Math\.min\(2\.5, Number\(attachment\?\.scale \?\? 1\)\)\)/);
   assert.match(battleScene, /sprite\.setFlipX\(attachment\?\.flipX === true\)/);
-  assert.match(battleScene, /asset\?\.fxProfile\?\.profile\?\.projectileAttachment \|\| \(asset\?\.projectile\?\.anchor \? asset\.projectile : null\)/);
-  assert.match(battleScene, /plant\.studioPlant\.fxProfile\?\.profile\?\.projectileAttachment \|\| \(plant\.studioPlant\.projectile\?\.anchor/);
-  assert.match(atlasImportPanel, /setImportProjectileAttachment/);
-  assert.match(studioPage, /\["projectile",type==="monster"\?"monsterProjectile":"plantProjectile"\]\.includes\(asset\.type\)/);
-  assert.match(atlasImportPanel, /\["projectile", importProjectileType\]\.includes\(asset\.type\)/);
-  assert.match(assetsRoute, /asset\.type===expectedProjectileType\|\|asset\.type==="projectile"/);
-  assert.match(assetsRoute, /atlasProjectileAssetId/);
-  assert.match(assetsRoute, /createStudioPlantCombatProfile\(\{\.\.\.atlasCombatInput,behavior:"projectile"/);
-  assert.match(assetsRoute, /atlasFxProfile=\{\.\.\.atlasFxProfile,version:atlasFxProfile\.version\|\|1/);
-  assert.match(atlasImportPanel, /projectileAttachment=\{importProjectileId \? importProjectileAttachment : null\}/);
-  assert.match(atlasImportPreview, /drawAtlasFrame\(canvas\.getContext\("2d"\), image, currentFrame, width, height\)/);
-  assert.match(atlasImportClient, /form\.set\("projectileAssetId", String\(candidate\.projectileAssetId\)\)/);
+  assert.match(atlasImportClient, /form\.set\("projectileLoadout", JSON\.stringify\(/);
   assert.match(atlasImportClient, /form\.set\("projectileAttachment", JSON\.stringify\(candidate\.projectileAttachment/);
-  assert.match(attachmentEditor, /projectile-attachment-crosshair/);
-  assert.match(attachmentEditor, /onPointerMove/);
+  assert.match(atlasImportClient, /form\.set\("unifiedMonsterCombatProfile", JSON\.stringify\(candidate\.unifiedCombatProfile\)\)/);
 });

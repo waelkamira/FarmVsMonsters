@@ -65,6 +65,7 @@ function createFakeSceneHarness(scene) {
       resume() { this.isPaused = false; this.isPlaying = true; }
     },
     setOrigin(x, y) { this.origin = { x, y }; return this; },
+    getBounds() { const x = this.position?.x ?? 0; const y = this.position?.y ?? 0; return { width: 200, height: 100, centerX: x, bottom: y + 50 }; },
     setScale(value) { this.scale = value; return this; },
     setFlipX(value) { this.flipX = value; return this; },
     on(name, callback) { this.listeners.set(name, callback); return this; },
@@ -77,7 +78,7 @@ function createFakeSceneHarness(scene) {
     destroy() { this.destroyed = true; }
   };
   scene.add = {
-    ellipse: () => ({}),
+    ellipse: () => ({ setPosition() { return this; }, setSize() { return this; } }),
     sprite: (x, y, key, frame) => { sprite.position = { x, y }; sprite.textureKey = key; sprite.frameName = frame; return sprite; }
   };
   return { frameRecords, animationDefinitions, sprite, emitted, textures };

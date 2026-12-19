@@ -71,7 +71,7 @@ test("projectile loadouts persist validated asset references and effect-library 
 
 test("projectile linking refreshes the latest character revision and preserves its latest profile", () => {
   assert.match(component, /const latestResponse=await fetch\("\/api\/studio\/assets",\{cache:"no-store",credentials:"same-origin"\}\)/);
-  assert.match(component, /const latestAsset=\(latestData\.assets\|\|\[\]\)\.find\(item=>item\.id===asset\.id\)/);
+  assert.match(component, /latestAsset=\(latestData\.assets\|\|\[\]\)\.find\(item=>item\.id===asset\.id\)/);
   assert.match(component, /const latestCombat=latestAsset\.combat\|\|\{\}/);
   assert.match(component, /const previous=latestAsset\.fxProfile\?\.profile\|\|\{\}/);
   assert.match(component, /expectedRevision:latestAsset\.revision\|\|1/);
@@ -88,7 +88,7 @@ test("projectile effects and trail profile are owned by the reusable projectile 
   assert.match(component, /initial\.assetId===projectileId/);
   assert.match(component, /projectileRecord\.effects/);
   assert.match(component, /projectileRecord\.projectileProfile\?\.effects/);
-  assert.match(component, /const uniqueEffects=\[\.\.\.new Set\(Array\.isArray\(asset\.effects\)\?asset\.effects:\[\]\)\]/);
+  assert.match(component, /const uniqueEffects=\[\.\.\.new Set\(Array\.isArray\(latestAsset\.effects\)\?latestAsset\.effects:\[\]\)\]/);
   assert.doesNotMatch(component, /const merged=.*projectileEffects/);
   assert.match(dependencies, /relation: \"fx-projectile\"/);
 });
@@ -166,7 +166,7 @@ test("saved projectile loadouts migrate to unified stage-eight attacks while inv
   const profile = read("../game/studio/unifiedMonsterCombatProfile.mjs");
   assert.match(profile, /normalizeStudioMonsterProjectile\(asset\)/);
   assert.match(profile, /asset\.combat\?\.mode === "projectile"/);
-  assert.match(profile, /rangeStage: 8/);
+  assert.match(profile, /const defaultProjectileRangeStage = 1/);
   assert.match(profile, /if \(!configuredAttacks\.length\)/);
   assert.match(profile, /means: "bite"/);
   assert.match(battle, /event\.type === "projectile-spawn"/);
@@ -199,8 +199,8 @@ test("unified ranged monsters stop at the configured projectile firing distance"
     battle.indexOf("  updateUnifiedCombatMonster(monster"),
     battle.indexOf("  updateMonsters(dt, delta)")
   );
-  assert.match(profile, /rangeStage: 8/);
-  assert.match(profile, /maxRange: Math\.max\(1280/);
+  assert.match(profile, /const defaultProjectileRangeStage = 1/);
+  assert.match(profile, /Math\.max\(1, hasExplicitProjectileRange \? Number\(rawProjectileRange\) : 1\)/);
   assert.match(unified, /distance > maxRange/);
   assert.match(unified, /moveLocal = Math\.min\(moveLocal, \(distance - maxRange\) \/ lanePixelStep\)/);
 });

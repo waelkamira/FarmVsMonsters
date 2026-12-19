@@ -11,7 +11,7 @@ const DEFAULTS = Object.freeze({
   projectileTrajectoryType: "arc", projectileEffectColor: "#ffc247"
 });
 
-export default function AtlasCombatSettings({ value, onChange, type = "plant", disabled = false, assets = [], projectileId = "", onProjectileChange = () => {} }) {
+export default function AtlasCombatSettings({ value, onChange, type = "plant", disabled = false, assets = [], projectileId = "", onProjectileChange = () => {}, projectileEditorManaged = false }) {
   const settings = { ...DEFAULTS, ...(value || {}) };
   const set = (key, next) => onChange({ ...settings, [key]: next });
   const isMonster = type === "monster";
@@ -39,13 +39,13 @@ export default function AtlasCombatSettings({ value, onChange, type = "plant", d
         <label>فاصل إنتاج الطاقة (مللي ثانية)<input type="number" min="1000" max="120000" value={settings.energyIntervalMs} disabled={disabled} onChange={event => set("energyIntervalMs", Number(event.target.value))}/></label>
       </>}
     </div>
-    {!isMonster && settings.behavior === "projectile" && <label>القذيفة المرتبطة
+    {!isMonster && !projectileEditorManaged && settings.behavior === "projectile" && <label>القذيفة المرتبطة
       <select value={projectileId} disabled={disabled} onChange={event => onProjectileChange(event.target.value)}>
         <option value="">اختر قذيفة محفوظة</option>
         {assets.filter(asset => ["projectile", type === "monster" ? "monsterProjectile" : "plantProjectile"].includes(asset.type) && asset.status !== "archived").map(asset => <option key={asset.id} value={asset.id}>{asset.name || asset.id}</option>)}
       </select>
     </label>}
-    {!isMonster && settings.behavior === "projectile" && <div className="fx-atlas-combat-grid">
+    {!isMonster && !projectileEditorManaged && settings.behavior === "projectile" && <div className="fx-atlas-combat-grid">
       <label>سرعة القذيفة<input type="number" min="0" max="1200" value={settings.projectileSpeed} disabled={disabled} onChange={event => set("projectileSpeed", Number(event.target.value))}/></label>
       <label>ارتفاع مسار القذيفة<input type="number" min="-300" max="300" value={settings.projectileHeight} disabled={disabled} onChange={event => set("projectileHeight", Number(event.target.value))}/></label>
       <label>حجم القذيفة (%)<input type="number" min="25" max="200" value={settings.projectileSizePercent} disabled={disabled} onChange={event => set("projectileSizePercent", Number(event.target.value))}/></label>
