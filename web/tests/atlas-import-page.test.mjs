@@ -930,3 +930,17 @@ test("Atlas import and saved monster editor use the same add and replace audio c
   assert.ok(!preview.includes("fx-atlas-add-audio-button"));
   assert.ok(!preview.includes("addAudioFiles"));
 });
+
+
+test("Atlas import workspace and saved monster editor hydrate combat and scale from one shared contract", () => {
+  const singleImage = readFileSync(new URL("../app/studio/single-image/page.jsx", import.meta.url), "utf8");
+  const workspaceSettings = readFileSync(new URL("../app/fx-studio/atlasWorkspaceCombatSettings.mjs", import.meta.url), "utf8");
+  assert.match(folderImporter, /getAtlasWorkspaceCombatSettings\(selectedCharacter\)/);
+  assert.match(singleImage, /getAtlasWorkspaceCombatSettings\(asset\)/);
+  assert.match(folderImporter, /normalizeAtlasWorkspaceScalePercent\(activeWorkspaceOverrides\?\.scalePercent/);
+  assert.match(singleImage, /normalizeAtlasWorkspaceScalePercent\(asset\.combat\?\.sizePercent\)/);
+  for (const field of ["behavior", "hp", "energyCost", "damage", "cooldownMs", "range", "energyAmount", "energyIntervalMs", "statusEffectId"]) {
+    assert.ok(workspaceSettings.includes(field + ":"), "shared Atlas combat hydration is missing " + field);
+  }
+  assert.match(workspaceSettings, /return Math\.max\(100, Math\.min\(1000/);
+});
