@@ -1054,7 +1054,7 @@ test("saved Atlas movement ranges keep their Apply action fully visible on narro
   const savedPreview = readFileSync(new URL("../app/fx-studio/AtlasAnimationPreview.jsx", import.meta.url), "utf8");
   assert.match(savedPreview, /className="fx-atlas-unified-range-apply">تطبيق النطاق/);
   assert.match(atlasCss, /\.fx-atlas-unified-range-row\{[^}]*height:auto!important;[^}]*overflow:visible/);
-  assert.match(atlasCss, /\.fx-atlas-unified-range-apply\{grid-column:1\/-1!important;width:100%;min-height:40px/);
+  assert.match(atlasCss, /,\.fx-atlas-unified-range-apply\{grid-column:1\/-1!important;width:100%;min-height:40px/);
   assert.match(atlasCss, /background:linear-gradient\(180deg,#3b3930,#292820\)/);
   assert.match(atlasCss, /accent-color:#d9aa50/);
 });
