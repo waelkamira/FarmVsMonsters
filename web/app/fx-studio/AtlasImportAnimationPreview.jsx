@@ -505,7 +505,7 @@ function initialCombat(asset) {
   return null;
 }
 
-export default function AtlasAnimationPreview({ asset, onSaved, onClose, previewMode = "workspace", reviewAction = null, audioFiles = EMPTY_AUDIO_FILES, onAudioFilesChange, sourceWarnings = [], onAnimationsChange, onFacingDirectionChange = null, gameScalePercent = 100, onGameScaleChange, identityFields = null, characterCombatSettings = null, belowFrameLibrary = null, audioManagement = null, onRemoveAudioFile = null, audioManagementBusy = false, projectileSrc = "", projectileAttachment = null, onProjectileAttachmentChange = null, onSaveGameScale = null, workspaceDisabled = false }) {
+export default function AtlasAnimationPreview({ asset, onSaved, onClose, previewMode = "workspace", reviewAction = null, audioFiles = EMPTY_AUDIO_FILES, onAudioFilesChange, sourceWarnings = [], onAnimationsChange, onAtlasCombatChange = null, onFacingDirectionChange = null, gameScalePercent = 100, onGameScaleChange, identityFields = null, characterCombatSettings = null, belowFrameLibrary = null, audioManagement = null, onRemoveAudioFile = null, audioManagementBusy = false, projectileSrc = "", projectileAttachment = null, onProjectileAttachmentChange = null, onSaveGameScale = null, workspaceDisabled = false }) {
   const isAtlasWorkspace = previewMode === "import" || previewMode === "workspace";
   const source = asset.previewUrl || asset.path;
   const previewAsset = useMemo(() => ({
@@ -1086,7 +1086,8 @@ export default function AtlasAnimationPreview({ asset, onSaved, onClose, preview
     }
     if (previewMode === "import") {
       onAnimationsChange?.(animations);
-      setMessage("تم حفظ تعديلات الحركات في مسودة الاستيراد. اضغط زر Import Atlas لإتمام الاستيراد.");
+      onAtlasCombatChange?.(combat);
+      setMessage("تم حفظ تعديلات الحركات والقتال في مسودة الاستيراد. اضغط زر Import Atlas لإتمام الاستيراد.");
       return;
     }
     setBusy(true);
