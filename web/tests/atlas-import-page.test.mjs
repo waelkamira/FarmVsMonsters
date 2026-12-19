@@ -1061,6 +1061,6 @@ test("saved Atlas movement ranges keep their Apply action fully visible on narro
 test("mobile Atlas import range cards grow naturally and do not clip the Apply button", () => {
   assert.match(atlasCss, /\.fx-atlas-preview--import \.fx-atlas-import-all-ranges\{[\s\S]*?max-height:none!important;[\s\S]*?overflow:visible!important/);
   assert.match(atlasCss, /\.fx-atlas-preview--import \.fx-atlas-import-range-row\{[\s\S]*?height:auto!important;[\s\S]*?overflow:visible!important/);
-  assert.match(atlasCss, /\.fx-atlas-preview--import \.fx-atlas-import-range-fields\{[\s\S]*?grid-template-columns:minmax\(0,1fr\) minmax\(0,1fr\) minmax\(64px,auto\)!important/);
+  assert.match(atlasCss, /\.fx-atlas-preview--import \.fx-atlas-import-range-fields\{[\s\S]*?grid-template-columns:repeat\(2,minmax\(0,1fr\)\)!important/);
   assert.match(atlasCss, /\.fx-atlas-preview--import \.fx-atlas-import-range-fields \.fx-atlas-import-range-apply\{[\s\S]*?min-height:40px!important;[\s\S]*?height:40px!important/);
 });
