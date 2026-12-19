@@ -825,7 +825,7 @@ test("monster editor saves identity, gameplay scale, and base combat settings in
 
 test("monster editor uses the same projectile workspace accordion structure as Atlas import", () => {
   const singleImage = readFileSync(new URL("../app/studio/single-image/page.jsx", import.meta.url), "utf8");
-  assert.match(singleImage, /<details id="atlas-projectile-link" className="fx-atlas-dashboard-accordion fx-atlas-dashboard-card">/);
+  assert.match(singleImage, /<details id="atlas-projectile-link" className="fx-atlas-dashboard-accordion fx-atlas-dashboard-card" open>/);
   assert.match(singleImage, /<summary><span><small>إعدادات الهجوم<\/small><strong>ربط قذيفة بالشخصية<\/strong><\/span><\/summary>/);
   assert.match(singleImage, /fx-atlas-character-loadout fx-atlas-dashboard-card fx-atlas-dashboard-projectile/);
   assert.match(singleImage, /<FxProjectileLibrary[\s\S]*?<UnifiedMonsterCombatEditor/);
@@ -1064,11 +1064,13 @@ test("Atlas import workspace and saved monster editor hydrate combat and scale f
 
 test("monster empty-square attack range is explicit and shared by Atlas import and saved editor", () => {
   const unified = readFileSync(new URL("../app/fx-studio/UnifiedMonsterCombatEditor.jsx", import.meta.url), "utf8");
+  const rangeControl = readFileSync(new URL("../app/fx-studio/AttackRangeCellsControl.jsx", import.meta.url), "utf8");
   const folderImporter = readFileSync(new URL("../app/fx-studio/AtlasFolderImport.jsx", import.meta.url), "utf8");
   const singleImage = readFileSync(new URL("../app/studio/single-image/page.jsx", import.meta.url), "utf8");
-  assert.match(unified, /aria-label="عدد المربعات الفارغة بين الوحش والنبتة"/);
-  assert.match(unified, /<span>عدد المربعات الفارغة بين الوحش والنبتة<\/span>/);
-  assert.match(unified, /rangeStage = cells \+ 1/);
+  assert.match(unified, /AttackRangeCellsControl label="عدد المربعات الفارغة بين الوحش والنبتة"/);
+  assert.match(rangeControl, /role="group" aria-label=\{label\}/);
+  assert.match(rangeControl, /<span>\{label\}<\/span>/);
+  assert.match(unified, /rangeStage, range:/);
   assert.match(folderImporter, /<UnifiedMonsterCombatEditor[\s\S]*?asset=\{candidateDraftAsset\}/);
   assert.match(singleImage, /<UnifiedMonsterCombatEditor[\s\S]*?asset=\{asset\}/);
 });
