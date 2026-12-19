@@ -3910,15 +3910,13 @@ export default class BattleScene extends Scene {
       if (plant.cooldown > 0) continue;
       const plantLaneX = this.worldToLane(plant).localX;
       // Every shooter is lane-locked: it never targets an adjacent row.
-      const plantLanePixelStep = Math.max(0.01, Math.abs(
-        this.monsterLanePoint(plantLaneX + 1, plant.row).x - this.monsterLanePoint(plantLaneX, plant.row).x
-      ));
-      const plantHalfWidth = (plant.view?.getBounds?.().width || 0) * 0.5 / plantLanePixelStep;
       const plantColumn = Number.isInteger(plant.col)
         ? PhaserMath.Clamp(plant.col, 0, COLUMNS - 1)
         : PhaserMath.Clamp(Math.floor(((plantLaneX + GRID_WIDTH / 2) / GRID_WIDTH) * COLUMNS), 0, COLUMNS - 1);
       const plantRangeStage = plantRangeToAttackRangeStage(studioProfile?.range ?? GRID_WIDTH);
-      const maxColumnDelta = plantRangeStage === 1 ? 0 : plantRangeStage;
+      const maxColumnDelta = Number(studioProfile?.range) >= GRID_WIDTH
+        ? COLUMNS - 1
+        : plantRangeStage === 1 ? 0 : plantRangeStage;
       const target = this.monsters
         .filter((monster) => {
           if (!monster?.alive || monster.charmed || monster.row !== plant.row ||
