@@ -9,7 +9,7 @@ import AtlasAudioFileManagement from "./AtlasAudioFileManagement.jsx";
 import AtlasReimportConflictDialog from "./AtlasReimportConflictDialog.jsx";
 import FxProjectileLibrary from "./FxProjectileLibrary.jsx";
 import UnifiedMonsterCombatEditor from "./UnifiedMonsterCombatEditor.jsx";
-import { mergeAtlasWorkspaceCombatSettings } from "./atlasWorkspaceCombatSettings.mjs";
+import { getAtlasWorkspaceCombatSettings, mergeAtlasWorkspaceCombatSettings, normalizeAtlasWorkspaceScalePercent } from "./atlasWorkspaceCombatSettings.mjs";
 
 // Browser APIs can reject with Event/MessageEvent objects rather than Error instances.
 // Never pass those objects directly into React text children.
