@@ -1102,5 +1102,5 @@ test("Atlas import and saved monster editor keep movement name, start, end and A
     const apply = source.indexOf(applyClass);
     assert.ok(name >= 0 && name < start && start < end && end < apply, label + " must keep name, start, end and Apply in one ordered row");
   }
-  assert.match(atlasCss, /grid-template-columns:minmax\\(54px,\\.62fr\\) minmax\\(0,1fr\\) minmax\\(0,1fr\\) minmax\\(56px,auto\\)!important/);
+  assert.match(atlasCss, /grid-template-columns:minmax\(54px,\.62fr\) minmax\(0,1fr\) minmax\(0,1fr\) minmax\(56px,auto\)!important/);
 });
