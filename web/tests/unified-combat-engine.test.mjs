@@ -8,6 +8,7 @@ import {
   resolveUnifiedAttackRangePx,
   resolveUnifiedCollisionBounds,
   resolveUnifiedEdgeDistance,
+  resolveUnifiedGridCellDistance,
   resolveUnifiedTargetBodyBounds,
   resolveUnifiedHitAreaBounds,
   validateUnifiedCombatProfile,
@@ -789,4 +790,20 @@ test("unified combat target bounds preserve legacy visual fallback when no chara
     scaleX: 1,
     fallbackBounds: { centerX: 100, width: 180, centerY: 220, height: 140 }
   }), { centerX: 100, width: 180, centerY: 220, height: 140 });
+});
+
+
+test("zero-cell attack range requires monster and plant to occupy the same board cell", () => {
+  assert.equal(resolveUnifiedGridCellDistance({
+    attackerColumn: 3, targetColumn: 3, cellSizePx: 160
+  }), 0, "same cell is exact contact");
+  assert.equal(resolveUnifiedGridCellDistance({
+    attackerColumn: 3, targetColumn: 4, cellSizePx: 160
+  }), 160, "one adjacent column is not the same cell");
+  assert.equal(resolveUnifiedGridCellDistance({
+    attackerColumn: 3, targetColumn: 5, cellSizePx: 160
+  }), 320, "two columns of separation remain two cell widths");
+  assert.throws(() => resolveUnifiedGridCellDistance({
+    attackerColumn: 3, targetColumn: 4, cellSizePx: 0
+  }), /INVALID_UNIFIED_GRID_CELL_DISTANCE/);
 });
