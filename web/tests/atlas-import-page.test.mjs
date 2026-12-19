@@ -836,7 +836,7 @@ test("selecting a saved Studio asset loads and saves that asset's own identity, 
 
 test("Atlas import workspace and saved monster editor clamp the game scale to the same 1x-10x range", () => {
   const singleImage = readFileSync(new URL("../app/studio/single-image/page.jsx", import.meta.url), "utf8");
-  assert.match(folderImporter, /const workspaceScalePercent = Math\.max\(100, Math\.min\(1000, Number\(activeWorkspaceOverrides\?\.scalePercent \?\? selectedCharacter\?\.combat\?\.sizePercent \?\? candidate\.gameScalePercent\) \|\| 100\)\)/);
+  assert.match(folderImporter, /const workspaceScalePercent = normalizeAtlasWorkspaceScalePercent\(activeWorkspaceOverrides\?\.scalePercent/);
   assert.match(singleImage, /const scalePercent = normalizeAtlasWorkspaceScalePercent\(activeWorkspaceOverrides\?\.scalePercent/);
 });
 
