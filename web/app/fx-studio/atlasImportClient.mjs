@@ -435,6 +435,9 @@ export async function uploadAtlasFiles(candidate, atlasEditResolution = null) {
   if (candidate.animationDraftEdited === true && candidate.parsedAnimations) {
     form.set("atlasAnimationDraft", JSON.stringify(candidate.parsedAnimations));
   }
+  if (candidate.atlasCombatEdited === true) {
+    form.set("atlasCombatDraft", JSON.stringify(candidate.validation?.parsed?.atlasCombat ?? null));
+  }
   if (candidate.audioFiles?.length) {
     const parsedAnimations = candidate.parsedAnimations || candidate.validation?.parsed?.animations || {};
     const cueMetadata = buildAtlasAudioCueMetadata(candidate.audioFiles, candidate.type, parsedAnimations,
