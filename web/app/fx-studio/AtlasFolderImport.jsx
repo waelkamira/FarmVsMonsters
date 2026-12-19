@@ -3,11 +3,13 @@
 import Image from "next/image";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { groupAtlasFolderFiles, expandAtlasZip, validateAtlasFiles, atlasValidationFailure, uploadAtlasFiles, isAtlasReimportConflict } from "./atlasImportClient.mjs";
-import { getAtlasAudioValidationErrors, getAtlasAudioStates } from "../../game/studio/atlasAudioCues.mjs";
+import { getAtlasAudioValidationErrors } from "../../game/studio/atlasAudioCues.mjs";
 import AtlasAnimationPreview from "./AtlasImportAnimationPreview.jsx";
+import AtlasAudioFileManagement from "./AtlasAudioFileManagement.jsx";
 import AtlasReimportConflictDialog from "./AtlasReimportConflictDialog.jsx";
 import FxProjectileLibrary from "./FxProjectileLibrary.jsx";
 import UnifiedMonsterCombatEditor from "./UnifiedMonsterCombatEditor.jsx";
+import { getAtlasWorkspaceCombatSettings, mergeAtlasWorkspaceCombatSettings, normalizeAtlasWorkspaceScalePercent } from "./atlasWorkspaceCombatSettings.mjs";
 
 // Browser APIs can reject with Event/MessageEvent objects rather than Error instances.
 // Never pass those objects directly into React text children.
@@ -22,44 +24,32 @@ function displayText(value, fallback = "") {
   return fallback;
 }
 
-function FolderCandidate({ candidate, assets = [], disabled, reviewAction, defaultPreviewOpen = false, onTypeChange, onNameChange, onAnimationsChange, onFacingDirectionChange, onGameScaleChange, onCombatSettingsChange, onReviewChange, onAudioFilesChange, onResolveConflict, onCancelConflict, onAssetSaved }) {
+function FolderCandidate({ candidate, assets = [], disabled, reviewAction, defaultPreviewOpen = false, onTypeChange, onNameChange, onAnimationsChange, onFacingDirectionChange, onGameScaleChange, onCombatSettingsChange, onReviewChange, onAudioFilesChange, onResolveConflict, onCancelConflict, onAssetSaved, onProjectileDraftChange, onAtlasCombatChange }) {
   const [previewOpen, setPreviewOpen] = useState(defaultPreviewOpen);
   const [selectedCharacterId, setSelectedCharacterId] = useState("");
   const [savingIdentity, setSavingIdentity] = useState(false);
   const [identityMessage, setIdentityMessage] = useState("");
   const [workspaceBusy, setWorkspaceBusy] = useState(false);
   const [workspaceMessage, setWorkspaceMessage] = useState("");
-  const [audioState, setAudioState] = useState("walk");
-  const [replaceAudioId, setReplaceAudioId] = useState("");
   const [workspaceOverrides, setWorkspaceOverrides] = useState(null);
-  const selectionTouched = useRef(false);
+  const [selectionTouched, setSelectionTouched] = useState(false);
   const selectableCharacters = useMemo(() => assets.filter((asset) => ["plant", "monster"].includes(asset.type) && asset.status !== "archived"), [assets]);
-  useEffect(() => {
-    if (selectionTouched.current) return;
-    const matchingAssetId = candidate.result?.assetId || candidate.id;
-    if (matchingAssetId && selectableCharacters.some((asset) => asset.id === matchingAssetId)) {
-      setSelectedCharacterId(matchingAssetId);
-    }
-  }, [candidate.id, candidate.result?.assetId, selectableCharacters]);
-  const selectedCharacter = selectableCharacters.find((asset) => asset.id === selectedCharacterId) || null;
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setWorkspaceOverrides(null);
-  }, [selectedCharacter?.id, selectedCharacter?.revision]);
-  const savedWorkspaceCombatSettings = selectedCharacter ? {
-    behavior: selectedCharacter.combat?.mode || "melee",
-    hp: selectedCharacter.combat?.hp ?? 150,
-    energyCost: selectedCharacter.combat?.energyCost ?? 60,
-    damage: selectedCharacter.combat?.damage ?? 30,
-    cooldownMs: selectedCharacter.combat?.cooldownMs ?? 1800,
-    range: selectedCharacter.combat?.range ?? 500,
-    energyAmount: selectedCharacter.combat?.energyAmount ?? 15,
-    energyIntervalMs: selectedCharacter.combat?.energyIntervalMs ?? 12000,
-    statusEffectId: selectedCharacter.combat?.statusEffectId || ""
-  } : candidate.combatSettings || {};
-  const workspaceName = workspaceOverrides?.name ?? (selectedCharacter?.name || selectedCharacter?.id || candidate.name);
-  const workspaceScalePercent = workspaceOverrides?.scalePercent ?? selectedCharacter?.combat?.sizePercent ?? candidate.gameScalePercent ?? 100;
-  const workspaceCombatSettings = workspaceOverrides?.combatSettings ?? savedWorkspaceCombatSettings;
+  const matchingAssetId = candidate.result?.assetId || candidate.id;
+  const defaultSelectedCharacterId = !selectionTouched &&
+    selectableCharacters.some((asset) => asset.id === matchingAssetId)
+    ? matchingAssetId
+    : "";
+  const activeSelectedCharacterId = selectedCharacterId || defaultSelectedCharacterId;
+  const selectedCharacter = selectableCharacters.find((asset) => asset.id === activeSelectedCharacterId) || null;
+  // Keep unsaved edits when another workspace section saves and increments the
+  // asset revision. Overrides are scoped to the selected asset, not its revision.
+  const activeWorkspaceOverrides = workspaceOverrides?.assetId === selectedCharacter?.id
+    ? workspaceOverrides
+    : null;
+  const savedWorkspaceCombatSettings = selectedCharacter ? getAtlasWorkspaceCombatSettings(selectedCharacter) : candidate.combatSettings || {};
+  const workspaceName = activeWorkspaceOverrides?.name ?? (selectedCharacter?.name || selectedCharacter?.id || candidate.name);
+  const workspaceScalePercent = normalizeAtlasWorkspaceScalePercent(activeWorkspaceOverrides?.scalePercent ?? (selectedCharacter ? selectedCharacter.combat?.sizePercent : candidate.gameScalePercent));
+  const workspaceCombatSettings = activeWorkspaceOverrides?.combatSettings ?? savedWorkspaceCombatSettings;
   const savedAudioFiles = selectedCharacter?.atlasAudio || [];
   async function saveSavedAudioCues(update) {
     if (!selectedCharacter || workspaceBusy) return;
@@ -88,7 +78,7 @@ function FolderCandidate({ candidate, assets = [], disabled, reviewAction, defau
     } catch (error) { setWorkspaceMessage(error.message || "تعذر حفظ إعدادات الصوت."); }
     finally { setWorkspaceBusy(false); }
   }
-  async function manageSavedAudio(file, operation, assetId = "") {
+  async function manageSavedAudio(file, operation, assetId = "", selectedAudioState = "walk") {
     if (!selectedCharacter || workspaceBusy || (!file && operation !== "remove")) return;
     setWorkspaceBusy(true); setWorkspaceMessage("");
     try {
@@ -97,41 +87,40 @@ function FolderCandidate({ candidate, assets = [], disabled, reviewAction, defau
       form.set("expectedRevision", String(selectedCharacter.revision || 1));
       form.set("atlasAudioOperation", operation);
       if (assetId) form.set("assetId", assetId);
-      if (operation !== "remove") { form.set("file", file); form.set("state", audioState); }
+      if (operation !== "remove") { form.set("file", file); form.set("state", selectedAudioState); }
       const response = await fetch("/api/studio/assets", { method: "POST", credentials: "same-origin", body: form });
       const result = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(result.error || "تعذرت إدارة ملف الصوت.");
       await onAssetSaved?.(selectedCharacter.id);
-      setReplaceAudioId("");
       setWorkspaceMessage(result.message || "تم تحديث ملفات الصوت.");
     } catch (error) { setWorkspaceMessage(error.message || "تعذرت إدارة ملف الصوت."); }
     finally { setWorkspaceBusy(false); }
   }
-  const savedAudioManagement = selectedCharacter ? <section className="fx-atlas-audio-management" aria-label="إدارة ملفات صوت الشخصية">
-    <strong>إضافة واستبدال ملفات الصوت</strong>
-    <label>الحركة المرتبطة
-      <select value={audioState} onChange={(event) => setAudioState(event.target.value)} disabled={disabled || workspaceBusy}>
-        {getAtlasAudioStates(selectedCharacter.type).map((state) => <option key={state} value={state}>{state}</option>)}
-      </select>
-    </label>
-    <label>استبدال ملف موجود (اختياري)
-      <select value={replaceAudioId} onChange={(event) => { const entry = savedAudioFiles.find((item) => item.assetId === event.target.value); setReplaceAudioId(event.target.value); if (entry?.state) setAudioState(entry.state); }} disabled={disabled || workspaceBusy}>
-        <option value="">إضافة ملف جديد</option>
-        {savedAudioFiles.map((entry) => <option key={entry.assetId} value={entry.assetId}>{entry.name || entry.assetId}</option>)}
-      </select>
-    </label>
-    <label>ملف الصوت
-      <input type="file" accept=".mp3,.wav,.ogg,.m4a,audio/mpeg,audio/wav,audio/ogg,audio/mp4" disabled={disabled || workspaceBusy} onChange={(event) => { const file = event.target.files?.[0]; if (file) void manageSavedAudio(file, replaceAudioId ? "replace" : "add", replaceAudioId); event.target.value = ""; }} />
-    </label>
-    <p className="fx-help">الصيغ المدعومة MP3 وWAV وOGG وM4A، بحد أقصى 8 MB لكل ملف.</p>
-  </section> : null;
+  const draftAudioFiles = Array.isArray(candidate.audioFiles) ? candidate.audioFiles : [];
+  const draftAudioManagement = !selectedCharacter ? <AtlasAudioFileManagement
+    key={candidate.key + ":draft-audio:" + candidate.type}
+    assetType={candidate.type}
+    audioFiles={draftAudioFiles}
+    disabled={disabled}
+    draftMode
+    onDraftFilesChange={(next) => onAudioFilesChange(candidate.key, next)}
+  /> : null;
+
+  const savedAudioManagement = selectedCharacter ? <AtlasAudioFileManagement
+    key={selectedCharacter.id + ":audio-files"}
+    assetType={selectedCharacter.type}
+    audioFiles={savedAudioFiles}
+    disabled={disabled}
+    busy={workspaceBusy}
+    onManage={manageSavedAudio}
+  /> : null;
 
 
   async function saveSavedWorkspaceSettings() {
     if (!selectedCharacter || workspaceBusy || disabled) return;
     setWorkspaceBusy(true); setWorkspaceMessage("");
     try {
-      const settings = workspaceCombatSettings;
+      const settings = mergeAtlasWorkspaceCombatSettings(workspaceCombatSettings, selectedCharacter.combat || {});
       const scale = Number(workspaceScalePercent ?? 100) / 100;
       const operations = selectedCharacter.type === "monster"
         ? [{ operation: "set-monster-workspace-settings", settings: { name: selectedCharacter.name || selectedCharacter.id, scale, combatSettings: settings } }]
@@ -150,14 +139,22 @@ function FolderCandidate({ candidate, assets = [], disabled, reviewAction, defau
         revision = result.asset?.revision || revision;
       }
       await onAssetSaved?.(selectedCharacter.id);
+      setWorkspaceOverrides((current) => {
+        if (!current || current.assetId !== selectedCharacter.id) return current;
+        const next = { ...current };
+        delete next.scalePercent;
+        delete next.combatSettings;
+        return Object.keys(next).length > 1 ? next : null;
+      });
       setWorkspaceMessage("تم حفظ إعدادات الشخصية داخل Studio.");
     } catch (error) { setWorkspaceMessage(error.message || "تعذر حفظ إعدادات الشخصية."); }
     finally { setWorkspaceBusy(false); }
   }
 
   async function saveSavedIdentity() {
-    if (!selectedCharacter || !String(workspaceName || "").trim() || savingIdentity || disabled) return;
+    if (!selectedCharacter || !String(workspaceName || "").trim() || savingIdentity || workspaceBusy || disabled) return;
     setSavingIdentity(true);
+    setWorkspaceBusy(true);
     setIdentityMessage("");
     try {
       const response = await fetch("/api/studio/assets", {
@@ -174,35 +171,112 @@ function FolderCandidate({ candidate, assets = [], disabled, reviewAction, defau
       const result = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(result.error || "تعذر حفظ اسم الشخصية.");
       await onAssetSaved?.(selectedCharacter.id);
+      setWorkspaceOverrides((current) => {
+        if (!current || current.assetId !== selectedCharacter.id) return current;
+        const next = { ...current };
+        delete next.name;
+        return Object.keys(next).length > 1 ? next : null;
+      });
       setIdentityMessage(result.message || "تم حفظ اسم الشخصية.");
     } catch (error) {
       setIdentityMessage(error.message || "تعذر حفظ اسم الشخصية.");
     } finally {
       setSavingIdentity(false);
+      setWorkspaceBusy(false);
     }
   }
 
+  const candidateFrameConfig = candidate.validation.parsed?.frameConfig || {};
+  const candidateDraftAsset = {
+    id: candidate.id,
+    type: candidate.type,
+    name: candidate.name,
+    path: candidate.imagePreviewUrl,
+    previewUrl: candidate.imagePreviewUrl,
+    width: candidate.validation.actualDimensions?.width || 128,
+    height: candidate.validation.actualDimensions?.height || 128,
+    frameCount: candidate.validation.frameCount || candidate.validation.parsed?.frames?.length || 1,
+    rows: candidateFrameConfig.rows || 1,
+    columns: candidateFrameConfig.columns || candidate.validation.parsed?.frames?.length || 1,
+    fps: candidate.validation.fps || candidateFrameConfig.fps || 10,
+    atlasFrames: candidate.validation.parsed?.frames || [],
+    atlasFrameConfig: candidateFrameConfig,
+    atlasAnimations: candidate.editedAnimations ?? candidate.validation.parsed?.animations ?? {},
+    atlasFormat: candidate.validation.parsed?.format || null,
+    atlasCombat: candidate.validation.parsed?.atlasCombat || null,
+    atlasAudio: candidate.atlasAudio || candidate.validation.parsed?.atlasAudio || [],
+    flipX: candidate.flipX === true,
+    // The preview and the shared editors must consume one complete draft asset.
+    // Keeping a reduced preview-only object caused missing frame/combat/FX data
+    // to fall back to defaults that differed from the saved editor.
+    monsterBehavior: candidate.monsterBehavior || candidate.validation.parsed?.monsterBehavior || null,
+    monsterProductionProfile: candidate.monsterProductionProfile || candidate.validation.parsed?.monsterProductionProfile || null,
+    behavior: candidate.behavior || candidate.combatSettings?.behavior || candidate.validation.parsed?.combat?.mode || null,
+    projectileTextureKey: candidate.projectileTextureKey || null,
+    fxLoadoutProjectileTextureKey: candidate.fxLoadoutProjectileTextureKey || null,
+    // Preserve the additional projectile profile fields consumed by
+    // normalizeStudioMonsterProjectile when migrating a saved character.
+    projectile: candidate.projectile || null,
+    projectileImpactAnchor: candidate.projectileImpactAnchor || null,
+    fxProfile: candidate.fxProfile || { version: 1, profile: {} },
+    // Keep the exact saved attachment metadata available to the import serializer.
+    // The projectile editor reads it from fxProfile, but the upload contract also
+    // needs the top-level field so a no-op reimport cannot replace it with defaults.
+    projectileAttachment: candidate.projectileAttachment || candidate.fxProfile?.profile?.projectileAttachment || null,
+    combat: {
+      ...(candidate.validation.parsed?.combat || {}),
+      // Existing Studio combat is the canonical reimport baseline; the editable
+      // workspace fields below then override it exactly as in the saved editor.
+      ...(candidate.savedCombat || {}),
+      ...(candidate.combatSettings || {}),
+      ...(candidate.projectileCombat || {}),
+      // Match the saved workspace contract: combat.sizePercent is stored as a percentage.
+      // FxProjectileLibrary reads it to size the character in its trajectory preview.
+      sizePercent: workspaceScalePercent,
+      projectile: candidate.projectileAssetId
+        ? { ...(candidate.projectileCombat?.projectile || candidate.validation.parsed?.combat?.projectile || {}), id: candidate.projectileAssetId }
+        : candidate.projectileCombat?.projectile || candidate.validation.parsed?.combat?.projectile || null
+    },
+    unifiedCombatProfile: candidate.unifiedCombatProfile,
+    effects: candidate.effects || []
+  };
   const projectileLinkSection = <details id={"atlas-projectile-link-" + candidate.key} className="fx-atlas-dashboard-accordion fx-atlas-dashboard-card">
     <summary><span><small>إعدادات الهجوم</small><strong>ربط قذيفة بالشخصية</strong></span></summary>
     <section className="fx-panel fx-atlas-character-loadout fx-atlas-dashboard-card fx-atlas-dashboard-projectile" aria-label="ربط قذيفة بالشخصية">
       <label className="fx-atlas-character-picker">الشخصية
-        <select value={selectedCharacter?.id || ""} onChange={(event) => { selectionTouched.current = true; setSelectedCharacterId(event.target.value); }}>
+        <select value={selectedCharacter?.id || ""} disabled={disabled || workspaceBusy} onChange={(event) => { const nextId = event.target.value; setSelectionTouched(true); if (nextId !== selectedCharacter?.id) setWorkspaceOverrides(null); setSelectedCharacterId(nextId); }}>
           <option value="">اختر نبتة أو وحشاً</option>
           {selectableCharacters.map((asset) => <option key={asset.id} value={asset.id}>{asset.type === "monster" ? "وحش" : "نبتة"} · {asset.name || asset.id}</option>)}
         </select>
       </label>
       {selectedCharacter
         ? <>
-          <FxProjectileLibrary key={selectedCharacter.id + ":" + (selectedCharacter.revision || 1)} asset={selectedCharacter} onSaved={() => onAssetSaved?.(selectedCharacter.id)} />
+          <FxProjectileLibrary key={selectedCharacter.id + ":" + (selectedCharacter.revision || 1)} asset={selectedCharacter} onSaved={() => onAssetSaved?.(selectedCharacter.id)} disabled={disabled || workspaceBusy} />
           {selectedCharacter.type === "monster" && <UnifiedMonsterCombatEditor
             key={selectedCharacter.id + ":" + (selectedCharacter.revision || 1) + ":unified-combat"}
             asset={selectedCharacter}
             assets={assets}
             onSaved={() => onAssetSaved?.(selectedCharacter.id)}
-            disabled={disabled}
+            disabled={disabled || workspaceBusy}
           />}
         </>
-        : <div className="fx-atlas-projectile-empty-state"><strong>لا توجد شخصية محفوظة بعد</strong><p>احفظ الشخصية المستوردة أولاً، ثم اخترها هنا لربط القذيفة وضبط مسارها.</p></div>}
+        : <div className="fx-atlas-draft-workspace">
+          <FxProjectileLibrary
+            key={candidate.key + ":draft-projectile:" + candidate.type}
+            asset={candidateDraftAsset}
+            draftMode
+            onDraftChange={(value) => onProjectileDraftChange?.(candidate.key, value)}
+            disabled={disabled}
+          />
+          {candidate.type === "monster" && <UnifiedMonsterCombatEditor
+            key={candidate.key + ":draft-unified-combat"}
+            asset={candidateDraftAsset}
+            assets={assets}
+            draftMode
+            onDraftChange={(value) => onProjectileDraftChange?.(candidate.key, { unifiedCombatProfile: value })}
+            disabled={disabled}
+          />}
+        </div>}
     </section>
   </details>;
   return <article className="fx-atlas-folder-item">
@@ -241,19 +315,12 @@ function FolderCandidate({ candidate, assets = [], disabled, reviewAction, defau
       </div>}
       {candidate.validation.valid && candidate.imagePreviewUrl && candidate.validation.parsed && <details open={previewOpen} onToggle={(event) => setPreviewOpen(event.currentTarget.open)}>
         <summary>معاينة الإطارات والأنيميشن</summary>
-        {previewOpen && <AtlasAnimationPreview key={(selectedCharacter?.id || candidate.id) + ":" + (selectedCharacter?.revision || "draft")} identityFields={candidate.validation.valid ? <div className="fx-atlas-identity-fields" aria-label="بيانات الشخصية">
+        {previewOpen && <AtlasAnimationPreview key={(selectedCharacter?.id || candidate.id) + ":" + (selectedCharacter?.revision || "draft")} identityFields={candidate.validation.valid ? <section className="fx-atlas-identity-fields" aria-label="هوية الشخصية">
         <label>نوع الشخصية<select value={selectedCharacter?.type || candidate.type} onChange={(event) => onTypeChange(candidate.key, event.target.value)} disabled={disabled || Boolean(selectedCharacter)}><option value="plant">نبات</option><option value="monster">وحش</option></select></label>
-        <label>اسم الشخصية<input type="text" dir="auto" lang="ar" inputMode="text" autoComplete="off" spellCheck={false} value={selectedCharacter ? String(workspaceName || "") : (candidate.name || "")} maxLength={80} required onChange={(event) => { if (selectedCharacter) setWorkspaceOverrides((current) => ({ ...(current || {}), name: event.target.value })); else onNameChange(candidate.key, event.target.value); setIdentityMessage(""); }} disabled={disabled || savingIdentity} /></label>
-        {selectedCharacter && <button type="button" className="fx-atlas-import-save" disabled={disabled || savingIdentity || !String(workspaceName || "").trim() || String(workspaceName).trim() === (selectedCharacter.name || selectedCharacter.id)} onClick={saveSavedIdentity}>{savingIdentity ? "جارٍ حفظ الاسم…" : "حفظ اسم الشخصية"}</button>}
+        <label>اسم الشخصية<input type="text" dir="auto" lang="ar" inputMode="text" autoComplete="off" spellCheck={false} value={selectedCharacter ? String(workspaceName || "") : (candidate.name || "")} maxLength={80} required onChange={(event) => { if (selectedCharacter) setWorkspaceOverrides((current) => ({ ...(current || {}), assetId: selectedCharacter.id, name: event.target.value })); else onNameChange(candidate.key, event.target.value); setIdentityMessage(""); }} disabled={disabled || workspaceBusy || savingIdentity} /></label>
+        {selectedCharacter && <button type="button" className="fx-atlas-import-save" disabled={disabled || workspaceBusy || savingIdentity || !String(workspaceName || "").trim() || String(workspaceName).trim() === (selectedCharacter.name || selectedCharacter.id)} onClick={saveSavedIdentity}>{savingIdentity ? "جارٍ حفظ الاسم…" : "حفظ اسم الشخصية"}</button>}
         {identityMessage && <p className="fx-help" role="status">{identityMessage}</p>}{workspaceMessage && <p className="fx-help" role="status">{workspaceMessage}</p>}
-      </div> : null} previewMode={selectedCharacter ? "workspace" : "import"} onClose={() => setPreviewOpen(false)} reviewAction={reviewAction(() => setPreviewOpen(false))} audioFiles={selectedCharacter ? savedAudioFiles : (candidate.audioFiles || [])} onAudioFilesChange={selectedCharacter ? saveSavedAudioCues : (update) => onAudioFilesChange(candidate.key, update)} workspaceDisabled={disabled || workspaceBusy} audioManagement={savedAudioManagement} audioManagementBusy={workspaceBusy} onRemoveAudioFile={(audioId) => { if (window.confirm("سيتم حذف ملف الصوت المملوك وفصله عن الشخصية. هل تريد المتابعة؟")) void manageSavedAudio(null, "remove", audioId); }} sourceWarnings={candidate.validation.parsed.warnings || []} asset={selectedCharacter || {
-          id: candidate.id, type: candidate.type, name: candidate.name,
-          path: candidate.imagePreviewUrl, previewUrl: candidate.imagePreviewUrl,
-          atlasFormat: candidate.validation.parsed.format, atlasFrames: candidate.validation.parsed.frames,
-          atlasFrameConfig: candidate.validation.parsed.frameConfig,
-          atlasAnimations: candidate.editedAnimations ?? candidate.validation.parsed.animations,
-          flipX: candidate.flipX === true
-        }} onFacingDirectionChange={(value) => { if (!selectedCharacter) onFacingDirectionChange(candidate.key, value); }} gameScalePercent={workspaceScalePercent} onGameScaleChange={(value) => { if (selectedCharacter) setWorkspaceOverrides((current) => ({ ...(current || {}), scalePercent: value })); else onGameScaleChange(candidate.key, value); }} onAnimationsChange={(animations) => { if (!selectedCharacter) onAnimationsChange(candidate.key, animations); }} characterCombatSettings={{ type: selectedCharacter?.type || candidate.type, value: workspaceCombatSettings, onChange: (value) => { if (selectedCharacter) setWorkspaceOverrides((current) => ({ ...(current || {}), combatSettings: value })); else onCombatSettingsChange(candidate.key, value); }, assets, projectileId: selectedCharacter?.combat?.projectile?.id || candidate.projectileAssetId || "", onProjectileChange: (value) => { const next = { ...workspaceCombatSettings, projectileAssetId: value }; if (selectedCharacter) setWorkspaceOverrides((current) => ({ ...(current || {}), combatSettings: next })); else onCombatSettingsChange(candidate.key, next, value); }, disabled: disabled || workspaceBusy, onSave: selectedCharacter ? saveSavedWorkspaceSettings : undefined, saving: workspaceBusy }} onSaveGameScale={selectedCharacter ? saveSavedWorkspaceSettings : undefined} belowFrameLibrary={projectileLinkSection} />}
+      </section> : null} previewMode={selectedCharacter ? "workspace" : "import"} onSaved={onAssetSaved} onClose={() => setPreviewOpen(false)} reviewAction={reviewAction(() => setPreviewOpen(false))} audioFiles={selectedCharacter ? savedAudioFiles : (candidate.audioFiles || [])} onAudioFilesChange={selectedCharacter ? saveSavedAudioCues : (update) => onAudioFilesChange(candidate.key, update)} workspaceDisabled={disabled || workspaceBusy} audioManagement={selectedCharacter ? savedAudioManagement : draftAudioManagement} audioManagementBusy={workspaceBusy} onRemoveAudioFile={(audioId) => { if (window.confirm("سيتم حذف ملف الصوت المملوك وفصله عن الشخصية. هل تريد المتابعة؟")) void manageSavedAudio(null, "remove", audioId); }} sourceWarnings={selectedCharacter ? [] : (candidate.validation.parsed.warnings || [])} asset={selectedCharacter || candidateDraftAsset} onAtlasCombatChange={(value) => { if (!selectedCharacter) onAtlasCombatChange(candidate.key, value); }} onFacingDirectionChange={(value) => { if (!selectedCharacter) onFacingDirectionChange(candidate.key, value); }} gameScalePercent={workspaceScalePercent} onGameScaleChange={(value) => { if (selectedCharacter) setWorkspaceOverrides((current) => ({ ...(current || {}), assetId: selectedCharacter.id, scalePercent: value })); else onGameScaleChange(candidate.key, value); }} onAnimationsChange={(animations) => { if (!selectedCharacter) onAnimationsChange(candidate.key, animations); }} characterCombatSettings={{ type: selectedCharacter?.type || candidate.type, value: workspaceCombatSettings, onChange: (value) => { if (selectedCharacter) setWorkspaceOverrides((current) => ({ ...(current || {}), assetId: selectedCharacter.id, combatSettings: value })); else onCombatSettingsChange(candidate.key, value); }, projectileEditorManaged: true, disabled: disabled || workspaceBusy, onSave: selectedCharacter ? saveSavedWorkspaceSettings : undefined, saving: workspaceBusy }} onSaveGameScale={selectedCharacter ? saveSavedWorkspaceSettings : undefined} belowFrameLibrary={projectileLinkSection} />}
       </details>}
       {!previewOpen && candidate.validation.valid && candidate.audioErrors?.length === 0 && <label className="fx-atlas-review-check">
         <input type="checkbox" data-atlas-review-pending={candidate.reviewed !== true && !candidate.result?.ok ? "true" : undefined} checked={candidate.reviewed === true} disabled={disabled}
@@ -277,6 +344,7 @@ export default function AtlasFolderImport({ assets = [], busy, defaultType, onIm
   const [focusPendingReview, setFocusPendingReview] = useState(false);
   const imagePreviewUrls = useRef(new Set());
   const importedIds = useRef(new Set());
+  const draftSessionCounter = useRef(0);
   const readyCount = candidates.filter((candidate) => candidate.validation.valid && !candidate.audioErrors?.length && Boolean(candidate.name?.trim()) && !candidate.result?.ok).length;
   const unreviewedCount = candidates.filter((candidate) => candidate.validation.valid && !candidate.audioErrors?.length && Boolean(candidate.name?.trim()) && !candidate.result?.ok && candidate.reviewed !== true).length;
   const disabled = busy || scanning || importing || sessionLoginBusy;
@@ -304,7 +372,9 @@ export default function AtlasFolderImport({ assets = [], busy, defaultType, onIm
     setMessage("");
     try {
       const grouped = groupAtlasFolderFiles(files);
+      const draftSessionId = ++draftSessionCounter.current;
       for (const candidate of grouped) {
+        candidate.draftSessionId = draftSessionId;
         if (candidate.image) {
           candidate.imagePreviewUrl = URL.createObjectURL(candidate.image);
           imagePreviewUrls.current.add(candidate.imagePreviewUrl);
@@ -326,21 +396,23 @@ export default function AtlasFolderImport({ assets = [], busy, defaultType, onIm
           ? getAtlasAudioValidationErrors(candidate.type, candidate.audioFiles, candidate.validation.parsed?.animations || {})
           : [];
         const existingAsset = assets.find((asset) => asset.id === candidate.id && asset.type === candidate.type && asset.status !== "archived");
+        // Re-import must preview the same manually authored Atlas combat values
+        // shown by the saved editor. Keep incoming JSON separate for the explicit
+        // keep/apply conflict decision performed by the import API.
+        if (existingAsset?.atlasUserEdits?.atlasCombat?.userEdited === true && existingAsset.atlasCombat && candidate.validation.valid) {
+          candidate.validation = {
+            ...candidate.validation,
+            parsed: { ...candidate.validation.parsed, atlasCombat: existingAsset.atlasCombat }
+          };
+        }
         const existingCombat = existingAsset?.combat || {};
-        candidate.gameScalePercent = Math.max(100, Math.min(1000, Math.round(Number(existingCombat.sizePercent) || 100)));
+        candidate.savedCombat = existingCombat;
+        candidate.gameScalePercent = normalizeAtlasWorkspaceScalePercent(existingCombat.sizePercent);
         candidate.gameScaleEdited = false;
         candidate.flipX = existingAsset?.flipX === true;
         candidate.facingDirectionEdited = false;
         candidate.combatSettings = {
-          behavior: existingCombat.mode || "melee",
-          energyCost: existingCombat.energyCost ?? 60,
-          hp: existingCombat.hp ?? 150,
-          cooldownMs: existingCombat.cooldownMs ?? 1800,
-          damage: existingCombat.damage ?? 30,
-          range: existingCombat.range ?? 500,
-          energyAmount: existingCombat.energyAmount ?? 15,
-          energyIntervalMs: existingCombat.energyIntervalMs ?? 12000,
-          statusEffectId: existingCombat.statusEffectId || "",
+          ...getAtlasWorkspaceCombatSettings(existingAsset || { combat: existingCombat }),
           projectileSpeed: existingCombat.projectileSpeed ?? 280,
           projectileHeight: existingCombat.projectileHeight ?? 0,
           projectileSizePercent: existingCombat.projectileSizePercent ?? 100,
@@ -349,7 +421,35 @@ export default function AtlasFolderImport({ assets = [], busy, defaultType, onIm
           projectileTrajectoryType: existingCombat.projectileTrajectoryType || "arc",
           projectileEffectColor: existingCombat.projectileEffectColor || "#ffc247"
         };
-        candidate.projectileAssetId = existingCombat.projectile?.id || existingAsset?.fxProfile?.profile?.projectileAttachment?.assetId || "";
+        // Re-import drafts must hydrate the same persisted projectile authoring data
+        // that the saved-asset editor reads; otherwise the shared editor opens with defaults.
+        const existingProjectileFields = [
+          "projectileSpeed", "projectileHeight", "projectileSizePercent", "projectileCollisionRadius",
+          "projectileRotation", "projectileRotationMode", "projectileRotationOffset",
+          "projectileRotationSmoothing", "projectileRotationKeyframes", "projectileTrajectoryType",
+          "projectileEffectColor", "projectilePathPoints", "projectileBaked", "projectileCurveX",
+          "projectileCurveY", "projectileLaunchOffsetX", "projectileLaunchOffsetY",
+          "projectileTargetOffsetX", "projectileTargetOffsetY"
+        ];
+        candidate.projectileCombat = {
+          ...Object.fromEntries(existingProjectileFields
+            .filter((field) => Object.prototype.hasOwnProperty.call(existingCombat, field))
+            .map((field) => [field, existingCombat[field]])),
+          projectile: existingCombat.projectile || null
+        };
+        candidate.fxProfile = existingAsset?.fxProfile || { version: 1, profile: {} };
+        candidate.projectileAttachment = existingAsset?.fxProfile?.profile?.projectileAttachment || null;
+        candidate.effects = Array.isArray(existingAsset?.effects) ? existingAsset.effects : [];
+        candidate.monsterBehavior = existingAsset?.monsterBehavior || null;
+        candidate.monsterProductionProfile = existingAsset?.monsterProductionProfile || null;
+        candidate.behavior = existingAsset?.behavior || existingCombat.mode || null;
+        candidate.atlasAudio = Array.isArray(existingAsset?.atlasAudio) ? existingAsset.atlasAudio : [];
+        candidate.projectileTextureKey = existingAsset?.projectileTextureKey || null;
+        candidate.fxLoadoutProjectileTextureKey = existingAsset?.fxLoadoutProjectileTextureKey || null;
+        candidate.projectile = existingAsset?.projectile || null;
+        candidate.projectileImpactAnchor = existingAsset?.projectileImpactAnchor || null;
+        candidate.unifiedCombatProfile = existingAsset?.unifiedCombatProfile || null;
+        candidate.projectileAssetId = existingCombat.projectile?.id || existingAsset?.fxProfile?.profile?.projectileAttachment?.assetId || existingAsset?.projectile?.assetId || "";
         inspected.push(candidate);
       }
       setCandidates(inspected);
@@ -392,6 +492,7 @@ export default function AtlasFolderImport({ assets = [], busy, defaultType, onIm
         try {
           const result = await uploadAtlasFiles({
             ...candidate,
+            unifiedCombatProfile: candidate.type === "monster" ? candidate.unifiedCombatProfile : null,
             parsedAnimations: candidate.editedAnimations ?? candidate.validation.parsed?.animations ?? {},
             animationDraftEdited: candidate.editedAnimations != null
           }, resolution);
@@ -520,8 +621,22 @@ export default function AtlasFolderImport({ assets = [], busy, defaultType, onIm
   function changeAudioFiles(key, update) {
     setCandidates((current) => current.map((candidate) => {
       if (candidate.key !== key) return candidate;
-      const audioFiles = typeof update === "function" ? update(candidate.audioFiles || []) : update;
-      for (const entry of audioFiles) if (entry.previewUrl) imagePreviewUrls.current.add(entry.previewUrl);
+      const previousAudioFiles = candidate.audioFiles || [];
+      const updatedAudioFiles = typeof update === "function" ? update(previousAudioFiles) : update;
+      const audioFiles = (Array.isArray(updatedAudioFiles) ? updatedAudioFiles : []).map((entry) => {
+        if (entry.file && !entry.previewUrl) {
+          entry = { ...entry, previewUrl: URL.createObjectURL(entry.file) };
+        }
+        if (entry.previewUrl) imagePreviewUrls.current.add(entry.previewUrl);
+        return entry;
+      });
+      const retainedPreviewUrls = new Set(audioFiles.map((entry) => entry.previewUrl).filter(Boolean));
+      for (const entry of previousAudioFiles) {
+        if (entry.previewUrl && !retainedPreviewUrls.has(entry.previewUrl)) {
+          URL.revokeObjectURL(entry.previewUrl);
+          imagePreviewUrls.current.delete(entry.previewUrl);
+        }
+      }
       return {
         ...candidate,
         audioFiles,
@@ -536,6 +651,15 @@ export default function AtlasFolderImport({ assets = [], busy, defaultType, onIm
       ...candidate,
       combatSettings: value,
       projectileAssetId: projectileAssetId ?? candidate.projectileAssetId,
+      reviewed: false
+    } : candidate));
+  }
+
+  function changeAtlasCombat(key, value) {
+    setCandidates((current) => current.map((candidate) => candidate.key === key ? {
+      ...candidate,
+      validation: { ...candidate.validation, parsed: { ...candidate.validation.parsed, atlasCombat: value } },
+      atlasCombatEdited: true,
       reviewed: false
     } : candidate));
   }
@@ -582,7 +706,7 @@ export default function AtlasFolderImport({ assets = [], busy, defaultType, onIm
       <p className="fx-help">تظهر معاينة مستقلة لكل شخصية صالحة، بما فيها تشغيل الحركات وفحص الإطارات وتجربة ملفات الصوت. راجع واختبر كل شخصية ثم أكد ذلك قبل الاستيراد.</p>
       <div className="fx-atlas-folder-list" aria-label="معاينة واختبار جميع شخصيات الحزمة">
         {candidates.map((candidate, index) => <FolderCandidate
-          key={candidate.key}
+          key={candidate.key + ":" + candidate.draftSessionId}
           candidate={candidate}
           assets={assets}
           defaultPreviewOpen={index === firstPreviewIndex}
@@ -591,8 +715,10 @@ export default function AtlasFolderImport({ assets = [], busy, defaultType, onIm
           onNameChange={changeName}
           onAnimationsChange={changeAnimations}
           onFacingDirectionChange={changeFacingDirection}
+          onAtlasCombatChange={changeAtlasCombat}
           onGameScaleChange={changeGameScale}
           onCombatSettingsChange={changeCombatSettings}
+          onProjectileDraftChange={(key, value) => setCandidates((current) => current.map((item) => item.key === key ? { ...item, ...value, reviewed: false } : item))}
           reviewAction={(closePreview) => <>
             {candidate.validation.valid && candidate.audioErrors?.length === 0 && <label className="fx-atlas-review-check">
               <input type="checkbox" data-atlas-review-pending={candidate.reviewed !== true && !candidate.result?.ok ? "true" : undefined} checked={candidate.reviewed === true} disabled={disabled}

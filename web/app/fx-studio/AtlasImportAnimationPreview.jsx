@@ -501,11 +501,11 @@ function describeWarning(warning) {
 }
 
 function initialCombat(asset) {
-  if (asset.atlasCombat) return { ...asset.atlasCombat, hitFrame: 0 };
+  if (asset.atlasCombat) return { ...asset.atlasCombat, hitFrame: asset.atlasCombat.hitFrame ?? 0 };
   return null;
 }
 
-export default function AtlasAnimationPreview({ asset, onSaved, onClose, previewMode = "workspace", reviewAction = null, audioFiles = EMPTY_AUDIO_FILES, onAudioFilesChange, sourceWarnings = [], onAnimationsChange, onFacingDirectionChange = null, gameScalePercent = 100, onGameScaleChange, identityFields = null, characterCombatSettings = null, belowFrameLibrary = null, audioManagement = null, onRemoveAudioFile = null, audioManagementBusy = false, projectileSrc = "", projectileAttachment = null, onProjectileAttachmentChange = null, onSaveGameScale = null, workspaceDisabled = false }) {
+export default function AtlasAnimationPreview({ asset, onSaved, onClose, previewMode = "workspace", reviewAction = null, audioFiles = EMPTY_AUDIO_FILES, onAudioFilesChange, sourceWarnings = [], onAnimationsChange, onAtlasCombatChange = null, onFacingDirectionChange = null, gameScalePercent = 100, onGameScaleChange, identityFields = null, characterCombatSettings = null, belowFrameLibrary = null, audioManagement = null, onRemoveAudioFile = null, audioManagementBusy = false, projectileSrc = "", projectileAttachment = null, onProjectileAttachmentChange = null, onSaveGameScale = null, workspaceDisabled = false }) {
   const isAtlasWorkspace = previewMode === "import" || previewMode === "workspace";
   const source = asset.previewUrl || asset.path;
   const previewAsset = useMemo(() => ({
@@ -686,7 +686,7 @@ export default function AtlasAnimationPreview({ asset, onSaved, onClose, preview
   function togglePreviewDirection() {
     const nextFlipX = !flipX;
     setPreviewSettings({ revisionKey, flipX: nextFlipX });
-    if (previewMode === "import") onFacingDirectionChange?.(nextFlipX);
+    onFacingDirectionChange?.(nextFlipX);
   }
 
   useEffect(() => {
@@ -1062,22 +1062,6 @@ export default function AtlasAnimationPreview({ asset, onSaved, onClose, preview
     }
   }
 
-  function addAudioFiles(event) {
-    const added = Array.from(event.target.files || []).filter((file) => /\.(?:mp3|wav|ogg|m4a)$/i.test(file.name))
-      .map((file) => ({ file, state: animationName, frameIndex: 0, atMs: 0, loop: animationName === "walk", previewUrl: URL.createObjectURL(file) }));
-    event.target.value = "";
-    if (added.length) onAudioFilesChange?.((current) => [...(current || []), ...added]);
-  }
-
-  function replacePendingAudioFile(event, index) {
-    const file = event.target.files?.[0];
-    event.target.value = "";
-    if (!file || !/\.(?:mp3|wav|ogg|m4a)$/i.test(file.name)) return;
-    const previewUrl = URL.createObjectURL(file);
-    onAudioFilesChange?.((current) => (Array.isArray(current) ? current : []).map((entry, entryIndex) =>
-      entryIndex === index ? { ...entry, file, name: file.name, filename: file.name, previewUrl } : entry));
-  }
-
   function updateCombat(field, value) {
     setCombat((current) => ({ ...current, [field]: value }));
   }
@@ -1101,8 +1085,13 @@ export default function AtlasAnimationPreview({ asset, onSaved, onClose, preview
       return;
     }
     if (previewMode === "import") {
-      onAnimationsChange?.(animations);
-      setMessage("تم حفظ تعديلات الحركات في مسودة الاستيراد. اضغط زر Import Atlas لإتمام الاستيراد.");
+      const animationsChanged = JSON.stringify(animations) !== JSON.stringify(initialAnimations);
+      const combatChanged = JSON.stringify(combat) !== JSON.stringify(initialCombat(asset));
+      if (animationsChanged) onAnimationsChange?.(animations);
+      if (combatChanged) onAtlasCombatChange?.(combat);
+      setMessage(animationsChanged || combatChanged
+        ? "تم حفظ التعديلات في مسودة الاستيراد. اضغط زر Import Atlas لإتمام الاستيراد."
+        : "لا توجد تعديلات جديدة في الحركات أو القتال.");
       return;
     }
     setBusy(true);
@@ -1190,8 +1179,13 @@ export default function AtlasAnimationPreview({ asset, onSaved, onClose, preview
   const previewContent = <section className={"fx-atlas-preview" + (isAtlasWorkspace ? " fx-atlas-preview--import" : "")} aria-label="محرر حركات Atlas" tabIndex={0} onKeyDown={handleEditorKeyDown}>
     <div className="fx-atlas-preview-heading">
       <div className="fx-atlas-import-heading-title"><span aria-hidden="true">🍃</span><div><small>{previewMode === "import" ? "استيراد مباشر" : "Studio · تحرير الشخصية"}</small><h3>{previewMode === "import" ? "استيراد شخصيات Atlas" : "محرر Atlas الموحد"}</h3>{identityFields}</div></div>
-      {previewMode === "import" ? <button type="button" className="fx-atlas-import-close" aria-label="إغلاق محرر الاستيراد" onClick={onClose}>×</button>
-        : <span>{frames.length} إطار Atlas · الإصدار {asset.revision || 1}</span>}
+      <div className="fx-atlas-preview-heading-actions">
+        {isAtlasWorkspace && (asset.type === "monster" || asset.type === "plant") && <button type="button" className="fx-atlas-import-save fx-atlas-facing-direction-toggle" aria-pressed={flipX} onClick={togglePreviewDirection} disabled={workspaceDisabled}>
+          {flipX ? "إلغاء عكس الاتجاه" : "عكس الاتجاه"}
+        </button>}
+        {previewMode === "import" ? <button type="button" className="fx-atlas-import-close" aria-label="إغلاق محرر الاستيراد" onClick={onClose}>×</button>
+          : <span>{frames.length} إطار Atlas · الإصدار {asset.revision || 1}</span>}
+      </div>
     </div>
     <div className="fx-atlas-source">
       <div className="fx-atlas-preview-column">
@@ -1255,14 +1249,14 @@ export default function AtlasAnimationPreview({ asset, onSaved, onClose, preview
         {isAtlasWorkspace && <AtlasFrameLibrary frames={frames} image={image} frameUsage={frameUsage} selectedAnimation={animationName} onAddLibraryFrame={(frame) => addFrameToAnimation(frame)} />}
         {characterCombatSettings && <><AtlasCombatSettings {...characterCombatSettings} />{characterCombatSettings.onSave && <button type="button" className="fx-atlas-import-save" onClick={characterCombatSettings.onSave} disabled={characterCombatSettings.disabled || characterCombatSettings.saving}>{characterCombatSettings.saving ? "جارٍ حفظ إعدادات الشخصية…" : "حفظ إعدادات الشخصية داخل اللعبة"}</button>}</> }
         {belowFrameLibrary}
-        {previewMode !== "import" && audioManagement}
+        {audioManagement}
         {Array.isArray(audioFiles) && audioFiles.length > 0 && <section className="fx-atlas-audio-cue-editor" aria-label="إعدادات أصوات Atlas">
           <strong>إعدادات ملفات الصوت المرتبطة بالشخصية</strong>
           {audioFiles.map((entry, index) => {
             const state = String(entry.state || "walk");
             const clipLength = Array.isArray(animations?.[state]?.frames) ? animations[state].frames.length : 0;
             return <div className="fx-atlas-audio-cue-row" key={entry.assetId || entry.id || index}>
-              <b>{entry.name || entry.filename || entry.assetId || "ملف صوت " + (index + 1)}</b>
+              <b>{entry.file?.name || entry.name || entry.filename || entry.assetId || "ملف صوت " + (index + 1)}</b>
               <label>الحالة المرتبطة
                 <select value={state} disabled={workspaceDisabled} onChange={(event) => onAudioFilesChange?.((current) => current.map((item, itemIndex) => itemIndex === index ? { ...item, state: event.target.value, frameIndex: 0, atMs: 0 } : item))}>
                   {getAtlasAudioStates(asset.type).map((value) => <option key={value} value={value}>{value}</option>)}
@@ -1278,12 +1272,9 @@ export default function AtlasAnimationPreview({ asset, onSaved, onClose, preview
                 <input type="checkbox" checked={entry.loop === true} disabled={workspaceDisabled} onChange={(event) => onAudioFilesChange?.((current) => current.map((item, itemIndex) => itemIndex === index ? { ...item, loop: event.target.checked } : item))}/>
                 <span>تكرار الصوت</span>
               </label>
-              {previewMode === "import" ? <>
-                <label className="fx-atlas-add-audio-button">استبدال الملف الصوتي
-                  <input type="file" accept=".mp3,.wav,.ogg,.m4a,audio/mpeg,audio/wav,audio/ogg,audio/mp4" hidden disabled={workspaceDisabled} onChange={(event) => replacePendingAudioFile(event, index)} />
-                </label>
-                <button type="button" className="fx-atlas-audio-remove" disabled={workspaceDisabled} onClick={() => onAudioFilesChange?.((current) => current.filter((_, itemIndex) => itemIndex !== index))}>إزالة من حزمة الاستيراد</button>
-              </> : <button type="button" className="fx-atlas-audio-remove" disabled={workspaceDisabled || audioManagementBusy || !onRemoveAudioFile} onClick={() => onRemoveAudioFile?.(entry.assetId)}>حذف ملف الصوت</button>}
+              {previewMode === "import"
+                ? <button type="button" className="fx-atlas-audio-remove" disabled={workspaceDisabled} onClick={() => onAudioFilesChange?.((current) => current.filter((_, itemIndex) => itemIndex !== index))}>إزالة من حزمة الاستيراد</button>
+                : <button type="button" className="fx-atlas-audio-remove" disabled={workspaceDisabled || audioManagementBusy || !onRemoveAudioFile} onClick={() => onRemoveAudioFile?.(entry.assetId)}>حذف ملف الصوت</button>}
             </div>;
           })}
         </section>}
@@ -1441,9 +1432,6 @@ export default function AtlasAnimationPreview({ asset, onSaved, onClose, preview
           setSeekToken((value) => value + 1);
           setMessage("تمت إعادة الحركات إلى بيانات Atlas الأصلية؛ لم تُحذف ملفات الصوت.");
         }}>↻ إعادة تعيين</button>
-        <label className="fx-atlas-add-audio-button">♫ إضافة صوت جديد للحركة الحالية
-          <input type="file" accept=".mp3,.wav,.ogg,.m4a,audio/mpeg,audio/wav,audio/ogg,audio/mp4" multiple hidden onChange={addAudioFiles} />
-        </label>
       </> : <button type="button" className="fx-atlas-import-save" disabled={busy || !editorValidation.valid} onClick={saveEdits}>{busy ? "جارٍ الحفظ…" : "حفظ تعديلات Atlas"}</button>}
       {revisionConflict && <button type="button" onClick={() => onSaved?.(asset.id)}>إعادة تحميل الإصدار الأحدث</button>}
     </div>

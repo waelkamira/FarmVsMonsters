@@ -89,12 +89,12 @@ test("legacy Studio monster melee and projectile settings migrate into the unifi
   assert.equal(meleeAndProjectile.attacks[0].damage, 60);
   assert.equal(meleeAndProjectile.attacks[0].cooldownMs, 900);
   assert.equal(meleeAndProjectile.attacks[1].means, "projectile");
-  assert.equal(meleeAndProjectile.attacks[1].rangeStage, 1, "projectile attacks without an authored range default to contact");
+  assert.equal(meleeAndProjectile.attacks[1].rangeStage, 1, "an implicit projectile attack defaults to contact range");
   assert.equal(meleeAndProjectile.attacks[1].maxRange, 760);
   assert.equal(meleeAndProjectile.attacks[1].projectile.key, "studio-projectile-shared-shot");
 });
 
-test("a projectile monster with no explicit attack list migrates its saved loadout to contact range by default", () => {
+test("a projectile monster with no explicit attack list defaults to contact range", () => {
   const profile = createDefaultUnifiedMonsterCombatProfile({
     ...monster,
     combat: {
@@ -106,6 +106,7 @@ test("a projectile monster with no explicit attack list migrates its saved loado
   assert.equal(profile.attacks.length, 1);
   assert.equal(profile.attacks[0].means, "projectile");
   assert.equal(profile.attacks[0].rangeStage, 1);
+  assert.equal(profile.attacks[0].range, "close");
   assert.equal(profile.attacks[0].maxRange, 1);
   assert.equal(profile.attacks[0].projectile.assetId, "shot-id");
   assert.equal(profile.attacks[0].projectile.key, "studio-projectile-shot");
@@ -154,7 +155,7 @@ test("default monster combat profile derives attack and state timing from import
   assert.equal(normalizeUnifiedMonsterCombatProfile(profile, atlasAsset, []).attacks[0].clip.file, "");
 });
 
-test("implicit legacy projectile loadouts default to contact range instead of an unrequested long-range attack", () => {
+test("implicit legacy projectile loadouts default to contact and explicit zero range remains contact", () => {
   const profile = createDefaultUnifiedMonsterCombatProfile({
     ...monster,
     combat: { mode: "projectile", damage: 25, cooldownMs: 1500, projectile: { id: "shot-id", path: "/assets/projectiles/shot.webp" } },
@@ -163,6 +164,14 @@ test("implicit legacy projectile loadouts default to contact range instead of an
   assert.equal(profile.attacks[0].rangeStage, 1);
   assert.equal(profile.attacks[0].range, "close");
   assert.equal(profile.attacks[0].maxRange, 1);
+  const contactProfile = createDefaultUnifiedMonsterCombatProfile({
+    ...monster,
+    combat: { mode: "projectile", projectileRange: 0, projectile: { id: "shot-id", path: "/assets/projectiles/shot.webp" } },
+    projectileTextureKey: "studio-projectile-shot"
+  });
+  assert.equal(contactProfile.attacks[0].rangeStage, 1);
+  assert.equal(contactProfile.attacks[0].range, "close");
+  assert.equal(contactProfile.attacks[0].maxRange, 1);
 });
 
 test("Atlas attack release and windup frames survive profile normalization", () => {
@@ -356,7 +365,7 @@ test("grid attack stages scale from one calibrated horizontal board cell without
   const adapterEnd = scene.indexOf("  updateMonsters(dt, delta) {", adapterStart);
   const adapter = scene.slice(adapterStart, adapterEnd);
   assert.ok(adapter.includes("const gridCellWidthPx = lanePixelStep * CELL_W"));
-  assert.ok(adapter.includes("resolveUnifiedAttackRangePx({ ...attack, rangeStage }, gridCellWidthPx)"));
+  assert.ok(adapter.includes("resolveUnifiedAttackRangePx({ ...usableAttack, rangeStage }, gridCellWidthPx)"));
   assert.ok(adapter.includes("collision.widthPx * 0.5 / lanePixelStep"));
   assert.ok(adapter.includes("const targetDirection = isCharmed ? 1 : -1"), "normal monsters must target forward; charmed monsters target opposing monsters");
   assert.ok(adapter.includes("direction: targetDirection"));

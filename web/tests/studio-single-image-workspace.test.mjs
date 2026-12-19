@@ -20,18 +20,15 @@ test("monster multipart save is parsed once by the shared handler with a strict 
  assert.match(api,/if\(expectedType&&type!==expectedType\)/);
 });
 
-test("Studio exposes a separate monster-only single-image workspace",()=>{
- assert.match(page,/نظام الصورة الواحدة/);
- assert.match(page,/type:"monster"/);
- assert.match(page,/rows:"1",columns:"1",frameCount:"1"/);
- assert.match(page,/SINGLE_IMAGE_MONSTER_STATES/);
- assert.ok(page.includes("/fx-studio?asset="));
- assert.match(mainStudio,/if\(v==="plant"\|\|v==="monster"\)\{window\.location\.href="\/studio\/atlas-import";return;\}/);
- assert.match(mainStudio,/\/studio\/single-image\?asset=/);
- assert.match(page,/speedMultiplier/);
- assert.match(fxStudio,/singleImageProfile\?\.mode==="single-image"/);
- assert.match(battle,/singleImageProfile\?\.enabled\)return false/);
- assert.doesNotMatch(page,/rigProfile|createSkeletalRigProfile/);
+test("monster editor is the saved-asset counterpart of the unified Atlas import workspace",()=>{
+ assert.match(page,/STUDIO \/ UNIFIED ATLAS EDITOR/);
+ assert.match(page,/تحرير الوحوش/);
+ assert.match(page,/href="\/studio\/atlas-import"/);
+ assert.match(page,/function AtlasImportedMonsterEditor/);
+ assert.match(page,/isAtlasMonster/);
+ assert.match(page,/AtlasImportedMonsterEditor key=\{selected\.id/);
+ assert.match(page,/لا توجد واجهة تحرير ثانية/);
+ assert.match(mainStudio,/\/studio\/atlas-import/);
 });
 test("single-image base, status art, and optional projectile are persisted in the existing Studio registry transaction",()=>{
  assert.match(api,/singleImageProfile=createSingleImageMonsterProfile/);
@@ -42,14 +39,17 @@ test("single-image base, status art, and optional projectile are persisted in th
  assert.match(api,/singleImageProfile\?\.mode==="single-image"/);
  assert.ok(api.indexOf("singleImageProfile=createSingleImageMonsterProfile")<api.indexOf("const projectileBytes"));
  assert.match(api,/singleImageResetStates/);
- assert.match(page,/hasLegacyFrames/);
+ assert.match(page,/<AtlasAnimationPreview/);
+ assert.match(page,/<FxProjectileLibrary/);
+ assert.match(page,/<UnifiedMonsterCombatEditor/);
  assert.match(api,/hasAnimatedImagePayload/);
  assert.match(api,/projectileFile/);
 });
-test("single-image editor does not force conversion or overwrite cutout-rig assets",()=>{
- assert.ok(page.includes("const isCutoutRigAsset=Boolean(selected?.cutoutRigProfile)"));
- assert.ok(page.includes("if(!isCutoutRigAsset)values.singleImageProfile="));
- assert.ok(api.includes("cutoutRigProfile:existing?.cutoutRigProfile||null"));
+test("saved monster editor accepts only the unified Atlas asset format and does not create a parallel rig editor",()=>{
+ assert.match(page,/const isAtlasMonster\s*=\s*Boolean\(selected\?\.atlasFormat\s*&&\s*Array\.isArray\(selected\.atlasFrames\)\s*&&\s*selected\.atlasAnimations\)/);
+ assert.match(page,/isAtlasMonster\s*\?/);
+ assert.match(page,/استورد نسخة Atlas جديدة من المسار الموحد/);
+ assert.doesNotMatch(page,/createSkeletalRigProfile|rigProfile/);
 });
 
 test("single-image profile and one-frame status images are included in published monster catalog records",()=>{
@@ -80,25 +80,40 @@ test("single-image monster jump lifecycle is enabled through its deterministic r
  assert.doesNotMatch(battle,/if\s*\(false\)\s*\{\s*const profile = monster\.combatProfile/);
 });
 
-test("single-image state controls are selected from the preview and saved as per-state motion overrides",()=>{
- assert.match(page,/StateMotionControls state=\{previewState\}/);
- assert.match(page,/LIVE STATE CONTROLS/);
- assert.match(page,/MOTION_STATE_UI/);
- assert.match(page,/motionOverrides/);
-});
-test("new single-image monsters are verified in the Studio registry and prepared for the in-game test monster library",()=>{
- assert.match(page,/refreshed\.some\(asset=>asset\.id===savedId\)/);
- assert.match(page,/operation:"prepare-test"/);
- assert.match(page,/مكتبة اختبار الوحوش/);
+test("saved Atlas editor refreshes canonical settings after child saves without discarding unsaved workspace edits",()=>{
+ assert.match(page,/const activeWorkspaceOverrides = workspaceOverrides\?\.assetId === asset\.id/);
+ assert.match(page,/<AtlasImportedMonsterEditor key=\{selected.id\} asset=\{selected\}/);
+ assert.doesNotMatch(page,/<AtlasImportedMonsterEditor key=\{selected.id \+ ":" \+ \(selected.revision/);
+ assert.match(page,/const displayName = activeWorkspaceOverrides\?\.name \?\?/);
+ assert.match(page,/const scalePercent = normalizeAtlasWorkspaceScalePercent\(activeWorkspaceOverrides\?\.scalePercent/);
+ assert.match(page,/const combatSettings = activeWorkspaceOverrides\?\.combatSettings \?\? savedCombatSettings/);
+ assert.match(page,/delete next\.scalePercent;[\s\S]*?delete next\.combatSettings/);
+ assert.match(page,/delete next\.name/);
+ assert.match(page,/setAudioFiles\(Array\.isArray\(asset\.atlasAudio\) \? asset\.atlasAudio : \[\]\)/);
 });
 
-test("single-image save does not submit an empty custom projectile path and state controls keep per-preview-state overrides",()=>{
+test("saved monster editor reuses the same Atlas animation and audio cue controls as import",()=>{
+ const preview=read("../app/fx-studio/AtlasImportAnimationPreview.jsx");
+ assert.match(page,/<AtlasAnimationPreview/);
+ assert.match(preview,/value=\{clip\?\.fps \?\? 10\}/);
+ assert.match(preview,/checked=\{clip\?\.loop === true\}/);
+ assert.match(preview,/إعدادات ملفات الصوت المرتبطة بالشخصية/);
+ assert.match(preview,/onAudioFilesChange/);
+ assert.match(preview,/onAnimationsChange/);
+});
+test("saved Atlas monster selection reloads the canonical Studio record after edits",()=>{
+ assert.match(page,/const refresh = useCallback/);
+ assert.match(page,/fetch\("\/api\/studio\/assets"/);
+ assert.match(page,/setAssets\(allAssets\)/);
+ assert.match(page,/allAssets\.some\(asset => asset\.id === next && asset\.type === "monster"/);
+ assert.match(page,/onSaved=\{refresh\}/);
+});
+
+test("single-image editor shares Atlas animation, combat, and projectile controls without an empty custom projectile path",()=>{
  assert.doesNotMatch(page,/projectilePathPoints:"\[\]"/);
- assert.match(page,/stateMotionOverrides\?\.\[state\]/);
- assert.match(page,/stateMotionOverrides:\{\.\.\.\(current\.stateMotionOverrides\|\|\{\}\)/);
- assert.match(page,/const libraryRecord=\{\.\.\.saved,previewUrl:saved\.path/);
- assert.match(page,/motionOverride:profile\.stateMotionOverrides\?\.\[activeState\]/);
- assert.match(battle,/motionOverride:authoredMotion\?\.override\|\|profile\.stateMotionOverrides\?\.\[visualState\]/);
+ assert.match(page,/<AtlasAnimationPreview[\s\S]*?gameScalePercent=\{scalePercent\}/);
+ assert.match(page,/<FxProjectileLibrary[\s\S]*?asset=\{asset\}/);
+ assert.match(page,/<UnifiedMonsterCombatEditor[\s\S]*?asset=\{asset\}/);
  assert.match(combat,/projectilePathPoints == null \|\| \(Array\.isArray\(projectilePathPoints\) && projectilePathPoints\.length === 0\)/);
 });
 
@@ -106,11 +121,11 @@ test("single-image save does not submit an empty custom projectile path and stat
 test("catalog records migrate legacy single-image monster jump defaults to grounded movement",async()=>{const {createStudioCatalogRecord}=await import("../game/studio/catalogRecords.mjs");const record=createStudioCatalogRecord({id:"legacy-single",type:"monster",name:"Legacy",path:"/legacy.png",singleImageProfile:{version:1,mode:"single-image",jump:true}});assert.equal(record.singleImageProfile.jump,false);assert.equal(record.singleImageProfile.version,2);});
 
 
-test("single-image status controls use their own procedural defaults and expose landing preview",()=>{
- for(const state of ["burn","freeze","poison","electric-shock","stun-stars","land","explosion"]){
-  assert.ok(page.includes(state+':{motion:"'+state+'"')||page.includes('"'+state+'":{motion:"'+state+'"'),"missing dedicated preset mapping for "+state);
- }
- assert.ok(page.includes('land:"هبوط"'));
+test("monster editor does not keep a separate single-image status-control implementation",()=>{
+ assert.match(page,/AtlasAnimationPreview/);
+ assert.match(page,/<AtlasAudioFileManagement/);
+ assert.match(page,/audioManagement=\{audioManagement\}/);
+ assert.doesNotMatch(page,/MOTION_STATE_UI|StateMotionControls|stateMotionOverrides/);
 });
 
 
@@ -122,15 +137,19 @@ test("projectile timeline editor selects a real enabled projectile attack and bl
 });
 
 
-test("single-image monster library and preview render the first packed Atlas frame as well as legacy grid sheets",()=>{
+test("monster library thumbnails and editor preview both use the canonical Atlas asset",()=>{
  assert.match(page,/import StudioAssetThumbnail from "\.\.\/\.\.\/components\/StudioAssetThumbnail\.jsx"/);
- assert.match(page,/<StudioAssetThumbnail asset=\{asset\} src=\{asset\.previewUrl\|\|asset\.path\}/);
- assert.match(page,/atlasFormat=\{selected\?\.atlasFormat\|\|""\} atlasFrames=\{selected\?\.atlasFrames\|\|\[\]\}/);
- assert.match(page,/const hasPackedAtlasFrames=Boolean\(atlasFormat&&Array\.isArray\(atlasFrames\)&&atlasFrames\.length>0\)/);
- assert.match(page,/firstAtlasFrameKey=hasPackedAtlasFrames\?JSON\.stringify\(atlasFrames\[0\]\):""/);
- assert.match(page,/const firstAtlasFrame=JSON\.parse\(firstAtlasFrameKey\)/);
- assert.match(page,/drawStudioAtlasThumbnailFrame\(context,image,firstAtlasFrame,\{width:512,height:512\}\)/);
- assert.match(page,/\},\[rawPreviewSrc,cropBaseSheet,rows,columns,firstAtlasFrameKey\]\)/);
- assert.match(page,/context\.drawImage\(image,0,0,frameWidth,frameHeight,0,0,frameWidth,frameHeight\)/);
- assert.match(page,/spriteSheet=\{!basePreview&&Boolean\(selected\?\.spriteSheet\)\}/);
+ assert.match(page,/<StudioAssetThumbnail asset=\{asset\} src=\{asset\.previewUrl \|\| asset\.path\}/);
+ assert.match(page,/<AtlasAnimationPreview/);
+ assert.match(page,/asset=\{selected\} assets=\{assets\}/);
+});
+
+
+test("saved Atlas editor delegates audio file selection state to the shared manager without stale local state",()=>{
+ const manager=read("../app/fx-studio/AtlasAudioFileManagement.jsx");
+ assert.match(page,/<AtlasAudioFileManagement[\s\S]*?onManage=\{manageAudioFile\}/);
+ assert.match(page,/async function manageAudioFile\(file, operation, assetId = "", selectedAudioState = "walk"\)/);
+ assert.match(page,/form\.set\("state", selectedAudioState\)/);
+ assert.doesNotMatch(page,/setReplaceAudioId/);
+ assert.match(manager,/onManage\?\.\(file, selectedId \? "replace" : "add", selectedId, audioState\)/);
 });
