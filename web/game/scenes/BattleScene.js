@@ -10,6 +10,7 @@ import { getPlantVFXProfile } from "../vfx/PlantVFXProfiles.mjs";
 import { getProjectileVFXProfile } from "../vfx/ProjectileVFXProfiles.mjs";
 import { getMonsterReactionProfile, getPlantAnimationProfile } from "../visuals/PlantMonsterVisualProfiles.mjs";
 import { createStudioAnimationProfile } from "../studio/animationProfiles.mjs";
+import { plantRangeToAttackRangeStage } from "../studio/attackRangeCells.mjs";
 import { createDefaultUnifiedMonsterCombatProfile } from "../studio/unifiedMonsterCombatProfile.mjs";
 import { getSpriteFrameRectangles } from "../studio/spriteSheetGrid.mjs";
 import { getStudioAtlasAnimationDefinitions, getStudioAtlasFrameAnchor, getStudioAtlasFrameName, getStudioAtlasVisibleFrameSize, registerStudioTrimmedAtlasFrames, resolveStudioAtlasAnimationName } from "../studio/atlasRuntime.mjs";
@@ -3913,20 +3914,27 @@ export default class BattleScene extends Scene {
         this.monsterLanePoint(plantLaneX + 1, plant.row).x - this.monsterLanePoint(plantLaneX, plant.row).x
       ));
       const plantHalfWidth = (plant.view?.getBounds?.().width || 0) * 0.5 / plantLanePixelStep;
-      const target = selectNearestLaneTarget({
-        targets: this.monsters,
-        row: plant.row,
-        attackerLocalX: plantLaneX,
-        attackerHalfWidth: plantHalfWidth,
-        targetHalfWidth: (monster) => (monster.view?.getBounds?.().width || 0) * 0.5 / plantLanePixelStep,
-        maxRange: studioProfile?.range ?? GRID_WIDTH,
-        direction: 1,
-        // Contact plants may only engage an enemy currently eating; treat that
-        // as target eligibility so another valid nearby enemy can be selected.
-        isValid: (monster) => monster.alive && !monster.charmed &&
-          monster.localX <= GRID_WIDTH / 2 &&
-          (studioProfile?.mode !== "contact" || monster.isEating)
-      });
+      const plantColumn = Number.isInteger(plant.col)
+        ? PhaserMath.Clamp(plant.col, 0, COLUMNS - 1)
+        : PhaserMath.Clamp(Math.floor(((plantLaneX + GRID_WIDTH / 2) / GRID_WIDTH) * COLUMNS), 0, COLUMNS - 1);
+      const plantRangeStage = plantRangeToAttackRangeStage(studioProfile?.range ?? GRID_WIDTH);
+      const maxColumnDelta = plantRangeStage === 1 ? 0 : plantRangeStage;
+      const target = this.monsters
+        .filter((monster) => {
+          if (!monster?.alive || monster.charmed || monster.row !== plant.row ||
+              monster.localX > GRID_WIDTH / 2) return false;
+          const monsterColumn = PhaserMath.Clamp(
+            Math.floor(((monster.localX + GRID_WIDTH / 2) / GRID_WIDTH) * COLUMNS),
+            0,
+            COLUMNS - 1
+          );
+          const sameCell = monsterColumn === plantColumn;
+          if (!sameCell && monster.localX < plantLaneX) return false;
+          if (Math.abs(monsterColumn - plantColumn) > maxColumnDelta) return false;
+          // Contact plants may only engage an enemy currently eating.
+          return studioProfile?.mode !== "contact" || monster.isEating;
+        })
+        .sort((left, right) => Math.abs(left.localX - plantLaneX) - Math.abs(right.localX - plantLaneX))[0] || null;
       if (!target) continue;
       if (studioProfile?.mode === "melee" || studioProfile?.mode === "contact") {
         if (studioProfile.mode === "contact" && !target.isEating) continue;
