@@ -932,9 +932,17 @@ test("Atlas import and saved monster editor use the same add and replace audio c
 });
 
 
-test("Atlas import workspace and saved monster editor hydrate combat and scale from one shared contract", () => {
+test("Atlas import workspace and saved monster editor hydrate combat and scale from one shared contract", async () => {
   const singleImage = readFileSync(new URL("../app/studio/single-image/page.jsx", import.meta.url), "utf8");
   const workspaceSettings = readFileSync(new URL("../app/fx-studio/atlasWorkspaceCombatSettings.mjs", import.meta.url), "utf8");
+  const { getAtlasWorkspaceCombatSettings, normalizeAtlasWorkspaceScalePercent } = await import("../app/fx-studio/atlasWorkspaceCombatSettings.mjs");
+  assert.deepEqual(getAtlasWorkspaceCombatSettings({ combat: { mode: "projectile", hp: 240, damage: 42, range: 640 } }), {
+    behavior: "projectile", hp: 240, energyCost: 60, damage: 42, cooldownMs: 1800,
+    range: 640, energyAmount: 15, energyIntervalMs: 12000, statusEffectId: ""
+  });
+  assert.equal(normalizeAtlasWorkspaceScalePercent(45), 100);
+  assert.equal(normalizeAtlasWorkspaceScalePercent(550), 550);
+  assert.equal(normalizeAtlasWorkspaceScalePercent(1500), 1000);
   assert.match(folderImporter, /getAtlasWorkspaceCombatSettings\(selectedCharacter\)/);
   assert.match(singleImage, /getAtlasWorkspaceCombatSettings\(asset\)/);
   assert.match(folderImporter, /normalizeAtlasWorkspaceScalePercent\(activeWorkspaceOverrides\?\.scalePercent/);
