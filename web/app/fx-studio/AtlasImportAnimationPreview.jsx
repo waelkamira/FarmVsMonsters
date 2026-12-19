@@ -1188,14 +1188,14 @@ export default function AtlasAnimationPreview({ asset, onSaved, onClose, preview
 
         <div className={"fx-atlas-import-preview-workspace" + (isAtlasWorkspace ? "" : " is-standard")}>
           {isAtlasWorkspace && <div className="fx-atlas-import-range-column">
-            <AnimationRangesPanel animations={animations} frames={frames} characterType={asset.type} onRange={(name, start, end) => {
+            <AnimationRangesPanel animations={animations} frames={frames} onRange={(name, start, end) => {
               try {
                 const next = setStudioAtlasAnimationFrameRange(animations, name, frames, start, end);
                 commitAnimations(next);
                 if (name === animationName) { setSequencePosition(0); sequencePositionRef.current = 0; setSeekToken((value) => value + 1); }
                 setMessage("");
               } catch (error) { setMessage(displayMessage(error, "تعذر تطبيق نطاق إطارات الحركة.")); }
-            }} />
+            }} characterType={asset.type} />
             <AtlasGameScaleControl value={gameScalePercent} onChange={onGameScaleChange || (() => {})} disabled={workspaceDisabled} />{previewMode !== "import" && onSaveGameScale && <button type="button" className="fx-atlas-import-save" onClick={onSaveGameScale} disabled={workspaceDisabled}>حفظ حجم الشخصية</button>}
     {isAtlasWorkspace && <nav className="fx-atlas-import-animation-tabs" aria-label="اختيار الحركة">
       {names.map((name) => <button type="button" key={name} className={name === animationName ? "is-active" : ""}
