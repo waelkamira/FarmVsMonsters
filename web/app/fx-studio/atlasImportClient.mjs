@@ -416,7 +416,11 @@ export async function uploadAtlasFiles(candidate, atlasEditResolution = null) {
   if (candidate.projectileAssetId) {
     form.set("behavior", "projectile");
     form.set("projectileAssetId", String(candidate.projectileAssetId));
-    form.set("projectileAttachment", JSON.stringify(candidate.projectileAttachment || { anchor: { x: 0.22, y: 0.52 }, scale: 1, flipX: false }));
+    form.set("projectileAttachment", JSON.stringify(
+      candidate.projectileAttachment ||
+      candidate.fxProfile?.profile?.projectileAttachment ||
+      { anchor: { x: 0.22, y: 0.52 }, scale: 1, flipX: false }
+    ));
     form.set("projectileLoadout", JSON.stringify({
       fxProfile: candidate.fxProfile || null,
       combat: candidate.projectileCombat || null,
