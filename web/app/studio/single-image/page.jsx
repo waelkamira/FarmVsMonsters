@@ -302,7 +302,7 @@ export default function SingleImageStudioPage() {
       <section className="fx-atlas-monster-workspace">
         {selected
           ? isAtlasMonster
-            ? <AtlasImportedMonsterEditor key={selected.id + ":" + (selected.revision || 1)} asset={selected} assets={assets} onSaved={refresh} readOnly={storage === "github"} />
+            ? <AtlasImportedMonsterEditor key={selected.id} asset={selected} assets={assets} onSaved={refresh} readOnly={storage === "github"} />
             : <section className="fx-panel"><h2>هذا الوحش لا يحتوي بيانات Atlas</h2><p className="fx-help">لا توجد واجهة تحرير ثانية. استورد نسخة Atlas جديدة من المسار الموحد، ثم افتحها هنا لتحرير جميع خصائصها.</p><Link href="/studio/atlas-import">الانتقال إلى استيراد Atlas ↗</Link></section>
           : <section className="fx-panel"><h2>لا توجد وحوش في المكتبة</h2><p className="fx-help">ابدأ باستيراد وحش عبر Atlas؛ سيظهر تلقائياً هنا بعد حفظه.</p><Link href="/studio/atlas-import">استيراد وحش عبر Atlas ↗</Link></section>}
         {message && <p className="fx-global-message" role="status">{message}</p>}
