@@ -209,6 +209,10 @@ function FolderCandidate({ candidate, assets = [], disabled, reviewAction, defau
     monsterBehavior: candidate.monsterBehavior || candidate.validation.parsed?.monsterBehavior || null,
     projectileTextureKey: candidate.projectileTextureKey || null,
     fxLoadoutProjectileTextureKey: candidate.fxLoadoutProjectileTextureKey || null,
+    // Preserve the additional projectile profile fields consumed by
+    // normalizeStudioMonsterProjectile when migrating a saved character.
+    projectile: candidate.projectile || null,
+    projectileImpactAnchor: candidate.projectileImpactAnchor || null,
     fxProfile: candidate.fxProfile || { version: 1, profile: {} },
     combat: {
       ...(candidate.validation.parsed?.combat || {}),
@@ -428,6 +432,8 @@ export default function AtlasFolderImport({ assets = [], busy, defaultType, onIm
         candidate.monsterBehavior = existingAsset?.monsterBehavior || null;
         candidate.projectileTextureKey = existingAsset?.projectileTextureKey || null;
         candidate.fxLoadoutProjectileTextureKey = existingAsset?.fxLoadoutProjectileTextureKey || null;
+        candidate.projectile = existingAsset?.projectile || null;
+        candidate.projectileImpactAnchor = existingAsset?.projectileImpactAnchor || null;
         candidate.unifiedCombatProfile = existingAsset?.unifiedCombatProfile || null;
         candidate.projectileAssetId = existingCombat.projectile?.id || existingAsset?.fxProfile?.profile?.projectileAttachment?.assetId || "";
         inspected.push(candidate);
