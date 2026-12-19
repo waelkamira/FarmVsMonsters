@@ -26,6 +26,9 @@ test("Atlas import preview carries edited Atlas combat metadata through validati
   assert.match(preview, /onAtlasCombatChange = null/);
   assert.match(preview, /hitFrame: asset\.atlasCombat\.hitFrame \?\? 0/);
   assert.match(preview, /onAtlasCombatChange\?\.\(combat\)/);
+  assert.match(preview, /const combatChanged = JSON\.stringify\(combat\) !== JSON\.stringify\(initialCombat\(asset\)\)/);
+  assert.match(preview, /if \(combatChanged\) onAtlasCombatChange\?\.\(combat\)/);
+  assert.match(preview, /if \(animationsChanged\) onAnimationsChange\?\.\(animations\)/);
   assert.match(folderImporter, /onAtlasCombatChange=\{\(value\) => \{ if \(!selectedCharacter\) onAtlasCombatChange\(candidate\.key, value\); \}\}/);
   assert.match(folderImporter, /atlasCombatEdited: true/);
   assert.match(folderImporter, /onAtlasCombatChange=\{changeAtlasCombat\}/);
