@@ -1062,6 +1062,19 @@ test("Atlas import workspace and saved monster editor hydrate combat and scale f
   assert.match(workspaceSettings, /return Math\.max\(100, Math\.min\(1000/);
 });
 
+test("monster Atlas combat range is editable and persisted in both import and saved editor previews", () => {
+  const preview = readFileSync(new URL("../app/fx-studio/AtlasImportAnimationPreview.jsx", import.meta.url), "utf8");
+  const folderImporter = readFileSync(new URL("../app/fx-studio/AtlasFolderImport.jsx", import.meta.url), "utf8");
+  const singleImage = readFileSync(new URL("../app/studio/single-image/page.jsx", import.meta.url), "utf8");
+  assert.match(preview, /asset\.type === "monster" && <section className="fx-atlas-combat-editor"/);
+  assert.match(preview, /aria-label="عدد المربعات الفارغة بين الوحش والنبتة"/);
+  assert.match(preview, /updateCombat\("range", cells \* 160 \+ 1\)/);
+  assert.match(preview, /if \(combatChanged\) onAtlasCombatChange\?\.\(combat\)/);
+  assert.match(preview, /atlasCombat: combat/);
+  assert.match(folderImporter, /<AtlasAnimationPreview[\s\S]*?onAtlasCombatChange=/);
+  assert.match(singleImage, /<AtlasAnimationPreview[\s\S]*?asset=\{asset\}/);
+});
+
 test("Atlas import and saved monster Apply buttons align with start/end fields on mobile", () => {
   assert.match(atlasCss, /grid-template-columns:minmax\(0,1fr\) minmax\(0,1fr\) minmax\(58px,auto\)!important/);
   assert.match(atlasCss, /\.fx-atlas-preview--import \.fx-atlas-import-range-fields \.fx-atlas-import-range-apply\{[\s\S]*grid-column:auto!important;[\s\S]*height:40px!important/);
