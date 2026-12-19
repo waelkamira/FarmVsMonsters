@@ -1911,3 +1911,75 @@
     white-space:normal!important;
   }
 }
+
+
+/* Final override: keep Apply beside both frame fields at every viewport width. */
+.fx-atlas-preview--import .fx-atlas-import-range-fields{
+  display:grid!important;
+  grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(64px,auto)!important;
+  align-items:end!important;
+  gap:8px!important;
+}
+.fx-atlas-preview--import .fx-atlas-import-range-fields>label{
+  min-width:0!important;
+}
+.fx-atlas-preview--import .fx-atlas-import-range-fields .fx-atlas-import-range-apply{
+  grid-column:auto!important;
+  align-self:end!important;
+  width:100%!important;
+  min-width:64px!important;
+  height:40px!important;
+  min-height:40px!important;
+  white-space:nowrap!important;
+}
+.fx-atlas-unified-range-row{
+  grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(76px,auto)!important;
+  align-items:end!important;
+}
+.fx-atlas-unified-range-row>.fx-atlas-unified-range-name{
+  grid-column:1/-1!important;
+}
+.fx-atlas-unified-range-row>.fx-atlas-unified-range-apply{
+  grid-column:auto!important;
+  align-self:end!important;
+  width:100%!important;
+  min-width:76px!important;
+  height:40px!important;
+  min-height:40px!important;
+  white-space:nowrap!important;
+}
+@media(max-width:640px){
+  .fx-atlas-preview--import .fx-atlas-import-range-fields{
+    grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(58px,auto)!important;
+    gap:6px!important;
+  }
+  .fx-atlas-preview--import .fx-atlas-import-range-fields .fx-atlas-import-range-apply{
+    min-width:58px!important;
+    padding-inline:4px!important;
+    font-size:11px!important;
+  }
+  .fx-atlas-unified-range-row{
+    grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(68px,auto)!important;
+    gap:6px!important;
+  }
+  .fx-atlas-unified-range-row>.fx-atlas-unified-range-apply{
+    min-width:68px!important;
+    padding-inline:5px!important;
+    font-size:11px!important;
+  }
+}
+
+
+/* Effective final overrides: keep Apply in the same grid row, including narrow layouts. */
+@media(max-width:760px){
+  .fx-atlas-preview--import .fx-atlas-import-range-fields>button.fx-atlas-import-range-apply{
+    grid-column:3!important;grid-row:1!important;align-self:end!important;width:100%!important;min-width:0!important;height:40px!important;min-height:40px!important;padding:0 6px!important;font-size:12px!important;white-space:nowrap!important;
+  }
+  .fx-atlas-unified-range-row>button:last-child.fx-atlas-unified-range-apply{
+    grid-column:3!important;grid-row:2!important;align-self:end!important;width:100%!important;min-width:0!important;height:40px!important;min-height:40px!important;padding:0 6px!important;font-size:12px!important;white-space:nowrap!important;
+  }
+}
+@media(max-width:560px){
+  .fx-atlas-preview--import .fx-atlas-import-range-fields>button.fx-atlas-import-range-apply{font-size:11px!important;padding-inline:3px!important}
+  .fx-atlas-unified-range-row>button:last-child.fx-atlas-unified-range-apply{font-size:11px!important;padding-inline:3px!important}
+}
