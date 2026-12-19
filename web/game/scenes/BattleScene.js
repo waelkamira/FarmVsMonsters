@@ -5672,11 +5672,14 @@ export default class BattleScene extends Scene {
       const targetColumn = Number.isInteger(candidate.col)
         ? PhaserMath.Clamp(candidate.col, 0, COLUMNS - 1)
         : resolveGridColumn(targetLocalX);
-      return resolveUnifiedGridCellDistance({
+      const horizontalCellDistance = resolveUnifiedGridCellDistance({
         attackerColumn,
         targetColumn,
         cellSizePx: gridCellWidthPx
       });
+      if (profile.targeting?.laneOnly !== false) return horizontalCellDistance;
+      const verticalCellDistance = Math.abs((Number(candidate.row) || 0) - monster.row) * gridCellWidthPx;
+      return Math.hypot(horizontalCellDistance, verticalCellDistance);
     };
     const laneOnly = profile.targeting?.laneOnly !== false;
     const targetDirection = isCharmed ? 1 : -1;
