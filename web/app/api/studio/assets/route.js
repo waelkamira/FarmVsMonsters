@@ -221,6 +221,13 @@ async function saveAtlasImport(form,registry,registrySha,id,type,existing){
    atlasAnimations:{...(priorEdits.atlasAnimations||{}),userEdited:true,updatedAt:new Date().toISOString()}
   };
  }
+ if(rawAtlasCombatDraft&&atlasEditResolution!=="keep"){
+  const priorEdits=resolvedAtlasEdits.atlasUserEdits||{};
+  resolvedAtlasEdits.atlasUserEdits={
+   ...priorEdits,
+   atlasCombat:{...(priorEdits.atlasCombat||{}),userEdited:true,updatedAt:new Date().toISOString()}
+  };
+ }
 
  for(let index=0;index<audioCues.length;index+=1){
   const cue=audioCues[index],clip=resolvedAtlasEdits.atlasAnimations?.[audioStates[index]];
