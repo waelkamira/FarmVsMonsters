@@ -1082,3 +1082,17 @@ test("saved monster editor groups start, end and Apply in one dedicated controls
   assert.match(atlasCss, /\.fx-atlas-unified-range-controls>\.fx-atlas-unified-range-apply\{[\s\S]*?grid-column:3!important;[\s\S]*?grid-row:1!important/);
   assert.match(atlasCss, /@media\(max-width:640px\)[\s\S]*?\.fx-atlas-unified-range-controls\{[\s\S]*?minmax\(58px,auto\)!important/);
 });
+
+
+test("Atlas import and saved monster editor keep movement name, start, end and Apply on one row", () => {
+  const importPreview = readFileSync(new URL("../app/fx-studio/AtlasImportAnimationPreview.jsx", import.meta.url), "utf8");
+  const savedPreview = readFileSync(new URL("../app/fx-studio/AtlasAnimationPreview.jsx", import.meta.url), "utf8");
+  const importFields = importPreview.match(/<div className="fx-atlas-import-range-fields">([\\s\\S]*?)<\\/div>\\s*<div className="fx-atlas-import-range-track-wrap">/)?.[1] || "";
+  const savedFields = savedPreview.match(/<div className="fx-atlas-unified-range-controls">([\\s\\S]*?)<\\/div>\\s*<\\/div>/)?.[1] || "";
+  for (const [source, label] of [[importFields, "Atlas import"], [savedFields, "saved monster editor"]]) {
+    assert.ok(source.indexOf("fx-atlas-unified-range-name") >= 0 || source.indexOf("fx-atlas-import-range-name") >= 0, label + " movement name is missing from the controls row");
+    assert.ok(source.indexOf("البداية") >= 0 && source.indexOf("النهاية") > source.indexOf("البداية"), label + " start/end fields are not in order");
+    assert.ok(source.indexOf("fx-atlas-import-range-apply") >= 0 || source.indexOf("fx-atlas-unified-range-apply") >= 0, label + " Apply button is missing from the controls row");
+  }
+  assert.match(atlasCss, /grid-template-columns:minmax\\(54px,\\.62fr\\) minmax\\(0,1fr\\) minmax\\(0,1fr\\) minmax\\(56px,auto\\)!important/);
+});
