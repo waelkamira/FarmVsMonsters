@@ -1,6 +1,8 @@
 "use client";
 
 import { MONSTER_STATUS_EFFECT_DEFINITIONS } from "../../game/studio/monsterStatusEffects.mjs";
+import AttackRangeCellsControl from "./AttackRangeCellsControl.jsx";
+import { plantRangeToAttackRangeStage, attackRangeStageToPlantRange } from "../../game/studio/attackRangeCells.mjs";
 
 const DEFAULTS = Object.freeze({
   behavior: "melee", energyCost: 60, hp: 150, cooldownMs: 1800,
@@ -32,7 +34,7 @@ export default function AtlasCombatSettings({ value, onChange, type = "plant", d
       {!isMonster && settings.behavior !== "blocker" && settings.behavior !== "energy" && <>
         <label>الضرر<input type="number" min="1" max="1000" value={settings.damage} disabled={disabled} onChange={event => set("damage", Number(event.target.value))}/></label>
         <label>فاصل الهجوم (مللي ثانية)<input type="number" min="250" max="30000" value={settings.cooldownMs} disabled={disabled} onChange={event => set("cooldownMs", Number(event.target.value))}/></label>
-        <div className="fx-attack-range-control" role="group" aria-label="عدد المربعات الفارغة بين النبتة والوحش"><span>عدد المربعات الفارغة بين النبتة والوحش</span><div className="fx-attack-range-cells">{Array.from({ length: 8 }, (_, cells) => { const selected = Math.max(0, Math.min(7, Math.round((Number(settings.range) - 1) / 160))) === cells; return <button type="button" key={cells} disabled={disabled} aria-pressed={selected} className={selected ? "is-selected" : ""} onClick={() => set("range", cells * 160 + 1)}><strong>{cells}</strong><small>{cells === 0 ? "تلامس" : "فارغ"}</small></button>; })}</div></div>
+        <AttackRangeCellsControl label="عدد المربعات الفارغة بين النبتة والوحش" value={plantRangeToAttackRangeStage(settings.range)} onChange={(stage) => set("range", attackRangeStageToPlantRange(stage))} disabled={disabled}/>
       </>}
       {!isMonster && settings.behavior === "energy" && <>
         <label>كمية الطاقة المنتجة<input type="number" min="1" max="100" value={settings.energyAmount} disabled={disabled} onChange={event => set("energyAmount", Number(event.target.value))}/></label>
