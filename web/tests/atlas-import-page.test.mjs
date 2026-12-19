@@ -968,6 +968,10 @@ test("Atlas reimport drafts preserve legacy monster combat inputs used by the sa
   assert.match(folderImporter, /candidate\.monsterBehavior = existingAsset\?\.monsterBehavior \|\| null/);
   assert.match(folderImporter, /candidate\.projectileTextureKey = existingAsset\?\.projectileTextureKey \|\| null/);
   assert.match(folderImporter, /candidate\.fxLoadoutProjectileTextureKey = existingAsset\?\.fxLoadoutProjectileTextureKey \|\| null/);
+  assert.match(folderImporter, /candidate\.projectile = existingAsset\?\.projectile \|\| null/);
+  assert.match(folderImporter, /candidate\.projectileImpactAnchor = existingAsset\?\.projectileImpactAnchor \|\| null/);
+  assert.match(folderImporter, /projectile: candidate\.projectile \|\| null/);
+  assert.match(folderImporter, /projectileImpactAnchor: candidate\.projectileImpactAnchor \|\| null/);
   assert.match(folderImporter, /monsterBehavior: candidate\.monsterBehavior \|\| candidate\.validation\.parsed\?\.monsterBehavior \|\| null/);
   assert.match(folderImporter, /projectileTextureKey: candidate\.projectileTextureKey \|\| null/);
   assert.match(folderImporter, /fxLoadoutProjectileTextureKey: candidate\.fxLoadoutProjectileTextureKey \|\| null/);
