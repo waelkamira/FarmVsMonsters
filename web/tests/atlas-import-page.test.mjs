@@ -41,7 +41,7 @@ test("Atlas import and saved editor keep movement name, start, end and Apply in 
     const apply = source.indexOf(applyClass);
     assert.ok(name >= 0 && name < start && start < end && end < apply, label + " must keep name, start, end and Apply in one ordered row");
   }
-  assert.match(styles, /grid-template-columns:minmax\\(54px,\\.62fr\\) minmax\\(0,1fr\\) minmax\\(0,1fr\\) minmax\\(56px,auto\\)!important/);
+  assert.match(styles, /grid-template-columns:minmax\(54px,\.62fr\) minmax\(0,1fr\) minmax\(0,1fr\) minmax\(56px,auto\)!important/);
 });
 
 test("Atlas import preview carries edited Atlas combat metadata through validation and persistence", () => {
