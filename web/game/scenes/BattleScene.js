@@ -40,6 +40,7 @@ import {
   mirrorUnifiedAttackGeometry,
   resolveUnifiedAttackRangePx,
   resolveUnifiedCollisionBounds,
+  resolveUnifiedEdgeDistance,
   resolveUnifiedGridCellDistance,
   resolveUnifiedTargetBodyBounds,
   resolveUnifiedHitAreaBounds
@@ -5675,6 +5676,22 @@ export default class BattleScene extends Scene {
           !monster.testArenaSuppressAttacks);
     const distanceToTarget = (candidate) => {
       if (!candidate?.view?.active) return Infinity;
+      if (isCharmed) {
+        const visualBounds = candidate.view.getBounds();
+        const targetBounds = resolveUnifiedTargetBodyBounds({
+          characterBounds: candidate.view.getData?.("studioCharacterBounds"),
+          centerX: candidate.view.x,
+          scaleX: candidate.view.scaleX,
+          fallbackBounds: visualBounds
+        }) || visualBounds;
+        return resolveUnifiedEdgeDistance({
+          attackerX: frameMetrics.centerX,
+          targetX: targetBounds.centerX,
+          attackerWidthPx: collision.widthPx,
+          targetWidthPx: targetBounds.width,
+          attackerOffsetXPx: collisionOffset
+        });
+      }
       // Authored range stages are measured in actual board columns, not
       // sprite/body edge pixels. In particular, stage 1 (zero) is valid only
       // while the monster and plant occupy the exact same grid cell.
