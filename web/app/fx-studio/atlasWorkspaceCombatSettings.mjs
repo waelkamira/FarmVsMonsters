@@ -43,3 +43,25 @@ export function mergeAtlasWorkspaceCombatSettings(workspaceSettings = {}, savedC
 
   return settings;
 }
+
+/** Read the same persisted base combat values in both Atlas workspace entry points. */
+export function getAtlasWorkspaceCombatSettings(asset = {}) {
+  const combat = asset?.combat || {};
+  return {
+    behavior: combat.mode || "melee",
+    hp: combat.hp ?? 150,
+    energyCost: combat.energyCost ?? 60,
+    damage: combat.damage ?? 30,
+    cooldownMs: combat.cooldownMs ?? 1800,
+    range: combat.range ?? 500,
+    energyAmount: combat.energyAmount ?? 15,
+    energyIntervalMs: combat.energyIntervalMs ?? 12000,
+    statusEffectId: combat.statusEffectId || ""
+  };
+}
+
+/** Normalize gameplay scale identically before rendering either Atlas editor. */
+export function normalizeAtlasWorkspaceScalePercent(value) {
+  const scale = Number(value);
+  return Math.max(100, Math.min(1000, Number.isFinite(scale) && scale !== 0 ? scale : 100));
+}
