@@ -1818,3 +1818,33 @@
     width:auto!important;
   }
 }
+
+
+/* Mobile range cards: keep start, end and Apply on one shared baseline.
+   The earlier two-column breakpoint was forcing Apply onto a second row. */
+@media(max-width:560px){
+  .fx-atlas-preview--import .fx-atlas-import-range-fields,
+  .fx-atlas-import-range-fields{
+    grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(58px,auto)!important;
+    align-items:end!important;
+    column-gap:6px!important;
+    row-gap:4px!important;
+  }
+  .fx-atlas-preview--import .fx-atlas-import-range-fields .fx-atlas-import-range-apply,
+  .fx-atlas-import-range-fields .fx-atlas-import-range-apply{
+    grid-column:auto!important;
+    justify-self:stretch!important;
+    align-self:end!important;
+    width:100%!important;
+    min-width:0!important;
+    min-height:30px!important;
+    height:30px!important;
+    padding:0 5px!important;
+    font-size:10px!important;
+    white-space:nowrap!important;
+  }
+  .fx-atlas-preview--import .fx-atlas-import-range-count,
+  .fx-atlas-import-range-fields .fx-atlas-import-range-count{
+    grid-column:1/-1;
+  }
+}
