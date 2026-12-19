@@ -2093,3 +2093,42 @@
     height:40px!important;min-height:40px!important;padding-inline:3px!important;font-size:11px!important;
   }
 }
+
+
+/* One complete movement row: name, start, end, Apply (RTL visual order). */
+.fx-atlas-preview--import .fx-atlas-import-range-fields{
+  display:grid!important;
+  grid-template-columns:minmax(64px,.72fr) minmax(0,1fr) minmax(0,1fr) minmax(64px,auto)!important;
+  grid-template-rows:auto auto!important;
+  align-items:end!important;
+  gap:8px!important;
+}
+.fx-atlas-preview--import .fx-atlas-import-range-fields>.fx-atlas-import-range-name{grid-column:1!important;grid-row:1!important;align-self:center!important;min-width:0!important}
+.fx-atlas-preview--import .fx-atlas-import-range-fields>label:nth-of-type(1){grid-column:2!important;grid-row:1!important;min-width:0!important}
+.fx-atlas-preview--import .fx-atlas-import-range-fields>label:nth-of-type(2){grid-column:3!important;grid-row:1!important;min-width:0!important}
+.fx-atlas-preview--import .fx-atlas-import-range-fields>button.fx-atlas-import-range-apply{grid-column:4!important;grid-row:1!important;width:100%!important;min-width:0!important;height:40px!important;min-height:40px!important;white-space:nowrap!important}
+.fx-atlas-preview--import .fx-atlas-import-range-fields>.fx-atlas-import-range-count{grid-column:1/-1!important;grid-row:2!important}
+.fx-atlas-unified-range-row{display:block!important;min-width:0!important}
+.fx-atlas-unified-range-row>.fx-atlas-unified-range-controls{
+  display:grid!important;
+  grid-template-columns:minmax(64px,.72fr) minmax(0,1fr) minmax(0,1fr) minmax(76px,auto)!important;
+  grid-template-rows:auto!important;
+  align-items:end!important;
+  gap:8px!important;
+  min-width:0!important;
+}
+.fx-atlas-unified-range-controls>.fx-atlas-unified-range-name{grid-column:1!important;grid-row:1!important;align-self:center!important;justify-self:start!important;min-width:0!important;white-space:nowrap!important}
+.fx-atlas-unified-range-controls>label:nth-of-type(1){grid-column:2!important;grid-row:1!important;min-width:0!important}
+.fx-atlas-unified-range-controls>label:nth-of-type(2){grid-column:3!important;grid-row:1!important;min-width:0!important}
+.fx-atlas-unified-range-controls>button.fx-atlas-unified-range-apply{grid-column:4!important;grid-row:1!important;width:100%!important;min-width:0!important;height:40px!important;min-height:40px!important;white-space:nowrap!important}
+@media(max-width:640px){
+  .fx-atlas-preview--import .fx-atlas-import-range-fields,
+  .fx-atlas-unified-range-row>.fx-atlas-unified-range-controls{
+    grid-template-columns:minmax(54px,.62fr) minmax(0,1fr) minmax(0,1fr) minmax(56px,auto)!important;
+    gap:5px!important;
+  }
+  .fx-atlas-preview--import .fx-atlas-import-range-fields>.fx-atlas-import-range-name,
+  .fx-atlas-unified-range-controls>.fx-atlas-unified-range-name{font-size:12px!important;white-space:normal!important;overflow-wrap:anywhere!important}
+  .fx-atlas-preview--import .fx-atlas-import-range-fields>button.fx-atlas-import-range-apply,
+  .fx-atlas-unified-range-controls>button.fx-atlas-unified-range-apply{font-size:11px!important;padding-inline:3px!important}
+}

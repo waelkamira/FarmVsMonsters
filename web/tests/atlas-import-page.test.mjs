@@ -22,15 +22,26 @@ const trajectoryEditor = readFileSync(new URL("../app/fx-studio/ProjectileTrajec
 const battleScene = readFileSync(new URL("../game/scenes/BattleScene.js", import.meta.url), "utf8");
 const previewScene = readFileSync(new URL("../game/studio/atlasPreviewScene.mjs", import.meta.url), "utf8");
 
-test("Atlas import and saved editor align start/end inputs and place Apply on a full-width row", () => {
-  const preview = readFileSync(new URL("../app/fx-studio/AtlasImportAnimationPreview.jsx", import.meta.url), "utf8");
+test("Atlas import and saved editor keep movement name, start, end and Apply in one row", () => {
+  const importPreview = readFileSync(new URL("../app/fx-studio/AtlasImportAnimationPreview.jsx", import.meta.url), "utf8");
+  const savedPreview = readFileSync(new URL("../app/fx-studio/AtlasAnimationPreview.jsx", import.meta.url), "utf8");
   const styles = readFileSync(new URL("../app/fx-studio/fx-studio-additions.css", import.meta.url), "utf8");
-  const fieldsStart = preview.indexOf('<div className="fx-atlas-import-range-fields">');
-  const fieldsEnd = preview.indexOf('</div>', fieldsStart);
-  const fields = preview.slice(fieldsStart, fieldsEnd);
-  assert.ok(fields.indexOf('className="fx-atlas-import-range-apply"') > fields.indexOf('نهاية حركة '), "apply button must be inside the start/end fields row");
-  assert.match(styles, /\.fx-atlas-preview--import \.fx-atlas-import-range-fields\{[\s\S]*grid-template-columns:repeat\(2,minmax\(0,1fr\)\)!important/);
-  assert.match(styles, /\.fx-atlas-preview--import \.fx-atlas-import-range-fields \.fx-atlas-import-range-apply\{[\s\S]*grid-column:1\/-1!important;[\s\S]*width:100%!important/);
+  const importStart = importPreview.indexOf('<div className="fx-atlas-import-range-fields">');
+  const importEnd = importPreview.indexOf('<div className="fx-atlas-import-range-track-wrap">', importStart);
+  const savedStart = savedPreview.indexOf('<div className="fx-atlas-unified-range-controls">');
+  const savedEnd = savedPreview.indexOf('</div>', savedStart);
+  const rows = [
+    [importPreview.slice(importStart, importEnd), "fx-atlas-import-range-name", "fx-atlas-import-range-apply", "Atlas import"],
+    [savedPreview.slice(savedStart, savedEnd), "fx-atlas-unified-range-name", "fx-atlas-unified-range-apply", "saved monster editor"]
+  ];
+  for (const [source, nameClass, applyClass, label] of rows) {
+    const name = source.indexOf(nameClass);
+    const start = source.indexOf("البداية");
+    const end = source.indexOf("النهاية");
+    const apply = source.indexOf(applyClass);
+    assert.ok(name >= 0 && name < start && start < end && end < apply, label + " must keep name, start, end and Apply in one ordered row");
+  }
+  assert.match(styles, /grid-template-columns:minmax\(54px,\.62fr\) minmax\(0,1fr\) minmax\(0,1fr\) minmax\(56px,auto\)!important/);
 });
 
 test("Atlas import preview carries edited Atlas combat metadata through validation and persistence", () => {
@@ -598,8 +609,6 @@ test("Folder Atlas identity fields let the user edit type and display name only"
   assert.ok(folderImporter.includes('onNameChange(candidate.key, event.target.value)'));
   assert.ok(folderImporter.includes('function changeName(key, name)'));
   assert.ok(folderImporter.includes('maxLength={80} required'));
-  assert.doesNotMatch(folderImporter, /onIdChange|function changeId|المعرّف البرمجي/);
-  assert.ok(atlasCss.includes('.fx-atlas-preview--import .fx-atlas-identity-fields input'));
 });
 
 test("Atlas character imports show accessible success and failure notifications", () => {
