@@ -199,84 +199,79 @@ export default function UnifiedMonsterCombatEditor({ asset, assets = [], onSaved
         <button type="button" onClick={addAttack} disabled={disabled || busy}>إضافة هجوم</button>
       </div>
       {profile.attacks.map((attack, index) => <details className="fx-unified-attack-details" key={attack.id} open>
-        <summary>الهجوم {index + 1} · {attack.id}</summary>
+        <summary>الهجوم {index + 1}</summary>
         <fieldset className="fx-unified-attack-fields">
-      <legend>الهجوم {index + 1} · {attack.id}</legend>
-      <div className="fx-atlas-combat-grid">
-        <TextField label="معرّف الهجوم" value={attack.id} onChange={(next) => patchAttack(attack.id, (current) => ({ ...current, id: next }))} disabled={disabled}/>
-        <label>مفعّل<input type="checkbox" checked={attack.enabled !== false} disabled={disabled}
-          onChange={(event) => patchAttack(attack.id, (current) => ({ ...current, enabled: event.target.checked }))}/></label>
-        <AttackRangeCellsControl label="عدد المربعات الفارغة بين الوحش والنبتة" value={attack.rangeStage ?? 1} disabled={disabled} onChange={(rangeStage) => patchAttack(attack.id, (current) => ({ ...current, rangeStage, range: rangeStage === 1 ? "close" : rangeStage <= 4 ? "medium" : "long" }))}/>
-        <SelectField label="وسيلة الهجوم" value={attack.means} options={[["bite","عضّ"],["strike","ضرب"],["tool","أداة"],["projectile","مقذوف"],["energy","طاقة"],["wave","موجة"]]}
-          onChange={(next) => patchAttack(attack.id, (current) => ({ ...current, means: next,
-            projectile: next === "projectile" ? current.projectile : null }))} disabled={disabled}/>
-        <p className="fx-help">حدد عدد خلايا الشبكة الفارغة بين الوحش والنبتة. 0 يعني التلامس؛ 1 يعني وجود خلية فارغة واحدة. هذه المسافة تضبط مدى هجوم الوحش على النبتة.</p>
-        <NumberField label="معامل تثبيت المدى" value={attack.rangeHysteresis} min={1} max={3} step={0.01} onChange={(next) => patchAttack(attack.id, (current) => ({ ...current, rangeHysteresis: next }))} disabled={disabled}/>
-        <NumberField label="الأولوية" value={attack.priority} step={1} onChange={(next) => patchAttack(attack.id, (current) => ({ ...current, priority: next }))} disabled={disabled}/>
-        <NumberField label="الضرر" value={attack.damage} min={0} onChange={(next) => patchAttack(attack.id, (current) => ({ ...current, damage: next }))} disabled={disabled}/>
-        <TextField label="نوع الضرر" value={attack.damageType || ""} onChange={(next) => patchAttack(attack.id, (current) => ({ ...current, damageType: next }))} disabled={disabled}/>
-        <NumberField label="التبريد الخاص (ms)" value={attack.cooldownMs} min={0} onChange={(next) => patchAttack(attack.id, (current) => ({ ...current, cooldownMs: next }))} disabled={disabled}/>
-        <NumberField label="سرعة تشغيل المقطع" value={attack.playbackRate} min={0.1} max={4} step={0.05} onChange={(next) => patchAttack(attack.id, (current) => ({ ...current, playbackRate: next }))} disabled={disabled}/>
-        <SelectField label="سياسة المقاطعة" value={attack.interruptible} options={[["windup_only","أثناء التهيئة فقط"],["always","دائماً"],["never","لا تقاطع"]]}
-          onChange={(next) => patchAttack(attack.id, (current) => ({ ...current, interruptible: next }))} disabled={disabled}/>
-        <NumberField label="أقصى عدد أهداف" value={attack.maxTargets ?? 1} min={1} onChange={(next) => patchAttack(attack.id, (current) => ({ ...current, maxTargets: next }))} disabled={disabled}/>
-        <NumberField label="الاختراق" value={attack.pierce ?? 0} min={0} onChange={(next) => patchAttack(attack.id, (current) => ({ ...current, pierce: next }))} disabled={disabled}/>
-      </div>
-
-      <div className="fx-atlas-combat-grid">
-        <TextField label="اسم حركة Atlas للهجوم" value={attack.atlasAnimation || attack.id || "attack"}
-          onChange={(next) => patchAttack(attack.id, (current) => ({ ...current, atlasAnimation: next }))} disabled={disabled}/>
-        <TextField label="ملف فيديو للهجوم (اختياري)" value={attack.clip?.file || ""} placeholder="اتركه فارغاً لاستخدام حركة Atlas"
-          onChange={(next) => patchAttack(attack.id, (current) => ({ ...current, clip: { ...current.clip, file: next } }))} disabled={disabled}/>
-        {["fps","clipSeconds","sourceOffsetFrame","startFrame","endFrame","releaseFrame","windupEndFrame","reloadDoneFrame"].map((field) => <NumberField key={field}
-          label={{fps:"FPS",clipSeconds:"مدة المقطع (ث)",sourceOffsetFrame:"إزاحة المصدر",startFrame:"بداية المقطع",endFrame:"نهاية المقطع",releaseFrame:"إطار إطلاق الهجوم",windupEndFrame:"نهاية التهيئة",reloadDoneFrame:"اكتمال التعبئة"}[field]}
-          value={attack.clip?.[field] ?? (field === "sourceOffsetFrame" ? 0 : undefined)}
-          min={field === "fps" || field === "clipSeconds" ? 0.01 : field === "sourceOffsetFrame" ? 0 : 1}
-          step={field === "clipSeconds" || field === "fps" ? 0.1 : 1}
-          onChange={(next) => patchAttack(attack.id, (current) => ({ ...current, clip: { ...current.clip, [field]: next, ...(field === "startFrame" ? { releaseFrame: next, windupEndFrame: next } : {}) } }))} disabled={disabled}/>) }
-      </div>
-
-      <div className="fx-atlas-combat-grid">
-        {["x","y"].map((field) => <NumberField key={"spawn-"+field} label={"نقطة الإطلاق "+field.toUpperCase()+" (%)"} value={attack.spawnPointPct?.[field]}
-          min={0} max={100} onChange={(next) => patchAttack(attack.id, (current) => ({ ...current, spawnPointPct: { ...current.spawnPointPct, [field]: next } }))} disabled={disabled}/>)}
-        {["x","y","w","h"].map((field) => <NumberField key={"hit-"+field} label={"منطقة الإصابة "+field.toUpperCase()+" (%)"} value={attack.hitAreaPct?.[field]}
-          min={0} max={100} onChange={(next) => patchAttack(attack.id, (current) => ({ ...current, hitAreaPct: { ...current.hitAreaPct, [field]: next } }))} disabled={disabled}/>)}
-      </div>
-
-      {attack.means === "projectile" && <div className="fx-atlas-combat-grid">
-        <SelectField label="القذيفة المرتبطة" value={attack.projectile?.assetId || ""} options={[
-          ["","اختر قذيفة من المكتبة"], ...projectiles.map((item) => [item.id, item.name || item.id])
-        ]} onChange={(next) => {
-          const selected = projectiles.find((item) => item.id === next);
-          patchAttack(attack.id, (current) => ({ ...current, projectile: selected ? {
-            assetId: selected.id, id: selected.id, path: selected.path,
-            key: "studio-monster-projectile-" + selected.id,
-            speed: current.projectile?.speed || 460,
-            sizePercent: current.projectile?.sizePercent || 100,
-            collisionRadius: current.projectile?.collisionRadius || 22
-          } : null }));
-        }} disabled={disabled}/>
-        <NumberField label="سرعة المقذوف" value={attack.projectile?.speed ?? 460} min={0} max={1200}
-          onChange={(next) => patchAttack(attack.id, (current) => ({ ...current, projectile: { ...current.projectile, speed: next } }))} disabled={disabled}/>
-        <NumberField label="حجم المقذوف (%)" value={attack.projectile?.sizePercent ?? 100} min={25} max={200}
-          onChange={(next) => patchAttack(attack.id, (current) => ({ ...current, projectile: { ...current.projectile, sizePercent: next } }))} disabled={disabled}/>
-        <NumberField label="نصف قطر الاصطدام" value={attack.projectile?.collisionRadius ?? 22} min={4} max={100}
-          onChange={(next) => patchAttack(attack.id, (current) => ({ ...current, projectile: { ...current.projectile, collisionRadius: next } }))} disabled={disabled}/>
-      </div>}
-
-      <div className="fx-atlas-combat-grid">
-        <JsonField key={attack.id + ":targeting:" + JSON.stringify(attack.targeting)} label="تجاوز الاستهداف (JSON أو null)" value={attack.targeting}
-          onChange={(next) => patchAttack(attack.id, (current) => ({ ...current, targeting: next }))} disabled={disabled}/>
-        <JsonField key={attack.id + ":effects:" + JSON.stringify(attack.effects)} label="التأثيرات (JSON array)" value={attack.effects}
-          onChange={(next) => patchAttack(attack.id, (current) => ({ ...current, effects: next }))} disabled={disabled}/>
-      </div>
-      <button type="button" onClick={() => setProfile((current) => ({
-        ...current,
-        attacks: current.attacks.filter((item) => item.id !== attack.id),
-        clips: current.clips.stateSource === attack.id
-          ? { ...current.clips, stateSource: null, file: "" }
-          : current.clips
-      }))} disabled={disabled || busy}>حذف هذا الهجوم</button>
+          <div className="fx-atlas-combat-grid">
+            <label>مفعّل<input type="checkbox" checked={attack.enabled !== false} disabled={disabled}
+              onChange={(event) => patchAttack(attack.id, (current) => ({ ...current, enabled: event.target.checked }))}/></label>
+            <AttackRangeCellsControl label="عدد المربعات الفارغة بين الوحش والنبتة" value={attack.rangeStage ?? 1} disabled={disabled} onChange={(rangeStage) => patchAttack(attack.id, (current) => ({ ...current, rangeStage, range: rangeStage === 1 ? "close" : rangeStage <= 4 ? "medium" : "long" }))}/>
+            <SelectField label="وسيلة الهجوم" value={attack.means} options={[["bite","عضّ"],["strike","ضرب"],["tool","أداة"],["projectile","مقذوف"],["energy","طاقة"],["wave","موجة"]]}
+              onChange={(next) => patchAttack(attack.id, (current) => ({ ...current, means: next, projectile: next === "projectile" ? current.projectile : null }))} disabled={disabled}/>
+            <NumberField label="الضرر" value={attack.damage} min={0} onChange={(next) => patchAttack(attack.id, (current) => ({ ...current, damage: next }))} disabled={disabled}/>
+            <NumberField label="فاصل الهجوم (ms)" value={attack.cooldownMs} min={0} onChange={(next) => patchAttack(attack.id, (current) => ({ ...current, cooldownMs: next }))} disabled={disabled}/>
+            <TextField label="حركة Atlas" value={attack.atlasAnimation || attack.id || "attack"}
+              onChange={(next) => patchAttack(attack.id, (current) => ({ ...current, atlasAnimation: next }))} disabled={disabled}/>
+          </div>
+          {attack.means === "projectile" && <div className="fx-atlas-combat-grid">
+            <SelectField label="القذيفة المرتبطة" value={attack.projectile?.assetId || ""} options={[
+              ["","اختر قذيفة من المكتبة"], ...projectiles.map((item) => [item.id, item.name || item.id])
+            ]} onChange={(next) => {
+              const selected = projectiles.find((item) => item.id === next);
+              patchAttack(attack.id, (current) => ({ ...current, projectile: selected ? {
+                assetId: selected.id, id: selected.id, path: selected.path,
+                key: "studio-monster-projectile-" + selected.id,
+                speed: current.projectile?.speed || 460,
+                sizePercent: current.projectile?.sizePercent || 100,
+                collisionRadius: current.projectile?.collisionRadius || 22
+              } : null }));
+            }} disabled={disabled}/>
+          </div>}
+          <details className="fx-unified-editor-section">
+            <summary>إعدادات متقدمة</summary>
+            <div className="fx-atlas-combat-grid">
+              <NumberField label="معامل تثبيت المدى" value={attack.rangeHysteresis} min={1} max={3} step={0.01} onChange={(next) => patchAttack(attack.id, (current) => ({ ...current, rangeHysteresis: next }))} disabled={disabled}/>
+              <NumberField label="الأولوية" value={attack.priority} step={1} onChange={(next) => patchAttack(attack.id, (current) => ({ ...current, priority: next }))} disabled={disabled}/>
+              <TextField label="نوع الضرر" value={attack.damageType || ""} onChange={(next) => patchAttack(attack.id, (current) => ({ ...current, damageType: next }))} disabled={disabled}/>
+              <NumberField label="سرعة تشغيل المقطع" value={attack.playbackRate} min={0.1} max={4} step={0.05} onChange={(next) => patchAttack(attack.id, (current) => ({ ...current, playbackRate: next }))} disabled={disabled}/>
+              <SelectField label="سياسة المقاطعة" value={attack.interruptible} options={[["windup_only","أثناء التهيئة فقط"],["always","دائماً"],["never","لا تقاطع"]]}
+                onChange={(next) => patchAttack(attack.id, (current) => ({ ...current, interruptible: next }))} disabled={disabled}/>
+              <NumberField label="أقصى عدد أهداف" value={attack.maxTargets ?? 1} min={1} onChange={(next) => patchAttack(attack.id, (current) => ({ ...current, maxTargets: next }))} disabled={disabled}/>
+              <NumberField label="الاختراق" value={attack.pierce ?? 0} min={0} onChange={(next) => patchAttack(attack.id, (current) => ({ ...current, pierce: next }))} disabled={disabled}/>
+              <TextField label="ملف فيديو للهجوم (اختياري)" value={attack.clip?.file || ""} placeholder="اتركه فارغاً لاستخدام حركة Atlas"
+                onChange={(next) => patchAttack(attack.id, (current) => ({ ...current, clip: { ...current.clip, file: next } }))} disabled={disabled}/>
+              {["fps","clipSeconds","sourceOffsetFrame","startFrame","endFrame","releaseFrame","windupEndFrame","reloadDoneFrame"].map((field) => <NumberField key={field}
+                label={{fps:"FPS",clipSeconds:"مدة المقطع (ث)",sourceOffsetFrame:"إزاحة المصدر",startFrame:"بداية المقطع",endFrame:"نهاية المقطع",releaseFrame:"إطار إطلاق الهجوم",windupEndFrame:"نهاية التهيئة",reloadDoneFrame:"اكتمال التعبئة"}[field]}
+                value={attack.clip?.[field] ?? (field === "sourceOffsetFrame" ? 0 : undefined)}
+                min={field === "fps" || field === "clipSeconds" ? 0.01 : field === "sourceOffsetFrame" ? 0 : 1}
+                step={field === "clipSeconds" || field === "fps" ? 0.1 : 1}
+                onChange={(next) => patchAttack(attack.id, (current) => ({ ...current, clip: { ...current.clip, [field]: next, ...(field === "startFrame" ? { releaseFrame: next, windupEndFrame: next } : {}) } }))} disabled={disabled}/>)}
+            </div>
+            <div className="fx-atlas-combat-grid">
+              {["x","y"].map((field) => <NumberField key={"spawn-"+field} label={"نقطة الإطلاق "+field.toUpperCase()+" (%)"} value={attack.spawnPointPct?.[field]}
+                min={0} max={100} onChange={(next) => patchAttack(attack.id, (current) => ({ ...current, spawnPointPct: { ...current.spawnPointPct, [field]: next } }))} disabled={disabled}/>)}
+              {["x","y","w","h"].map((field) => <NumberField key={"hit-"+field} label={"منطقة الإصابة "+field.toUpperCase()+" (%)"} value={attack.hitAreaPct?.[field]}
+                min={0} max={100} onChange={(next) => patchAttack(attack.id, (current) => ({ ...current, hitAreaPct: { ...current.hitAreaPct, [field]: next } }))} disabled={disabled}/>)}
+            </div>
+            {attack.means === "projectile" && <div className="fx-atlas-combat-grid">
+              <NumberField label="سرعة المقذوف" value={attack.projectile?.speed ?? 460} min={0} max={1200}
+                onChange={(next) => patchAttack(attack.id, (current) => ({ ...current, projectile: { ...current.projectile, speed: next } }))} disabled={disabled}/>
+              <NumberField label="حجم المقذوف (%)" value={attack.projectile?.sizePercent ?? 100} min={25} max={200}
+                onChange={(next) => patchAttack(attack.id, (current) => ({ ...current, projectile: { ...current.projectile, sizePercent: next } }))} disabled={disabled}/>
+              <NumberField label="نصف قطر الاصطدام" value={attack.projectile?.collisionRadius ?? 22} min={4} max={100}
+                onChange={(next) => patchAttack(attack.id, (current) => ({ ...current, projectile: { ...current.projectile, collisionRadius: next } }))} disabled={disabled}/>
+            </div>}
+            <div className="fx-atlas-combat-grid">
+              <JsonField key={attack.id + ":targeting:" + JSON.stringify(attack.targeting)} label="تجاوز الاستهداف (JSON أو null)" value={attack.targeting}
+                onChange={(next) => patchAttack(attack.id, (current) => ({ ...current, targeting: next }))} disabled={disabled}/>
+              <JsonField key={attack.id + ":effects:" + JSON.stringify(attack.effects)} label="التأثيرات (JSON array)" value={attack.effects}
+                onChange={(next) => patchAttack(attack.id, (current) => ({ ...current, effects: next }))} disabled={disabled}/>
+            </div>
+          </details>
+          <button type="button" onClick={() => setProfile((current) => ({
+            ...current,
+            attacks: current.attacks.filter((item) => item.id !== attack.id),
+            clips: current.clips.stateSource === attack.id ? { ...current.clips, stateSource: null, file: "" } : current.clips
+          }))} disabled={disabled || busy}>حذف هذا الهجوم</button>
         </fieldset>
       </details>)}
     </details>
