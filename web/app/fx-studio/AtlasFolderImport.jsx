@@ -440,7 +440,7 @@ export default function AtlasFolderImport({ assets = [], busy, defaultType, onIm
         candidate.projectile = existingAsset?.projectile || null;
         candidate.projectileImpactAnchor = existingAsset?.projectileImpactAnchor || null;
         candidate.unifiedCombatProfile = existingAsset?.unifiedCombatProfile || null;
-        candidate.projectileAssetId = existingCombat.projectile?.id || existingAsset?.fxProfile?.profile?.projectileAttachment?.assetId || "";
+        candidate.projectileAssetId = existingCombat.projectile?.id || existingAsset?.fxProfile?.profile?.projectileAttachment?.assetId || existingAsset?.projectile?.assetId || "";
         inspected.push(candidate);
       }
       setCandidates(inspected);
