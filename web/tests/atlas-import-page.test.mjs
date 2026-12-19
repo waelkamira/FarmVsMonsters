@@ -860,6 +860,7 @@ test("saved Atlas candidates switch the import preview into the persisted Studio
   assert.match(folderImporter, /asset=\{selectedCharacter \|\| \{/);
   assert.match(folderImporter, /onSaved=\{onAssetSaved\}/);
   assert.match(folderImporter, /const activeWorkspaceOverrides = workspaceOverrides\?\.assetId === selectedCharacter\?\.id/);
+  assert.match(folderImporter, /setSelectedCharacterId\(event\.target\.value\); setWorkspaceOverrides\(null\)/);
   assert.match(folderImporter, /audioFiles=\{selectedCharacter \? savedAudioFiles/);
   assert.match(folderImporter, /operation: "set-atlas-audio-cues"/);
   assert.match(folderImporter, /atlasAudioOperation/);
