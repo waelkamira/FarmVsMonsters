@@ -8,6 +8,7 @@ import {
   resolveUnifiedAttackRangePx,
   resolveUnifiedCollisionBounds,
   resolveUnifiedEdgeDistance,
+  resolveUnifiedGridCellDistance,
   resolveUnifiedTargetBodyBounds,
   resolveUnifiedHitAreaBounds,
   validateUnifiedCombatProfile,
@@ -716,6 +717,39 @@ test("eight melee range stages represent zero through seven empty grid cells", (
   });
   assert.equal(outside.events.some((event) => event.type === "attack-start"), false,
     "a gap beyond the authored contact tolerance must not trigger a melee attack");
+});
+
+test("zero-cell contact requires the monster and plant to occupy the exact same grid cell", () => {
+  const cellWidthPx = 52;
+  assert.equal(resolveUnifiedGridCellDistance({
+    attackerCol: 3, attackerRow: 2, targetCol: 3, targetRow: 2, cellWidthPx
+  }), 0, "same row and column is zero-cell contact");
+  assert.equal(resolveUnifiedGridCellDistance({
+    attackerCol: 3, attackerRow: 2, targetCol: 4, targetRow: 2, cellWidthPx
+  }), cellWidthPx, "the next grid cell is not zero-cell contact");
+  assert.equal(resolveUnifiedGridCellDistance({
+    attackerCol: 3, attackerRow: 2, targetCol: 3, targetRow: 3, cellWidthPx
+  }), Infinity, "a different row is not a same-cell target");
+
+  const attack = makeAttack({ rangeStage: 1, maxRange: 1 });
+  const profile = makeProfile([attack]);
+  const target = { id: "plant-same-cell", alive: true };
+  const sameCell = advanceUnifiedCombat(createUnifiedCombatState(), {
+    profile, deltaMs: 1, target,
+    distance: resolveUnifiedGridCellDistance({
+      attackerCol: 3, attackerRow: 2, targetCol: 3, targetRow: 2, cellWidthPx
+    })
+  });
+  assert.equal(sameCell.events.some((event) => event.type === "attack-start"), true);
+
+  const adjacentCell = advanceUnifiedCombat(createUnifiedCombatState(), {
+    profile, deltaMs: 1, target,
+    distance: resolveUnifiedGridCellDistance({
+      attackerCol: 3, attackerRow: 2, targetCol: 4, targetRow: 2, cellWidthPx
+    })
+  });
+  assert.equal(adjacentCell.events.some((event) => event.type === "attack-start"), false,
+    "zero-cell contact must not attack from an adjacent grid cell");
 });
 
 test("projectiles use the same eight grid-distance stages as direct attacks", () => {
