@@ -5651,33 +5651,34 @@ export default class BattleScene extends Scene {
       y: frameMetrics.centerY
     }).localX;
     const attackerHalfWidth = collision.widthPx * 0.5 / lanePixelStep;
+    const resolveGridColumn = (localX) => PhaserMath.Clamp(
+      Math.floor(((localX + GRID_WIDTH / 2) / GRID_WIDTH) * COLUMNS),
+      0,
+      COLUMNS - 1
+    );
     const isCharmed = Boolean(statusModifiers.charmed);
+    const attackerColumn = resolveGridColumn(monster.localX);
+    const resolveTargetColumn = (candidate) => {
+      if (Number.isInteger(candidate?.col)) return PhaserMath.Clamp(candidate.col, 0, COLUMNS - 1);
+      const localX = isCharmed ? candidate?.localX : this.worldToLane(candidate).localX;
+      return resolveGridColumn(localX);
+    };
     const combatTargets = isCharmed
       ? this.monsters.filter((candidate) => candidate !== monster && candidate.alive &&
-          !candidate.charmed && candidate.row === monster.row && candidate.localX > monster.localX &&
+          !candidate.charmed && candidate.row === monster.row &&
+          (candidate.localX > monster.localX || resolveTargetColumn(candidate) === attackerColumn) &&
           candidate.view?.active)
       : this.plants.filter((plant) => plant?.alive && plant.view?.active &&
           (profile.targeting?.blockersOnly === false ||
             plant.studioPlant?.combat?.mode === "blocker" ||
             plant.studioPlant?.combat?.blocksMonsters === true) &&
           !monster.testArenaSuppressAttacks);
-    const resolveGridColumn = (localX) => PhaserMath.Clamp(
-      Math.floor(((localX + GRID_WIDTH / 2) / GRID_WIDTH) * COLUMNS),
-      0,
-      COLUMNS - 1
-    );
     const distanceToTarget = (candidate) => {
       if (!candidate?.view?.active) return Infinity;
       // Authored range stages are measured in actual board columns, not
       // sprite/body edge pixels. In particular, stage 1 (zero) is valid only
       // while the monster and plant occupy the exact same grid cell.
-      const attackerColumn = resolveGridColumn(monster.localX);
-      const targetLocalX = isCharmed
-        ? candidate.localX
-        : this.worldToLane(candidate).localX;
-      const targetColumn = Number.isInteger(candidate.col)
-        ? PhaserMath.Clamp(candidate.col, 0, COLUMNS - 1)
-        : resolveGridColumn(targetLocalX);
+      const targetColumn = resolveTargetColumn(candidate);
       const horizontalCellDistance = resolveUnifiedGridCellDistance({
         attackerColumn,
         targetColumn,
@@ -5689,7 +5690,17 @@ export default class BattleScene extends Scene {
     };
     const laneOnly = profile.targeting?.laneOnly !== false;
     const targetDirection = isCharmed ? 1 : -1;
-    const target = laneOnly
+    const sameCellTarget = laneOnly
+      ? combatTargets
+          .filter((candidate) => candidate.row === monster.row && candidate.view?.active &&
+            resolveTargetColumn(candidate) === attackerColumn)
+          .sort((left, right) => {
+            const leftX = isCharmed ? left.localX : this.worldToLane(left).localX;
+            const rightX = isCharmed ? right.localX : this.worldToLane(right).localX;
+            return Math.abs(leftX - monster.localX) - Math.abs(rightX - monster.localX);
+          })[0] || null
+      : null;
+    const target = sameCellTarget || (laneOnly
       ? selectNearestLaneTarget({
           targets: combatTargets.filter((candidate) => candidate.row === monster.row),
           row: monster.row,
@@ -5713,7 +5724,7 @@ export default class BattleScene extends Scene {
       : combatTargets.filter((candidate) => isCharmed
           ? candidate.localX > monster.localX
           : this.worldToLane(candidate).localX < monster.localX)
-          .sort((left, right) => distanceToTarget(left) - distanceToTarget(right))[0] || null;
+          .sort((left, right) => distanceToTarget(left) - distanceToTarget(right))[0] || null);
     const distance = target ? distanceToTarget(target) : Infinity;
     const hurtClip = profile.clips?.states?.hurt;
     const hurtDurationMs = hurtClip
