@@ -220,7 +220,7 @@ function FolderCandidate({ candidate, assets = [], disabled, reviewAction, defau
     <summary><span><small>إعدادات الهجوم</small><strong>ربط قذيفة بالشخصية</strong></span></summary>
     <section className="fx-panel fx-atlas-character-loadout fx-atlas-dashboard-card fx-atlas-dashboard-projectile" aria-label="ربط قذيفة بالشخصية">
       <label className="fx-atlas-character-picker">الشخصية
-        <select value={selectedCharacter?.id || ""} disabled={disabled || workspaceBusy} onChange={(event) => { setSelectionTouched(true); setSelectedCharacterId(event.target.value); setWorkspaceOverrides(null); }}>
+        <select value={selectedCharacter?.id || ""} disabled={disabled || workspaceBusy} onChange={(event) => { const nextId = event.target.value; setSelectionTouched(true); if (nextId !== selectedCharacter?.id) setWorkspaceOverrides(null); setSelectedCharacterId(nextId); }}>
           <option value="">اختر نبتة أو وحشاً</option>
           {selectableCharacters.map((asset) => <option key={asset.id} value={asset.id}>{asset.type === "monster" ? "وحش" : "نبتة"} · {asset.name || asset.id}</option>)}
         </select>
