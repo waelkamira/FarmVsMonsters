@@ -1968,3 +1968,18 @@
     font-size:11px!important;
   }
 }
+
+
+/* Effective final overrides: keep Apply in the same grid row, including narrow layouts. */
+@media(max-width:760px){
+  .fx-atlas-preview--import .fx-atlas-import-range-fields>button.fx-atlas-import-range-apply{
+    grid-column:3!important;grid-row:1!important;align-self:end!important;width:100%!important;min-width:0!important;height:40px!important;min-height:40px!important;padding:0 6px!important;font-size:12px!important;white-space:nowrap!important;
+  }
+  .fx-atlas-unified-range-row>button:last-child.fx-atlas-unified-range-apply{
+    grid-column:4!important;grid-row:1!important;align-self:end!important;width:100%!important;min-width:0!important;height:40px!important;min-height:40px!important;padding:0 6px!important;font-size:12px!important;white-space:nowrap!important;
+  }
+}
+@media(max-width:560px){
+  .fx-atlas-preview--import .fx-atlas-import-range-fields>button.fx-atlas-import-range-apply{font-size:11px!important;padding-inline:3px!important}
+  .fx-atlas-unified-range-row>button:last-child.fx-atlas-unified-range-apply{font-size:11px!important;padding-inline:3px!important}
+}
