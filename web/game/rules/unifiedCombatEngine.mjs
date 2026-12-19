@@ -330,8 +330,21 @@ export function resolveUnifiedAttackRangePx(attack, cellSizePx) {
       !finite(cellSizePx) || cellSizePx <= 0) {
     throw new RangeError("INVALID_UNIFIED_ATTACK_RANGE_STAGE");
   }
-  // Stages 1–8 represent 0–7 empty grid cells; one pixel allows physical contact.
+  // Stage 1 is the exact same grid cell; each later stage adds one cell of separation.
   return (stage - 1) * cellSizePx + 1;
+}
+
+export function resolveUnifiedGridCellDistance({
+  attackerCol, attackerRow, targetCol, targetRow, cellWidthPx
+} = {}) {
+  if (![attackerCol, attackerRow, targetCol, targetRow].every(Number.isInteger) ||
+      !finite(cellWidthPx) || cellWidthPx <= 0 ||
+      attackerCol < 0 || targetCol < 0 || attackerRow < 0 || targetRow < 0) {
+    throw new RangeError("INVALID_UNIFIED_GRID_CELL_DISTANCE");
+  }
+  if (attackerRow !== targetRow) return Infinity;
+  if (attackerCol === targetCol) return 0;
+  return Math.abs(targetCol - attackerCol) * cellWidthPx;
 }
 
 export function resolveUnifiedTargetBodyBounds({ characterBounds, centerX, scaleX = 1, fallbackBounds } = {}) {
