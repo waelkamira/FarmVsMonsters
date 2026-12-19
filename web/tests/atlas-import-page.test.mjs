@@ -962,6 +962,7 @@ test("Atlas import and saved monster editor use the same add and replace audio c
 
 
 test("Atlas reimport drafts preserve legacy monster combat inputs used by the saved editor migration", () => {
+  const unifiedProfile = readFileSync(new URL("../game/studio/unifiedMonsterCombatProfile.mjs", import.meta.url), "utf8");
   assert.match(folderImporter, /candidate\.monsterBehavior = existingAsset\?\.monsterBehavior \|\| null/);
   assert.match(folderImporter, /candidate\.projectileTextureKey = existingAsset\?\.projectileTextureKey \|\| null/);
   assert.match(folderImporter, /candidate\.fxLoadoutProjectileTextureKey = existingAsset\?\.fxLoadoutProjectileTextureKey \|\| null/);
