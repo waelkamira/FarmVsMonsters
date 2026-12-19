@@ -195,7 +195,7 @@ test("Atlas import exposes and persists a gameplay-size control for single and f
   assert.match(importPageCss, /fx-atlas-import-range-column\{[\s\S]*align-content:start/);
   assert.match(importPageCss, /fx-atlas-import-range-column>\.fx-atlas-game-size-control--panel\{[\s\S]*padding:7px 9px!important/);
   assert.match(importPageCss, /fx-atlas-import-range-column>\.fx-atlas-game-size-control--panel>small\{\s*display:none/);
-  assert.match(folderImporter, /const workspaceScalePercent = Math\.max\(100, Math\.min\(1000, Number\(activeWorkspaceOverrides\?\.scalePercent \?\? selectedCharacter\?\.combat\?\.sizePercent \?\? candidate\.gameScalePercent\) \|\| 100\)\)/);
+  assert.match(folderImporter, /const workspaceScalePercent = normalizeAtlasWorkspaceScalePercent\(activeWorkspaceOverrides\?\.scalePercent/);
   assert.match(folderImporter, /gameScaleEdited: true/);
   assert.match(folderImporter, /gameScalePercent=\{workspaceScalePercent\}/);
   assert.match(folderImporter, /onGameScaleChange=\{changeGameScale\}/);
@@ -826,7 +826,7 @@ test("saved Atlas characters keep identity editing in the import workspace and p
 
 test("selecting a saved Studio asset loads and saves that asset's own identity, scale, and combat values", () => {
   assert.match(folderImporter, /const workspaceName = activeWorkspaceOverrides\?\.name \?\?/);
-  assert.match(folderImporter, /const workspaceScalePercent = Math\.max\(100, Math\.min\(1000, Number\(activeWorkspaceOverrides\?\.scalePercent \?\? selectedCharacter\?\.combat\?\.sizePercent/);
+  assert.match(folderImporter, /const workspaceScalePercent = normalizeAtlasWorkspaceScalePercent\(activeWorkspaceOverrides\?\.scalePercent/);
   assert.match(folderImporter, /const workspaceCombatSettings = activeWorkspaceOverrides\?\.combatSettings \?\? savedWorkspaceCombatSettings/);
   assert.match(folderImporter, /settings: \{ name: selectedCharacter\.name \|\| selectedCharacter\.id, scale, combatSettings: settings \}/);
   assert.match(folderImporter, /name: String\(workspaceName\)\.trim\(\)/);
@@ -837,7 +837,7 @@ test("selecting a saved Studio asset loads and saves that asset's own identity, 
 test("Atlas import workspace and saved monster editor clamp the game scale to the same 1x-10x range", () => {
   const singleImage = readFileSync(new URL("../app/studio/single-image/page.jsx", import.meta.url), "utf8");
   assert.match(folderImporter, /const workspaceScalePercent = Math\.max\(100, Math\.min\(1000, Number\(activeWorkspaceOverrides\?\.scalePercent \?\? selectedCharacter\?\.combat\?\.sizePercent \?\? candidate\.gameScalePercent\) \|\| 100\)\)/);
-  assert.match(singleImage, /const scalePercent = activeWorkspaceOverrides\?\.scalePercent \?\? Math\.max\(100, Math\.min\(1000, Number\(asset\.combat\?\.sizePercent\) \|\| 100\)\)/);
+  assert.match(singleImage, /const scalePercent = normalizeAtlasWorkspaceScalePercent\(activeWorkspaceOverrides\?\.scalePercent/);
 });
 
 test("editing projectile loadout or unified combat after review requires reviewing the Atlas candidate again", () => {
@@ -865,7 +865,7 @@ test("saved Atlas candidates switch the import preview into the persisted Studio
   assert.match(folderImporter, /onRemoveAudioFile=/);
   assert.match(folderImporter, /operation: "set-monster-workspace-settings"/);
   assert.match(folderImporter, /operation: "set-monster-workspace-settings"/);
-  assert.match(folderImporter, /import \{ mergeAtlasWorkspaceCombatSettings \} from "\.\/atlasWorkspaceCombatSettings\.mjs"/);
+  assert.match(folderImporter, /import \{ getAtlasWorkspaceCombatSettings, mergeAtlasWorkspaceCombatSettings, normalizeAtlasWorkspaceScalePercent \} from "\.\/atlasWorkspaceCombatSettings\.mjs"/);
   assert.match(folderImporter, /mergeAtlasWorkspaceCombatSettings\(workspaceCombatSettings, selectedCharacter\.combat \|\| \{\}\)/);
   assert.match(folderImporter, /onSaveGameScale=\{selectedCharacter \? saveSavedWorkspaceSettings/);
 });
