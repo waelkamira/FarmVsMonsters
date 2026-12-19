@@ -975,7 +975,7 @@ test("Atlas reimport drafts preserve legacy monster combat inputs used by the sa
   assert.match(folderImporter, /candidate\.monsterProductionProfile = existingAsset\?\.monsterProductionProfile \|\| null/);
   assert.match(folderImporter, /monsterProductionProfile: candidate\.monsterProductionProfile \|\| candidate\.validation\.parsed\.monsterProductionProfile \|\| null/);
   assert.match(folderImporter, /monsterBehavior: candidate\.monsterBehavior \|\| candidate\.validation\.parsed\.monsterBehavior \|\| null/);
-  assert.match(folderImporter, /atlasAudio: candidate\.atlasAudio \|\| \[\]/);
+  assert.match(folderImporter, /atlasAudio: candidate\.atlasAudio \|\| candidate\.validation\.parsed\?\.atlasAudio \|\| \[\]/);
   assert.match(folderImporter, /behavior: candidate\.behavior \|\| candidate\.combatSettings\?\.behavior \|\| candidate\.validation\.parsed\.combat\?\.mode \|\| null/);
   assert.match(folderImporter, /atlasFormat: candidate\.validation\.parsed\?\.format \|\| null/);
   assert.match(folderImporter, /atlasAudio: candidate\.atlasAudio \|\| candidate\.validation\.parsed\?\.atlasAudio \|\| \[\]/);
