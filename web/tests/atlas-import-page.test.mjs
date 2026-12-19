@@ -196,6 +196,7 @@ test("Atlas import exposes and persists a gameplay-size control for single and f
   assert.match(importPageCss, /fx-atlas-import-range-column>\.fx-atlas-game-size-control--panel\{[\s\S]*padding:7px 9px!important/);
   assert.match(importPageCss, /fx-atlas-import-range-column>\.fx-atlas-game-size-control--panel>small\{\s*display:none/);
   assert.match(folderImporter, /const workspaceScalePercent = normalizeAtlasWorkspaceScalePercent\(activeWorkspaceOverrides\?\.scalePercent/);
+  assert.match(folderImporter, /activeWorkspaceOverrides\?\.scalePercent \?\? \(selectedCharacter \? selectedCharacter\.combat\?\.sizePercent : candidate\.gameScalePercent\)/);
   assert.match(folderImporter, /gameScaleEdited: true/);
   assert.match(folderImporter, /gameScalePercent=\{workspaceScalePercent\}/);
   assert.match(folderImporter, /onGameScaleChange=\{changeGameScale\}/);
