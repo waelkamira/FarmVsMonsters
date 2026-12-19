@@ -46,17 +46,7 @@ function FolderCandidate({ candidate, assets = [], disabled, reviewAction, defau
   const activeWorkspaceOverrides = workspaceOverrides?.assetId === selectedCharacter?.id
     ? workspaceOverrides
     : null;
-  const savedWorkspaceCombatSettings = selectedCharacter ? {
-    behavior: selectedCharacter.combat?.mode || "melee",
-    hp: selectedCharacter.combat?.hp ?? 150,
-    energyCost: selectedCharacter.combat?.energyCost ?? 60,
-    damage: selectedCharacter.combat?.damage ?? 30,
-    cooldownMs: selectedCharacter.combat?.cooldownMs ?? 1800,
-    range: selectedCharacter.combat?.range ?? 500,
-    energyAmount: selectedCharacter.combat?.energyAmount ?? 15,
-    energyIntervalMs: selectedCharacter.combat?.energyIntervalMs ?? 12000,
-    statusEffectId: selectedCharacter.combat?.statusEffectId || ""
-  } : candidate.combatSettings || {};
+  const savedWorkspaceCombatSettings = selectedCharacter ? getAtlasWorkspaceCombatSettings(selectedCharacter) : candidate.combatSettings || {};
   const workspaceName = activeWorkspaceOverrides?.name ?? (selectedCharacter?.name || selectedCharacter?.id || candidate.name);
   const workspaceScalePercent = Math.max(100, Math.min(1000, Number(activeWorkspaceOverrides?.scalePercent ?? selectedCharacter?.combat?.sizePercent ?? candidate.gameScalePercent) || 100));
   const workspaceCombatSettings = activeWorkspaceOverrides?.combatSettings ?? savedWorkspaceCombatSettings;
