@@ -353,6 +353,16 @@ export function resolveUnifiedTargetBodyBounds({ characterBounds, centerX, scale
   };
 }
 
+export function resolveUnifiedGridCellDistance({ attackerColumn, targetColumn, cellSizePx } = {}) {
+  if (!Number.isInteger(attackerColumn) || !Number.isInteger(targetColumn) ||
+      !finite(cellSizePx) || cellSizePx <= 0) {
+    throw new RangeError("INVALID_UNIFIED_GRID_CELL_DISTANCE");
+  }
+  // Stage 1 (zero) is the same grid cell; each additional stage permits
+  // exactly one more column of separation.
+  return Math.abs(attackerColumn - targetColumn) * cellSizePx;
+}
+
 export function resolveUnifiedEdgeDistance({
   attackerX, targetX, attackerWidthPx, targetWidthPx,
   attackerOffsetXPx = 0, targetOffsetXPx = 0
