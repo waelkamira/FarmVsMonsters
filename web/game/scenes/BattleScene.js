@@ -40,6 +40,7 @@ import {
   resolveUnifiedAttackRangePx,
   resolveUnifiedCollisionBounds,
   resolveUnifiedEdgeDistance,
+  resolveUnifiedGridCellDistance,
   resolveUnifiedTargetBodyBounds,
   resolveUnifiedHitAreaBounds
 } from "../rules/unifiedCombatEngine.mjs";
@@ -5655,33 +5656,28 @@ export default class BattleScene extends Scene {
             plant.studioPlant?.combat?.mode === "blocker" ||
             plant.studioPlant?.combat?.blocksMonsters === true) &&
           !monster.testArenaSuppressAttacks);
+    const resolveGridColumn = (localX) => PhaserMath.Clamp(
+      Math.floor(((localX + GRID_WIDTH / 2) / GRID_WIDTH) * COLUMNS),
+      0,
+      COLUMNS - 1
+    );
     const distanceToTarget = (candidate) => {
       if (!candidate?.view?.active) return Infinity;
-      const visualBounds = candidate.view.getBounds();
-      // Gameplay range uses the authored character body, not the combined
-      // Phaser bounds of artwork, ground shadows, and attached visual effects.
-      const targetBounds = resolveUnifiedTargetBodyBounds({
-        characterBounds: candidate.view.getData?.("studioCharacterBounds"),
-        centerX: candidate.view.x,
-        scaleX: candidate.view.scaleX,
-        fallbackBounds: visualBounds
-      }) || visualBounds;
-      const horizontal = resolveUnifiedEdgeDistance({
-        attackerX: frameMetrics.centerX,
-        targetX: targetBounds.centerX,
-        attackerWidthPx: collision.widthPx,
-        targetWidthPx: targetBounds.width,
-        attackerOffsetXPx: collisionOffset
+      // Authored range stages are measured in actual board columns, not
+      // sprite/body edge pixels. In particular, stage 1 (zero) is valid only
+      // while the monster and plant occupy the exact same grid cell.
+      const attackerColumn = resolveGridColumn(monster.localX);
+      const targetLocalX = isCharmed
+        ? candidate.localX
+        : this.worldToLane(candidate).localX;
+      const targetColumn = Number.isInteger(candidate.col)
+        ? PhaserMath.Clamp(candidate.col, 0, COLUMNS - 1)
+        : resolveGridColumn(targetLocalX);
+      return resolveUnifiedGridCellDistance({
+        attackerColumn,
+        targetColumn,
+        cellSizePx: gridCellWidthPx
       });
-      // Lane-locked combat uses horizontal body-edge distance only. Atlas
-      // sprite anchors and frame heights can differ vertically even when two
-      // characters occupy the same gameplay lane; including that visual offset
-      // in attack range makes close-range monsters walk past their targets.
-      const laneOnly = profile.targeting?.laneOnly !== false;
-      if (laneOnly) return horizontal;
-      const vertical = Math.max(0, Math.abs(targetBounds.centerY - frameMetrics.centerY) -
-        (targetBounds.height + frameMetrics.height) * 0.5);
-      return Math.hypot(horizontal, vertical);
     };
     const laneOnly = profile.targeting?.laneOnly !== false;
     const targetDirection = isCharmed ? 1 : -1;
