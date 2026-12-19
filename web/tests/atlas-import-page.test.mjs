@@ -22,6 +22,17 @@ const trajectoryEditor = readFileSync(new URL("../app/fx-studio/ProjectileTrajec
 const battleScene = readFileSync(new URL("../game/scenes/BattleScene.js", import.meta.url), "utf8");
 const previewScene = readFileSync(new URL("../game/studio/atlasPreviewScene.mjs", import.meta.url), "utf8");
 
+test("Atlas animation range apply button shares the input row in import and saved editor", async () => {
+  const preview = await readFile(new URL("../app/fx-studio/AtlasImportAnimationPreview.jsx", import.meta.url), "utf8");
+  const styles = await readFile(new URL("../app/fx-studio/fx-studio-additions.css", import.meta.url), "utf8");
+  const fieldsStart = preview.indexOf('<div className="fx-atlas-import-range-fields">');
+  const fieldsEnd = preview.indexOf('</div>', fieldsStart);
+  const fields = preview.slice(fieldsStart, fieldsEnd);
+  assert.ok(fields.indexOf('className="fx-atlas-import-range-apply"') > fields.indexOf('نهاية حركة '), "apply button must be inside the start/end fields row");
+  assert.match(styles, /\.fx-atlas-import-range-fields\s*\{[\s\S]*grid-template-columns:minmax\(0,1fr\) minmax\(0,1fr\) auto!important/);
+  assert.match(styles, /\.fx-atlas-import-range-fields \.fx-atlas-import-range-apply\s*\{[\s\S]*align-self:end!important/);
+});
+
 test("Atlas import preview carries edited Atlas combat metadata through validation and persistence", () => {
   assert.match(preview, /onAtlasCombatChange = null/);
   assert.match(preview, /hitFrame: asset\.atlasCombat\.hitFrame \?\? 0/);
