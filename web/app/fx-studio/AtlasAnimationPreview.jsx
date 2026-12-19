@@ -332,8 +332,8 @@ function AtlasFrameStripEditor({ animations, frames, image, selectedAnimation, o
           frames.some((frame) => atlasFrameIndex(frame, frames) === Number(range.end)) &&
           Number(range.start) <= Number(range.end);
         return <div className={"fx-atlas-unified-range-row" + (name === selectedAnimation ? " is-selected" : "")} key={name}>
-          <button type="button" className="fx-atlas-unified-range-name" onClick={() => onSelectAnimation(name)}>{name}</button>
           <div className="fx-atlas-unified-range-controls">
+            <button type="button" className="fx-atlas-unified-range-name" onClick={() => onSelectAnimation(name)}>{name}</button>
             <label>البداية
               <input type="number" min="0" max={Math.max(0, ...frames.map((frame) => atlasFrameIndex(frame, frames)))}
                 step="1" value={range.start} onFocus={() => onSelectAnimation(name)}
