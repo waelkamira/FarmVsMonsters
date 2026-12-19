@@ -212,6 +212,9 @@ function FolderCandidate({ candidate, assets = [], disabled, reviewAction, defau
     fxProfile: candidate.fxProfile || { version: 1, profile: {} },
     combat: {
       ...(candidate.validation.parsed?.combat || {}),
+      // Existing Studio combat is the canonical reimport baseline; the editable
+      // workspace fields below then override it exactly as in the saved editor.
+      ...(candidate.savedCombat || {}),
       ...(candidate.combatSettings || {}),
       ...(candidate.projectileCombat || {}),
       // Match the saved workspace contract: combat.sizePercent is stored as a percentage.
@@ -389,6 +392,7 @@ export default function AtlasFolderImport({ assets = [], busy, defaultType, onIm
           : [];
         const existingAsset = assets.find((asset) => asset.id === candidate.id && asset.type === candidate.type && asset.status !== "archived");
         const existingCombat = existingAsset?.combat || {};
+        candidate.savedCombat = existingCombat;
         candidate.gameScalePercent = normalizeAtlasWorkspaceScalePercent(existingCombat.sizePercent);
         candidate.gameScaleEdited = false;
         candidate.flipX = existingAsset?.flipX === true;
