@@ -333,21 +333,23 @@ function AtlasFrameStripEditor({ animations, frames, image, selectedAnimation, o
           Number(range.start) <= Number(range.end);
         return <div className={"fx-atlas-unified-range-row" + (name === selectedAnimation ? " is-selected" : "")} key={name}>
           <button type="button" className="fx-atlas-unified-range-name" onClick={() => onSelectAnimation(name)}>{name}</button>
-          <label>البداية
-            <input type="number" min="0" max={Math.max(0, ...frames.map((frame) => atlasFrameIndex(frame, frames)))}
-              step="1" value={range.start} onFocus={() => onSelectAnimation(name)}
-              onChange={(event) => updateNumber(name, "start", event.target.value)} />
-          </label>
-          <label>النهاية
-            <input type="number" min="0" max={Math.max(0, ...frames.map((frame) => atlasFrameIndex(frame, frames)))}
-              step="1" value={range.end} onFocus={() => onSelectAnimation(name)}
-              onChange={(event) => updateNumber(name, "end", event.target.value)} />
-          </label>
-          <button type="button" disabled={!valid} onClick={() => {
-            onSetFrameRange(name, Number(range.start), Number(range.end));
-            setDrafts((current) => { const next = { ...current }; delete next[name]; return next; });
-            onSelectAnimation(name);
-          }} className="fx-atlas-unified-range-apply">تطبيق النطاق</button>
+          <div className="fx-atlas-unified-range-controls">
+            <label>البداية
+              <input type="number" min="0" max={Math.max(0, ...frames.map((frame) => atlasFrameIndex(frame, frames)))}
+                step="1" value={range.start} onFocus={() => onSelectAnimation(name)}
+                onChange={(event) => updateNumber(name, "start", event.target.value)} />
+            </label>
+            <label>النهاية
+              <input type="number" min="0" max={Math.max(0, ...frames.map((frame) => atlasFrameIndex(frame, frames)))}
+                step="1" value={range.end} onFocus={() => onSelectAnimation(name)}
+                onChange={(event) => updateNumber(name, "end", event.target.value)} />
+            </label>
+            <button type="button" disabled={!valid} onClick={() => {
+              onSetFrameRange(name, Number(range.start), Number(range.end));
+              setDrafts((current) => { const next = { ...current }; delete next[name]; return next; });
+              onSelectAnimation(name);
+            }} className="fx-atlas-unified-range-apply">تطبيق النطاق</button>
+          </div>
         </div>;
       })}
       {!names.length && <p>أنشئ حركة أولاً لتحديد نطاقها.</p>}
