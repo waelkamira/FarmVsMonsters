@@ -725,6 +725,7 @@ test("Atlas import and monster editor render identity fields in the shared Atlas
   assert.match(folderImporter, /<AtlasAnimationPreview key=\{[\s\S]*?identityFields=\{candidate\.validation\.valid \?/);
   assert.match(folderImporter, /<label>نوع الشخصية<select value=\{selectedCharacter\?\.type \|\| candidate\.type\}/);
   assert.match(folderImporter, /<label>اسم الشخصية<input/);
+  assert.match(folderImporter, /<section className="fx-atlas-identity-fields" aria-label="هوية الشخصية">/);
   const singleImage = readFileSync(new URL("../app/studio/single-image/page.jsx", import.meta.url), "utf8");
   assert.match(singleImage, /identityFields=\{identityFields\}/);
   assert.match(preview, /<h3>\{previewMode === "import" \? "استيراد شخصيات Atlas" : "محرر Atlas الموحد"\}<\/h3>\{identityFields\}/);
