@@ -1789,3 +1789,32 @@
   .fx-atlas-import-range-fields .fx-atlas-import-range-apply,
   .fx-atlas-import-range-fields button{grid-column:1}
 }
+
+
+/* Keep the Apply action on the same baseline as the start/end frame inputs
+   in both Atlas import and the saved monster editor. */
+.fx-atlas-import-range-fields{
+  display:grid!important;
+  grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto!important;
+  align-items:end!important;
+  gap:10px!important;
+}
+.fx-atlas-import-range-fields .fx-atlas-import-range-apply{
+  grid-column:auto!important;
+  align-self:end!important;
+  width:auto!important;
+  min-width:76px!important;
+  min-height:40px!important;
+  height:40px!important;
+  box-sizing:border-box!important;
+  white-space:nowrap;
+}
+@container (max-width:300px){
+  .fx-atlas-import-range-fields{
+    grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto!important;
+  }
+  .fx-atlas-import-range-fields .fx-atlas-import-range-apply{
+    grid-column:auto!important;
+    width:auto!important;
+  }
+}
