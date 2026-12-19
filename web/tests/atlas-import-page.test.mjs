@@ -708,7 +708,9 @@ test("Atlas re-import initializes editable settings from the existing Studio cha
   ]) {
     assert.ok(folderImporter.includes('"' + field + '"'), "re-import must hydrate editable " + field);
   }
-  assert.match(folderImporter, /candidate\.projectileCombat = Object\.fromEntries\(existingProjectileFields/);
+  assert.match(folderImporter, /candidate\.projectileCombat = \{/);
+  assert.match(folderImporter, /projectile: existingCombat\.projectile \|\| null/);
+  assert.match(folderImporter, /existingProjectileFields[\s\S]*?projectile: existingCombat\.projectile/);
   assert.match(folderImporter, /candidate\.fxProfile = existingAsset\?\.fxProfile/);
   assert.match(folderImporter, /candidate\.effects = Array\.isArray\(existingAsset\?\.effects\)/);
   assert.match(folderImporter, /candidate\.unifiedCombatProfile = existingAsset\?\.unifiedCombatProfile/);
