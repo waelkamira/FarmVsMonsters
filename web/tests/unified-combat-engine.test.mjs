@@ -722,3 +722,46 @@ test("projectiles use the same eight grid-distance stages as direct attacks", ()
   assert.doesNotThrow(() => validateUnifiedCombatProfile(makeProfile([makeAttack({ rangeStage: 2, means: "projectile", projectile: { id: "shot" } })])));
   assert.equal(resolveUnifiedAttackRangePx(makeAttack({ rangeStage: 2, means: "projectile" }), 160), 161);
 });
+
+
+test("authored grid-cell contact range never expands through legacy hysteresis", () => {
+  const attack = makeAttack({
+    rangeStage: 1,
+    maxRange: 1,
+    rangeHysteresis: 200
+  });
+  const profile = makeProfile([attack]);
+  const target = { id: "plant-one-cell-away", alive: true };
+  const state = createUnifiedCombatState();
+
+  const outside = advanceUnifiedCombat(state, {
+    profile, deltaMs: 1, target, distance: 160
+  });
+  assert.equal(outside.events.some((event) => event.type === "attack-start"), false,
+    "zero empty cells must not reach across a full 160px grid cell");
+
+  const contact = advanceUnifiedCombat(state, {
+    profile, deltaMs: 1, target, distance: 1
+  });
+  assert.equal(contact.events.some((event) => event.type === "attack-start"), true,
+    "the monster may attack at the exact contact boundary");
+});
+
+test("authored contact attack is cancelled at release if a full cell gap opens", () => {
+  const attack = makeAttack({
+    rangeStage: 1,
+    maxRange: 1,
+    rangeHysteresis: 200
+  });
+  const profile = makeProfile([attack]);
+  const state = createUnifiedCombatState();
+  const target = { id: "plant-1", alive: true };
+
+  advanceUnifiedCombat(state, { profile, deltaMs: 1, target, distance: 1 });
+  const release = advanceUnifiedCombat(state, {
+    profile, deltaMs: 1400, target, distance: 160
+  });
+
+  assert.equal(release.events.some((event) => event.type === "direct-attack-release"), false);
+  assert.equal(release.events.some((event) => event.type === "attack-missed"), true);
+});
