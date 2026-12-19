@@ -696,8 +696,11 @@ test("Atlas import opens the unified combat editor for a matching existing chara
 
 test("Atlas re-import initializes editable settings from the existing Studio character", () => {
   assert.match(folderImporter, /const existingAsset = assets\.find\(\(asset\) => asset\.id === candidate\.id && asset\.type === candidate\.type && asset\.status !== "archived"\)/);
-  assert.match(folderImporter, /candidate\.gameScalePercent = Math\.max\(100, Math\.min\(1000, Math\.round\(Number\(existingCombat\.sizePercent\) \|\| 100\)\)\)/);
-  assert.match(folderImporter, /behavior: existingCombat\.mode \|\| "melee"/);
+  assert.match(folderImporter, /candidate\.gameScalePercent = normalizeAtlasWorkspaceScalePercent\(existingCombat\.sizePercent\)/);
+  assert.match(folderImporter, /\.\.\.getAtlasWorkspaceCombatSettings\(existingAsset \|\| \{ combat: existingCombat \}\)/);
+  for (const field of ["projectileSpeed", "projectileHeight", "projectileSizePercent", "projectileCollisionRadius", "projectileRotation", "projectileTrajectoryType", "projectileEffectColor"]) {
+    assert.ok(folderImporter.includes(field + ":"), "re-import must retain editable " + field);
+  }
   assert.match(folderImporter, /candidate\.projectileAssetId = existingCombat\.projectile\?\.id \|\| existingAsset\?\.fxProfile\?\.profile\?\.projectileAttachment\?\.assetId \|\| ""/);
   assert.match(folderImporter, /candidate\.flipX = existingAsset\?\.flipX === true/);
 });
