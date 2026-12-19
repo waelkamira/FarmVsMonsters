@@ -1137,6 +1137,16 @@ export default class BattleScene extends Scene {
     return { u, v, inside: false };
   }
 
+  gridCellAtWorldPoint(point) {
+    if (!point || !Number.isFinite(point.x) || !Number.isFinite(point.y)) return null;
+    const coordinates = this.boardCoordinates(point.x, point.y);
+    if (!coordinates.inside) return null;
+    return {
+      col: PhaserMath.Clamp(Math.floor(coordinates.u * COLUMNS), 0, COLUMNS - 1),
+      row: PhaserMath.Clamp(Math.floor(coordinates.v * LANES), 0, LANES - 1)
+    };
+  }
+
   gridToWorld(col, row, offsetX = 0, offsetY = 0) {
     return this.interpolateCell(
       col,
@@ -3909,6 +3919,15 @@ export default class BattleScene extends Scene {
       plant.cooldown = advanceCooldown(cooldownMs, deltaMs);
       if (plant.cooldown > 0) continue;
       const plantLaneX = this.worldToLane(plant).localX;
+      const plantGridCell = this.gridCellAtWorldPoint(plant.view || plant);
+      const requiresSameGridCell = Number(studioProfile.range) <= 1;
+      const sharesGridCell = (candidate) => {
+        if (!plantGridCell) return false;
+        const targetGridCell = this.gridCellAtWorldPoint(candidate?.view || candidate);
+        return Boolean(targetGridCell &&
+          targetGridCell.col === plantGridCell.col &&
+          targetGridCell.row === plantGridCell.row);
+      };
       // Every shooter is lane-locked: it never targets an adjacent row.
       const plantLanePixelStep = Math.max(0.01, Math.abs(
         this.monsterLanePoint(plantLaneX + 1, plant.row).x - this.monsterLanePoint(plantLaneX, plant.row).x
@@ -3926,7 +3945,8 @@ export default class BattleScene extends Scene {
         // as target eligibility so another valid nearby enemy can be selected.
         isValid: (monster) => monster.alive && !monster.charmed &&
           monster.localX <= GRID_WIDTH / 2 &&
-          (studioProfile?.mode !== "contact" || monster.isEating)
+          (studioProfile?.mode !== "contact" || monster.isEating) &&
+          (!requiresSameGridCell || sharesGridCell(monster))
       });
       if (!target) continue;
       if (studioProfile?.mode === "melee" || studioProfile?.mode === "contact") {
@@ -5684,14 +5704,14 @@ export default class BattleScene extends Scene {
         // overlap: stage 1 is legal only while both character centers occupy
         // the exact same grid cell. This prevents large artwork/collision boxes
         // from turning an adjacent-cell gap into a zero-cell contact attack.
-        const attackerCell = this.boardCoordinates(frameMetrics.centerX, frameMetrics.centerY);
-        const targetCell = this.boardCoordinates(candidate.view.x, candidate.view.y);
-        if (attackerCell.inside && targetCell.inside) {
+        const attackerCell = this.gridCellAtWorldPoint(monster.view);
+        const targetCell = this.gridCellAtWorldPoint(candidate.view);
+        if (attackerCell && targetCell) {
           return resolveUnifiedGridCellDistance({
-            attackerCol: Math.floor(attackerCell.u * COLUMNS),
-            attackerRow: Math.floor(attackerCell.v * LANES),
-            targetCol: Math.floor(targetCell.u * COLUMNS),
-            targetRow: Math.floor(targetCell.v * LANES),
+            attackerCol: attackerCell.col,
+            attackerRow: attackerCell.row,
+            targetCol: targetCell.col,
+            targetRow: targetCell.row,
             cellWidthPx: gridCellWidthPx
           });
         }
