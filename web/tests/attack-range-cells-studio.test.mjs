@@ -1,0 +1,34 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { attackRangeStageToPlantRange, plantRangeToAttackRangeStage } from "../game/studio/attackRangeCells.mjs";
+
+const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
+const atlasCombat = read("../app/fx-studio/AtlasCombatSettings.jsx");
+const monsterEditor = read("../app/fx-studio/UnifiedMonsterCombatEditor.jsx");
+const importer = read("../app/fx-studio/AtlasFolderImport.jsx");
+const monsterPage = read("../app/studio/single-image/page.jsx");
+const plantEditor = read("../app/studio/page.js");
+
+test("plant range stages round-trip to the existing runtime pixel range", () => {
+  for (let stage = 1; stage <= 8; stage += 1) {
+    assert.equal(plantRangeToAttackRangeStage(attackRangeStageToPlantRange(stage)), stage);
+    assert.equal(attackRangeStageToPlantRange(stage), (stage - 1) * 160 + 1);
+  }
+  assert.equal(plantRangeToAttackRangeStage(500), 4);
+});
+
+test("Atlas import exposes the same empty-cell range selector for plant and monster attacks", () => {
+  assert.match(atlasCombat, /AttackRangeCellsControl/);
+  assert.match(atlasCombat, /plantRangeToAttackRangeStage/);
+  assert.match(monsterEditor, /AttackRangeCellsControl/);
+  assert.match(monsterEditor, /attack\.rangeStage/);
+  assert.match(importer, /<details id=\{\"atlas-projectile-link-\" \+ candidate\.key\}[^>]*open/);
+});
+
+test("saved plant and monster editors keep their range controls visible", () => {
+  assert.match(plantEditor, /AttackRangeCellsControl/);
+  assert.match(plantEditor, /attackRangeStageToPlantRange/);
+  assert.match(monsterPage, /<details id=\"atlas-projectile-link\"[^>]*open/);
+  assert.match(monsterEditor, /<details className=\"fx-unified-attack-details\" key=\{attack\.id\} open/);
+});
