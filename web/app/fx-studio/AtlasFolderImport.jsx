@@ -202,11 +202,16 @@ function FolderCandidate({ candidate, assets = [], disabled, reviewAction, defau
     atlasFrames: candidate.validation.parsed?.frames || [],
     atlasFrameConfig: candidateFrameConfig,
     atlasAnimations: candidate.editedAnimations ?? candidate.validation.parsed?.animations ?? {},
+    atlasFormat: candidate.validation.parsed?.format || null,
     atlasCombat: candidate.validation.parsed?.atlasCombat || null,
+    atlasAudio: candidate.atlasAudio || candidate.validation.parsed?.atlasAudio || [],
     flipX: candidate.flipX === true,
-    // Preserve legacy combat inputs so the shared editor derives the same
-    // migration profile here as it does when editing the saved Studio asset.
+    // The preview and the shared editors must consume one complete draft asset.
+    // Keeping a reduced preview-only object caused missing frame/combat/FX data
+    // to fall back to defaults that differed from the saved editor.
     monsterBehavior: candidate.monsterBehavior || candidate.validation.parsed?.monsterBehavior || null,
+    monsterProductionProfile: candidate.monsterProductionProfile || candidate.validation.parsed?.monsterProductionProfile || null,
+    behavior: candidate.behavior || candidate.combatSettings?.behavior || candidate.validation.parsed?.combat?.mode || null,
     projectileTextureKey: candidate.projectileTextureKey || null,
     fxLoadoutProjectileTextureKey: candidate.fxLoadoutProjectileTextureKey || null,
     // Preserve the additional projectile profile fields consumed by
@@ -311,21 +316,7 @@ function FolderCandidate({ candidate, assets = [], disabled, reviewAction, defau
         <label>اسم الشخصية<input type="text" dir="auto" lang="ar" inputMode="text" autoComplete="off" spellCheck={false} value={selectedCharacter ? String(workspaceName || "") : (candidate.name || "")} maxLength={80} required onChange={(event) => { if (selectedCharacter) setWorkspaceOverrides((current) => ({ ...(current || {}), assetId: selectedCharacter.id, name: event.target.value })); else onNameChange(candidate.key, event.target.value); setIdentityMessage(""); }} disabled={disabled || workspaceBusy || savingIdentity} /></label>
         {selectedCharacter && <button type="button" className="fx-atlas-import-save" disabled={disabled || workspaceBusy || savingIdentity || !String(workspaceName || "").trim() || String(workspaceName).trim() === (selectedCharacter.name || selectedCharacter.id)} onClick={saveSavedIdentity}>{savingIdentity ? "جارٍ حفظ الاسم…" : "حفظ اسم الشخصية"}</button>}
         {identityMessage && <p className="fx-help" role="status">{identityMessage}</p>}{workspaceMessage && <p className="fx-help" role="status">{workspaceMessage}</p>}
-      </section> : null} previewMode={selectedCharacter ? "workspace" : "import"} onSaved={onAssetSaved} onClose={() => setPreviewOpen(false)} reviewAction={reviewAction(() => setPreviewOpen(false))} audioFiles={selectedCharacter ? savedAudioFiles : (candidate.audioFiles || [])} onAudioFilesChange={selectedCharacter ? saveSavedAudioCues : (update) => onAudioFilesChange(candidate.key, update)} workspaceDisabled={disabled || workspaceBusy} audioManagement={selectedCharacter ? savedAudioManagement : draftAudioManagement} audioManagementBusy={workspaceBusy} onRemoveAudioFile={(audioId) => { if (window.confirm("سيتم حذف ملف الصوت المملوك وفصله عن الشخصية. هل تريد المتابعة؟")) void manageSavedAudio(null, "remove", audioId); }} sourceWarnings={selectedCharacter ? [] : (candidate.validation.parsed.warnings || [])} asset={selectedCharacter || {
-          id: candidate.id, type: candidate.type, name: candidate.name,
-          path: candidate.imagePreviewUrl, previewUrl: candidate.imagePreviewUrl,
-          atlasFormat: candidate.validation.parsed.format, atlasFrames: candidate.validation.parsed.frames,
-          atlasFrameConfig: candidate.validation.parsed.frameConfig,
-          atlasAnimations: candidate.editedAnimations ?? candidate.validation.parsed.animations,
-          atlasCombat: candidate.validation.parsed.atlasCombat || null,
-          // Keep the import preview's audio resolver on the same legacy cue
-          // contract as the saved editor when metadata contains behavior events.
-          atlasAudio: candidate.atlasAudio || [],
-          monsterBehavior: candidate.monsterBehavior || candidate.validation.parsed.monsterBehavior || null,
-          monsterProductionProfile: candidate.monsterProductionProfile || candidate.validation.parsed.monsterProductionProfile || null,
-          behavior: candidate.behavior || candidate.combatSettings?.behavior || candidate.validation.parsed.combat?.mode || null,
-          flipX: candidate.flipX === true
-        }} onFacingDirectionChange={(value) => { if (!selectedCharacter) onFacingDirectionChange(candidate.key, value); }} gameScalePercent={workspaceScalePercent} onGameScaleChange={(value) => { if (selectedCharacter) setWorkspaceOverrides((current) => ({ ...(current || {}), assetId: selectedCharacter.id, scalePercent: value })); else onGameScaleChange(candidate.key, value); }} onAnimationsChange={(animations) => { if (!selectedCharacter) onAnimationsChange(candidate.key, animations); }} characterCombatSettings={{ type: selectedCharacter?.type || candidate.type, value: workspaceCombatSettings, onChange: (value) => { if (selectedCharacter) setWorkspaceOverrides((current) => ({ ...(current || {}), assetId: selectedCharacter.id, combatSettings: value })); else onCombatSettingsChange(candidate.key, value); }, projectileEditorManaged: true, disabled: disabled || workspaceBusy, onSave: selectedCharacter ? saveSavedWorkspaceSettings : undefined, saving: workspaceBusy }} onSaveGameScale={selectedCharacter ? saveSavedWorkspaceSettings : undefined} belowFrameLibrary={projectileLinkSection} />}
+      </section> : null} previewMode={selectedCharacter ? "workspace" : "import"} onSaved={onAssetSaved} onClose={() => setPreviewOpen(false)} reviewAction={reviewAction(() => setPreviewOpen(false))} audioFiles={selectedCharacter ? savedAudioFiles : (candidate.audioFiles || [])} onAudioFilesChange={selectedCharacter ? saveSavedAudioCues : (update) => onAudioFilesChange(candidate.key, update)} workspaceDisabled={disabled || workspaceBusy} audioManagement={selectedCharacter ? savedAudioManagement : draftAudioManagement} audioManagementBusy={workspaceBusy} onRemoveAudioFile={(audioId) => { if (window.confirm("سيتم حذف ملف الصوت المملوك وفصله عن الشخصية. هل تريد المتابعة؟")) void manageSavedAudio(null, "remove", audioId); }} sourceWarnings={selectedCharacter ? [] : (candidate.validation.parsed.warnings || [])} asset={selectedCharacter || candidateDraftAsset} onFacingDirectionChange={(value) => { if (!selectedCharacter) onFacingDirectionChange(candidate.key, value); }} gameScalePercent={workspaceScalePercent} onGameScaleChange={(value) => { if (selectedCharacter) setWorkspaceOverrides((current) => ({ ...(current || {}), assetId: selectedCharacter.id, scalePercent: value })); else onGameScaleChange(candidate.key, value); }} onAnimationsChange={(animations) => { if (!selectedCharacter) onAnimationsChange(candidate.key, animations); }} characterCombatSettings={{ type: selectedCharacter?.type || candidate.type, value: workspaceCombatSettings, onChange: (value) => { if (selectedCharacter) setWorkspaceOverrides((current) => ({ ...(current || {}), assetId: selectedCharacter.id, combatSettings: value })); else onCombatSettingsChange(candidate.key, value); }, projectileEditorManaged: true, disabled: disabled || workspaceBusy, onSave: selectedCharacter ? saveSavedWorkspaceSettings : undefined, saving: workspaceBusy }} onSaveGameScale={selectedCharacter ? saveSavedWorkspaceSettings : undefined} belowFrameLibrary={projectileLinkSection} />}
       </details>}
       {!previewOpen && candidate.validation.valid && candidate.audioErrors?.length === 0 && <label className="fx-atlas-review-check">
         <input type="checkbox" data-atlas-review-pending={candidate.reviewed !== true && !candidate.result?.ok ? "true" : undefined} checked={candidate.reviewed === true} disabled={disabled}
