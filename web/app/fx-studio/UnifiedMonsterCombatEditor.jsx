@@ -206,7 +206,7 @@ export default function UnifiedMonsterCombatEditor({ asset, assets = [], onSaved
         <TextField label="معرّف الهجوم" value={attack.id} onChange={(next) => patchAttack(attack.id, (current) => ({ ...current, id: next }))} disabled={disabled}/>
         <label>مفعّل<input type="checkbox" checked={attack.enabled !== false} disabled={disabled}
           onChange={(event) => patchAttack(attack.id, (current) => ({ ...current, enabled: event.target.checked }))}/></label>
-        <AttackRangeCellsControl value={attack.rangeStage ?? 1} disabled={disabled} onChange={(rangeStage) => patchAttack(attack.id, (current) => ({ ...current, rangeStage, range: rangeStage === 1 ? "close" : rangeStage <= 4 ? "medium" : "long" }))}/>
+        <AttackRangeCellsControl label="عدد المربعات الفارغة بين الوحش والنبتة" value={attack.rangeStage ?? 1} disabled={disabled} onChange={(rangeStage) => patchAttack(attack.id, (current) => ({ ...current, rangeStage, range: rangeStage === 1 ? "close" : rangeStage <= 4 ? "medium" : "long" }))}/>
         <SelectField label="وسيلة الهجوم" value={attack.means} options={[["bite","عضّ"],["strike","ضرب"],["tool","أداة"],["projectile","مقذوف"],["energy","طاقة"],["wave","موجة"]]}
           onChange={(next) => patchAttack(attack.id, (current) => ({ ...current, means: next,
             projectile: next === "projectile" ? current.projectile : null }))} disabled={disabled}/>
