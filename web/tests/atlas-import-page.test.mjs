@@ -961,6 +961,17 @@ test("Atlas import and saved monster editor use the same add and replace audio c
 });
 
 
+test("Atlas reimport drafts preserve legacy monster combat inputs used by the saved editor migration", () => {
+  assert.match(folderImporter, /candidate\.monsterBehavior = existingAsset\?\.monsterBehavior \|\| null/);
+  assert.match(folderImporter, /candidate\.projectileTextureKey = existingAsset\?\.projectileTextureKey \|\| null/);
+  assert.match(folderImporter, /candidate\.fxLoadoutProjectileTextureKey = existingAsset\?\.fxLoadoutProjectileTextureKey \|\| null/);
+  assert.match(folderImporter, /monsterBehavior: candidate\.monsterBehavior \|\| candidate\.validation\.parsed\?\.monsterBehavior \|\| null/);
+  assert.match(folderImporter, /projectileTextureKey: candidate\.projectileTextureKey \|\| null/);
+  assert.match(folderImporter, /fxLoadoutProjectileTextureKey: candidate\.fxLoadoutProjectileTextureKey \|\| null/);
+  assert.match(unifiedProfile, /asset\.monsterBehavior\?\.attacks/);
+  assert.match(unifiedProfile, /asset\.projectileTextureKey \|\| asset\.fxLoadoutProjectileTextureKey/);
+});
+
 test("Atlas import workspace and saved monster editor hydrate combat and scale from one shared contract", async () => {
   const singleImage = readFileSync(new URL("../app/studio/single-image/page.jsx", import.meta.url), "utf8");
   const workspaceSettings = readFileSync(new URL("../app/fx-studio/atlasWorkspaceCombatSettings.mjs", import.meta.url), "utf8");
