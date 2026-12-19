@@ -32,7 +32,7 @@ test("destroy during an active audio batch rolls back loaded files before detach
   });
 
   const loading = manager.loadGroup("battle");
-  await Promise.resolve();
+  await new Promise((resolve) => setImmediate(resolve));
   assert.equal(queued.length, 2);
 
   manager.destroy();
