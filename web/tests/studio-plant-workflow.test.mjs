@@ -347,6 +347,6 @@ test("Atlas import drafts and saved Studio editors share the normalized projecti
   assert.match(battleScene, /attachmentScale = Math\.max\(0\.25, Math\.min\(2\.5, Number\(attachment\?\.scale \?\? 1\)\)\)/);
   assert.match(battleScene, /sprite\.setFlipX\(attachment\?\.flipX === true\)/);
   assert.match(atlasImportClient, /form\.set\("projectileLoadout", JSON\.stringify\(/);
-  assert.match(atlasImportClient, /form\.set\("projectileAttachment", JSON\.stringify\(candidate\.projectileAttachment/);
+  assert.match(atlasImportClient, /form\.set\("projectileAttachment", JSON\.stringify\(\s*candidate\.projectileAttachment\s*\|\|\s*candidate\.fxProfile\?\.profile\?\.projectileAttachment/);
   assert.match(atlasImportClient, /form\.set\("unifiedMonsterCombatProfile", JSON\.stringify\(candidate\.unifiedCombatProfile\)\)/);
 });
