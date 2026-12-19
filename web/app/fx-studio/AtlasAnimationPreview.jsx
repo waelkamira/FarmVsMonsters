@@ -347,7 +347,7 @@ function AtlasFrameStripEditor({ animations, frames, image, selectedAnimation, o
             onSetFrameRange(name, Number(range.start), Number(range.end));
             setDrafts((current) => { const next = { ...current }; delete next[name]; return next; });
             onSelectAnimation(name);
-          }}>تطبيق النطاق</button>
+          }} className="fx-atlas-unified-range-apply">تطبيق النطاق</button>
         </div>;
       })}
       {!names.length && <p>أنشئ حركة أولاً لتحديد نطاقها.</p>}
