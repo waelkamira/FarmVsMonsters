@@ -35,7 +35,7 @@ function AtlasImportedMonsterEditor({ asset, assets, onSaved, readOnly }) {
   const activeWorkspaceOverrides = workspaceOverrides?.assetId === asset.id ? workspaceOverrides : null;
   const savedCombatSettings = getAtlasWorkspaceCombatSettings(asset);
   const displayName = activeWorkspaceOverrides?.name ?? (asset.name || asset.id);
-  const scalePercent = activeWorkspaceOverrides?.scalePercent ?? normalizeAtlasWorkspaceScalePercent(asset.combat?.sizePercent);
+  const scalePercent = normalizeAtlasWorkspaceScalePercent(activeWorkspaceOverrides?.scalePercent ?? asset.combat?.sizePercent);
   const combatSettings = activeWorkspaceOverrides?.combatSettings ?? savedCombatSettings;
   const setDisplayName = (value) => setWorkspaceOverrides((current) => ({ ...(current || {}), assetId: asset.id, name: value }));
   const setScalePercent = (value) => setWorkspaceOverrides((current) => ({ ...(current || {}), assetId: asset.id, scalePercent: value }));
