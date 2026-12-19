@@ -402,9 +402,12 @@ export default function AtlasFolderImport({ assets = [], busy, defaultType, onIm
           "projectileCurveY", "projectileLaunchOffsetX", "projectileLaunchOffsetY",
           "projectileTargetOffsetX", "projectileTargetOffsetY"
         ];
-        candidate.projectileCombat = Object.fromEntries(existingProjectileFields
-          .filter((field) => Object.prototype.hasOwnProperty.call(existingCombat, field))
-          .map((field) => [field, existingCombat[field]]));
+        candidate.projectileCombat = {
+          ...Object.fromEntries(existingProjectileFields
+            .filter((field) => Object.prototype.hasOwnProperty.call(existingCombat, field))
+            .map((field) => [field, existingCombat[field]])),
+          projectile: existingCombat.projectile || null
+        };
         candidate.fxProfile = existingAsset?.fxProfile || { version: 1, profile: {} };
         candidate.effects = Array.isArray(existingAsset?.effects) ? existingAsset.effects : [];
         candidate.unifiedCombatProfile = existingAsset?.unifiedCombatProfile || null;
