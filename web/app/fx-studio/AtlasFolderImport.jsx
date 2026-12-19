@@ -378,20 +378,12 @@ export default function AtlasFolderImport({ assets = [], busy, defaultType, onIm
           : [];
         const existingAsset = assets.find((asset) => asset.id === candidate.id && asset.type === candidate.type && asset.status !== "archived");
         const existingCombat = existingAsset?.combat || {};
-        candidate.gameScalePercent = Math.max(100, Math.min(1000, Math.round(Number(existingCombat.sizePercent) || 100)));
+        candidate.gameScalePercent = normalizeAtlasWorkspaceScalePercent(existingCombat.sizePercent);
         candidate.gameScaleEdited = false;
         candidate.flipX = existingAsset?.flipX === true;
         candidate.facingDirectionEdited = false;
         candidate.combatSettings = {
-          behavior: existingCombat.mode || "melee",
-          energyCost: existingCombat.energyCost ?? 60,
-          hp: existingCombat.hp ?? 150,
-          cooldownMs: existingCombat.cooldownMs ?? 1800,
-          damage: existingCombat.damage ?? 30,
-          range: existingCombat.range ?? 500,
-          energyAmount: existingCombat.energyAmount ?? 15,
-          energyIntervalMs: existingCombat.energyIntervalMs ?? 12000,
-          statusEffectId: existingCombat.statusEffectId || "",
+          ...getAtlasWorkspaceCombatSettings(existingAsset || { combat: existingCombat }),
           projectileSpeed: existingCombat.projectileSpeed ?? 280,
           projectileHeight: existingCombat.projectileHeight ?? 0,
           projectileSizePercent: existingCombat.projectileSizePercent ?? 100,
