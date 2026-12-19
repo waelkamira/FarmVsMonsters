@@ -323,7 +323,8 @@
   }
 }
 
-/* Leave room for the Studio's persistent bottom navigation/action strip. */
-.studio-shell:has(.fx-picker) {
+/* The picker is rendered inside .studio-route-content (not .studio-shell).
+   Keep its final cards clear of any sticky editor action bars. */
+.studio-route-content:has(.fx-picker) {
   padding-bottom: max(132px, calc(96px + env(safe-area-inset-bottom)));
 }
