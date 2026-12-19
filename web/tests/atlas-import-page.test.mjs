@@ -1087,12 +1087,20 @@ test("saved monster editor groups start, end and Apply in one dedicated controls
 test("Atlas import and saved monster editor keep movement name, start, end and Apply on one row", () => {
   const importPreview = readFileSync(new URL("../app/fx-studio/AtlasImportAnimationPreview.jsx", import.meta.url), "utf8");
   const savedPreview = readFileSync(new URL("../app/fx-studio/AtlasAnimationPreview.jsx", import.meta.url), "utf8");
-  const importFields = importPreview.match(/<div className="fx-atlas-import-range-fields">([\\s\\S]*?)<\\/div>\\s*<div className="fx-atlas-import-range-track-wrap">/)?.[1] || "";
-  const savedFields = savedPreview.match(/<div className="fx-atlas-unified-range-controls">([\\s\\S]*?)<\\/div>\\s*<\\/div>/)?.[1] || "";
-  for (const [source, label] of [[importFields, "Atlas import"], [savedFields, "saved monster editor"]]) {
-    assert.ok(source.indexOf("fx-atlas-unified-range-name") >= 0 || source.indexOf("fx-atlas-import-range-name") >= 0, label + " movement name is missing from the controls row");
-    assert.ok(source.indexOf("البداية") >= 0 && source.indexOf("النهاية") > source.indexOf("البداية"), label + " start/end fields are not in order");
-    assert.ok(source.indexOf("fx-atlas-import-range-apply") >= 0 || source.indexOf("fx-atlas-unified-range-apply") >= 0, label + " Apply button is missing from the controls row");
+  const importStart = importPreview.indexOf('<div className="fx-atlas-import-range-fields">');
+  const importEnd = importPreview.indexOf('<div className="fx-atlas-import-range-track-wrap">', importStart);
+  const savedStart = savedPreview.indexOf('<div className="fx-atlas-unified-range-controls">');
+  const savedEnd = savedPreview.indexOf('</div>', savedStart);
+  const rows = [
+    [importPreview.slice(importStart, importEnd), "fx-atlas-import-range-name", "fx-atlas-import-range-apply", "Atlas import"],
+    [savedPreview.slice(savedStart, savedEnd), "fx-atlas-unified-range-name", "fx-atlas-unified-range-apply", "saved monster editor"]
+  ];
+  for (const [source, nameClass, applyClass, label] of rows) {
+    const name = source.indexOf(nameClass);
+    const start = source.indexOf("البداية");
+    const end = source.indexOf("النهاية");
+    const apply = source.indexOf(applyClass);
+    assert.ok(name >= 0 && name < start && start < end && end < apply, label + " must keep name, start, end and Apply in one ordered row");
   }
   assert.match(atlasCss, /grid-template-columns:minmax\\(54px,\\.62fr\\) minmax\\(0,1fr\\) minmax\\(0,1fr\\) minmax\\(56px,auto\\)!important/);
 });
