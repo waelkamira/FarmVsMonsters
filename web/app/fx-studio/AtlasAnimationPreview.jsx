@@ -1205,6 +1205,7 @@ export default function AtlasAnimationPreview({ asset, onSaved, previewMode = "w
           onSelectAnimation={(name) => selectAnimation(name, 0)}
           onSelectFrame={(name, index) => selectAnimation(name, index)}
           onSetFrameRange={applyAnimationFrameRange}
+          characterType={asset.type}
         />
         {["plant", "monster"].includes(asset.type) && <details id="atlas-projectile-link" className="fx-atlas-projectile-link">
           <summary><span><small>إعدادات الهجوم</small><strong>ربط قذيفة بالشخصية</strong></span></summary>
