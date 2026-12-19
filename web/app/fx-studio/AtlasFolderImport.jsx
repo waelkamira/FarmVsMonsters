@@ -392,6 +392,22 @@ export default function AtlasFolderImport({ assets = [], busy, defaultType, onIm
           projectileTrajectoryType: existingCombat.projectileTrajectoryType || "arc",
           projectileEffectColor: existingCombat.projectileEffectColor || "#ffc247"
         };
+        // Re-import drafts must hydrate the same persisted projectile authoring data
+        // that the saved-asset editor reads; otherwise the shared editor opens with defaults.
+        const existingProjectileFields = [
+          "projectileSpeed", "projectileHeight", "projectileSizePercent", "projectileCollisionRadius",
+          "projectileRotation", "projectileRotationMode", "projectileRotationOffset",
+          "projectileRotationSmoothing", "projectileRotationKeyframes", "projectileTrajectoryType",
+          "projectileEffectColor", "projectilePathPoints", "projectileBaked", "projectileCurveX",
+          "projectileCurveY", "projectileLaunchOffsetX", "projectileLaunchOffsetY",
+          "projectileTargetOffsetX", "projectileTargetOffsetY"
+        ];
+        candidate.projectileCombat = Object.fromEntries(existingProjectileFields
+          .filter((field) => Object.prototype.hasOwnProperty.call(existingCombat, field))
+          .map((field) => [field, existingCombat[field]]));
+        candidate.fxProfile = existingAsset?.fxProfile || { version: 1, profile: {} };
+        candidate.effects = Array.isArray(existingAsset?.effects) ? existingAsset.effects : [];
+        candidate.unifiedCombatProfile = existingAsset?.unifiedCombatProfile || null;
         candidate.projectileAssetId = existingCombat.projectile?.id || existingAsset?.fxProfile?.profile?.projectileAttachment?.assetId || "";
         inspected.push(candidate);
       }
