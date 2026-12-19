@@ -22,9 +22,9 @@ const trajectoryEditor = readFileSync(new URL("../app/fx-studio/ProjectileTrajec
 const battleScene = readFileSync(new URL("../game/scenes/BattleScene.js", import.meta.url), "utf8");
 const previewScene = readFileSync(new URL("../game/studio/atlasPreviewScene.mjs", import.meta.url), "utf8");
 
-test("Atlas animation range apply button shares the input row in import and saved editor", async () => {
-  const preview = await readFileSync(new URL("../app/fx-studio/AtlasImportAnimationPreview.jsx", import.meta.url), "utf8");
-  const styles = await readFileSync(new URL("../app/fx-studio/fx-studio-additions.css", import.meta.url), "utf8");
+test("Atlas import and saved editor align start/end inputs and place Apply on a full-width row", () => {
+  const preview = readFileSync(new URL("../app/fx-studio/AtlasImportAnimationPreview.jsx", import.meta.url), "utf8");
+  const styles = readFileSync(new URL("../app/fx-studio/fx-studio-additions.css", import.meta.url), "utf8");
   const fieldsStart = preview.indexOf('<div className="fx-atlas-import-range-fields">');
   const fieldsEnd = preview.indexOf('</div>', fieldsStart);
   const fields = preview.slice(fieldsStart, fieldsEnd);
@@ -1042,11 +1042,9 @@ test("Atlas import workspace and saved monster editor hydrate combat and scale f
   assert.match(workspaceSettings, /return Math\.max\(100, Math\.min\(1000/);
 });
 
-test("Atlas animation range Apply stays beside start and end inputs at mobile widths", async () => {
-  const styles = await readFileSync(new URL("../app/fx-studio/fx-studio-additions.css", import.meta.url), "utf8");
-  const mobileRule = styles.slice(styles.lastIndexOf("@media(max-width:560px)"));
-  assert.match(mobileRule, /grid-template-columns:minmax\(0,1fr\) minmax\(0,1fr\) minmax\(58px,auto\)!important/);
-  assert.match(mobileRule, /\.fx-atlas-import-range-apply[\s\S]*grid-column:auto!important/);
+test("Atlas import range Apply remains below aligned start/end inputs on mobile", () => {
+  assert.match(atlasCss, /\.fx-atlas-preview--import \.fx-atlas-import-range-fields\{[\s\S]*grid-template-columns:repeat\(2,minmax\(0,1fr\)\)!important/);
+  assert.match(atlasCss, /\.fx-atlas-preview--import \.fx-atlas-import-range-fields \.fx-atlas-import-range-apply\{[\s\S]*grid-column:1\/-1!important;[\s\S]*min-height:40px!important/);
 });
 
 
