@@ -881,6 +881,7 @@ test("editing a saved Atlas character never mutates the pending import draft", (
 
 test("saved Atlas candidates switch the import preview into the persisted Studio workspace", () => {
   assert.match(folderImporter, /previewMode=\{selectedCharacter \? "workspace" : "import"\}/);
+  assert.match(folderImporter, /sourceWarnings=\{selectedCharacter \? \[\] : \(candidate\.validation\.parsed\.warnings \|\| \[\]\)\}/);
   assert.match(folderImporter, /asset=\{selectedCharacter \|\| \{/);
   assert.match(folderImporter, /onSaved=\{onAssetSaved\}/);
   assert.match(folderImporter, /const activeWorkspaceOverrides = workspaceOverrides\?\.assetId === selectedCharacter\?\.id/);
