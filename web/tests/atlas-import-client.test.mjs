@@ -248,6 +248,37 @@ test("Atlas reimport serializes the saved projectile attachment instead of repla
   }
 });
 
+test("Atlas import serializes edited legacy combat metadata instead of dropping it", async () => {
+  const previousFetch = globalThis.fetch;
+  const previousFormData = globalThis.FormData;
+  class MockFormData {
+    values = new Map();
+    set(key, value) { this.values.set(key, value); }
+    get(key) { return this.values.get(key); }
+  }
+  globalThis.FormData = MockFormData;
+  let submitted;
+  globalThis.fetch = async (_url, options) => {
+    submitted = options.body;
+    return { ok: true, json: async () => ({ asset: { id: "m004" } }) };
+  };
+  const atlasCombat = {
+    facing: "left", walkSpeed: 91, range: 275, damage: 38,
+    hitFrame: 4, cooldownMs: 1350, hurtImmunityMs: 620
+  };
+  try {
+    await uploadAtlasFiles({
+      type: "monster", id: "m004", name: "M004",
+      image: { name: "m004.webp" }, metadata: { name: "m004.json" },
+      validation: { parsed: { atlasCombat } }, atlasCombatEdited: true
+    });
+    assert.deepEqual(JSON.parse(submitted.get("atlasCombatDraft")), atlasCombat);
+  } finally {
+    globalThis.fetch = previousFetch;
+    globalThis.FormData = previousFormData;
+  }
+});
+
 test("Atlas upload classifies a 401 as an expired Studio session without losing the response status", async () => {
   const previousFetch = globalThis.fetch;
   const previousFormData = globalThis.FormData;
