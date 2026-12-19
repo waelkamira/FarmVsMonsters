@@ -219,6 +219,10 @@ function FolderCandidate({ candidate, assets = [], disabled, reviewAction, defau
     projectile: candidate.projectile || null,
     projectileImpactAnchor: candidate.projectileImpactAnchor || null,
     fxProfile: candidate.fxProfile || { version: 1, profile: {} },
+    // Keep the exact saved attachment metadata available to the import serializer.
+    // The projectile editor reads it from fxProfile, but the upload contract also
+    // needs the top-level field so a no-op reimport cannot replace it with defaults.
+    projectileAttachment: candidate.projectileAttachment || candidate.fxProfile?.profile?.projectileAttachment || null,
     combat: {
       ...(candidate.validation.parsed?.combat || {}),
       // Existing Studio combat is the canonical reimport baseline; the editable
@@ -425,6 +429,7 @@ export default function AtlasFolderImport({ assets = [], busy, defaultType, onIm
           projectile: existingCombat.projectile || null
         };
         candidate.fxProfile = existingAsset?.fxProfile || { version: 1, profile: {} };
+        candidate.projectileAttachment = existingAsset?.fxProfile?.profile?.projectileAttachment || null;
         candidate.effects = Array.isArray(existingAsset?.effects) ? existingAsset.effects : [];
         candidate.monsterBehavior = existingAsset?.monsterBehavior || null;
         candidate.monsterProductionProfile = existingAsset?.monsterProductionProfile || null;
