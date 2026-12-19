@@ -1877,7 +1877,7 @@
     grid-auto-rows:auto!important;
   }
   .fx-atlas-preview--import .fx-atlas-import-range-fields{
-    grid-template-columns:repeat(2,minmax(0,1fr))!important;
+    grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(58px,auto)!important;
     align-items:end!important;
     gap:8px!important;
     height:auto!important;
@@ -1885,13 +1885,29 @@
     overflow:visible!important;
   }
   .fx-atlas-preview--import .fx-atlas-import-range-fields .fx-atlas-import-range-apply{
-    grid-column:1/-1!important;
+    grid-column:auto!important;
     justify-self:stretch!important;
+    align-self:end!important;
     width:100%!important;
     min-width:0!important;
     min-height:40px!important;
     height:40px!important;
-    padding:0 12px!important;
+    padding:0 8px!important;
     font-size:12px!important;
+  }
+  .fx-atlas-import-range-fields .fx-atlas-import-range-count{grid-column:1/-1!important}
+  .fx-atlas-unified-range-row{
+    grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr) minmax(76px,auto)!important;
+    align-items:end!important;
+  }
+  .fx-atlas-unified-range-row>.fx-atlas-unified-range-apply{
+    grid-column:auto!important;
+    justify-self:stretch!important;
+    align-self:end!important;
+    width:100%!important;
+    min-width:0!important;
+    min-height:40px!important;
+    height:40px!important;
+    white-space:normal!important;
   }
 }
