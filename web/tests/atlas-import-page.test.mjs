@@ -24,6 +24,7 @@ const previewScene = readFileSync(new URL("../game/studio/atlasPreviewScene.mjs"
 
 test("Atlas import preview carries edited Atlas combat metadata through validation and persistence", () => {
   assert.match(preview, /onAtlasCombatChange = null/);
+  assert.match(preview, /hitFrame: asset\.atlasCombat\.hitFrame \?\? 0/);
   assert.match(preview, /onAtlasCombatChange\?\.\(combat\)/);
   assert.match(folderImporter, /onAtlasCombatChange=\{\(value\) => \{ if \(!selectedCharacter\) onAtlasCombatChange\(candidate\.key, value\); \}\}/);
   assert.match(folderImporter, /atlasCombatEdited: true/);
