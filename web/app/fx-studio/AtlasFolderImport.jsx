@@ -209,6 +209,9 @@ function FolderCandidate({ candidate, assets = [], disabled, reviewAction, defau
       ...(candidate.validation.parsed?.combat || {}),
       ...(candidate.combatSettings || {}),
       ...(candidate.projectileCombat || {}),
+      // Match the saved workspace contract: combat.sizePercent is stored as a percentage.
+      // FxProjectileLibrary reads it to size the character in its trajectory preview.
+      sizePercent: workspaceScalePercent,
       projectile: candidate.projectileAssetId
         ? { ...(candidate.projectileCombat?.projectile || candidate.validation.parsed?.combat?.projectile || {}), id: candidate.projectileAssetId }
         : candidate.projectileCombat?.projectile || candidate.validation.parsed?.combat?.projectile || null
