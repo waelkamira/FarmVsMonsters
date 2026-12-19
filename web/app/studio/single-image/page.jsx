@@ -33,17 +33,7 @@ async function studioRequest(body) {
 function AtlasImportedMonsterEditor({ asset, assets, onSaved, readOnly }) {
   const [workspaceOverrides, setWorkspaceOverrides] = useState(null);
   const activeWorkspaceOverrides = workspaceOverrides?.assetId === asset.id ? workspaceOverrides : null;
-  const savedCombatSettings = {
-    behavior: asset.combat?.mode || "melee",
-    hp: asset.combat?.hp ?? 150,
-    energyCost: asset.combat?.energyCost ?? 60,
-    damage: asset.combat?.damage ?? 30,
-    cooldownMs: asset.combat?.cooldownMs ?? 1800,
-    range: asset.combat?.range ?? 500,
-    energyAmount: asset.combat?.energyAmount ?? 15,
-    energyIntervalMs: asset.combat?.energyIntervalMs ?? 12000,
-    statusEffectId: asset.combat?.statusEffectId || ""
-  };
+  const savedCombatSettings = getAtlasWorkspaceCombatSettings(asset);
   const displayName = activeWorkspaceOverrides?.name ?? (asset.name || asset.id);
   const scalePercent = activeWorkspaceOverrides?.scalePercent ?? Math.max(100, Math.min(1000, Number(asset.combat?.sizePercent) || 100));
   const combatSettings = activeWorkspaceOverrides?.combatSettings ?? savedCombatSettings;
