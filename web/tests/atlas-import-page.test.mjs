@@ -30,7 +30,8 @@ test("Atlas import preview carries edited Atlas combat metadata through validati
   assert.match(folderImporter, /onAtlasCombatChange=\{changeAtlasCombat\}/);
   assert.match(atlasClient, /form\.set\("atlasCombatDraft", JSON\.stringify\(candidate\.validation\?\.parsed\?\.atlasCombat \?\? null\)\)/);
   assert.match(assetsRoute, /form\.get\("atlasCombatDraft"\)/);
-  assert.match(assetsRoute, /atlasCombat: atlasCombatDraft/);
+  assert.match(assetsRoute, /atlasCombat:atlasCombatDraft/);
+  assert.match(assetsRoute, /atlasCombat:\{\.\.\.\(priorEdits\.atlasCombat\|\|\{\}\),userEdited:true/);
 });
 
 test("new plant and monster imports have one entry point through Atlas Import", () => {
