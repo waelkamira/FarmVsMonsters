@@ -698,9 +698,20 @@ test("Atlas re-import initializes editable settings from the existing Studio cha
   assert.match(folderImporter, /const existingAsset = assets\.find\(\(asset\) => asset\.id === candidate\.id && asset\.type === candidate\.type && asset\.status !== "archived"\)/);
   assert.match(folderImporter, /candidate\.gameScalePercent = normalizeAtlasWorkspaceScalePercent\(existingCombat\.sizePercent\)/);
   assert.match(folderImporter, /\.\.\.getAtlasWorkspaceCombatSettings\(existingAsset \|\| \{ combat: existingCombat \}\)/);
-  for (const field of ["projectileSpeed", "projectileHeight", "projectileSizePercent", "projectileCollisionRadius", "projectileRotation", "projectileTrajectoryType", "projectileEffectColor"]) {
-    assert.ok(folderImporter.includes(field + ":"), "re-import must retain editable " + field);
+  for (const field of [
+    "projectileSpeed", "projectileHeight", "projectileSizePercent", "projectileCollisionRadius",
+    "projectileRotation", "projectileRotationMode", "projectileRotationOffset",
+    "projectileRotationSmoothing", "projectileRotationKeyframes", "projectileTrajectoryType",
+    "projectileEffectColor", "projectilePathPoints", "projectileBaked", "projectileCurveX",
+    "projectileCurveY", "projectileLaunchOffsetX", "projectileLaunchOffsetY",
+    "projectileTargetOffsetX", "projectileTargetOffsetY"
+  ]) {
+    assert.ok(folderImporter.includes('"' + field + '"'), "re-import must hydrate editable " + field);
   }
+  assert.match(folderImporter, /candidate\.projectileCombat = Object\.fromEntries\(existingProjectileFields/);
+  assert.match(folderImporter, /candidate\.fxProfile = existingAsset\?\.fxProfile/);
+  assert.match(folderImporter, /candidate\.effects = Array\.isArray\(existingAsset\?\.effects\)/);
+  assert.match(folderImporter, /candidate\.unifiedCombatProfile = existingAsset\?\.unifiedCombatProfile/);
   assert.match(folderImporter, /candidate\.projectileAssetId = existingCombat\.projectile\?\.id \|\| existingAsset\?\.fxProfile\?\.profile\?\.projectileAttachment\?\.assetId \|\| ""/);
   assert.match(folderImporter, /candidate\.flipX = existingAsset\?\.flipX === true/);
 });
