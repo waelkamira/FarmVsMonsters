@@ -1855,47 +1855,6 @@
 }
 
 
-/* Mobile Atlas range cards: let every row grow to fit its controls and keep
-   the complete list in the page flow instead of clipping it inside a short pane. */
-@media(max-width:760px){
-  .fx-atlas-preview--import .fx-atlas-import-all-ranges{
-    max-height:none!important;
-    height:auto!important;
-    overflow:visible!important;
-    min-height:0;
-  }
-  .fx-atlas-preview--import .fx-atlas-import-all-ranges-grid{
-    grid-template-columns:minmax(0,1fr)!important;
-    grid-auto-rows:auto;
-    overflow:visible!important;
-  }
-  .fx-atlas-preview--import .fx-atlas-import-range-row{
-    height:auto!important;
-    min-height:0!important;
-    overflow:visible!important;
-    align-content:start!important;
-    grid-auto-rows:auto;
-    box-sizing:border-box;
-  }
-  .fx-atlas-preview--import .fx-atlas-import-range-fields{
-    grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(64px,auto)!important;
-    align-items:end!important;
-    gap:7px!important;
-    height:auto!important;
-    min-height:0!important;
-    overflow:visible!important;
-  }
-  .fx-atlas-preview--import .fx-atlas-import-range-fields .fx-atlas-import-range-apply{
-    grid-column:auto!important;
-    align-self:end!important;
-    width:100%!important;
-    min-width:64px!important;
-    min-height:40px!important;
-    height:40px!important;
-    padding:0 7px!important;
-    font-size:11px!important;
-  }
-}
 
 
 /* Mobile Atlas range cards: allow natural height and keep the complete range row visible. */
