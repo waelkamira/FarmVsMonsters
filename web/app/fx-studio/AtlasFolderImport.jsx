@@ -98,7 +98,7 @@ function FolderCandidate({ candidate, assets = [], disabled, reviewAction, defau
   }
   const draftAudioFiles = Array.isArray(candidate.audioFiles) ? candidate.audioFiles : [];
   const draftAudioManagement = !selectedCharacter ? <AtlasAudioFileManagement
-    key={candidate.key + ":draft-audio"}
+    key={candidate.key + ":draft-audio:" + candidate.type}
     assetType={candidate.type}
     audioFiles={draftAudioFiles}
     disabled={disabled}
