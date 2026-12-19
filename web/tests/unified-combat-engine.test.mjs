@@ -8,6 +8,7 @@ import {
   resolveUnifiedAttackRangePx,
   resolveUnifiedCollisionBounds,
   resolveUnifiedEdgeDistance,
+  resolveUnifiedTargetBodyBounds,
   resolveUnifiedHitAreaBounds,
   validateUnifiedCombatProfile,
   resolveUnifiedTargeting,
@@ -721,4 +722,71 @@ test("projectiles use the same eight grid-distance stages as direct attacks", ()
   assert.doesNotThrow(() => validateUnifiedCombatProfile(makeProfile([makeAttack({ rangeStage: 8 })])));
   assert.doesNotThrow(() => validateUnifiedCombatProfile(makeProfile([makeAttack({ rangeStage: 2, means: "projectile", projectile: { id: "shot" } })])));
   assert.equal(resolveUnifiedAttackRangePx(makeAttack({ rangeStage: 2, means: "projectile" }), 160), 161);
+});
+
+
+test("authored grid-cell contact range never expands through legacy hysteresis", () => {
+  const attack = makeAttack({
+    rangeStage: 1,
+    maxRange: 1,
+    rangeHysteresis: 200
+  });
+  const profile = makeProfile([attack]);
+  const target = { id: "plant-one-cell-away", alive: true };
+  const state = createUnifiedCombatState();
+
+  const outside = advanceUnifiedCombat(state, {
+    profile, deltaMs: 1, target, distance: 160
+  });
+  assert.equal(outside.events.some((event) => event.type === "attack-start"), false,
+    "zero empty cells must not reach across a full 160px grid cell");
+
+  const contact = advanceUnifiedCombat(state, {
+    profile, deltaMs: 1, target, distance: 1
+  });
+  assert.equal(contact.events.some((event) => event.type === "attack-start"), true,
+    "the monster may attack at the exact contact boundary");
+});
+
+test("authored contact attack is cancelled at release if a full cell gap opens", () => {
+  const attack = makeAttack({
+    rangeStage: 1,
+    maxRange: 1,
+    rangeHysteresis: 200
+  });
+  const profile = makeProfile([attack]);
+  const state = createUnifiedCombatState();
+  const target = { id: "plant-1", alive: true };
+
+  advanceUnifiedCombat(state, { profile, deltaMs: 1, target, distance: 1 });
+  const release = advanceUnifiedCombat(state, {
+    profile, deltaMs: 1400, target, distance: 160
+  });
+
+  assert.equal(release.events.some((event) => event.type === "direct-attack-release"), false);
+  assert.equal(release.events.some((event) => event.type === "attack-missed"), true);
+});
+
+
+test("unified combat target distance uses character bounds instead of visual effects bounds", () => {
+  const target = resolveUnifiedTargetBodyBounds({
+    characterBounds: { x: 0, y: -80, width: 64, height: 80 },
+    centerX: 320,
+    scaleX: -1,
+    fallbackBounds: { centerX: 320, width: 150, centerY: 210, height: 120 }
+  });
+  assert.deepEqual(target, { centerX: 320, width: 64, centerY: 210, height: 120 });
+  assert.equal(resolveUnifiedEdgeDistance({
+    attackerX: 0, targetX: target.centerX,
+    attackerWidthPx: 64, targetWidthPx: target.width
+  }), 256);
+});
+
+test("unified combat target bounds preserve legacy visual fallback when no character bounds exist", () => {
+  assert.deepEqual(resolveUnifiedTargetBodyBounds({
+    characterBounds: null,
+    centerX: 100,
+    scaleX: 1,
+    fallbackBounds: { centerX: 100, width: 180, centerY: 220, height: 140 }
+  }), { centerX: 100, width: 180, centerY: 220, height: 140 });
 });

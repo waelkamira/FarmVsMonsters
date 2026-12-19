@@ -334,6 +334,25 @@ export function resolveUnifiedAttackRangePx(attack, cellSizePx) {
   return (stage - 1) * cellSizePx + 1;
 }
 
+export function resolveUnifiedTargetBodyBounds({ characterBounds, centerX, scaleX = 1, fallbackBounds } = {}) {
+  const fallback = fallbackBounds && {
+    centerX: fallbackBounds.centerX,
+    width: fallbackBounds.width,
+    centerY: fallbackBounds.centerY,
+    height: fallbackBounds.height
+  };
+  if (!characterBounds || !finite(characterBounds.width) || characterBounds.width <= 0 ||
+      !finite(centerX) || !finite(scaleX) || scaleX === 0) {
+    return fallback;
+  }
+  return {
+    centerX,
+    width: characterBounds.width * Math.abs(scaleX),
+    centerY: fallback?.centerY,
+    height: fallback?.height
+  };
+}
+
 export function resolveUnifiedEdgeDistance({
   attackerX, targetX, attackerWidthPx, targetWidthPx,
   attackerOffsetXPx = 0, targetOffsetXPx = 0
@@ -382,13 +401,15 @@ function resolveDistance(target, fallbackDistance, getDistanceToTarget) {
 
 function withinRange(attack, distance, useHysteresis = false) {
   if (!finite(distance)) return false;
-  const factor = useHysteresis ? attack.rangeHysteresis : 1;
+  // A selected grid-cell range is an explicit gameplay contract, not a hint.
+  // Hysteresis is retained only for legacy pixel-range attacks; applying it to
+  // authored stages can make a zero-empty-cell contact attack reach across a gap.
+  const hasAuthoredRangeStage = Number.isInteger(attack.rangeStage) &&
+    attack.rangeStage >= 1 && attack.rangeStage <= 8;
+  const factor = useHysteresis && !hasAuthoredRangeStage ? attack.rangeHysteresis : 1;
   const maxDistance = attack.maxRange * factor;
-  // Authored grid stages stop movement at their exact edge distance. Treat that
-  // boundary as in-range so a melee unit cannot deadlock one pixel before contact.
-  const reachesBoundary = Number.isInteger(attack.rangeStage) && attack.rangeStage >= 1 && attack.rangeStage <= 8;
-  return distance >= attack.minRange / factor &&
-    (distance < maxDistance || (reachesBoundary && distance <= maxDistance));
+  // Include the exact authored boundary so movement can stop without deadlocking.
+  return distance >= attack.minRange / factor && distance <= maxDistance;
 }
 
 function getInRangeAttacks(state, profile, distance) {
