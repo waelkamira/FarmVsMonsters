@@ -287,7 +287,7 @@ function AnimationCard({
 }
 
 
-function AnimationRangeRow({ name, clip, frames, onApply }) {
+function AnimationRangeRow({ name, clip, frames, onApply, characterType }) {
   const sequence = Array.isArray(clip?.frames) ? clip.frames : [];
   const atlasIndices = sequence
     .map((reference) => findAtlasFrame(reference, frames))
@@ -313,7 +313,7 @@ function AnimationRangeRow({ name, clip, frames, onApply }) {
     availableIndices.includes(startIndex) && availableIndices.includes(endIndex);
   const rangeStart = valid ? startNumber : currentStart;
   const rangeEnd = valid ? endNumber : currentEnd;
-  const labels = { idle: "الخمول", walk: "المشي", run: "الجري", attack: "الهجوم", hurt: "الضرر", death: "الموت" };
+  const labels = { idle: "الخمول", walk: characterType === "plant" ? "الخمول" : "المشي", run: "الجري", attack: "الهجوم", hurt: "الضرر", death: "الموت" };
   const selectedCount = valid ? availableIndices.filter((index) => index >= startIndex && index <= endIndex).length : 0;
   const currentCount = atlasIndices.length;
   const expectedCurrent = availableIndices.filter((index) => index >= currentStart - 1 && index <= currentEnd - 1);
@@ -355,7 +355,7 @@ function AnimationRangeRow({ name, clip, frames, onApply }) {
 }
 
 
-function AnimationRangesPanel({ animations, frames, onRange }) {
+function AnimationRangesPanel({ animations, frames, onRange, characterType }) {
   const animationNames = Object.keys(animations);
   return <section className="fx-atlas-import-all-ranges" aria-label="حدود جميع الحركات">
         <div className="fx-atlas-import-all-ranges-heading">
@@ -364,7 +364,7 @@ function AnimationRangesPanel({ animations, frames, onRange }) {
         </div>
         <div className="fx-atlas-import-all-ranges-grid">
           {Object.entries(animations).map(([name, clip]) =>
-            <AnimationRangeRow key={name + ":" + (Array.isArray(clip?.frames) ? clip.frames.map(frameReferenceName).join("|") : "") + ":" + frames.map((frame, index) => frameReferenceName(frame) ?? index).join("|")} name={name} clip={clip} frames={frames} onApply={onRange} />
+            <AnimationRangeRow key={name + ":" + (Array.isArray(clip?.frames) ? clip.frames.map(frameReferenceName).join("|") : "") + ":" + frames.map((frame, index) => frameReferenceName(frame) ?? index).join("|")} name={name} clip={clip} frames={frames} onApply={onRange} characterType={characterType} />
           )}
         </div>
       </section>;
@@ -1195,7 +1195,7 @@ export default function AtlasAnimationPreview({ asset, onSaved, onClose, preview
                 if (name === animationName) { setSequencePosition(0); sequencePositionRef.current = 0; setSeekToken((value) => value + 1); }
                 setMessage("");
               } catch (error) { setMessage(displayMessage(error, "تعذر تطبيق نطاق إطارات الحركة.")); }
-            }} />
+            }} characterType={asset.type} />
             <AtlasGameScaleControl value={gameScalePercent} onChange={onGameScaleChange || (() => {})} disabled={workspaceDisabled} />{previewMode !== "import" && onSaveGameScale && <button type="button" className="fx-atlas-import-save" onClick={onSaveGameScale} disabled={workspaceDisabled}>حفظ حجم الشخصية</button>}
     {isAtlasWorkspace && <nav className="fx-atlas-import-animation-tabs" aria-label="اختيار الحركة">
       {names.map((name) => <button type="button" key={name} className={name === animationName ? "is-active" : ""}
