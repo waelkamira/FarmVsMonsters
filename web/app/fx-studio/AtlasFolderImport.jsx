@@ -204,6 +204,11 @@ function FolderCandidate({ candidate, assets = [], disabled, reviewAction, defau
     atlasAnimations: candidate.editedAnimations ?? candidate.validation.parsed?.animations ?? {},
     atlasCombat: candidate.validation.parsed?.atlasCombat || null,
     flipX: candidate.flipX === true,
+    // Preserve legacy combat inputs so the shared editor derives the same
+    // migration profile here as it does when editing the saved Studio asset.
+    monsterBehavior: candidate.monsterBehavior || candidate.validation.parsed?.monsterBehavior || null,
+    projectileTextureKey: candidate.projectileTextureKey || null,
+    fxLoadoutProjectileTextureKey: candidate.fxLoadoutProjectileTextureKey || null,
     fxProfile: candidate.fxProfile || { version: 1, profile: {} },
     combat: {
       ...(candidate.validation.parsed?.combat || {}),
@@ -416,6 +421,9 @@ export default function AtlasFolderImport({ assets = [], busy, defaultType, onIm
         };
         candidate.fxProfile = existingAsset?.fxProfile || { version: 1, profile: {} };
         candidate.effects = Array.isArray(existingAsset?.effects) ? existingAsset.effects : [];
+        candidate.monsterBehavior = existingAsset?.monsterBehavior || null;
+        candidate.projectileTextureKey = existingAsset?.projectileTextureKey || null;
+        candidate.fxLoadoutProjectileTextureKey = existingAsset?.fxLoadoutProjectileTextureKey || null;
         candidate.unifiedCombatProfile = existingAsset?.unifiedCombatProfile || null;
         candidate.projectileAssetId = existingCombat.projectile?.id || existingAsset?.fxProfile?.profile?.projectileAttachment?.assetId || "";
         inspected.push(candidate);
