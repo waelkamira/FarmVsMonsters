@@ -565,7 +565,7 @@ test("Folder Atlas passes the combat settings callback to each candidate", () =>
 });
 
 test("Folder Atlas identity fields let the user edit type and display name only", () => {
-  assert.match(folderImporter, /<AtlasAnimationPreview key=\{[\s\S]*?identityFields=\{candidate\.validation\.valid \? <div className="fx-atlas-identity-fields"/);
+  assert.match(folderImporter, /<AtlasAnimationPreview key=\{[\s\S]*?identityFields=\{candidate\.validation\.valid \? <section className="fx-atlas-identity-fields"/);
   assert.match(folderImporter, /نوع الشخصية<select value=\{selectedCharacter\?\.type \|\| candidate\.type\}/);
   assert.ok(folderImporter.includes('onNameChange(candidate.key, event.target.value)'));
   assert.ok(folderImporter.includes('function changeName(key, name)'));
