@@ -972,7 +972,11 @@ test("Atlas reimport drafts preserve legacy monster combat inputs used by the sa
   assert.match(folderImporter, /candidate\.projectileImpactAnchor = existingAsset\?\.projectileImpactAnchor \|\| null/);
   assert.match(folderImporter, /projectile: candidate\.projectile \|\| null/);
   assert.match(folderImporter, /projectileImpactAnchor: candidate\.projectileImpactAnchor \|\| null/);
-  assert.match(folderImporter, /monsterBehavior: candidate\.monsterBehavior \|\| candidate\.validation\.parsed\?\.monsterBehavior \|\| null/);
+  assert.match(folderImporter, /candidate\.monsterProductionProfile = existingAsset\?\.monsterProductionProfile \|\| null/);
+  assert.match(folderImporter, /monsterProductionProfile: candidate\.monsterProductionProfile \|\| candidate\.validation\.parsed\.monsterProductionProfile \|\| null/);
+  assert.match(folderImporter, /monsterBehavior: candidate\.monsterBehavior \|\| candidate\.validation\.parsed\.monsterBehavior \|\| null/);
+  assert.match(folderImporter, /atlasAudio: candidate\.atlasAudio \|\| \[\]/);
+  assert.match(folderImporter, /behavior: candidate\.behavior \|\| candidate\.combatSettings\?\.behavior \|\| candidate\.validation\.parsed\.combat\?\.mode \|\| null/);
   assert.match(folderImporter, /projectileTextureKey: candidate\.projectileTextureKey \|\| null/);
   assert.match(folderImporter, /fxLoadoutProjectileTextureKey: candidate\.fxLoadoutProjectileTextureKey \|\| null/);
   assert.match(unifiedProfile, /asset\.monsterBehavior\?\.attacks/);
