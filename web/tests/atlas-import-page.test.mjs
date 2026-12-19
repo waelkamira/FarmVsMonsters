@@ -1107,13 +1107,13 @@ test("Monster attack range is explicitly measured in empty cells between monster
   const unifiedCombatEditor = readFileSync(new URL("../app/fx-studio/UnifiedMonsterCombatEditor.jsx", import.meta.url), "utf8");
   const savedPreview = readFileSync(new URL("../app/fx-studio/AtlasAnimationPreview.jsx", import.meta.url), "utf8");
   const singleImage = readFileSync(new URL("../app/studio/single-image/page.jsx", import.meta.url), "utf8");
-  assert.match(folderImporter, /<UnifiedMonsterCombatEditor[\\s\\S]*?draftMode[\\s\\S]*?onDraftChange=/);
-  assert.match(singleImage, /<UnifiedMonsterCombatEditor[\\s\\S]*?asset=\\{asset\\}/);
+  assert.match(folderImporter, /<UnifiedMonsterCombatEditor[\s\S]*?draftMode[\s\S]*?onDraftChange=/);
+  assert.match(singleImage, /<UnifiedMonsterCombatEditor[\s\S]*?asset=\{asset\}/);
   assert.match(unifiedCombatEditor, /aria-label="عدد المربعات الفارغة بين الوحش والنبتة"/);
-  assert.match(unifiedCombatEditor, /<span>عدد المربعات الفارغة بين الوحش والنبتة<\\/span>/);
+  assert.match(unifiedCombatEditor, /<span>عدد المربعات الفارغة بين الوحش والنبتة<\/span>/);
   assert.match(unifiedCombatEditor, /اختر عدد خلايا الشبكة الفارغة بين حدود الوحش والنبتة/);
   assert.doesNotMatch(unifiedCombatEditor, /بين المهاجم والهدف/);
   assert.match(savedPreview, /aria-label="عدد المربعات الفارغة بين الوحش والنبتة"/);
-  assert.match(savedPreview, /<span>عدد المربعات الفارغة بين الوحش والنبتة<\\/span>/);
+  assert.match(savedPreview, /<span>عدد المربعات الفارغة بين الوحش والنبتة<\/span>/);
   assert.doesNotMatch(savedPreview, /عدد المربعات الفارغة بين الوحش والهدف/);
 });
