@@ -3919,11 +3919,11 @@ export default class BattleScene extends Scene {
       plant.cooldown = advanceCooldown(cooldownMs, deltaMs);
       if (plant.cooldown > 0) continue;
       const plantLaneX = this.worldToLane(plant).localX;
-      const plantGridCell = this.gridCellAtWorldPoint(plant.view || plant);
+      const plantGridCell = this.gridCellAtWorldPoint(plant);
       const requiresSameGridCell = Number(studioProfile.range) <= 1;
       const sharesGridCell = (candidate) => {
         if (!plantGridCell) return false;
-        const targetGridCell = this.gridCellAtWorldPoint(candidate?.view || candidate);
+        const targetGridCell = this.gridCellAtWorldPoint(candidate);
         return Boolean(targetGridCell &&
           targetGridCell.col === plantGridCell.col &&
           targetGridCell.row === plantGridCell.row);
@@ -5704,8 +5704,8 @@ export default class BattleScene extends Scene {
         // overlap: stage 1 is legal only while both character centers occupy
         // the exact same grid cell. This prevents large artwork/collision boxes
         // from turning an adjacent-cell gap into a zero-cell contact attack.
-        const attackerCell = this.gridCellAtWorldPoint(monster.view);
-        const targetCell = this.gridCellAtWorldPoint(candidate.view);
+        const attackerCell = this.gridCellAtWorldPoint(monster);
+        const targetCell = this.gridCellAtWorldPoint(candidate);
         if (attackerCell && targetCell) {
           return resolveUnifiedGridCellDistance({
             attackerCol: attackerCell.col,
