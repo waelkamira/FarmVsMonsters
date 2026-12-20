@@ -47,7 +47,7 @@ export default function StageRosterManager({kind}){
 
  const backgroundChoices=useMemo(()=>[...BUILTIN_BACKGROUNDS,...assets.filter(asset=>asset.type==="background"&&asset.status!=="archived"&&(asset.status==="published"||asset.status==="testing"||(storage==="local"&&asset.status==="draft"))).map(asset=>({id:asset.id,name:asset.name||asset.id,path:asset.path,previewUrl:asset.previewUrl,status:asset.status,asset}))],[assets,storage]);
  const selectedBackground=backgroundChoices.find(item=>item.path===(stageSettings.background||BUILTIN_BACKGROUNDS[0].path))||null;
- const farmerChoices=assets.filter(asset=>asset.type==="farmer"&&asset.status!=="archived"&&(asset.status==="published"||asset.status==="testing"||(storage==="local"&&asset.status==="draft")));
+ const farmerChoices=assets.filter(asset=>asset.type==="farmer"&&asset.atlasFormat==="sprite-sheet-json"&&Number(asset.atlasFrameConfig?.frameWidth)>0&&Number(asset.atlasFrameConfig?.frameHeight)>0&&asset.status!=="archived"&&(asset.status==="published"||asset.status==="testing"||(storage==="local"&&asset.status==="draft")));
  const selectedFarmer=farmerChoices.find(asset=>asset.id===stageSettings.farmerId)||null;
  const load=useCallback(async()=>{
   try{
