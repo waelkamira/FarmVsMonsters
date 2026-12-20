@@ -830,14 +830,14 @@ test("monster editor renders the same identity fields inside the shared Atlas pr
   assert.match(preview, /<h3>\{previewMode === "import" \? "استيراد شخصيات Atlas" : "محرر Atlas الموحد"\}<\/h3>\{identityFields\}/);
 });
 
-test("monster editor saves identity, gameplay scale, and base combat settings in one revision-checked workspace operation", () => {
+test("monster editor saves all settings through one revision-aware action", () => {
   const singleImage = readFileSync(new URL("../app/studio/single-image/page.jsx", import.meta.url), "utf8");
-  assert.match(singleImage, /async function saveWorkspaceSettings\(\)/);
+  assert.match(singleImage, /async function saveAllCharacterSettings\(\)/);
   assert.match(singleImage, /operation: "set-monster-workspace-settings"/);
-  assert.match(singleImage, /expectedRevision: asset\.revision \|\| 1/);
-  assert.match(singleImage, /settings: \{ name: asset\.name \|\| asset\.id, scale: scalePercent \/ 100, combatSettings: mergeAtlasWorkspaceCombatSettings\(combatSettings, asset\.combat \|\| \{\}\) \}/);
-  assert.match(singleImage, /onSave: saveWorkspaceSettings/);
-  assert.match(singleImage, /onSaveGameScale=\{saveWorkspaceSettings\}/);
+  assert.match(singleImage, /expectedRevision: latest\.revision \|\| 1/);
+  assert.match(singleImage, /settings: \{ name, scale: scalePercent \/ 100, combatSettings: mergeAtlasWorkspaceCombatSettings\(combatSettings, latest\.combat \|\| \{\}\) \}/);
+  assert.match(singleImage, /حفظ جميع إعدادات الوحش/);
+  assert.match(singleImage, /deferSave/);
 });
 
 test("monster editor uses the same projectile workspace accordion structure as Atlas import", () => {
@@ -858,15 +858,12 @@ test("monster editor places identity in the shared Atlas heading rather than out
   assert.doesNotMatch(singleImage, /return <div className="fx-atlas-monster-editor">\s*\{identityFields\}/);
 });
 
-test("monster editor saves identity, scale and base combat settings through one workspace action", () => {
+test("monster editor has no per-section save controls", () => {
   const singleImage = readFileSync(new URL("../app/studio/single-image/page.jsx", import.meta.url), "utf8");
-  assert.match(singleImage, /async function saveWorkspaceSettings\(\)/);
-  assert.match(singleImage, /operation: "set-monster-workspace-settings"/);
-  assert.match(singleImage, /settings: \{ name: asset\.name \|\| asset\.id, scale: scalePercent \/ 100, combatSettings: mergeAtlasWorkspaceCombatSettings\(combatSettings, asset\.combat \|\| \{\}\) \}/);
-  assert.match(singleImage, /onSave: saveWorkspaceSettings/);
-  assert.match(singleImage, /onSaveGameScale=\{saveWorkspaceSettings\}/);
-  assert.doesNotMatch(singleImage, /async function saveIdentity\(|async function saveCombatSettings\(/);
-  assert.doesNotMatch(singleImage, /onSave: saveCombatSettings/);
+  assert.match(singleImage, /async function saveAllCharacterSettings\(\)/);
+  assert.match(singleImage, /onSave: undefined/);
+  assert.match(singleImage, /onSaveGameScale=\{undefined\}/);
+  assert.doesNotMatch(singleImage, /onClick=\{saveWorkspaceIdentity\}|onSave: saveWorkspaceSettings/);
 });
 
 
@@ -914,7 +911,7 @@ test("saved Atlas characters keep identity editing in the import workspace and p
   assert.match(folderImporter, /operation: "set-asset-name"/);
   assert.match(folderImporter, /expectedRevision: selectedCharacter\.revision \|\| 1/);
   assert.match(folderImporter, /await onAssetSaved\?\.\(selectedCharacter\.id\)/);
-  assert.match(folderImporter, /حفظ اسم الشخصية/);
+  assert.match(folderImporter, /يُحفظ الاسم مع بقية إعدادات الشخصية من الزر الموحد أسفل الصفحة/);
 });
 
 test("selecting a saved Studio asset loads and saves that asset's own identity, scale, and combat values", () => {
@@ -967,7 +964,7 @@ test("saved Atlas candidates switch the import preview into the persisted Studio
 
 test("saved monster editor exposes the same separate identity, combat, and scale save actions as Atlas import", () => {
   const singleImagePage = readFileSync(new URL("../app/studio/single-image/page.jsx", import.meta.url), "utf8");
-  assert.match(singleImagePage, /onSave: saveWorkspaceSettings/);
+  assert.match(singleImagePage, /onSave: undefined/);
   assert.match(singleImagePage, /onSaveGameScale=\{saveWorkspaceSettings\}/);
   assert.match(singleImagePage, /onClick=\{saveWorkspaceIdentity\}/);
   assert.match(singleImagePage, /operation: "set-asset-name"/);
