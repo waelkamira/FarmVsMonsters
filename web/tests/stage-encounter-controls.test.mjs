@@ -1,6 +1,7 @@
 import {resolveStageMonsterGroupSpawnStep, findNextConfiguredMonsterWave, resolveMonsterLaneStep} from "../game/rules/combatSimulation.mjs";
 import {validateStageEncounterConfig} from "../game/studio/stageEncounterConfig.mjs";
 import {getStageAssetReferences} from "../game/studio/stageMonsterReferences.mjs";
+import {planDeletion} from "../game/studio/assetDeletion.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
@@ -97,6 +98,19 @@ test("BattleScene loads the selected stage farmer atlas and authored animation r
  assert.match(read("app/api/studio/assets/route.js"),/farmerProfile/);
  assert.match(api,/atlasFormat==="sprite-sheet-json"/);
  assert.match(battle,/generateFrameNumbers\(texture, \{ frames \}\)/);
+});
+
+test("farmer deletion removes its Atlas and owned audio files but is blocked while assigned to a stage",()=>{
+ const farmer={id:"farmer-one",type:"farmer",status:"draft",path:"/assets/farmers/farmer-one.png",atlasMetadataPath:"/assets/farmers/farmer-one.json"};
+ const audio={id:"farmer-one-walk",type:"audio",status:"draft",path:"/assets/audio/farmer-one-walk.ogg",ownerAssetId:"farmer-one"};
+ const assigned=planDeletion("farmer-one",{assets:[farmer,audio],stageConfig:{stages:{"2":{farmerId:"farmer-one"}}}});
+ assert.equal(assigned.canDelete,false);
+ assert.ok(assigned.affectedStages.some(stage=>stage.stageId==="2"));
+ const unassigned=planDeletion("farmer-one",{assets:[farmer,audio],stageConfig:{stages:{"2":{farmerId:null}}}});
+ assert.equal(unassigned.canDelete,true);
+ assert.ok(unassigned.filesToDelete.includes(farmer.path));
+ assert.ok(unassigned.filesToDelete.includes(farmer.atlasMetadataPath));
+ assert.ok(unassigned.filesToDelete.includes(audio.path));
 });
 
 test("farmer references participate in stage deletion safety and draft preparation",()=>{
