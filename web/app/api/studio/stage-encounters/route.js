@@ -172,7 +172,12 @@ export async function GET(req){
    plants:stage.plants.filter(plant=>plant.visible!==false&&plant.enabled!==false),
    monsters:stage.monsters.filter(monster=>monster.enabled!==false)
   }]))};
-  return NextResponse.json({...publicConfig,storage:driver},{headers:{"Cache-Control":"no-store"}});
+  const publicFarmerRegistry=driver==="github"?(await readGithubJson(REGISTRY_PATH,releaseBranch())||{assets:[]}):{assets:await readFarmerAssets(driver)};
+  const publicFarmerIds=new Set(Object.values(publicConfig.stages||{}).map(stage=>String(stage?.farmerId||"").trim().toLowerCase()).filter(Boolean));
+  const farmerAssets=(Array.isArray(publicFarmerRegistry.assets)?publicFarmerRegistry.assets:[])
+   .filter(asset=>asset?.type==="farmer"&&asset.status==="published"&&publicFarmerIds.has(String(asset.id||"").trim().toLowerCase()))
+   .map(asset=>({...asset,previewUrl:asset.path}));
+  return NextResponse.json({...publicConfig,farmerAssets,storage:driver},{headers:{"Cache-Control":"no-store"}});
  }catch(error){console.error("[stage-encounters] Failed to load stage settings.",error);return NextResponse.json({error:"Could not load stage settings."},{status:502});}
 }
 export async function PATCH(req){
