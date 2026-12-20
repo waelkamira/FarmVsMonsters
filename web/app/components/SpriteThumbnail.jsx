@@ -23,7 +23,8 @@ function ContainedSpriteFrame({ src, rows, columns, frameCount, alt, className, 
       }
 
       const context = canvas.getContext("2d", { willReadFrequently: true });
-      const sizeWidth = Math.max(1, Number(viewportWidth) || 96);\n      const sizeHeight = Math.max(1, Number(viewportHeight) || 96);
+      const sizeWidth = Math.max(1, Number(viewportWidth) || 96);
+      const sizeHeight = Math.max(1, Number(viewportHeight) || 96);
       const source = document.createElement("canvas");
       source.width = Math.max(1, Math.floor(frameWidth));
       source.height = Math.max(1, Math.floor(frameHeight));
