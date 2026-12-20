@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 import { resolveSpriteThumbnailGrid } from "../../game/studio/spriteSheetGrid.mjs";
 
-function ContainedSpriteFrame({ src, rows, columns, frameCount, alt, className, decorative, onError, viewportWidth = 96, viewportHeight = 96 }) {
+function ContainedSpriteFrame({ src, rows, columns, frameCount, alt, className, decorative, onError, viewportWidth = 96, viewportHeight = 96, fitPadding = 0.95 }) {
   const canvasRef = useRef(null);
 
   useEffect(() => {
@@ -48,7 +48,7 @@ function ContainedSpriteFrame({ src, rows, columns, frameCount, alt, className, 
       } catch { /* Keep the complete first frame when pixel access is restricted. */ }
       const visibleWidth = bounds.right - bounds.left;
       const visibleHeight = bounds.bottom - bounds.top;
-      const scale = Math.min(sizeWidth * 0.95 / visibleWidth, sizeHeight * 0.95 / visibleHeight);
+      const scale = Math.min(sizeWidth * fitPadding / visibleWidth, sizeHeight * fitPadding / visibleHeight);
       const width = visibleWidth * scale;
       const height = visibleHeight * scale;
       canvas.width = sizeWidth;
@@ -94,7 +94,8 @@ export default function SpriteThumbnail({
   onError,
   fit = "cover",
   viewportWidth = 96,
-  viewportHeight = 96
+  viewportHeight = 96,
+  fitPadding = 0.95
 }) {
   if (!src) return null;
   const count = Math.max(1, Number(frameCount) || (Number(rows) || 1) * (Number(columns) || 1));
@@ -102,7 +103,7 @@ export default function SpriteThumbnail({
   if (fit === "contain") {
     return <ContainedSpriteFrame src={src} rows={isSpriteSheet ? rows : 1} columns={isSpriteSheet ? columns : 1}
       frameCount={isSpriteSheet ? count : 1} alt={alt} className={className}
-      decorative={decorative} onError={onError} viewportWidth={viewportWidth} viewportHeight={viewportHeight} />;
+      decorative={decorative} onError={onError} viewportWidth={viewportWidth} viewportHeight={viewportHeight} fitPadding={fitPadding} />;
   }
   if (!isSpriteSheet) {
     return <img className={className} src={src} alt={decorative ? "" : alt}
