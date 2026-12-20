@@ -2812,3 +2812,112 @@ body {
   background-size:cover !important;
   background-position:center !important;
 }
+
+
+/* Stage selection layout corrections: stable LTR counters, full-width plant cards,
+   and a dedicated enemy preview sourced from the active stage roster. */
+.seed-select-status-reference strong,
+.seed-select-tray-heading > span { direction:ltr; unicode-bidi:isolate; display:inline-block; }
+.seed-select-tray-slots {
+  display:grid;
+  grid-template-columns:repeat(6,minmax(0,1fr));
+  gap:10px;
+  width:100%;
+}
+.seed-select-tray-slot { min-width:0; min-height:104px; }
+.seed-select-tray-art { display:grid; place-items:center; width:100%; height:76px; padding:5px; }
+.seed-select-tray-art img,
+.seed-select-tray-art canvas { max-width:100%; max-height:100%; object-fit:contain; }
+.seed-select-grid-reference {
+  display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  align-items:stretch;
+  justify-items:stretch;
+  gap:14px;
+  width:100%;
+}
+.seed-select-grid-reference .seed-select-card {
+  width:100%;
+  min-width:0;
+  min-height:190px;
+  padding:12px 10px;
+}
+.seed-select-grid-reference .seed-select-art {
+  width:min(100%,150px);
+  height:118px;
+  flex:0 0 118px;
+}
+.seed-select-grid-reference .seed-select-art img,
+.seed-select-grid-reference .seed-select-art canvas {
+  width:100%;
+  height:100%;
+  max-width:100%;
+  max-height:100%;
+  object-fit:contain;
+}
+.seed-select-enemy-panel {
+  margin:22px 0 26px;
+  padding:16px;
+  border:1px solid rgba(255,255,255,.32);
+  border-radius:16px;
+  background:linear-gradient(145deg,rgba(24,43,22,.94),rgba(17,29,18,.96));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 8px 20px rgba(0,0,0,.18);
+  color:#fff5d8;
+}
+.seed-select-enemy-heading {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  margin-bottom:14px;
+}
+.seed-select-enemy-heading > div { display:grid; gap:4px; }
+.seed-select-enemy-heading strong { color:#fff0c8; font-size:15px; }
+.seed-select-enemy-heading span { color:#d5dfb9; font-size:12px; }
+.seed-select-enemy-grid {
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(170px,1fr));
+  gap:12px;
+}
+.seed-select-enemy-card {
+  display:flex;
+  min-width:0;
+  min-height:174px;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:8px;
+  padding:12px;
+  border:1px solid rgba(220,237,157,.55);
+  border-radius:13px;
+  background:linear-gradient(160deg,rgba(91,126,49,.46),rgba(28,47,26,.88));
+  text-align:center;
+}
+.seed-select-enemy-art {
+  display:grid;
+  place-items:center;
+  width:100%;
+  height:112px;
+}
+.seed-select-enemy-art img {
+  display:block;
+  width:100%;
+  height:100%;
+  max-width:150px;
+  object-fit:contain;
+  filter:drop-shadow(0 5px 5px rgba(0,0,0,.4));
+}
+.seed-select-enemy-card strong { color:#fff3d2; font-size:14px; }
+.seed-select-enemy-waves { color:#dce9b8; font-size:12px; }
+.seed-select-enemy-missing { display:grid; place-items:center; width:70px; height:70px; border:1px dashed #dce9b8; border-radius:50%; color:#dce9b8; font-size:28px; }
+.seed-select-enemy-empty { grid-column:1/-1; margin:0; color:#e4e9d2; text-align:center; }
+@media(max-width:900px) {
+  .seed-select-grid-reference { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .seed-select-tray-slots { grid-template-columns:repeat(3,minmax(0,1fr)); }
+}
+@media(max-width:520px) {
+  .seed-select-grid-reference { grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+  .seed-select-grid-reference .seed-select-card { min-height:160px; }
+  .seed-select-grid-reference .seed-select-art { height:96px; flex-basis:96px; }
+  .seed-select-enemy-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
