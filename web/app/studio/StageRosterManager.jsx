@@ -11,7 +11,7 @@ import { addStagePlantOnce, hasStagePlant } from "../../game/studio/stagePlantRo
 import { getStageDraftAssetsToPrepare } from "../../game/studio/stageDraftAssets.mjs";
 import { reconcileUnverifiedStageSave, requestStageEncounterSave, STUDIO_WRITE_UNVERIFIED } from "../../game/studio/stageEncounterSave.mjs";
 
-const EMPTY={version:1,stages:{"1":{monsters:[],plants:[],background:"/assets/backgrounds/farm-battlefield-clean.svg",published:false}}};
+const EMPTY={version:1,stages:{"1":{monsters:[],plants:[],farmerId:null,background:"/assets/backgrounds/farm-battlefield-clean.svg",published:false}}};
 const BUILTIN_BACKGROUNDS=[{id:"farm-clean",name:"مزرعة نظيفة (SVG)",path:"/assets/backgrounds/farm-battlefield-clean.svg",builtin:true},{id:"farm",name:"المزرعة (JPEG)",path:"/assets/backgrounds/farm-battlefield.jpeg",builtin:true}];
 const createDefaultStageSettings=()=>({monsters:[],plants:[],farmerId:null,background:BUILTIN_BACKGROUNDS[0].path,published:false});
 const makeKey=()=> "entry-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,7);
@@ -20,7 +20,7 @@ function AssetImage({asset,kind,large=false}) {
  const {primarySrc,fallbackSrc}=resolveThumbnailSources({...asset,path:assetImage(asset)});
  return <div className={"stage-roster-image"+(large?" is-large":"")}>
   {primarySrc?<StudioAssetThumbnail asset={asset} src={primarySrc} fallbackSrc={fallbackSrc}
-   alt={asset?.name||asset?.id||"صورة الأصل"} className="stage-roster-unified-thumbnail"/>:<span aria-hidden="true">{kind==="monster"?"👾":"🌱"}</span>}
+   alt={asset?.name||asset?.id||"صورة الأصل"} className="stage-roster-unified-thumbnail"/>:<span aria-hidden="true">{kind==="monster"?"👾":kind==="farmer"?"🧑‍🌾":"🌱"}</span>}
  </div>;
 }
 export default function StageRosterManager({kind}){
