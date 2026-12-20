@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 import { resolveSpriteThumbnailGrid } from "../../game/studio/spriteSheetGrid.mjs";
 
-function ContainedSpriteFrame({ src, rows, columns, frameCount, alt, className, decorative, onError }) {
+function ContainedSpriteFrame({ src, rows, columns, frameCount, alt, className, decorative, onError, viewportWidth = 96, viewportHeight = 96, fitPadding = 0.95 }) {
   const canvasRef = useRef(null);
 
   useEffect(() => {
@@ -23,7 +23,8 @@ function ContainedSpriteFrame({ src, rows, columns, frameCount, alt, className, 
       }
 
       const context = canvas.getContext("2d", { willReadFrequently: true });
-      const size = 96;
+      const sizeWidth = Math.max(1, Number(viewportWidth) || 96);
+      const sizeHeight = Math.max(1, Number(viewportHeight) || 96);
       const source = document.createElement("canvas");
       source.width = Math.max(1, Math.floor(frameWidth));
       source.height = Math.max(1, Math.floor(frameHeight));
@@ -47,16 +48,16 @@ function ContainedSpriteFrame({ src, rows, columns, frameCount, alt, className, 
       } catch { /* Keep the complete first frame when pixel access is restricted. */ }
       const visibleWidth = bounds.right - bounds.left;
       const visibleHeight = bounds.bottom - bounds.top;
-      const scale = Math.min(size * 0.95 / visibleWidth, size * 0.95 / visibleHeight);
+      const scale = Math.min(sizeWidth * fitPadding / visibleWidth, sizeHeight * fitPadding / visibleHeight);
       const width = visibleWidth * scale;
       const height = visibleHeight * scale;
-      canvas.width = size;
-      canvas.height = size;
-      context.clearRect(0, 0, size, size);
+      canvas.width = sizeWidth;
+      canvas.height = sizeHeight;
+      context.clearRect(0, 0, sizeWidth, sizeHeight);
       context.imageSmoothingEnabled = true;
       context.imageSmoothingQuality = "high";
       context.drawImage(source, bounds.left, bounds.top, visibleWidth, visibleHeight,
-        (size - width) / 2, (size - height) / 2, width, height);
+        (sizeWidth - width) / 2, (sizeHeight - height) / 2, width, height);
     };
     image.onerror = () => {
       if (active) onError?.();
@@ -68,7 +69,7 @@ function ContainedSpriteFrame({ src, rows, columns, frameCount, alt, className, 
       image.onload = null;
       image.onerror = null;
     };
-  }, [src, rows, columns, frameCount, onError]);
+  }, [src, rows, columns, frameCount, onError, viewportWidth, viewportHeight, fitPadding]);
 
   return <canvas
     ref={canvasRef}
@@ -91,7 +92,10 @@ export default function SpriteThumbnail({
   decorative = false,
   loading = "lazy",
   onError,
-  fit = "cover"
+  fit = "cover",
+  viewportWidth = 96,
+  viewportHeight = 96,
+  fitPadding = 0.95
 }) {
   if (!src) return null;
   const count = Math.max(1, Number(frameCount) || (Number(rows) || 1) * (Number(columns) || 1));
@@ -99,7 +103,7 @@ export default function SpriteThumbnail({
   if (fit === "contain") {
     return <ContainedSpriteFrame src={src} rows={isSpriteSheet ? rows : 1} columns={isSpriteSheet ? columns : 1}
       frameCount={isSpriteSheet ? count : 1} alt={alt} className={className}
-      decorative={decorative} onError={onError} />;
+      decorative={decorative} onError={onError} viewportWidth={viewportWidth} viewportHeight={viewportHeight} fitPadding={fitPadding} />;
   }
   if (!isSpriteSheet) {
     return <img className={className} src={src} alt={decorative ? "" : alt}

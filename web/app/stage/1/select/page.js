@@ -3,6 +3,7 @@
 import Link from "next/link";
 import StudioAssetThumbnail from "../../../components/StudioAssetThumbnail.jsx";
 import SpriteThumbnail from "../../../components/SpriteThumbnail.jsx";
+import "./selection-screen.css";
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useLocale, LanguageToggle } from "../../../LocaleProvider";
@@ -218,88 +219,59 @@ export default function StageOneSeedSelectionPage() {
   }
 
   return (
-    <main className="seed-select-shell seed-select-reference" dir={ar ? "rtl" : "ltr"}>
-      <header className="seed-select-topbar">
-        <Link href="/stage/1" className="seed-select-back">{ar ? "← تفاصيل المرحلة" : "← Stage briefing"}</Link>
+    <main className="stage-loadout-shell stage-loadout-reference" dir={ar ? "rtl" : "ltr"}>
+      <header className="stage-loadout-topbar">
+        <Link href="/stage/1" className="stage-loadout-back">{ar ? "← تفاصيل المرحلة" : "← Stage briefing"}</Link>
         <LanguageToggle />
       </header>
-      <section className="seed-select-panel seed-select-panel-reference">
-        <div className="seed-select-kicker">{ar ? "جهّز فريقك قبل المعركة" : "PREPARE YOUR DEFENDERS"}</div>
-        <h1>{ar ? "اختر نباتاتك" : "Choose Your Plants"}</h1>
-        <p className="seed-select-intro">{ar
+      <section className="stage-loadout-panel stage-loadout-panel-reference">
+        <div className="stage-loadout-kicker">{ar ? `المرحلة ${stageNumber} · تجهيز الفريق` : `STAGE ${stageNumber} · BATTLE PREPARATION`}</div>
+        <h1>{ar ? "اختر جيشك النباتي" : "Choose Your Plant Army"}</h1>
+        <p className="stage-loadout-intro">{ar
           ? "اختر النباتات التي تريد اصطحابها إلى ساحة المعركة."
           : "Choose the plants you want to take into battle."}</p>
 
-        <div className="seed-select-status seed-select-status-reference">
+        <div className="stage-loadout-status stage-loadout-status-reference">
           <span>{ar ? "النباتات المختارة" : "SELECTED PLANTS"}</span>
           <strong dir="ltr">{selectedPlants.length} / {MAX_SEEDS}</strong>
-          <div className="seed-select-meter"><i style={{ width: (selectedPlants.length / MAX_SEEDS * 100) + "%" }} /></div>
+          <div className="stage-loadout-meter"><i style={{ width: (selectedPlants.length / MAX_SEEDS * 100) + "%" }} /></div>
         </div>
 
-        <section className="seed-select-tray" aria-label={ar ? "النباتات المختارة" : "Selected plants"}>
-          <div className="seed-select-tray-heading">
+        <section className="stage-loadout-tray" aria-label={ar ? "النباتات المختارة" : "Selected plants"}>
+          <div className="stage-loadout-tray-heading">
             <strong>{ar ? "تشكيلتك للمعركة" : "YOUR BATTLE LOADOUT"}</strong>
             <span dir="ltr">{selectedPlants.length} / {MAX_SEEDS}</span>
           </div>
-          <div className="seed-select-tray-slots">
+          <div className="stage-loadout-tray-slots">
             {Array.from({ length: MAX_SEEDS }, (_, index) => {
               const plant = selectedPlants[index];
               return (
-                <div className={"seed-select-tray-slot" + (plant ? " has-plant" : "")} key={plant?.id || "empty-" + index}>
+                <div className={"stage-loadout-tray-slot" + (plant ? " has-plant" : "")} key={plant?.id || "empty-" + index}>
                   {plant ? (
                     <>
-                      <span className="seed-select-tray-art seed-select-compact-art">
+                      <span className="stage-loadout-tray-art stage-loadout-compact-art">
                         {plant.atlasFormat && Array.isArray(plant.atlasFrames) && plant.atlasFrames.length > 0
-                          ? <StudioAssetThumbnail asset={plant} src={plant.image} alt="" decorative thumbnailFit="contain" />
-                          : <SpriteThumbnail src={plant.image} rows={plant.rows || 1} columns={plant.columns || 1} frameCount={plant.frameCount} alt="" decorative fit="contain" />}
+                          ? <StudioAssetThumbnail asset={plant} src={plant.image} alt="" decorative thumbnailFit="contain" viewportWidth={30} viewportHeight={50} thumbnailPadding={1} />
+                          : <SpriteThumbnail src={plant.image} rows={plant.rows || 1} columns={plant.columns || 1} frameCount={plant.frameCount} alt="" decorative fit="contain" viewportWidth={30} viewportHeight={50} fitPadding={1} />}
                       </span>
-                      <span className="seed-select-tray-cost">🍄 {plant.cost}</span>
-                      <button type="button" className="seed-select-tray-remove" onClick={() => togglePlant(plant)} aria-label={ar ? "إزالة النبتة" : "Remove plant"}>×</button>
+                      <span className="stage-loadout-tray-cost">🍄 {plant.cost}</span>
+                      <button type="button" className="stage-loadout-tray-remove" onClick={() => togglePlant(plant)} aria-label={ar ? "إزالة النبتة" : "Remove plant"}>×</button>
                     </>
-                  ) : <span className="seed-select-tray-empty">＋</span>}
+                  ) : <span className="stage-loadout-tray-empty">＋</span>}
                 </div>
               );
             })}
           </div>
         </section>
 
-        <div className="seed-select-workspace">
-        <section className="seed-select-enemy-panel seed-select-compact-panel" aria-label={ar ? "وحوش المرحلة" : "Stage monsters"}>
-          <div className="seed-select-enemy-heading">
-            <div>
-              <strong>{ar ? "وحوش المرحلة" : "STAGE ENEMIES"}</strong>
-              <span>{ar ? "تعرف على الأعداء الذين ستواجههم" : "Meet the enemies you will face"}</span>
-            </div>
-            <span>{stageMonsters.length} {ar ? "نوع" : "TYPES"}</span>
-          </div>
-          <div className="seed-select-enemy-grid">
-            {stageMonsters.length === 0
-              ? <p className="seed-select-enemy-empty">{stageSettingsReady ? (ar ? "لم يتم تحديد وحوش لهذه المرحلة." : "No monsters are configured for this stage.") : (ar ? "جارٍ تحميل وحوش المرحلة…" : "Loading stage enemies…")}</p>
-              : stageMonsters.map(monster => (
-                <article className="seed-select-enemy-card" key={monster.id}>
-                  <span className="seed-select-enemy-art seed-select-compact-art">
-                    {monster.image
-                      ? monster.atlasFormat && Array.isArray(monster.atlasFrames) && monster.atlasFrames.length > 0
-                        ? <StudioAssetThumbnail asset={monster} src={monster.image} alt={ar ? monster.nameAr : monster.name} decorative thumbnailFit="contain" />
-                        : <SpriteThumbnail src={monster.image} rows={monster.rows || 1} columns={monster.columns || 1} frameCount={monster.frameCount} alt={ar ? monster.nameAr : monster.name} decorative fit="contain" />
-                      : <span className="seed-select-enemy-missing" aria-hidden="true">?</span>}
-                  </span>
-                  <span className="seed-select-enemy-meta">
-                    <strong>{ar ? monster.nameAr : monster.name}</strong>
-                    <small className="seed-select-enemy-waves">{ar ? "الموجات" : "WAVES"}: {monster.waves.join("، ")}</small>
-                  </span>
-                </article>
-              ))}
-          </div>
-        </section>
-
-        <section className="seed-select-plant-panel seed-select-compact-panel">
-        <div className="seed-select-catalog-heading">
+        <div className="stage-loadout-workspace">
+        <section className="stage-loadout-plant-panel stage-loadout-compact-panel">
+        <div className="stage-loadout-catalog-heading">
           <div><strong>{ar ? "مجموعة النباتات" : "PLANT COLLECTION"}</strong><span>{ar ? "اضغط على بطاقة لإضافتها أو إزالتها" : "Tap a card to add or remove a plant"}</span></div>
           <span>{plantCatalog.length} {ar ? "نبات" : "PLANTS"}</span>
         </div>
-        <div className="seed-select-grid seed-select-grid-reference seed-select-catalog-scroll">
-          {plantCatalog.length === 0 && <p className="seed-select-empty">{stageSettingsReady ? (ar ? "لا توجد نباتات متاحة لهذه المرحلة." : "No plants are available for this stage.") : (ar ? "جارٍ تحميل النباتات…" : "Loading plants…")}</p>}
+        <div className="stage-loadout-grid stage-loadout-grid-reference stage-loadout-catalog-scroll">
+          {plantCatalog.length === 0 && <p className="stage-loadout-empty">{stageSettingsReady ? (ar ? "لا توجد نباتات متاحة لهذه المرحلة." : "No plants are available for this stage.") : (ar ? "جارٍ تحميل النباتات…" : "Loading plants…")}</p>}
           {plantCatalog.map((plant) => {
             const unlocked = unlockedIds.includes(plant.id);
             const active = selected.includes(plant.id);
@@ -307,41 +279,70 @@ export default function StageOneSeedSelectionPage() {
               <button
                 type="button"
                 key={plant.id}
-                className={"seed-select-card" + (active ? " is-selected" : "") + (plant.required && !studioPlaytest ? " is-required" : "") + (!unlocked ? " is-locked" : "")}
+                className={"stage-loadout-card" + (active ? " is-selected" : "") + (plant.required && !studioPlaytest ? " is-required" : "") + (!unlocked ? " is-locked" : "")}
                 onClick={() => togglePlant(plant)}
                 aria-pressed={active}
                 aria-disabled={!unlocked}
                 aria-label={(ar ? plant.ar : plant.name) + (active ? (ar ? " مختار" : " selected") : (ar ? " غير مختار" : " not selected"))}
               >
-                <span className="seed-select-check">{!unlocked ? "🔒" : active ? "✓" : "+"}</span>
+                <span className="stage-loadout-check">{!unlocked ? "🔒" : active ? "✓" : "+"}</span>
                 <span
-                  className={"seed-select-art seed-select-compact-art" + ((plant.spriteSheet) ? " is-sprite-sheet" : "")}
+                  className={"stage-loadout-art stage-loadout-compact-art" + ((plant.spriteSheet) ? " is-sprite-sheet" : "")}
                   style={(plant.spriteSheet)
                     ? { aspectRatio: "1 / 1" }
                     : undefined}
                 >
                   {plant.atlasFormat && Array.isArray(plant.atlasFrames) && plant.atlasFrames.length > 0
-                    ? <StudioAssetThumbnail asset={plant} src={plant.image} alt="" className="seed-select-atlas-first-frame" decorative thumbnailFit="contain" />
-                    : <SpriteThumbnail src={plant.image} rows={plant.rows || 1} columns={plant.columns || 1} frameCount={plant.frameCount} alt="" className="seed-select-atlas-first-frame" decorative fit="contain" />}
+                    ? <StudioAssetThumbnail asset={plant} src={plant.image} alt="" className="stage-loadout-atlas-first-frame" decorative thumbnailFit="contain" viewportWidth={30} viewportHeight={50} thumbnailPadding={1} />
+                    : <SpriteThumbnail src={plant.image} rows={plant.rows || 1} columns={plant.columns || 1} frameCount={plant.frameCount} alt="" className="stage-loadout-atlas-first-frame" decorative fit="contain" viewportWidth={30} viewportHeight={50} fitPadding={1} />}
                 </span>
-                <span className="seed-select-card-meta"><strong>{ar ? plant.ar : plant.name}</strong><small>🍄 {plant.cost}</small></span>
+                <span className="stage-loadout-card-meta"><strong>{ar ? plant.ar : plant.name}</strong><small>🍄 {plant.cost}</small></span>
               </button>
             );
           })}
         </div>
         </section>
+        <section className="stage-loadout-enemy-panel stage-loadout-compact-panel" aria-label={ar ? "وحوش المرحلة" : "Stage monsters"}>
+          <div className="stage-loadout-enemy-heading">
+            <div>
+              <strong>{ar ? "وحوش المرحلة" : "STAGE ENEMIES"}</strong>
+              <span>{ar ? "للمعاينة فقط — لا يمكن اختيار الوحوش" : "Preview only — monsters cannot be selected"}</span>
+            </div>
+            <span>{stageMonsters.length} {ar ? "نوع" : "TYPES"}</span>
+          </div>
+          <div className="stage-loadout-enemy-grid">
+            {stageMonsters.length === 0
+              ? <p className="stage-loadout-enemy-empty">{stageSettingsReady ? (ar ? "لم يتم تحديد وحوش لهذه المرحلة." : "No monsters are configured for this stage.") : (ar ? "جارٍ تحميل وحوش المرحلة…" : "Loading stage enemies…")}</p>
+              : stageMonsters.map(monster => (
+                <article className="stage-loadout-enemy-card" key={monster.id}>
+                  <span className="stage-loadout-enemy-art stage-loadout-compact-art">
+                    {monster.image
+                      ? monster.atlasFormat && Array.isArray(monster.atlasFrames) && monster.atlasFrames.length > 0
+                        ? <StudioAssetThumbnail asset={monster} src={monster.image} alt={ar ? monster.nameAr : monster.name} decorative thumbnailFit="contain" viewportWidth={30} viewportHeight={50} thumbnailPadding={1} />
+                        : <SpriteThumbnail src={monster.image} rows={monster.rows || 1} columns={monster.columns || 1} frameCount={monster.frameCount} alt={ar ? monster.nameAr : monster.name} decorative fit="contain" viewportWidth={30} viewportHeight={50} fitPadding={1} />
+                      : <span className="stage-loadout-enemy-missing" aria-hidden="true">?</span>}
+                  </span>
+                  <span className="stage-loadout-enemy-meta">
+                    <strong>{ar ? monster.nameAr : monster.name}</strong>
+                    <small className="stage-loadout-enemy-waves">{ar ? "الموجات" : "WAVES"}: {monster.waves.join("، ")}</small>
+                  </span>
+                </article>
+              ))}
+          </div>
+        </section>
+
         </div>
 
-        <div className="seed-select-loadout">
+        <div className="stage-loadout-loadout">
           <strong>{ar ? "تشكيلتك" : "YOUR LOADOUT"}</strong>
           <div>{selectedPlants.map((plant) => <span key={plant.id}>{ar ? plant.ar : plant.name}</span>)}</div>
         </div>
 
-        {stageSettingsError && <p className="seed-select-notice" role="alert">{ar ? "تعذر تحميل إعدادات المرحلة من المصدر المعتمد: " : "Could not load the authoritative stage settings: "}{stageSettingsError}</p>}
-        {notice && <p className="seed-select-notice" role="alert">{notice}</p>}
-        <footer className="seed-select-actions seed-select-actions-reference">
-          <Link href="/stage/1" className="seed-select-secondary"><span aria-hidden="true">←</span>{ar ? "عودة" : "Back"}</Link>
-          <button type="button" className="seed-select-start" onClick={beginBattle} disabled={!stageSettingsReady || Boolean(stageSettingsError) || plantCatalog.length === 0 || selectedPlants.length === 0}><span>{ar ? "ابدأ المعركة" : "Start Battle"}</span><span aria-hidden="true">⚔</span></button>
+        {stageSettingsError && <p className="stage-loadout-notice" role="alert">{ar ? "تعذر تحميل إعدادات المرحلة من المصدر المعتمد: " : "Could not load the authoritative stage settings: "}{stageSettingsError}</p>}
+        {notice && <p className="stage-loadout-notice" role="alert">{notice}</p>}
+        <footer className="stage-loadout-actions stage-loadout-actions-reference">
+          <Link href="/stage/1" className="stage-loadout-secondary"><span aria-hidden="true">←</span>{ar ? "عودة" : "Back"}</Link>
+          <button type="button" className="stage-loadout-start" onClick={beginBattle} disabled={!stageSettingsReady || Boolean(stageSettingsError) || plantCatalog.length === 0 || selectedPlants.length === 0}><span>{ar ? "ابدأ المعركة" : "Start Battle"}</span><span aria-hidden="true">⚔</span></button>
         </footer>
       </section>
     </main>

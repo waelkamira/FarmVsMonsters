@@ -188,7 +188,7 @@ export function drawStudioAtlasPreviewFrame(context, image, frame, canvasSize = 
 }
 
 /** Draw the first packed Atlas frame into a thumbnail canvas, restoring rotation and trim offsets. */
-export function drawStudioAtlasThumbnailFrame(context, image, frame, canvasSize = { width: 96, height: 96 }) {
+export function drawStudioAtlasThumbnailFrame(context, image, frame, canvasSize = { width: 96, height: 96 }, fitPadding = 0.95) {
   if (!context || !image || !frame) return false;
   const rect = frame.frame && typeof frame.frame === "object" ? frame.frame : frame;
   const x = Number(rect.x ?? frame.x);
@@ -206,9 +206,10 @@ export function drawStudioAtlasThumbnailFrame(context, image, frame, canvasSize 
       x < 0 || y < 0 || packedWidth < 1 || packedHeight < 1 ||
       x + packedWidth > imageWidth || y + packedHeight > imageHeight) return false;
 
-  // Thumbnail policy: show exactly one packed frame and let its visible artwork
-  // occupy 95% of the thumbnail, ignoring transparent logical-canvas padding.
-  const scale = Math.min(canvasWidth * 0.95 / sourceWidth, canvasHeight * 0.95 / sourceHeight);
+  // Thumbnail policy: show exactly one packed frame and fit its visible artwork
+  // inside the requested bounds, ignoring transparent logical-canvas padding.
+  const padding = Number.isFinite(Number(fitPadding)) ? Math.max(0.5, Math.min(1, Number(fitPadding))) : 0.95;
+  const scale = Math.min(canvasWidth * padding / sourceWidth, canvasHeight * padding / sourceHeight);
   const targetWidth = sourceWidth * scale;
   const targetHeight = sourceHeight * scale;
   const targetX = (canvasWidth - targetWidth) / 2;
