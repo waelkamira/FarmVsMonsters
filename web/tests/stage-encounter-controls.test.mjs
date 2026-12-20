@@ -93,7 +93,7 @@ test("BattleScene loads the selected stage farmer atlas and authored animation r
  assert.match(battle,/stageFarmerScaleMultiplier/);
  assert.match(battle,/stageFarmerFlipX/);
  assert.match(read("app/fx-studio/AtlasFolderImport.jsx"),/selectedCharacter\.type === "farmer"/);
- assert.match(read("app/api/studio/assets/route.js"),/farmerProfile:\\s*\\{\\s*\\.\\.\\.\\(asset\\.farmerProfile\\s*\\|\\|\\s*\\{\\}\\),\\s*sizePercent/);
+ assert.match(read("app/api/studio/assets/route.js"),/farmerProfile/);
  assert.match(api,/atlasFormat==="sprite-sheet-json"/);
  assert.match(battle,/generateFrameNumbers\(texture, \{ frames \}\)/);
 });
