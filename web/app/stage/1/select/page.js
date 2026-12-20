@@ -127,6 +127,12 @@ export default function StageOneSeedSelectionPage() {
           name: asset?.displayName || asset?.name || builtin?.name || (ar ? "الوحش " + group.id : "Monster " + group.id),
           nameAr: asset?.displayNameAr || asset?.nameAr || builtin?.nameAr || asset?.displayName || asset?.name || ("الوحش " + group.id),
           image: asset?.previewUrl || asset?.path || builtin?.image || "",
+          atlasFormat: asset?.atlasFormat,
+          atlasFrames: asset?.atlasFrames,
+          spriteSheet: Boolean(asset?.spriteSheet),
+          rows: Number(asset?.rows) || 1,
+          columns: Number(asset?.columns) || 1,
+          frameCount: Number(asset?.frameCount) || ((Number(asset?.rows) || 1) * (Number(asset?.columns) || 1)),
           waves: [...group.waves].sort((a, b) => a - b)
         };
       }));
@@ -272,7 +278,9 @@ export default function StageOneSeedSelectionPage() {
                 <article className="seed-select-enemy-card" key={monster.id}>
                   <span className="seed-select-enemy-art">
                     {monster.image
-                      ? <img src={monster.image} alt={ar ? monster.nameAr : monster.name} loading="lazy" />
+                      ? monster.atlasFormat && Array.isArray(monster.atlasFrames) && monster.atlasFrames.length > 0
+                        ? <StudioAssetThumbnail asset={monster} src={monster.image} alt={ar ? monster.nameAr : monster.name} decorative thumbnailFit="contain" />
+                        : <SpriteThumbnail src={monster.image} rows={monster.rows || 1} columns={monster.columns || 1} frameCount={monster.frameCount} alt={ar ? monster.nameAr : monster.name} decorative fit="contain" />
                       : <span className="seed-select-enemy-missing" aria-hidden="true">?</span>}
                   </span>
                   <strong>{ar ? monster.nameAr : monster.name}</strong>
