@@ -176,6 +176,7 @@ async function saveAtlasImport(form,registry,registrySha,id,type,existing){
   ...(error.invalidLogicalFrames?{invalidLogicalFrames:error.invalidLogicalFrames}:{}),...(error.frameCount!=null?{frameCount:error.frameCount}:{}),
   ...(error.stateCount!=null?{stateCount:error.stateCount}:{}),...(error.states?{states:error.states}:{}),...(error.fps!=null?{fps:error.fps}:{})
  },{status:400});}
+ if(type==="farmer"&&(parsed.format!=="sprite-sheet-json"||!Number(parsed.frameConfig?.frameWidth)||!Number(parsed.frameConfig?.frameHeight)))return NextResponse.json({error:"أطلس المزارع يجب أن يكون Sprite Sheet شبكياً مع تحديد عرض وارتفاع الإطار في ملف JSON حتى تعمل جميع حركاته داخل المعركة.",code:"FARMER_ATLAS_FORMAT_UNSUPPORTED"},{status:415});
  const rawAnimationDraft=String(form.get("atlasAnimationDraft")||"");
  if(rawAnimationDraft){
   try{
