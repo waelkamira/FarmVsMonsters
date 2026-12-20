@@ -234,7 +234,7 @@ function findDataReferences(data, entityId, source, paths = [], aliases = []) {
         const matchPath = `${path}.${key}`;
         const stageId = /\.stages\.([^.[\]]+)/.exec(matchPath)?.[1];
         const stageRoster = source === "game/data/stageEncounterConfig.json"
-          ? /\.stages\.([^.[\]]+)\.(plants|monsters)\[\d+\]\.id$/.exec(matchPath)
+          ? (/\.stages\.([^.[\]]+)\.(plants|monsters)\[\d+\]\.id$/.exec(matchPath) || /\.stages\.([^.[\]]+)\.farmerId$/.exec(matchPath))
           : null;
         found.push({
           entityId: target,
@@ -246,7 +246,7 @@ function findDataReferences(data, entityId, source, paths = [], aliases = []) {
           ownerEntityName: value.name || value.displayName || value.title || (value.id != null ? String(value.id) : null),
           relation: stageRoster ? "managed-stage-roster-reference" : catalogEntityRecord && key === "id" ? "published-catalog-entity" : "data-reference",
           ...(stageId ? { stageId } : {}),
-          ...(stageRoster ? { kind: stageRoster[2] === "plants" ? "plant" : "monster" } : {}),
+          ...(stageRoster ? { kind: stageRoster[2] === "plants" ? "plant" : stageRoster[2] === "monsters" ? "monster" : "farmer" } : {}),
           record: value
         });
       }
