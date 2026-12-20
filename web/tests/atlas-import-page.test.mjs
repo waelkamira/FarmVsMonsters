@@ -918,7 +918,7 @@ test("selecting a saved Studio asset loads and saves that asset's own identity, 
   assert.match(folderImporter, /const workspaceName = activeWorkspaceOverrides\?\.name \?\?/);
   assert.match(folderImporter, /const workspaceScalePercent = normalizeAtlasWorkspaceScalePercent\(activeWorkspaceOverrides\?\.scalePercent/);
   assert.match(folderImporter, /const workspaceCombatSettings = activeWorkspaceOverrides\?\.combatSettings \?\? savedWorkspaceCombatSettings/);
-  assert.match(folderImporter, /settings: \{ name: selectedCharacter\.name \|\| selectedCharacter\.id, scale, combatSettings: settings \}/);
+  assert.match(folderImporter, /settings: \{ name, scale, combatSettings: settings \}/);
   assert.match(folderImporter, /name: String\(workspaceName\)\.trim\(\)/);
   assert.match(folderImporter, /gameScalePercent=\{workspaceScalePercent\}/);
   assert.match(folderImporter, /value: workspaceCombatSettings/);
