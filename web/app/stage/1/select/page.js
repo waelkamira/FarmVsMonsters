@@ -284,8 +284,10 @@ export default function StageOneSeedSelectionPage() {
                         : <SpriteThumbnail src={monster.image} rows={monster.rows || 1} columns={monster.columns || 1} frameCount={monster.frameCount} alt={ar ? monster.nameAr : monster.name} decorative fit="contain" />
                       : <span className="seed-select-enemy-missing" aria-hidden="true">?</span>}
                   </span>
-                  <strong>{ar ? monster.nameAr : monster.name}</strong>
-                  <span className="seed-select-enemy-waves">{ar ? "الموجات" : "WAVES"}: {monster.waves.join("، ")}</span>
+                  <span className="seed-select-enemy-meta">
+                    <strong>{ar ? monster.nameAr : monster.name}</strong>
+                    <small className="seed-select-enemy-waves">{ar ? "الموجات" : "WAVES"}: {monster.waves.join("، ")}</small>
+                  </span>
                 </article>
               ))}
           </div>
