@@ -22,7 +22,7 @@ test("stage roster controls default to one and keep hiding separate from asset d
  const manager=read("app/studio/StageRosterManager.jsx");
  assert.match(manager,/quantity,setQuantity\]=useState\(1\)/);
  assert.match(manager,/count:quantity/);
- assert.match(manager,/createDefaultStageSettings=\(\)=>\(\{monsters:\[\],plants:\[\],background:BUILTIN_BACKGROUNDS\[0\]\.path,published:false\}\)/);
+ assert.match(manager,/createDefaultStageSettings=\(\)=>\(\{monsters:\[\],plants:\[\],farmerId:null,background:BUILTIN_BACKGROUNDS\[0\]\.path,published:false\}\)/);
  assert.match(manager,/background:"\/assets\/backgrounds\/farm-battlefield-clean\.svg"/);
  assert.match(manager,/isMonster\?\{key:makeKey\(\),wave,spawnIntervalMs:interval,firstSpawnDelayMs:delay,hpMultiplier:hp,speedMultiplier:speed,damageMultiplier:damage,attackIntervalMultiplier:attack\}:\{visible:true,unlocked:true\}/);
  assert.match(manager,/monsters:\(stageConfig\.monsters\|\|\[\]\)\.map\(\(\{visible,unlocked,\.\.\.monster\}\)=>monster\)/);
@@ -79,6 +79,22 @@ test("configured first spawn delay uses Studio group timing and final wave has n
  assert.doesNotMatch(battle,/this\.wave === 5 && this\.spawnedThisWave === 2/);
 });
 
+
+test("each stage supports one optional farmer selected from the farmer library",()=>{
+ const manager=read("app/studio/StageRosterManager.jsx");
+ const configModule=read("game/studio/stageEncounterConfig.mjs");
+ const api=read("app/api/studio/stage-encounters/route.js");
+ const atlas=read("app/fx-studio/AtlasFolderImport.jsx");
+ assert.match(manager,/farmerChoices=assets\.filter\(asset=>asset\.type==="farmer"/);
+ assert.match(manager,/مزارع المرحلة<select value=\{stageSettings\.farmerId\|\|""\}/);
+ assert.match(manager,/updateStageSettings\(\{farmerId:e\.target\.value\|\|null\}\)/);
+ assert.match(configModule,/farmerId/);
+ assert.match(api,/INVALID_STAGE_FARMER_REFERENCES/);
+ assert.match(atlas,/option value="farmer">مزارع/);
+ const valid=validateStageEncounterConfig({version:1,stages:{1:{monsters:[],plants:[],farmerId:"farmer-one",background:"/assets/backgrounds/farm-battlefield-clean.svg",published:false}}});
+ assert.equal(valid.stages["1"].farmerId,"farmer-one");
+ assert.throws(()=>validateStageEncounterConfig({version:1,stages:{1:{monsters:[],plants:[],farmerId:"bad id",background:"/assets/backgrounds/farm-battlefield-clean.svg"}}}),/farmerId is invalid/);
+});
 
 test("stage encounter PATCH configuration validation rejects malformed updates without changing stored data",()=>{
  const existing={version:1,stages:{1:{monsters:[{id:"monster-1",count:2,wave:1,enabled:true}],plants:[{id:"nut-shooter-level-1",count:1,visible:true,enabled:true,unlocked:true}],background:"/assets/backgrounds/farm-battlefield-clean.svg",published:false,monstersConfigured:true,plantsConfigured:true}}};
