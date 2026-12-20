@@ -501,7 +501,7 @@ function initialCombat(asset) {
   return null;
 }
 
-export default function AtlasAnimationPreview({ asset, onSaved, onClose, previewMode = "workspace", reviewAction = null, audioFiles = EMPTY_AUDIO_FILES, onAudioFilesChange, sourceWarnings = [], onAnimationsChange, onAtlasCombatChange = null, onFacingDirectionChange = null, gameScalePercent = 100, onGameScaleChange, identityFields = null, characterCombatSettings = null, belowFrameLibrary = null, audioManagement = null, onRemoveAudioFile = null, audioManagementBusy = false, projectileSrc = "", projectileAttachment = null, onProjectileAttachmentChange = null, onSaveGameScale = null, workspaceDisabled = false }) {
+export default function AtlasAnimationPreview({ asset, onSaved, onClose, previewMode = "workspace", reviewAction = null, audioFiles = EMPTY_AUDIO_FILES, onAudioFilesChange, sourceWarnings = [], onAnimationsChange, onAtlasCombatChange = null, onFacingDirectionChange = null, gameScalePercent = 100, onGameScaleChange, identityFields = null, characterCombatSettings = null, belowFrameLibrary = null, audioManagement = null, onRemoveAudioFile = null, audioManagementBusy = false, projectileSrc = "", projectileAttachment = null, onProjectileAttachmentChange = null, onSaveGameScale = null, workspaceDisabled = false, deferSave = false, onDraftChange = () => {} }) {
   const isAtlasWorkspace = previewMode === "import" || previewMode === "workspace";
   const source = asset.previewUrl || asset.path;
   const previewAsset = useMemo(() => ({
@@ -582,6 +582,12 @@ export default function AtlasAnimationPreview({ asset, onSaved, onClose, preview
     ? previewSettings
     : { revisionKey, flipX: Boolean(asset.flipX) };
   const flipX = currentPreviewSettings.flipX;
+  const draftChangeRef = useRef(onDraftChange);
+  useEffect(() => { draftChangeRef.current = onDraftChange; }, [onDraftChange]);
+  useEffect(() => {
+    if (!deferSave) return;
+    draftChangeRef.current?.({ atlasAnimations: animations, atlasCombat: combat, flipX });
+  }, [deferSave, animations, combat, flipX]);
   const names = Object.keys(animations);
   const selectedClip = animations[animationName] || null;
   const audioAsset = useMemo(() => ({
@@ -1080,6 +1086,11 @@ export default function AtlasAnimationPreview({ asset, onSaved, onClose, preview
       setMessage("لا يمكن الحفظ: أصلح الحركات الفارغة أو مراجع الإطارات المفقودة أولاً.");
       return;
     }
+    if (deferSave) {
+      draftChangeRef.current?.({ atlasAnimations: animations, atlasCombat: combat, flipX });
+      setMessage("تم تحديث مسودة الإعدادات. استخدم زر الحفظ الموحد أسفل الصفحة.");
+      return;
+    }
     if (previewMode === "import") {
       const animationsChanged = JSON.stringify(animations) !== JSON.stringify(initialAnimations);
       const combatChanged = JSON.stringify(combat) !== JSON.stringify(initialCombat(asset));
@@ -1196,7 +1207,7 @@ export default function AtlasAnimationPreview({ asset, onSaved, onClose, preview
                 setMessage("");
               } catch (error) { setMessage(displayMessage(error, "تعذر تطبيق نطاق إطارات الحركة.")); }
             }} characterType={asset.type} />
-            <AtlasGameScaleControl value={gameScalePercent} onChange={onGameScaleChange || (() => {})} disabled={workspaceDisabled} />{previewMode !== "import" && onSaveGameScale && <button type="button" className="fx-atlas-import-save" onClick={onSaveGameScale} disabled={workspaceDisabled}>حفظ حجم الشخصية</button>}
+            <AtlasGameScaleControl value={gameScalePercent} onChange={onGameScaleChange || (() => {})} disabled={workspaceDisabled} />{previewMode !== "import" && onSaveGameScale && !deferSave && <button type="button" className="fx-atlas-import-save" onClick={onSaveGameScale} disabled={workspaceDisabled}>حفظ حجم الشخصية</button>}
     {isAtlasWorkspace && <nav className="fx-atlas-import-animation-tabs" aria-label="اختيار الحركة">
       {names.map((name) => <button type="button" key={name} className={name === animationName ? "is-active" : ""}
         aria-pressed={name === animationName} onClick={() => selectAnimation(name, 0)}>
@@ -1243,7 +1254,7 @@ export default function AtlasAnimationPreview({ asset, onSaved, onClose, preview
           </div>
         </div>
         {isAtlasWorkspace && <AtlasFrameLibrary frames={frames} image={image} frameUsage={frameUsage} selectedAnimation={animationName} onAddLibraryFrame={(frame) => addFrameToAnimation(frame)} />}
-        {characterCombatSettings && <><AtlasCombatSettings {...characterCombatSettings} />{characterCombatSettings.onSave && <button type="button" className="fx-atlas-import-save" onClick={characterCombatSettings.onSave} disabled={characterCombatSettings.disabled || characterCombatSettings.saving}>{characterCombatSettings.saving ? "جارٍ حفظ إعدادات الشخصية…" : "حفظ إعدادات الشخصية داخل اللعبة"}</button>}</> }
+        {characterCombatSettings && <><AtlasCombatSettings {...characterCombatSettings} />{!deferSave && characterCombatSettings.onSave && <button type="button" className="fx-atlas-import-save" onClick={characterCombatSettings.onSave} disabled={characterCombatSettings.disabled || characterCombatSettings.saving}>{characterCombatSettings.saving ? "جارٍ حفظ إعدادات الشخصية…" : "حفظ إعدادات الشخصية داخل اللعبة"}</button>}</> }
 
         {belowFrameLibrary}
         {audioManagement}
@@ -1418,7 +1429,7 @@ export default function AtlasAnimationPreview({ asset, onSaved, onClose, preview
 
     <div className="fx-atlas-save-row">
       <span>سيُحفظ التعديل كمسودة بإصدار جديد؛ ملفات Atlas وJSON الأصلية لا تتغير.</span>
-      {previewMode === "import" ? <>
+      {deferSave ? <span>تُحفظ جميع التعديلات من زر الحفظ الموحد أسفل الصفحة.</span> : previewMode === "import" ? <>
         <button type="button" className="fx-atlas-import-save" disabled={busy || !editorValidation.valid} onClick={saveEdits}>✓ حفظ التغييرات</button>
         <button type="button" className="fx-atlas-import-reset" onClick={() => {
           stopPlayback(true);
