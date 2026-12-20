@@ -374,6 +374,7 @@ function planDeletionFromSnapshot(entityId, context = {}) {
   const closureEntities = [...included].map((id) => byId.get(id)).filter(Boolean);
   const stageEntries = [];
   for (const [stageId, stage] of Object.entries(stageConfig?.stages || {})) {
+    if (stage?.farmerId && deletionIds.has(String(stage.farmerId))) stageEntries.push({ entityId: String(stage.farmerId), stageId, kind: "farmer", enabled: true });
     for (const field of ["plants", "monsters"]) for (const entry of Array.isArray(stage?.[field]) ? stage[field] : []) {
       if (deletionIds.has(String(entry?.id || ""))) { const referencedAsset = byId.get(String(entry.id)); stageEntries.push({ entityId: String(entry.id), stageId, kind: referencedAsset?.type || (field === "plants" ? "plant" : "monster"), enabled: entry.enabled !== false, entry }); }
     }
