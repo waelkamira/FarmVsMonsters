@@ -102,3 +102,15 @@ test("Stage 1 selector compacts its desktop cards and keeps overflow inside the 
   assert.match(theme, /\.seed-select-enemy-card\s*\{[^}]*min-height:\s*0;[^}]*padding:\s*4px 6px/s);
   assert.match(theme, /\.seed-select-grid-reference \.seed-select-card\s*\{[^}]*min-height:\s*72px !important/s);
 });
+
+
+test("Stage 1 desktop selector balances plant cards and gives configured monsters a real preview card", () => {
+  const theme = readFileSync(new URL("../app/game-glass-theme.css", import.meta.url), "utf8");
+  const rebuild = theme.slice(theme.lastIndexOf("Stage 1 selector: balanced desktop composition"));
+  assert.match(rebuild, /\.seed-select-enemy-grid\s*\{[^}]*display:\s*flex;[^}]*justify-content:\s*center/s);
+  assert.match(rebuild, /\.seed-select-enemy-card\s*\{[^}]*flex:\s*0 1 190px;[^}]*min-height:\s*126px/s);
+  assert.match(rebuild, /\.seed-select-enemy-art\s*\{[^}]*height:\s*76px/s);
+  assert.match(rebuild, /\.seed-select-grid-reference\s*\{[^}]*display:\s*flex !important;[^}]*justify-content:\s*space-evenly/s);
+  assert.match(rebuild, /\.seed-select-grid-reference \.seed-select-card\s*\{[^}]*min-height:\s*142px !important;[^}]*height:\s*142px/s);
+  assert.match(rebuild, /\.seed-select-grid-reference \.seed-select-card \.seed-select-cost\s*\{[^}]*display:\s*inline-flex/s);
+});

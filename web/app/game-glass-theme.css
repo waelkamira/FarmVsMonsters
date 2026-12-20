@@ -752,3 +752,173 @@ html:has(.game-shell-battle-only),body:has(.game-shell-battle-only){
   .seed-select-grid-reference .seed-select-art { height: 32px !important; }
 }
 
+
+
+/* Stage 1 selector: balanced desktop composition (supersedes the experimental 8-column squeeze). */
+@media (min-width: 901px) {
+  .seed-select-shell.seed-select-reference {
+    height: 100svh;
+    min-height: 0;
+    overflow: hidden;
+    padding: 10px 16px;
+  }
+  .seed-select-reference .seed-select-topbar {
+    width: min(1680px, 100%);
+    min-height: 38px;
+    margin: 0 auto 8px;
+  }
+  .seed-select-panel.seed-select-panel-reference {
+    width: min(1680px, 100%);
+    height: calc(100svh - 66px);
+    max-height: calc(100svh - 66px);
+    min-height: 0;
+    padding: 12px 18px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .seed-select-panel-reference .seed-select-kicker { font-size: .72rem; line-height: 1.2; }
+  .seed-select-panel-reference h1 { margin: 4px 0 5px; font-size: clamp(1.7rem, 2.5vw, 2.25rem); line-height: 1.08; }
+  .seed-select-panel-reference .seed-select-intro { margin: 0 auto 8px; font-size: .78rem; line-height: 1.4; }
+  .seed-select-status-reference { flex: 0 0 auto; max-width: 420px; gap: 10px; padding: 6px 12px; }
+  .seed-select-status-reference strong { font-size: .95rem; }
+  .seed-select-status-reference .seed-select-meter { height: 7px; }
+
+  .seed-select-tray {
+    flex: 0 0 auto;
+    margin: 9px 0 10px;
+    padding: 8px 10px;
+  }
+  .seed-select-tray-heading { margin-bottom: 6px; font-size: .72rem; }
+  .seed-select-tray-heading > span { padding: 3px 8px; font-size: .68rem; }
+  .seed-select-tray-slots { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
+  .seed-select-tray-slot { min-height: 64px; gap: 2px; }
+  .seed-select-tray-art { width: 40px !important; height: 40px !important; }
+  .seed-select-tray-cost { font-size: .58rem; }
+  .seed-select-tray-remove { width: 19px; height: 19px; font-size: 13px; }
+
+  .seed-select-enemy-panel {
+    flex: 0 0 auto;
+    margin: 7px 0 10px;
+    padding: 9px 12px;
+    border-radius: 14px;
+  }
+  .seed-select-enemy-heading { margin-bottom: 8px; gap: 10px; }
+  .seed-select-enemy-heading strong { font-size: .88rem; }
+  .seed-select-enemy-heading span { font-size: .68rem; }
+  .seed-select-enemy-grid {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: stretch;
+    gap: 10px;
+  }
+  .seed-select-enemy-card {
+    flex: 0 1 190px;
+    width: 190px;
+    min-width: 160px;
+    min-height: 126px;
+    gap: 4px;
+    padding: 7px 9px;
+    border-radius: 12px;
+  }
+  .seed-select-enemy-art {
+    display: grid;
+    place-items: center;
+    width: 100%;
+    height: 76px;
+    min-height: 0;
+    overflow: hidden;
+  }
+  .seed-select-enemy-art img,
+  .seed-select-enemy-art canvas,
+  .seed-select-enemy-art .studio-atlas-first-frame,
+  .seed-select-enemy-art .catalog-thumb-art {
+    display: block;
+    width: 100%;
+    height: 100%;
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+  }
+  .seed-select-enemy-card strong { font-size: .78rem; line-height: 1.2; }
+  .seed-select-enemy-waves { font-size: .62rem; }
+
+  .seed-select-catalog-heading {
+    flex: 0 0 auto;
+    align-items: center;
+    margin: 2px 2px 6px;
+  }
+  .seed-select-catalog-heading > div { gap: 2px; }
+  .seed-select-catalog-heading strong { font-size: .86rem; }
+  .seed-select-catalog-heading span,
+  .seed-select-catalog-heading > span { font-size: .66rem; }
+
+  .seed-select-grid-reference {
+    display: flex !important;
+    flex: 1 1 0;
+    flex-wrap: wrap;
+    justify-content: space-evenly;
+    align-content: flex-start;
+    align-items: flex-start;
+    min-height: 0;
+    max-height: none !important;
+    overflow-x: hidden;
+    overflow-y: auto;
+    gap: 12px;
+    padding: 8px 6px 10px;
+  }
+  .seed-select-grid-reference .seed-select-card {
+    flex: 0 1 190px;
+    width: 190px;
+    min-width: 150px;
+    min-height: 142px !important;
+    height: 142px;
+    padding: 8px 9px !important;
+    gap: 5px !important;
+    justify-content: center !important;
+    border-radius: 16px !important;
+  }
+  .seed-select-grid-reference .seed-select-art {
+    width: 100%;
+    height: 88px !important;
+    flex: 0 0 88px;
+  }
+  .seed-select-grid-reference .seed-select-art img,
+  .seed-select-grid-reference .seed-select-art canvas,
+  .seed-select-grid-reference .seed-select-art .studio-atlas-first-frame,
+  .seed-select-grid-reference .seed-select-art .catalog-thumb-art {
+    width: 100%;
+    height: 100%;
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+  }
+  .seed-select-grid-reference .seed-select-card .seed-select-cost {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 20px;
+    margin: 0 !important;
+    padding: 2px 9px !important;
+    font-size: .62rem;
+    line-height: 1.1;
+  }
+  .seed-select-grid-reference .seed-select-check { top: 5px; inset-inline-end: 5px; width: 22px; height: 22px; font-size: .7rem; }
+  .seed-select-actions-reference { flex: 0 0 auto; margin-top: 7px; padding-top: 7px; }
+  .seed-select-actions-reference .seed-select-secondary,
+  .seed-select-actions-reference .seed-select-start { min-width: 145px; min-height: 40px; padding: 7px 14px; font-size: .8rem; }
+}
+
+@media (min-width: 901px) and (max-height: 760px) {
+  .seed-select-panel.seed-select-panel-reference { padding-block: 7px; }
+  .seed-select-panel-reference .seed-select-intro { display: none; }
+  .seed-select-tray { margin-block: 5px 6px; padding-block: 5px; }
+  .seed-select-tray-slot { min-height: 54px; }
+  .seed-select-tray-art { width: 34px !important; height: 34px !important; }
+  .seed-select-enemy-panel { margin-block: 4px 6px; padding-block: 6px; }
+  .seed-select-enemy-art { height: 62px; }
+  .seed-select-enemy-card { min-height: 108px; }
+  .seed-select-grid-reference .seed-select-card { min-height: 126px !important; height: 126px; }
+  .seed-select-grid-reference .seed-select-art { height: 76px !important; flex-basis: 76px; }
+}
