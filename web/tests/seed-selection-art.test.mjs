@@ -37,7 +37,7 @@ test("seed selection uses the unified lime glass visual system and clear primary
   assert.match(readFileSync(new URL("../app/stage/1/select/selection-screen.css", import.meta.url), "utf8"), /\.stage-loadout-start\s*\{[^}]*background:linear-gradient\(180deg,#e8f879,#91c83d\)/s);
   assert.match(readFileSync(new URL("../app/stage/1/select/selection-screen.css", import.meta.url), "utf8"), /\.stage-loadout-secondary\s*\{[^}]*background:linear-gradient\(180deg,#7c9bb4,#42647e\)/);
   assert.match(selectionPage, /className="stage-loadout-secondary"><span aria-hidden="true">←<\/span>/);
-  assert.match(selectionPage, /className="seed-select-start"[^>]*>[\s\S]*<span aria-hidden="true">⚔<\/span>/);
+  assert.match(selectionPage, /className="stage-loadout-start"[^>]*>[\s\S]*<span aria-hidden="true">⚔<\/span>/);
 });
 
 test("battle view switches to a viewport-sized canvas without the surrounding page note", () => {
