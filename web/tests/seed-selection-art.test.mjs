@@ -119,7 +119,7 @@ test("Stage 1 game loadout screen uses a balanced two-panel layout and portrait 
   const theme = readFileSync(new URL("../app/stage/1/select/selection-screen.css", import.meta.url), "utf8");
   assert.match(page, /stage-loadout-enemy-panel/);
   assert.match(page, /stage-loadout-plant-panel/);
-  assert.match(theme, /grid-template-columns:minmax\(245px,\.82fr\) minmax\(0,2fr\)/);
+  assert.match(theme, /grid-template-rows:minmax\(0,1\.7fr\) minmax\(112px,\.78fr\)/);\n  assert.match(theme, /\.stage-loadout-plant-panel\{order:1;/);\n  assert.match(theme, /\.stage-loadout-enemy-panel\{order:2;/);\n  assert.match(page, /Preview only — monsters cannot be selected|للمعاينة فقط — لا يمكن اختيار الوحوش/);\n  assert.doesNotMatch(page, /onClick=\{[^}]*toggleMonster|onClick=\{[^}]*selectMonster/);
   assert.match(theme, /width:30px!important;height:50px!important/);
   assert.match(theme, /object-fit:contain!important/);
   assert.match(theme, /\.stage-loadout-grid\s*\{[^}]*grid-template-columns:repeat\(5,minmax\(0,1fr\)\)/s);
