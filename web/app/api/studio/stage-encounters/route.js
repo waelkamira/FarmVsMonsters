@@ -142,12 +142,18 @@ export async function GET(req){
       :{config:normalizeConfig(bundledStageConfig),sha:null})
    :await readLocalSnapshot();
   if(isStudio){
-   return NextResponse.json({...result.config,sha:result.sha,storage:driver,sourceBranch:driver==="github"?workingBranch():"local",localPlaytest:driver==="local"},{headers:{"Cache-Control":"no-store"}});
+   const monsterAssets=driver==="github"?await readGithubMonsterAssets():await readMonsterAssets();
+   const referencedMonsterIds=new Set(Object.values(result.config.stages||{}).flatMap(stage=>(stage?.monsters||[]).filter(entry=>entry.enabled!==false).map(entry=>String(entry.id||"").trim().toLowerCase())));
+   const monsterPreviews=monsterAssets.filter(asset=>referencedMonsterIds.has(String(asset.id||"").trim().toLowerCase())).map(asset=>({...asset,previewUrl:driver==="github"?"/api/studio/assets?preview="+encodeURIComponent(asset.path):asset.path}));
+   return NextResponse.json({...result.config,monsterAssets:monsterPreviews,sha:result.sha,storage:driver,sourceBranch:driver==="github"?workingBranch():"local",localPlaytest:driver==="local"},{headers:{"Cache-Control":"no-store"}});
   }
   // Development runs the local Studio draft directly in Phaser so roster edits
   // can be tested before publication. Production remains restricted to releases.
   if(driver==="local"){
-   return NextResponse.json({...result.config,storage:driver,localPlaytest:true},{headers:{"Cache-Control":"no-store"}});
+   const monsterAssets=await readMonsterAssets();
+   const referencedMonsterIds=new Set(Object.values(result.config.stages||{}).flatMap(stage=>(stage?.monsters||[]).filter(entry=>entry.enabled!==false).map(entry=>String(entry.id||"").trim().toLowerCase())));
+   const monsterPreviews=monsterAssets.filter(asset=>referencedMonsterIds.has(String(asset.id||"").trim().toLowerCase())).map(asset=>({...asset,previewUrl:asset.path}));
+   return NextResponse.json({...result.config,monsterAssets:monsterPreviews,storage:driver,localPlaytest:true},{headers:{"Cache-Control":"no-store"}});
   }
   // Production public clients receive only published stages and visible roster entries.
   // Hidden plants and unpublished drafts are never exposed by the production API.
