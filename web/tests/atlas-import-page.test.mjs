@@ -962,7 +962,7 @@ test("saved Atlas candidates switch the import preview into the persisted Studio
   assert.match(folderImporter, /onSaveGameScale=\{selectedCharacter \? saveSavedWorkspaceSettings/);
 });
 
-test("saved monster editor exposes the same separate identity, combat, and scale save actions as Atlas import", () => {
+test("saved monster editor exposes one save-all action for identity, combat, and scale", () => {
   const singleImagePage = readFileSync(new URL("../app/studio/single-image/page.jsx", import.meta.url), "utf8");
   assert.match(singleImagePage, /onSave: undefined/);
   assert.match(singleImagePage, /onSaveGameScale=\{saveWorkspaceSettings\}/);
