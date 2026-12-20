@@ -19,7 +19,7 @@
   box-shadow:0 3px 0 #174c34a8,inset 0 1px #ffffff55;backdrop-filter:blur(8px)
 }
 .stage-loadout-panel{
-  box-sizing:border-box;width:min(1540px,100%);height:calc(100svh - 60px);min-height:0;margin:0 auto;
+  box-sizing:border-box;width:min(1540px,100%);height:calc(100svh - 72px);min-height:0;margin:0 auto;
   padding:clamp(10px,1.3vw,20px);display:flex;flex-direction:column;gap:9px;overflow:hidden;
   border:1px solid #e8ffd17a;border-radius:24px;
   background:linear-gradient(145deg,#e5ffd02b,#0d563c2b);
@@ -93,7 +93,7 @@
 }
 @media(max-height:820px){
  .stage-loadout-shell{gap:7px;padding-block:7px}
- .stage-loadout-panel{height:calc(100svh - 52px);padding:9px;gap:6px}
+ .stage-loadout-panel{height:calc(100svh - 59px);padding:9px;gap:6px}
  .stage-loadout-kicker,.stage-loadout-intro{display:none}
  .stage-loadout-panel h1{font-size:1.35rem}
  .stage-loadout-tray{padding:5px 8px}
@@ -113,7 +113,7 @@
  .stage-loadout-shell{padding:5px;gap:5px}
  .stage-loadout-topbar{height:30px;min-height:30px}
  .stage-loadout-back,.stage-loadout-topbar button{min-height:28px;padding:4px 10px;font-size:.65rem}
- .stage-loadout-panel{height:calc(100svh - 40px);padding:6px;gap:5px;border-radius:15px}
+ .stage-loadout-panel{height:calc(100svh - 45px);padding:6px;gap:5px;border-radius:15px}
  .stage-loadout-panel h1{font-size:1.12rem}
  .stage-loadout-status{min-width:0;padding:3px 8px;gap:6px}
  .stage-loadout-status>span{font-size:.55rem}
