@@ -54,7 +54,9 @@ try {
     for (const locale of ["ar", "en"]) {
       const page = await browser.newPage({ viewport, deviceScaleFactor: 1 });
       await page.addInitScript((language) => {
-        window.localStorage.setItem("farmVsMonsters.language", language);
+        if (window.location.origin !== "null") {
+          window.localStorage.setItem("farmVsMonsters.language", language);
+        }
       }, locale);
 
       await page.route("**/assets/studio-plant-catalog.json", (route) =>
