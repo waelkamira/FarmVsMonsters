@@ -124,8 +124,8 @@ test("Stage 1 game loadout screen uses a balanced two-panel layout and portrait 
   assert.doesNotMatch(page, /onClick=\{[^}]*toggleMonster|onClick=\{[^}]*selectMonster/);
   assert.match(theme, /width:60px!important;height:100px!important/);
   assert.match(theme, /object-fit:contain!important/);
-  assert.match(theme, /\.stage-loadout-grid\s*\{[^}]*grid-template-columns:repeat\(5,minmax\(0,1fr\)\)/s);
-  assert.match(theme, /@media\(max-width:900px\)[\s\S]*\.stage-loadout-grid\s*\{grid-template-columns:repeat\(4,minmax\(0,1fr\)\)/s);
+  assert.match(theme, /\.stage-loadout-grid\s*\{[^}]*grid-template-columns:repeat\(10,88px\)/s);
+  assert.match(theme, /@media\(max-width:900px\)[\s\S]*\.stage-loadout-grid\s*\{grid-template-columns:repeat\(5,88px\)/s);
 });
 
 test("Stage 1 plant and monster thumbnails use a true 3:5 portrait canvas", () => {
