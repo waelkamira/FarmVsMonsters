@@ -1228,7 +1228,16 @@ export default class BattleScene extends Scene {
     // the 8x5 planting cells before selecting a seed. These lines sit below
     // plant artwork and the stronger active-cell preview.
     this.plantingGrid = this.add.graphics().setDepth(9.6);
-    this.plantingGrid.lineStyle(1.4, 0x355d2a, 0.42);
+    // Soft alternating meadow tiles make the playable cells readable while
+    // allowing the farm artwork to remain visible underneath every plant.
+    for (let row = 0; row < LANES; row += 1) {
+      for (let col = 0; col < COLUMNS; col += 1) {
+        const polygon = this.cellPolygon(col, row);
+        this.plantingGrid.fillStyle((row + col) % 2 === 0 ? 0x9bdc4b : 0x6fb83b, 0.13);
+        this.plantingGrid.fillPoints(polygon, true);
+      }
+    }
+    this.plantingGrid.lineStyle(1.35, 0x315d25, 0.34);
     for (let row = 0; row <= LANES; row += 1) {
       for (let col = 0; col < COLUMNS; col += 1) {
         const start = GRID_NODES[row][col];
@@ -1300,6 +1309,11 @@ export default class BattleScene extends Scene {
     // All battle information shares one aligned top row. Plant selection cards
     // are intentionally created separately and retain their existing layout.
     const barY = 30;
+    // A single carved-wood/gold rail visually unifies the live counters without
+    // replacing any of the real, independently updating HUD controls.
+    this.add.rectangle(560, barY, 1084, 52, 0x56351f, 0.82)
+      .setStrokeStyle(3, 0xe7c36e, 0.92).setDepth(40);
+    this.add.rectangle(560, barY - 19, 1068, 10, 0xffe6a1, 0.09).setDepth(41);
     const glass = (x, width) => {
       this.add.rectangle(x, barY, width, 42, 0x24583b, 0.78)
         .setStrokeStyle(1.4, 0xdaf4d6, 0.72).setDepth(42);
