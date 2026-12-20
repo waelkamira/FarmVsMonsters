@@ -130,7 +130,7 @@
 .stage-loadout-compact-art .studio-atlas-thumb-fallback{font-size:0}
 .stage-loadout-shell button:focus-visible,.stage-loadout-shell a:focus-visible{outline:3px solid #fff5a6;outline-offset:3px}
 @media(min-width:1500px){
- .stage-loadout-workspace{grid-template-columns:minmax(285px,.78fr) minmax(0,2fr)}
+ .stage-loadout-workspace{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1.7fr) minmax(112px,.78fr)}
  .stage-loadout-grid{grid-template-columns:repeat(5,minmax(0,1fr));grid-auto-rows:86px;gap:12px 10px}
  .stage-loadout-card{min-height:86px}
 }
