@@ -240,7 +240,7 @@ test("BattleScene wires AmbientFX to stage atmosphere, walking dust and the fina
 
 test("BattleScene adds lightweight contact shadows beneath Studio plants, monsters and the farmer", () => {
   const src = fs.readFileSync("game/scenes/BattleScene.js", "utf8");
-  assert.match(src, /addGroundContactShadow\(view, 82 \* profile\.widthScale, 24 \* profile\.heightScale, 0\.24\)/);
+  assert.match(src, /addGroundContactShadow\(view, 92 \* perspectiveScale \* monsterSizeFactor, 22 \* perspectiveScale, 0\.24\)/);
   assert.match(src, /addGroundContactShadow\(container, Math\.min\(92 \* perspective \* sizeFactor, 132\), 22 \* perspective, 0\.2\)/);
   assert.match(src, /addGroundContactShadow\(this\.caveman, 92, 20, 0\.18\)/);
   assert.doesNotMatch(src, /shadowWidths\s*=\s*\{\s*pumpkin|pineapplePerspectiveScale/);
