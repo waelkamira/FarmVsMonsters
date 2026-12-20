@@ -248,7 +248,7 @@ export default function StageOneSeedSelectionPage() {
                 <div className={"seed-select-tray-slot" + (plant ? " has-plant" : "")} key={plant?.id || "empty-" + index}>
                   {plant ? (
                     <>
-                      <span className="seed-select-tray-art">
+                      <span className="seed-select-tray-art seed-select-compact-art">
                         {plant.atlasFormat && Array.isArray(plant.atlasFrames) && plant.atlasFrames.length > 0
                           ? <StudioAssetThumbnail asset={plant} src={plant.image} alt="" decorative thumbnailFit="contain" />
                           : <SpriteThumbnail src={plant.image} rows={plant.rows || 1} columns={plant.columns || 1} frameCount={plant.frameCount} alt="" decorative fit="contain" />}
@@ -263,7 +263,8 @@ export default function StageOneSeedSelectionPage() {
           </div>
         </section>
 
-        <section className="seed-select-enemy-panel" aria-label={ar ? "وحوش المرحلة" : "Stage monsters"}>
+        <div className="seed-select-workspace">
+        <section className="seed-select-enemy-panel seed-select-compact-panel" aria-label={ar ? "وحوش المرحلة" : "Stage monsters"}>
           <div className="seed-select-enemy-heading">
             <div>
               <strong>{ar ? "وحوش المرحلة" : "STAGE ENEMIES"}</strong>
@@ -276,7 +277,7 @@ export default function StageOneSeedSelectionPage() {
               ? <p className="seed-select-enemy-empty">{stageSettingsReady ? (ar ? "لم يتم تحديد وحوش لهذه المرحلة." : "No monsters are configured for this stage.") : (ar ? "جارٍ تحميل وحوش المرحلة…" : "Loading stage enemies…")}</p>
               : stageMonsters.map(monster => (
                 <article className="seed-select-enemy-card" key={monster.id}>
-                  <span className="seed-select-enemy-art">
+                  <span className="seed-select-enemy-art seed-select-compact-art">
                     {monster.image
                       ? monster.atlasFormat && Array.isArray(monster.atlasFrames) && monster.atlasFrames.length > 0
                         ? <StudioAssetThumbnail asset={monster} src={monster.image} alt={ar ? monster.nameAr : monster.name} decorative thumbnailFit="contain" />
@@ -290,6 +291,7 @@ export default function StageOneSeedSelectionPage() {
           </div>
         </section>
 
+        <section className="seed-select-plant-panel seed-select-compact-panel">
         <div className="seed-select-catalog-heading">
           <div><strong>{ar ? "مجموعة النباتات" : "PLANT COLLECTION"}</strong><span>{ar ? "اضغط على بطاقة لإضافتها أو إزالتها" : "Tap a card to add or remove a plant"}</span></div>
           <span>{plantCatalog.length} {ar ? "نبات" : "PLANTS"}</span>
@@ -311,7 +313,7 @@ export default function StageOneSeedSelectionPage() {
               >
                 <span className="seed-select-check">{!unlocked ? "🔒" : active ? "✓" : "+"}</span>
                 <span
-                  className={"seed-select-art" + ((plant.spriteSheet) ? " is-sprite-sheet" : "")}
+                  className={"seed-select-art seed-select-compact-art" + ((plant.spriteSheet) ? " is-sprite-sheet" : "")}
                   style={(plant.spriteSheet)
                     ? { aspectRatio: "1 / 1" }
                     : undefined}
@@ -320,10 +322,12 @@ export default function StageOneSeedSelectionPage() {
                     ? <StudioAssetThumbnail asset={plant} src={plant.image} alt="" className="seed-select-atlas-first-frame" decorative thumbnailFit="contain" />
                     : <SpriteThumbnail src={plant.image} rows={plant.rows || 1} columns={plant.columns || 1} frameCount={plant.frameCount} alt="" className="seed-select-atlas-first-frame" decorative fit="contain" />}
                 </span>
-                <span className="seed-select-cost">🍄 {plant.cost}</span>
+                <span className="seed-select-card-meta"><strong>{ar ? plant.ar : plant.name}</strong><small>🍄 {plant.cost}</small></span>
               </button>
             );
           })}
+        </div>
+        </section>
         </div>
 
         <div className="seed-select-loadout">
