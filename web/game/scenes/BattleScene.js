@@ -5723,8 +5723,8 @@ export default class BattleScene extends Scene {
     const targetDirection = isCharmed ? 1 : -1;
     const sameCellTarget = laneOnly
       ? combatTargets
-          .filter((candidate) => candidate.row === monster.row && candidate.view?.active &&
-            resolveTargetColumn(candidate) === attackerColumn)
+          .filter((candidate) => candidate.alive && candidate.row === monster.row &&
+            candidate.view?.active && resolveTargetColumn(candidate) === attackerColumn)
           .sort((left, right) => {
             const leftX = isCharmed ? left.localX : this.worldToLane(left).localX;
             const rightX = isCharmed ? right.localX : this.worldToLane(right).localX;
