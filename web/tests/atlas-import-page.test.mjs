@@ -132,9 +132,7 @@ test("Atlas import and monster editor share unified combat and projectile author
   assert.match(assetsRoute, /submittedProjectileLoadout\.fxProfile/);
   assert.match(assetsRoute, /\.\.\.unifiedCombatFields/);
   const recordStart = assetsRoute.indexOf("const recordData={", assetsRoute.indexOf("async function saveAtlasImport"));
-  const recordEnd = assetsRoute.indexOf("
- };
- const record=createStudioAssetRevision", recordStart);
+  const recordEnd = assetsRoute.indexOf("const record=createStudioAssetRevision", recordStart);
   const atlasRecordData = assetsRoute.slice(recordStart, recordEnd);
   assert.match(atlasRecordData, /effects:Array\.isArray\(submittedProjectileLoadout\.effects\)\?submittedProjectileLoadout\.effects/);
   assert.equal((atlasRecordData.match(/^\s*effects\s*:/gm) || []).length, 1, "submitted projectile effects must not be overwritten later in the asset record");
