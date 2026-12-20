@@ -1881,10 +1881,12 @@ async function setAssetCharacterScale(id, requested) {
   const index = registry.assets.findIndex(asset => asset.id === id);
   if (index < 0) return NextResponse.json({error:"لم يتم العثور على الأصل في مكتبة Studio."},{status:404});
   const asset = registry.assets[index];
-  if (asset.type !== "plant" && asset.type !== "monster") return NextResponse.json({error:"يمكن ضبط الحجم للنباتات والوحوش فقط."},{status:400});
+  if (!["plant","monster","farmer"].includes(asset.type)) return NextResponse.json({error:"يمكن ضبط الحجم للنباتات والوحوش والمزارعين فقط."},{status:400});
   if (asset.status === "archived") return NextResponse.json({error:"لا يمكن تعديل حجم أصل مؤرشف. استعده أولاً."},{status:409});
   const sizePercent = Math.round(scale * 100);
-  let updated = { ...asset, combat: { ...(asset.combat || {}), sizePercent }, updatedAt: new Date().toISOString() };
+  let updated = asset.type === "farmer"
+   ? { ...asset, farmerProfile: { ...(asset.farmerProfile || {}), sizePercent }, updatedAt: new Date().toISOString() }
+   : { ...asset, combat: { ...(asset.combat || {}), sizePercent }, updatedAt: new Date().toISOString() };
   if (asset.type === "monster") updated = invalidateMonsterLifecycleAfterFxChange(asset, updated);
   registry.assets[index] = updated;
   await saveLocalRegistry(registry, snapshot.sha);
@@ -2003,7 +2005,7 @@ async function setAssetFacingDirection(id,requested,expectedRevision){
   if(index<0)return NextResponse.json({error:"لم يتم العثور على الشخصية في مكتبة Studio."},{status:404});
   const asset=registry.assets[index];
   if(expectedRevision!=null&&Number(expectedRevision)!==Number(asset.revision||1))return NextResponse.json({error:"This asset changed after it was loaded. Reload the latest revision before saving.",code:"STUDIO_REVISION_CONFLICT",asset},{status:409});
-  if(!["plant","monster"].includes(asset.type)||!asset.path)return NextResponse.json({error:"عكس الاتجاه متاح للشخصيات المصورة فقط."},{status:400});
+  if(!["plant","monster","farmer"].includes(asset.type)||!asset.path)return NextResponse.json({error:"عكس الاتجاه متاح للشخصيات المصورة فقط."},{status:400});
   if(asset.status==="archived")return NextResponse.json({error:"لا يمكن تعديل اتجاه شخصية مؤرشفة. استعدها أولاً."},{status:409});
   if(Boolean(asset.flipX)===requested)return NextResponse.json({success:true,operation:"set-facing-direction",asset,message:"اتجاه الشخصية لم يتغير."});
   const now=new Date().toISOString();
