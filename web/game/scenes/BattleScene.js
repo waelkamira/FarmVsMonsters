@@ -1824,7 +1824,17 @@ export default class BattleScene extends Scene {
         const availableFrameNames = Object.keys(textureData.frames)
           .filter((frameName) => frameName !== "__BASE");
         const clipName = key.replace("farmer-", "");
-        const authoredClip = this.stageFarmerAtlasAnimations?.[clipName] || this.stageFarmerAtlasAnimations?.[key];
+        const clipAliases = {
+          run: ["run", "walk", "move"],
+          walk: ["walk", "move", "run"],
+          hit: ["hurt", "hit"],
+          collect: ["collect", "harvest"],
+          plant: ["plant", "planting"]
+        };
+        const authoredName = (clipAliases[clipName] || [clipName]).find((name) =>
+          Object.hasOwn(this.stageFarmerAtlasAnimations || {}, name)
+        );
+        const authoredClip = this.stageFarmerAtlasAnimations?.[authoredName || clipName] || this.stageFarmerAtlasAnimations?.[key];
         const authoredFrames = Array.isArray(authoredClip?.frames) ? authoredClip.frames.map((reference) => {
           const value = reference && typeof reference === "object"
             ? (reference.frame ?? reference.name ?? reference.index ?? reference.id)
