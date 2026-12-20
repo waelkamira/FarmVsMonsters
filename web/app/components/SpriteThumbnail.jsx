@@ -92,7 +92,9 @@ export default function SpriteThumbnail({
   decorative = false,
   loading = "lazy",
   onError,
-  fit = "cover"
+  fit = "cover",
+  viewportWidth = 96,
+  viewportHeight = 96
 }) {
   if (!src) return null;
   const count = Math.max(1, Number(frameCount) || (Number(rows) || 1) * (Number(columns) || 1));
