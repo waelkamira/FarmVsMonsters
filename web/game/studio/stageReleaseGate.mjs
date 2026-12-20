@@ -36,6 +36,7 @@ export function evaluateStageReleaseGate({ config, stageId, assets, statusByPath
   const required = new Map();
   const missingPlants = [];
   const missingMonsters = [];
+  const missingFarmers = [];
   const requireRecord = (entry, type, missing) => {
     const asset = findAsset(registryAssets, entry.id, type);
     if (!asset) {
@@ -46,13 +47,15 @@ export function evaluateStageReleaseGate({ config, stageId, assets, statusByPath
   };
   for (const plant of activePlants) requireRecord(plant, "plant", missingPlants);
   for (const monster of activeMonsters) requireRecord(monster, "monster", missingMonsters);
+  if (stage.farmerId) requireRecord({ id: stage.farmerId }, "farmer", missingFarmers);
 
-  if (missingPlants.length || missingMonsters.length) {
+  if (missingPlants.length || missingMonsters.length || missingFarmers.length) {
     errors.push({
       code: "STAGE_ASSET_MISSING",
       message: "Stage roster references assets that are not present in the Studio registry.",
       missingPlants,
-      missingMonsters
+      missingMonsters,
+      missingFarmers
     });
   }
 

@@ -2,7 +2,7 @@ const STAGE_ID_PATTERN = /^(?:[1-9]|[1-9][0-9]|100)$/;
 const ASSET_ID_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const BACKGROUND_PATH_PATTERN = /^\/assets\/backgrounds\/[a-z0-9._-]+\.(?:png|jpe?g|webp|svg)$/i;
 
-export const STAGE_FIELDS = Object.freeze(["monsters", "plants", "background", "published", "monstersConfigured", "plantsConfigured"]);
+export const STAGE_FIELDS = Object.freeze(["monsters", "plants", "farmerId", "background", "published", "monstersConfigured", "plantsConfigured"]);
 export const MONSTER_FIELDS = Object.freeze([
   "key", "id", "count", "wave", "spawnIntervalMs", "firstSpawnDelayMs", "hpMultiplier",
   "speedMultiplier", "damageMultiplier", "attackIntervalMultiplier", "enabled"
@@ -57,6 +57,7 @@ function validateStageEncounterConfig(value) {
     if (!Array.isArray(stage.monsters) || !Array.isArray(stage.plants)) {
       throw new TypeError("Stage " + stageId + " must contain monster and plant arrays.");
     }
+    if (stage.farmerId !== undefined && stage.farmerId !== null && (typeof stage.farmerId !== "string" || !ASSET_ID_PATTERN.test(stage.farmerId.trim().toLowerCase()))) throw new TypeError("Stage " + stageId + ".farmerId is invalid.");
     optionalBoolean(stage.published, "Stage " + stageId + ".published");
     optionalBoolean(stage.monstersConfigured, "Stage " + stageId + ".monstersConfigured");
     optionalBoolean(stage.plantsConfigured, "Stage " + stageId + ".plantsConfigured");
@@ -113,6 +114,7 @@ function validateStageEncounterConfig(value) {
     version: 1,
     stages: Object.fromEntries(Object.entries(value.stages).map(([stageId, stage]) => [stageId, {
       ...stage,
+      ...(stage.farmerId ? { farmerId: stage.farmerId.trim().toLowerCase() } : {}),
       monsters: stage.monsters.map(item => ({
         ...item,
         id: item.id.trim().toLowerCase()

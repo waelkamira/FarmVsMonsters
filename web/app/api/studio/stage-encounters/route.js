@@ -121,6 +121,12 @@ async function readGithubPlantAssets(){
  return [...assets.values()];
 }
 
+async function readFarmerAssets(driver){
+ let registry={assets:[]};
+ if(driver==="github") registry=await readGithubJson(REGISTRY_PATH,workingBranch())||{assets:[]};
+ else {try{registry=JSON.parse(await readFile(path.join(process.cwd(),REGISTRY_PATH.replace(/^web\//,"")),"utf8"));}catch(error){if(error.code!=="ENOENT")throw error;}}
+ return (Array.isArray(registry.assets)?registry.assets:[]).filter(asset=>asset?.type==="farmer"&&asset.status!=="archived"&&asset.atlasFormat==="sprite-sheet-json"&&Number(asset.atlasFrameConfig?.frameWidth)>0&&Number(asset.atlasFrameConfig?.frameHeight)>0&&typeof asset.id==="string");
+}
 async function writeGithub(config,expectedSha){
  const token=process.env.STUDIO_GITHUB_TOKEN;
  const branch=workingBranch();
@@ -145,7 +151,9 @@ export async function GET(req){
    const monsterAssets=driver==="github"?await readGithubMonsterAssets():await readMonsterAssets();
    const referencedMonsterIds=new Set(Object.values(result.config.stages||{}).flatMap(stage=>(stage?.monsters||[]).filter(entry=>entry.enabled!==false).map(entry=>String(entry.id||"").trim().toLowerCase())));
    const monsterPreviews=monsterAssets.filter(asset=>referencedMonsterIds.has(String(asset.id||"").trim().toLowerCase())).map(asset=>({...asset,previewUrl:driver==="github"?"/api/studio/assets?preview="+encodeURIComponent(asset.path):asset.path}));
-   return NextResponse.json({...result.config,monsterAssets:monsterPreviews,sha:result.sha,storage:driver,sourceBranch:driver==="github"?workingBranch():"local",localPlaytest:driver==="local"},{headers:{"Cache-Control":"no-store"}});
+   const farmerIds=new Set(Object.values(result.config.stages||{}).map(stage=>String(stage?.farmerId||"").trim().toLowerCase()).filter(Boolean));
+   const farmerAssets=(await readFarmerAssets(driver)).filter(asset=>farmerIds.has(String(asset.id||"").trim().toLowerCase())).map(asset=>({...asset,previewUrl:driver==="github"?"/api/studio/assets?preview="+encodeURIComponent(asset.path):asset.path}));
+   return NextResponse.json({...result.config,monsterAssets:monsterPreviews,farmerAssets,sha:result.sha,storage:driver,sourceBranch:driver==="github"?workingBranch():"local",localPlaytest:driver==="local"},{headers:{"Cache-Control":"no-store"}});
   }
   // Development runs the local Studio draft directly in Phaser so roster edits
   // can be tested before publication. Production remains restricted to releases.
@@ -153,7 +161,9 @@ export async function GET(req){
    const monsterAssets=await readMonsterAssets();
    const referencedMonsterIds=new Set(Object.values(result.config.stages||{}).flatMap(stage=>(stage?.monsters||[]).filter(entry=>entry.enabled!==false).map(entry=>String(entry.id||"").trim().toLowerCase())));
    const monsterPreviews=monsterAssets.filter(asset=>referencedMonsterIds.has(String(asset.id||"").trim().toLowerCase())).map(asset=>({...asset,previewUrl:asset.path}));
-   return NextResponse.json({...result.config,monsterAssets:monsterPreviews,storage:driver,localPlaytest:true},{headers:{"Cache-Control":"no-store"}});
+   const farmerIds=new Set(Object.values(result.config.stages||{}).map(stage=>String(stage?.farmerId||"").trim().toLowerCase()).filter(Boolean));
+   const farmerAssets=(await readFarmerAssets(driver)).filter(asset=>farmerIds.has(String(asset.id||"").trim().toLowerCase())).map(asset=>({...asset,previewUrl:asset.path}));
+   return NextResponse.json({...result.config,monsterAssets:monsterPreviews,farmerAssets,storage:driver,localPlaytest:true},{headers:{"Cache-Control":"no-store"}});
   }
   // Production public clients receive only published stages and visible roster entries.
   // Hidden plants and unpublished drafts are never exposed by the production API.
@@ -162,7 +172,12 @@ export async function GET(req){
    plants:stage.plants.filter(plant=>plant.visible!==false&&plant.enabled!==false),
    monsters:stage.monsters.filter(monster=>monster.enabled!==false)
   }]))};
-  return NextResponse.json({...publicConfig,storage:driver},{headers:{"Cache-Control":"no-store"}});
+  const publicFarmerRegistry=driver==="github"?(await readGithubJson(REGISTRY_PATH,releaseBranch())||{assets:[]}):{assets:await readFarmerAssets(driver)};
+  const publicFarmerIds=new Set(Object.values(publicConfig.stages||{}).map(stage=>String(stage?.farmerId||"").trim().toLowerCase()).filter(Boolean));
+  const farmerAssets=(Array.isArray(publicFarmerRegistry.assets)?publicFarmerRegistry.assets:[])
+   .filter(asset=>asset?.type==="farmer"&&asset.status==="published"&&publicFarmerIds.has(String(asset.id||"").trim().toLowerCase()))
+   .map(asset=>({...asset,previewUrl:asset.path}));
+  return NextResponse.json({...publicConfig,farmerAssets,storage:driver},{headers:{"Cache-Control":"no-store"}});
  }catch(error){console.error("[stage-encounters] Failed to load stage settings.",error);return NextResponse.json({error:"Could not load stage settings."},{status:502});}
 }
 export async function PATCH(req){
@@ -191,6 +206,11 @@ export async function PATCH(req){
  try{config=validateStageEncounterConfig(body.config);}catch(error){
   return NextResponse.json({error:error instanceof TypeError?"Invalid stage configuration.":"Stage configuration could not be validated.",code:"INVALID_STAGE_CONFIG"},{status:400});
  }
+ const configuredFarmerIds=Object.entries(config.stages||{}).filter(([,stage])=>stage?.farmerId).map(([stageId,stage])=>({stageId,id:String(stage.farmerId).trim().toLowerCase()}));
+ const farmerAssets=await readFarmerAssets(driver);
+ const availableFarmerIds=new Set(farmerAssets.map(asset=>asset.id.trim().toLowerCase()));
+ const invalidFarmerReferences=configuredFarmerIds.filter(entry=>!availableFarmerIds.has(entry.id));
+ if(invalidFarmerReferences.length)return NextResponse.json({error:"إعدادات المرحلة تشير إلى مزارعين غير موجودين أو مؤرشفين.",invalidFarmerReferences,code:"INVALID_STAGE_FARMER_REFERENCES"},{status:409});
  if(driver==="github"){
   try{
    const [invalidReferences,invalidPlantReferences]=await Promise.all([

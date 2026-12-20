@@ -100,7 +100,7 @@ async function saveAtlasImport(form,registry,registrySha,id,type,existing){
  const config=STUDIO_ASSET_TYPES[type],image=form.get("atlasImage"),metadataFile=form.get("atlasMetadata"),animationFile=form.get("atlasAnimationMetadata");
  const name=String(form.get("name")||"").trim().slice(0,80);
  if(!name)return NextResponse.json({error:"اسم الشخصية مطلوب قبل الاستيراد.",code:"ATLAS_CHARACTER_NAME_REQUIRED"},{status:400});
- if(!["plant","monster"].includes(type)||!config)return NextResponse.json({error:"Atlas import currently supports plants and monsters."},{status:400});
+ if(!["plant","monster","farmer"].includes(type)||!config)return NextResponse.json({error:"Atlas import currently supports plants, monsters, and farmers."},{status:400});
  if(!STUDIO_ID_PATTERN.test(id)||id.length>64)return NextResponse.json({error:"Invalid character ID."},{status:400});
  const replaceExisting=String(form.get("replaceAtlas")||"false")==="true";
  if(existing&&!replaceExisting)return NextResponse.json({error:"An asset with this ID already exists. Confirm re-import to preserve its Studio edits in a new revision.",code:"ATLAS_REIMPORT_CONFIRMATION_REQUIRED",asset:{id:existing.id,type:existing.type,name:existing.name,revision:existing.revision||1}},{status:409});
@@ -176,6 +176,7 @@ async function saveAtlasImport(form,registry,registrySha,id,type,existing){
   ...(error.invalidLogicalFrames?{invalidLogicalFrames:error.invalidLogicalFrames}:{}),...(error.frameCount!=null?{frameCount:error.frameCount}:{}),
   ...(error.stateCount!=null?{stateCount:error.stateCount}:{}),...(error.states?{states:error.states}:{}),...(error.fps!=null?{fps:error.fps}:{})
  },{status:400});}
+ if(type==="farmer"&&(parsed.format!=="sprite-sheet-json"||!Number(parsed.frameConfig?.frameWidth)||!Number(parsed.frameConfig?.frameHeight)))return NextResponse.json({error:"أطلس المزارع يجب أن يكون Sprite Sheet شبكياً مع تحديد عرض وارتفاع الإطار في ملف JSON حتى تعمل جميع حركاته داخل المعركة.",code:"FARMER_ATLAS_FORMAT_UNSUPPORTED"},{status:415});
  const rawAnimationDraft=String(form.get("atlasAnimationDraft")||"");
  if(rawAnimationDraft){
   try{
@@ -1880,10 +1881,12 @@ async function setAssetCharacterScale(id, requested) {
   const index = registry.assets.findIndex(asset => asset.id === id);
   if (index < 0) return NextResponse.json({error:"لم يتم العثور على الأصل في مكتبة Studio."},{status:404});
   const asset = registry.assets[index];
-  if (asset.type !== "plant" && asset.type !== "monster") return NextResponse.json({error:"يمكن ضبط الحجم للنباتات والوحوش فقط."},{status:400});
+  if (!["plant","monster","farmer"].includes(asset.type)) return NextResponse.json({error:"يمكن ضبط الحجم للنباتات والوحوش والمزارعين فقط."},{status:400});
   if (asset.status === "archived") return NextResponse.json({error:"لا يمكن تعديل حجم أصل مؤرشف. استعده أولاً."},{status:409});
   const sizePercent = Math.round(scale * 100);
-  let updated = { ...asset, combat: { ...(asset.combat || {}), sizePercent }, updatedAt: new Date().toISOString() };
+  let updated = asset.type === "farmer"
+   ? { ...asset, farmerProfile: { ...(asset.farmerProfile || {}), sizePercent }, updatedAt: new Date().toISOString() }
+   : { ...asset, combat: { ...(asset.combat || {}), sizePercent }, updatedAt: new Date().toISOString() };
   if (asset.type === "monster") updated = invalidateMonsterLifecycleAfterFxChange(asset, updated);
   registry.assets[index] = updated;
   await saveLocalRegistry(registry, snapshot.sha);
@@ -2002,7 +2005,7 @@ async function setAssetFacingDirection(id,requested,expectedRevision){
   if(index<0)return NextResponse.json({error:"لم يتم العثور على الشخصية في مكتبة Studio."},{status:404});
   const asset=registry.assets[index];
   if(expectedRevision!=null&&Number(expectedRevision)!==Number(asset.revision||1))return NextResponse.json({error:"This asset changed after it was loaded. Reload the latest revision before saving.",code:"STUDIO_REVISION_CONFLICT",asset},{status:409});
-  if(!["plant","monster"].includes(asset.type)||!asset.path)return NextResponse.json({error:"عكس الاتجاه متاح للشخصيات المصورة فقط."},{status:400});
+  if(!["plant","monster","farmer"].includes(asset.type)||!asset.path)return NextResponse.json({error:"عكس الاتجاه متاح للشخصيات المصورة فقط."},{status:400});
   if(asset.status==="archived")return NextResponse.json({error:"لا يمكن تعديل اتجاه شخصية مؤرشفة. استعدها أولاً."},{status:409});
   if(Boolean(asset.flipX)===requested)return NextResponse.json({success:true,operation:"set-facing-direction",asset,message:"اتجاه الشخصية لم يتغير."});
   const now=new Date().toISOString();

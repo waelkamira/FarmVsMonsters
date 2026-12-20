@@ -1,5 +1,7 @@
 import {resolveStageMonsterGroupSpawnStep, findNextConfiguredMonsterWave, resolveMonsterLaneStep} from "../game/rules/combatSimulation.mjs";
 import {validateStageEncounterConfig} from "../game/studio/stageEncounterConfig.mjs";
+import {getStageAssetReferences} from "../game/studio/stageMonsterReferences.mjs";
+import {planDeletion} from "../game/studio/assetDeletion.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
@@ -22,7 +24,7 @@ test("stage roster controls default to one and keep hiding separate from asset d
  const manager=read("app/studio/StageRosterManager.jsx");
  assert.match(manager,/quantity,setQuantity\]=useState\(1\)/);
  assert.match(manager,/count:quantity/);
- assert.match(manager,/createDefaultStageSettings=\(\)=>\(\{monsters:\[\],plants:\[\],background:BUILTIN_BACKGROUNDS\[0\]\.path,published:false\}\)/);
+ assert.match(manager,/createDefaultStageSettings=\(\)=>\(\{monsters:\[\],plants:\[\],farmerId:null,background:BUILTIN_BACKGROUNDS\[0\]\.path,published:false\}\)/);
  assert.match(manager,/background:"\/assets\/backgrounds\/farm-battlefield-clean\.svg"/);
  assert.match(manager,/isMonster\?\{key:makeKey\(\),wave,spawnIntervalMs:interval,firstSpawnDelayMs:delay,hpMultiplier:hp,speedMultiplier:speed,damageMultiplier:damage,attackIntervalMultiplier:attack\}:\{visible:true,unlocked:true\}/);
  assert.match(manager,/monsters:\(stageConfig\.monsters\|\|\[\]\)\.map\(\(\{visible,unlocked,\.\.\.monster\}\)=>monster\)/);
@@ -80,6 +82,77 @@ test("configured first spawn delay uses Studio group timing and final wave has n
 });
 
 
+test("BattleScene loads the selected stage farmer atlas and authored animation ranges",()=>{
+ const battle=read("game/scenes/BattleScene.js");
+ const api=read("app/api/studio/stage-encounters/route.js");
+ assert.match(api,/farmerAssets/);
+ assert.match(battle,/stagePayload\.farmerAssets/);
+ assert.match(battle,/selectedFarmer\.atlasFormat === "sprite-sheet-json"/);
+ assert.match(battle,/this\.stageFarmerAtlasAnimations = selectedFarmer\.atlasAnimations/);
+ assert.match(battle,/authoredClip\?\.frames/);
+ assert.match(battle,/stageFarmerAtlasFrames\.findIndex/);
+ assert.match(battle,/stageFarmerAtlasAnimations = null/);
+ assert.match(battle,/stageFarmerAtlasFrames = \[\]/);
+ assert.match(battle,/farmerTextureUrl = selectedFarmer\?\.previewUrl \|\| selectedFarmer\?\.path/);
+ assert.match(battle,/stageFarmerScaleMultiplier/);
+ assert.match(battle,/stageFarmerFlipX/);
+ assert.match(read("app/fx-studio/AtlasFolderImport.jsx"),/selectedCharacter\.type === "farmer"/);
+ assert.match(read("app/api/studio/assets/route.js"),/farmerProfile/);
+ assert.match(api,/atlasFormat==="sprite-sheet-json"/);
+ assert.match(battle,/generateFrameNumbers\(texture, \{ frames \}\)/);
+});
+
+test("farmer deletion removes its Atlas and owned audio files but is blocked while assigned to a stage",()=>{
+ const farmer={id:"farmer-one",type:"farmer",status:"draft",path:"/assets/farmers/farmer-one.png",atlasMetadataPath:"/assets/farmers/farmer-one.json"};
+ const audio={id:"farmer-one-walk",type:"audio",status:"draft",path:"/assets/audio/farmer-one-walk.ogg",ownerAssetId:"farmer-one"};
+ const assigned=planDeletion("farmer-one",{assets:[farmer,audio],stageConfig:{stages:{"2":{farmerId:"farmer-one"}}}});
+ assert.equal(assigned.canDelete,false);
+ assert.ok(assigned.affectedStages.some(stage=>stage.stageId==="2"));
+ const unassigned=planDeletion("farmer-one",{assets:[farmer,audio],stageConfig:{stages:{"2":{farmerId:null}}}});
+ assert.equal(unassigned.canDelete,true);
+ assert.ok(unassigned.filesToDelete.includes(farmer.path));
+ assert.ok(unassigned.filesToDelete.includes(farmer.atlasMetadataPath));
+ assert.ok(unassigned.filesToDelete.includes(audio.path));
+});
+
+test("farmer references participate in stage deletion safety and draft preparation",()=>{
+ const refs=read("game/studio/stageMonsterReferences.mjs");
+ const deletion=read("game/studio/assetDeletion.mjs");
+ const draft=read("game/studio/stageDraftAssets.mjs");
+ assert.match(refs,/stage\?\.farmerId/);
+ assert.match(deletion,/kind: "farmer"/);
+ assert.match(draft,/type: "farmer"/);
+});
+
+test("farmers are manageable Studio assets and selected farmers must be release-ready",()=>{
+ const studio=read("app/studio/page.js");
+ const gate=read("game/studio/stageReleaseGate.mjs");
+ const catalog=read("game/studio/catalogRecords.mjs");
+ assert.match(studio,/\["farmer","مزارع","🧑‍🌾"\]/);
+ assert.match(gate,/requireRecord\(\{ id: stage\.farmerId \}, "farmer", missingFarmers\)/);
+ assert.match(catalog,/\["plant", "monster", "farmer", "background"\]/);
+});
+
+test("each stage supports one optional farmer selected from the farmer library",()=>{
+ const manager=read("app/studio/StageRosterManager.jsx");
+ const configModule=read("game/studio/stageEncounterConfig.mjs");
+ const api=read("app/api/studio/stage-encounters/route.js");
+ const atlas=read("app/fx-studio/AtlasFolderImport.jsx");
+ assert.match(manager,/farmerChoices=assets\.filter\(asset=>asset\.type==="farmer"/);
+ assert.match(manager,/مزارع المرحلة<select value=\{stageSettings\.farmerId\|\|""\}/);
+ assert.match(manager,/updateStageSettings\(\{farmerId:e\.target\.value\|\|null\}\)/);
+ assert.match(configModule,/farmerId/);
+ assert.match(api,/INVALID_STAGE_FARMER_REFERENCES/);
+ assert.match(read("app/api/studio/assets/route.js"),/FARMER_ATLAS_FORMAT_UNSUPPORTED/);
+ assert.deepEqual(getStageAssetReferences({stages:{"3":{farmerId:"farmer-one"}}},"farmer-one"),[{stageId:"3",kind:"farmer",enabled:true}]);
+ assert.match(atlas,/option value="farmer">مزارع/);
+ const legacy=validateStageEncounterConfig({version:1,stages:{1:{monsters:[],plants:[],background:"/assets/backgrounds/farm-battlefield-clean.svg",published:false}}});
+ assert.equal(Object.hasOwn(legacy.stages["1"],"farmerId"),false);
+ const valid=validateStageEncounterConfig({version:1,stages:{1:{monsters:[],plants:[],farmerId:"farmer-one",background:"/assets/backgrounds/farm-battlefield-clean.svg",published:false}}});
+ assert.equal(valid.stages["1"].farmerId,"farmer-one");
+ assert.throws(()=>validateStageEncounterConfig({version:1,stages:{1:{monsters:[],plants:[],farmerId:"bad id",background:"/assets/backgrounds/farm-battlefield-clean.svg"}}}),/farmerId is invalid/);
+});
+
 test("stage encounter PATCH configuration validation rejects malformed updates without changing stored data",()=>{
  const existing={version:1,stages:{1:{monsters:[{id:"monster-1",count:2,wave:1,enabled:true}],plants:[{id:"nut-shooter-level-1",count:1,visible:true,enabled:true,unlocked:true}],background:"/assets/backgrounds/farm-battlefield-clean.svg",published:false,monstersConfigured:true,plantsConfigured:true}}};
  const stored=structuredClone(existing);
@@ -114,7 +187,7 @@ test("stage persistence UI reports pending, saved, synced and stale-save states"
  assert.match(manager,/Syncing to studio\/assets/);
  assert.match(manager,/Synced to studio\/assets/);
  assert.match(manager,/fetch\("\/api\/studio\/source-sync"/);
- assert.match(manager,/stageReferences=\{plants:\(stageSettings\.plants\|\|\[\]\)\.map\(entry=>\(\{\.\.\.entry,enabled:true,visible:true\}\)\),monsters:\(stageSettings\.monsters\|\|\[\]\)\.map\(entry=>\(\{\.\.\.entry,enabled:true\}\)\)\}/);
+ assert.match(manager,/stageReferences=\{farmerId:stageSettings\.farmerId\|\|null,plants:\(stageSettings\.plants\|\|\[\]\)/);
  assert.match(manager,/getStageDraftAssetsToPrepare\(stageReferences,assets\)/);
  assert.match(manager,/const configToSave=\{version:config\.version,stages:Object\.fromEntries/);
  assert.match(manager,/requestStageEncounterSave\(configToSave,sha\)/);

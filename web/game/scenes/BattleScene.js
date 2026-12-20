@@ -163,21 +163,8 @@ export default class BattleScene extends Scene {
     this.load.image("hud-health-icon", "/assets/items/ui/Cute farm-house health icon.png");
     this.load.image("hud-decorations", "/assets/items/ui/Decorative fantasy leaves, mushrooms and golden ornaments as one grouped asset.png");
     this.load.spritesheet("gold-coin", "/assets/items/currency/gold-coin.png", { frameWidth: 170, frameHeight: 170 });
-    this.load.spritesheet("farmer-run", "/assets/characters/farmer/farmer-run.png", { frameWidth: 360, frameHeight: 430 });
-    this.load.spritesheet("farmer-walk", "/assets/characters/farmer/farmer-walk.png", { frameWidth: 360, frameHeight: 430 });
-    this.load.spritesheet("farmer-jump", "/assets/characters/farmer/farmer-jump.png", { frameWidth: 216, frameHeight: 720 });
-    this.load.spritesheet("farmer-idle", "/assets/characters/farmer/farmer-idle.png", { frameWidth: 540, frameHeight: 360 });
-    this.load.spritesheet("farmer-plant", "/assets/characters/farmer/farmer-plant.png", {
-      frameWidth: 360,
-      frameHeight: 430,
-      margin: 0,
-      spacing: 0
-    });
-    this.load.spritesheet("farmer-collect", "/assets/characters/farmer/farmer-collect.png", { frameWidth: 180, frameHeight: 360 });
-    this.load.spritesheet("farmer-uproot", "/assets/characters/farmer/farmer-uproot.png", { frameWidth: 360, frameHeight: 430 });
-    this.load.spritesheet("farmer-attack", "/assets/characters/farmer/farmer-attack.png", { frameWidth: 180, frameHeight: 360 });
-    this.load.spritesheet("farmer-hit", "/assets/characters/farmer/farmer-hit.png", { frameWidth: 152, frameHeight: 430 });
-    this.load.spritesheet("farmer-death", "/assets/characters/farmer/farmer-death.png", { frameWidth: 152, frameHeight: 430 });
+    // Farmer sheets are queued after the stage roster is loaded so a stage can
+    // replace the default farmer with its selected Studio farmer asset.
     // Phase 1 story artwork is not in the asset bundle yet. Its paths remain
     // documented in phase-one-story-assets.json, but must not be queued until
     // the authored files are committed (avoids guaranteed Phaser loaderror events).
@@ -398,6 +385,40 @@ export default class BattleScene extends Scene {
       const stagePayload = this.cache.json.get("stage-encounter-config") || {};
       const stageConfig = stagePayload.stages?.[String(stageNumber)];
       const background = stageConfig?.background;
+      const selectedFarmer = (stagePayload.farmerAssets || []).find((asset) => asset?.id === stageConfig?.farmerId && asset?.status !== "archived");
+      const farmerKeys = ["farmer-idle", "farmer-run", "farmer-walk", "farmer-jump", "farmer-plant", "farmer-collect", "farmer-uproot", "farmer-attack", "farmer-hit", "farmer-death"];
+      const farmerTextureUrl = selectedFarmer?.previewUrl || selectedFarmer?.path;
+      const frameConfig = selectedFarmer?.atlasFrameConfig || {};
+      const frameWidth = Number(frameConfig.frameWidth) || 0;
+      const frameHeight = Number(frameConfig.frameHeight) || 0;
+      const customFarmerReady = Boolean(farmerTextureUrl && selectedFarmer.atlasFormat === "sprite-sheet-json" &&
+        frameWidth > 0 && frameHeight > 0 && selectedFarmer.atlasAnimations && typeof selectedFarmer.atlasAnimations === "object");
+      if (customFarmerReady) {
+        this.stageFarmerAtlasAnimations = selectedFarmer.atlasAnimations;
+        this.stageFarmerAtlasFrames = selectedFarmer.atlasFrames || [];
+        this.stageFarmerAssetId = selectedFarmer.id;
+        this.stageFarmerScaleMultiplier = Math.max(0.25, Math.min(10, Number(selectedFarmer.farmerProfile?.sizePercent || 100) / 100));
+        this.stageFarmerFlipX = selectedFarmer.flipX === true;
+        for (const key of farmerKeys) {
+          this.load.spritesheet(key, farmerTextureUrl, { frameWidth, frameHeight, margin: 0, spacing: 0 });
+        }
+      } else {
+        this.stageFarmerAtlasAnimations = null;
+        this.stageFarmerAtlasFrames = [];
+        this.stageFarmerAssetId = null;
+        this.stageFarmerScaleMultiplier = 1;
+        this.stageFarmerFlipX = false;
+        this.load.spritesheet("farmer-run", "/assets/characters/farmer/farmer-run.png", { frameWidth: 360, frameHeight: 430 });
+        this.load.spritesheet("farmer-walk", "/assets/characters/farmer/farmer-walk.png", { frameWidth: 360, frameHeight: 430 });
+        this.load.spritesheet("farmer-jump", "/assets/characters/farmer/farmer-jump.png", { frameWidth: 216, frameHeight: 720 });
+        this.load.spritesheet("farmer-idle", "/assets/characters/farmer/farmer-idle.png", { frameWidth: 540, frameHeight: 360 });
+        this.load.spritesheet("farmer-plant", "/assets/characters/farmer/farmer-plant.png", { frameWidth: 360, frameHeight: 430, margin: 0, spacing: 0 });
+        this.load.spritesheet("farmer-collect", "/assets/characters/farmer/farmer-collect.png", { frameWidth: 180, frameHeight: 360 });
+        this.load.spritesheet("farmer-uproot", "/assets/characters/farmer/farmer-uproot.png", { frameWidth: 360, frameHeight: 430 });
+        this.load.spritesheet("farmer-attack", "/assets/characters/farmer/farmer-attack.png", { frameWidth: 180, frameHeight: 360 });
+        this.load.spritesheet("farmer-hit", "/assets/characters/farmer/farmer-hit.png", { frameWidth: 152, frameHeight: 430 });
+        this.load.spritesheet("farmer-death", "/assets/characters/farmer/farmer-death.png", { frameWidth: 152, frameHeight: 430 });
+      }
       const studioDraftPreview = new URLSearchParams(window.location.search).get("studioPlaytest") === "1";
       if ((stageConfig?.published === true || studioDraftPreview || stagePayload.localPlaytest === true) && typeof background === "string" && background.startsWith("/assets/backgrounds/") && !background.includes("..")) this.load.image("stage-background", background);
     });
@@ -1614,7 +1635,8 @@ export default class BattleScene extends Scene {
       // same visible body height and the feet stay attached to the world anchor.
       this.cavemanVisual = this.add.sprite(0, 0, "farmer-idle", 0)
         .setOrigin(0.5, 1)
-        .setScale(0.63);
+        .setScale(0.63 * (this.stageFarmerScaleMultiplier || 1))
+        .setFlipX(this.stageFarmerFlipX === true);
       this.farmerFrameMetrics = new Map();
       this.cavemanVisual.on("animationstart", () => this.normalizeFarmerFrame());
       this.cavemanVisual.on("animationupdate", () => this.normalizeFarmerFrame());
@@ -1780,7 +1802,7 @@ export default class BattleScene extends Scene {
       if (!Number.isFinite(textureScale)) textureScale = 0.63;
       this.farmerTextureScales.set(textureKey, textureScale);
     }
-    sprite.setScale(textureScale);
+    sprite.setScale(textureScale * (this.stageFarmerScaleMultiplier || 1));
   }
 
   createFarmerAnimations() {
@@ -1809,25 +1831,40 @@ export default class BattleScene extends Scene {
         const textureData = this.textures.get(texture);
         const availableFrameNames = Object.keys(textureData.frames)
           .filter((frameName) => frameName !== "__BASE");
-        const missingFrames = Array.from(
-          { length: frameCount },
-          (_, index) => String(index)
-        ).filter((frameName) => !textureData.frames[frameName]);
-
-        if (missingFrames.length > 0 || availableFrameNames.length < frameCount) {
-          throw new Error(
-            "Invalid farmer sheet " + texture +
-            ": expected " + frameCount + " frames, found " + availableFrameNames.length +
-            (missingFrames.length ? "; missing frame IDs " + missingFrames.join(", ") : "")
+        const clipName = key.replace("farmer-", "");
+        const clipAliases = {
+          run: ["run", "walk", "move"],
+          walk: ["walk", "move", "run"],
+          hit: ["hurt", "hit"],
+          collect: ["collect", "harvest"],
+          plant: ["plant", "planting"]
+        };
+        const authoredName = (clipAliases[clipName] || [clipName]).find((name) =>
+          Object.hasOwn(this.stageFarmerAtlasAnimations || {}, name)
+        );
+        const authoredClip = this.stageFarmerAtlasAnimations?.[authoredName || clipName] || this.stageFarmerAtlasAnimations?.[key];
+        const authoredFrames = Array.isArray(authoredClip?.frames) ? authoredClip.frames.map((reference) => {
+          const value = reference && typeof reference === "object"
+            ? (reference.frame ?? reference.name ?? reference.index ?? reference.id)
+            : reference;
+          if (typeof value === "number" && Number.isInteger(value) && value >= 0) return value;
+          const text = String(value ?? "");
+          if (/^\d+$/.test(text)) return Number(text);
+          const frameIndex = this.stageFarmerAtlasFrames.findIndex((frame, index) =>
+            String(frame?.name ?? frame?.index ?? index) === text
           );
-        }
-
+          return frameIndex >= 0 ? frameIndex : null;
+        }).filter((frame) => frame !== null) : [];
+        const frames = authoredFrames.length
+          ? authoredFrames.filter((frame) => frame < availableFrameNames.length)
+          : Array.from({ length: Math.min(frameCount, availableFrameNames.length) }, (_, index) => index);
+        if (!frames.length) throw new Error("Invalid farmer animation frames: " + key);
         if (this.anims.exists(key)) this.anims.remove(key);
         this.anims.create({
           key,
-          frames: this.anims.generateFrameNumbers(texture, { start: 0, end: frameCount - 1 }),
-          frameRate,
-          repeat
+          frames: this.anims.generateFrameNumbers(texture, { frames }),
+          frameRate: Number(authoredClip?.fps) || frameRate,
+          repeat: authoredClip?.repeat === true ? -1 : (authoredClip?.repeat === false ? 0 : repeat)
         });
       }
       return true;

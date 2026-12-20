@@ -59,8 +59,8 @@ function unifiedProjectileFor(asset) {
 }
 
 export function createStudioCatalogRecord(asset, relatedAssets = [], publishedAt = asset?.updatedAt || new Date().toISOString()) {
-  if (!asset || !["plant", "monster", "background"].includes(asset.type)) {
-    throw new TypeError("Only plants, monsters, and backgrounds can be added to a game catalog.");
+  if (!asset || !["plant", "monster", "farmer", "background"].includes(asset.type)) {
+    throw new TypeError("Only plants, monsters, farmers, and backgrounds can be added to a game catalog.");
   }
   if (!asset.id || !asset.path) throw new TypeError("A catalog asset requires an ID and source path.");
   const common = { id: asset.id, name: asset.name, path: asset.path, ...(Number.isSafeInteger(Number(asset.sortOrder)) && Number(asset.sortOrder) > 0 ? { sortOrder: Number(asset.sortOrder) } : {}), publishedAt };

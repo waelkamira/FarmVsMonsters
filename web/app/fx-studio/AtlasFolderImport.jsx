@@ -32,7 +32,7 @@ function FolderCandidate({ candidate, assets = [], disabled, reviewAction, defau
   const [workspaceMessage, setWorkspaceMessage] = useState("");
   const [workspaceOverrides, setWorkspaceOverrides] = useState(null);
   const [selectionTouched, setSelectionTouched] = useState(false);
-  const selectableCharacters = useMemo(() => assets.filter((asset) => ["plant", "monster"].includes(asset.type) && asset.status !== "archived"), [assets]);
+  const selectableCharacters = useMemo(() => assets.filter((asset) => ["plant", "monster", "farmer"].includes(asset.type) && asset.status !== "archived"), [assets]);
   const matchingAssetId = candidate.result?.assetId || candidate.id;
   const defaultSelectedCharacterId = !selectionTouched &&
     selectableCharacters.some((asset) => asset.id === matchingAssetId)
@@ -45,9 +45,9 @@ function FolderCandidate({ candidate, assets = [], disabled, reviewAction, defau
   const activeWorkspaceOverrides = workspaceOverrides?.assetId === selectedCharacter?.id
     ? workspaceOverrides
     : null;
-  const savedWorkspaceCombatSettings = selectedCharacter ? getAtlasWorkspaceCombatSettings(selectedCharacter) : candidate.combatSettings || {};
+  const savedWorkspaceCombatSettings = selectedCharacter?.type === "farmer" ? {} : (selectedCharacter ? getAtlasWorkspaceCombatSettings(selectedCharacter) : candidate.combatSettings || {});
   const workspaceName = activeWorkspaceOverrides?.name ?? (selectedCharacter?.name || selectedCharacter?.id || candidate.name);
-  const workspaceScalePercent = normalizeAtlasWorkspaceScalePercent(activeWorkspaceOverrides?.scalePercent ?? (selectedCharacter ? selectedCharacter.combat?.sizePercent : candidate.gameScalePercent));
+  const workspaceScalePercent = normalizeAtlasWorkspaceScalePercent(activeWorkspaceOverrides?.scalePercent ?? (selectedCharacter ? (selectedCharacter.type === "farmer" ? selectedCharacter.farmerProfile?.sizePercent : selectedCharacter.combat?.sizePercent) : candidate.gameScalePercent));
   const workspaceCombatSettings = activeWorkspaceOverrides?.combatSettings ?? savedWorkspaceCombatSettings;
   const savedAudioFiles = selectedCharacter?.atlasAudio || [];
   function saveSavedAudioCues(update) {
@@ -128,6 +128,9 @@ function FolderCandidate({ candidate, assets = [], disabled, reviewAction, defau
       const scale = Number(workspaceScalePercent ?? 100) / 100;
       if (selectedCharacter.type === "monster") {
         await patch({ operation: "set-monster-workspace-settings", settings: { name, scale, combatSettings: settings } });
+      } else if (selectedCharacter.type === "farmer") {
+        await patch({ operation: "set-character-scale", scale });
+        if (name !== (selectedCharacter.name || selectedCharacter.id)) await patch({ operation: "set-asset-name", name });
       } else {
         await patch({ operation: "set-character-combat-settings", settings });
         await patch({ operation: "set-character-scale", scale });
@@ -295,7 +298,7 @@ function FolderCandidate({ candidate, assets = [], disabled, reviewAction, defau
       {candidate.validation.valid && candidate.imagePreviewUrl && candidate.validation.parsed && <details open={previewOpen} onToggle={(event) => setPreviewOpen(event.currentTarget.open)}>
         <summary>معاينة الإطارات والأنيميشن</summary>
         {previewOpen && <AtlasAnimationPreview key={(selectedCharacter?.id || candidate.id) + ":" + (selectedCharacter?.revision || "draft")} identityFields={candidate.validation.valid ? <section className="fx-atlas-identity-fields" aria-label="هوية الشخصية">
-        <label>نوع الشخصية<select value={selectedCharacter?.type || candidate.type} onChange={(event) => onTypeChange(candidate.key, event.target.value)} disabled={disabled || Boolean(selectedCharacter)}><option value="plant">نبات</option><option value="monster">وحش</option></select></label>
+        <label>نوع الشخصية<select value={selectedCharacter?.type || candidate.type} onChange={(event) => onTypeChange(candidate.key, event.target.value)} disabled={disabled || Boolean(selectedCharacter)}><option value="plant">نبات</option><option value="monster">وحش</option><option value="farmer">مزارع</option></select></label>
         <label>اسم الشخصية<input type="text" dir="auto" lang="ar" inputMode="text" autoComplete="off" spellCheck={false} value={selectedCharacter ? String(workspaceName || "") : (candidate.name || "")} maxLength={80} required onChange={(event) => { if (selectedCharacter) setWorkspaceOverrides((current) => ({ ...(current || {}), assetId: selectedCharacter.id, name: event.target.value })); else onNameChange(candidate.key, event.target.value); setIdentityMessage(""); }} disabled={disabled || workspaceBusy} /></label>
         {selectedCharacter && <small className="fx-help">يُحفظ الاسم مع بقية إعدادات الشخصية من الزر الموحد أسفل الصفحة.</small>}
         {identityMessage && <p className="fx-help" role="status">{identityMessage}</p>}{workspaceMessage && <p className="fx-help" role="status">{workspaceMessage}</p>}
