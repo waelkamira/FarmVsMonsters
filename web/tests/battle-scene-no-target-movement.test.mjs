@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
+import { advanceUnifiedCombat, createUnifiedCombatState } from "../game/rules/unifiedCombatEngine.mjs";
 
 const source = await readFile(new URL("../game/scenes/BattleScene.js", import.meta.url), "utf8");
 
@@ -29,4 +30,44 @@ test("monster breach handling remains active after the lane becomes empty", () =
     source,
     /if\s*\(!isCharmed\s*&&\s*!target\s*&&\s*!monster\.testArenaSuppressAttacks\s*&&\s*monster\.localX\s*<=\s*HOME_LOCAL_X\s*\+\s*34\)\s*\{\s*this\.endGame\(false\);/
   );
+});
+
+
+test("unified combat engine resumes forward movement after a locked target is lost", () => {
+  const profile = {
+    id: "movement-regression-monster",
+    kind: "monster",
+    targeting: {},
+    collision: { widthPct: 80, offsetXPct: 0 },
+    movement: {
+      canMove: true,
+      stopWhenAttacking: true,
+      onNoTarget: "advance",
+      onOutOfRange: "advance",
+      onAllOnCooldown: "advance",
+      resumeAfterTargetLost: true
+    },
+    clips: {
+      fps: 12,
+      states: {
+        idle_or_walk: { startFrame: 1, endFrame: 2 },
+        hurt: { startFrame: 3, endFrame: 4 },
+        death: { startFrame: 5, endFrame: 6 }
+      }
+    },
+    attacks: []
+  };
+  const state = createUnifiedCombatState();
+  state.holdAfterTargetLoss = true;
+
+  const result = advanceUnifiedCombat(state, {
+    profile,
+    deltaMs: 1,
+    target: null,
+    distance: Infinity
+  });
+
+  assert.equal(result.phase, "idle");
+  assert.equal(result.movement, "advance");
+  assert.equal(state.holdAfterTargetLoss, false);
 });
