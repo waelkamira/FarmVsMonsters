@@ -950,7 +950,7 @@ test("saved Atlas candidates switch the import preview into the persisted Studio
   assert.match(folderImporter, /onSaved=\{onAssetSaved\}/);
   assert.match(folderImporter, /const activeWorkspaceOverrides = workspaceOverrides\?\.assetId === selectedCharacter\?\.id/);
   assert.match(folderImporter, /if \(nextId !== selectedCharacter\?\.id\) setWorkspaceOverrides\(null\); setSelectedCharacterId\(nextId\)/);
-  assert.match(folderImporter, /audioFiles=\{selectedCharacter \? savedAudioFiles/);
+  assert.match(folderImporter, /audioFiles=\\{selectedCharacter \\? \\(activeWorkspaceOverrides\\?\\.audioCues \\|\\| savedAudioFiles\\)/);
   assert.match(folderImporter, /operation: "set-atlas-audio-cues"/);
   assert.match(folderImporter, /atlasAudioOperation/);
   assert.match(folderImporter, /audioManagement=\{selectedCharacter \? savedAudioManagement : draftAudioManagement\}/);
@@ -959,14 +959,14 @@ test("saved Atlas candidates switch the import preview into the persisted Studio
   assert.match(folderImporter, /operation: "set-monster-workspace-settings"/);
   assert.match(folderImporter, /import \{ getAtlasWorkspaceCombatSettings, mergeAtlasWorkspaceCombatSettings, normalizeAtlasWorkspaceScalePercent \} from "\.\/atlasWorkspaceCombatSettings\.mjs"/);
   assert.match(folderImporter, /mergeAtlasWorkspaceCombatSettings\(workspaceCombatSettings, selectedCharacter\.combat \|\| \{\}\)/);
-  assert.match(folderImporter, /onSaveGameScale=\{selectedCharacter \? saveSavedWorkspaceSettings/);
+  assert.match(folderImporter, /onSaveGameScale=\\{undefined\\}/);
 });
 
 test("saved monster editor exposes one save-all action for identity, combat, and scale", () => {
   const singleImagePage = readFileSync(new URL("../app/studio/single-image/page.jsx", import.meta.url), "utf8");
   assert.match(singleImagePage, /onSave: undefined/);
-  assert.match(singleImagePage, /onSaveGameScale=\{saveWorkspaceSettings\}/);
-  assert.match(singleImagePage, /onClick=\{saveWorkspaceIdentity\}/);
+  assert.match(singleImagePage, /onSaveGameScale=\\{undefined\\}/);
+  assert.match(singleImagePage, /حفظ جميع إعدادات الوحش/);
   assert.match(singleImagePage, /operation: "set-asset-name"/);
   assert.match(singleImagePage, /settings: \{ name: asset\.name \|\| asset\.id, scale: scalePercent \/ 100, combatSettings: mergeAtlasWorkspaceCombatSettings\(combatSettings, asset\.combat \|\| \{\}\) \}/);
 });
