@@ -92,3 +92,13 @@ test("stage selector resolves each configured monster preview from the stage-sco
   assert.match(stageRoute, /referencedMonsterIds/);
   assert.match(styles, /\.seed-select-enemy-grid\s*\{[^}]*grid-template-columns:repeat\(auto-fill,minmax\(230px,270px\)\)/s);
 });
+
+
+test("Stage 1 selector compacts its desktop cards and keeps overflow inside the plant catalog", () => {
+  const theme = readFileSync(new URL("../app/game-glass-theme.css", import.meta.url), "utf8");
+  assert.match(theme, /\.seed-select-shell\.seed-select-reference\s*\{[^}]*height:\s*100svh;[^}]*overflow:\s*hidden/s);
+  assert.match(theme, /\.seed-select-panel\.seed-select-panel-reference\s*\{[^}]*height:\s*calc\(100svh - 66px\);[^}]*min-height:\s*0;[^}]*overflow:\s*hidden/s);
+  assert.match(theme, /\.seed-select-grid-reference\s*\{[^}]*flex:\s*1 1 auto;[^}]*overflow-y:\s*auto/s);
+  assert.match(theme, /\.seed-select-enemy-card\s*\{[^}]*min-height:\s*0;[^}]*padding:\s*4px 6px/s);
+  assert.match(theme, /\.seed-select-grid-reference \.seed-select-card\s*\{[^}]*min-height:\s*72px !important/s);
+});
