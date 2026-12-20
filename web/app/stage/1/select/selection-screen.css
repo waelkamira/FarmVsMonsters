@@ -55,7 +55,7 @@
 .stage-loadout-tray-empty{color:#b6d59a;font-size:1.15rem}
 .stage-loadout-workspace{flex:0 0 auto;min-height:0;min-width:0;display:flex;flex-direction:column;gap:6px;overflow:hidden}
 .stage-loadout-enemy-panel,.stage-loadout-plant-panel{box-sizing:border-box;min-width:0;min-height:0;padding:10px;border:1px solid #e7f6bd;border-radius:17px;background:linear-gradient(155deg,#efffd6e8,#b8e4a5e8);color:#28472a;box-shadow:0 7px 0 #1b643a70,inset 0 1px #fff}
-.stage-loadout-enemy-panel{flex:0 0 126px;min-height:126px;width:100%;display:flex;flex-direction:column;gap:4px}
+.stage-loadout-enemy-panel{flex:0 0 148px;min-height:148px;width:100%;display:flex;flex-direction:column;gap:4px}
 .stage-loadout-plant-panel{flex:0 0 auto;min-height:0;width:100%;display:flex;flex-direction:column;gap:4px}
 .stage-loadout-enemy-heading,.stage-loadout-catalog-heading{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:27px}
 .stage-loadout-enemy-heading>div,.stage-loadout-catalog-heading>div{display:flex;flex-direction:column;gap:2px;min-width:0}
@@ -137,7 +137,7 @@
 }
 @media(max-height:820px){
  .stage-loadout-shell{gap:7px;padding-block:7px}
- .stage-loadout-panel{height:calc(100svh - 59px);padding:9px;gap:6px}
+ .stage-loadout-panel{height:auto;max-height:calc(100svh - 59px);padding:9px;gap:6px}
  .stage-loadout-kicker,.stage-loadout-intro{display:none}
  .stage-loadout-panel h1{font-size:1.35rem}
  .stage-loadout-tray{padding:5px 8px}
