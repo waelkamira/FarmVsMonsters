@@ -50,9 +50,9 @@ function ContainedSpriteFrame({ src, rows, columns, frameCount, alt, className, 
       const scale = Math.min(sizeWidth * 0.95 / visibleWidth, sizeHeight * 0.95 / visibleHeight);
       const width = visibleWidth * scale;
       const height = visibleHeight * scale;
-      canvas.width = size;
-      canvas.height = size;
-      context.clearRect(0, 0, size, size);
+      canvas.width = sizeWidth;
+      canvas.height = sizeHeight;
+      context.clearRect(0, 0, sizeWidth, sizeHeight);
       context.imageSmoothingEnabled = true;
       context.imageSmoothingQuality = "high";
       context.drawImage(source, bounds.left, bounds.top, visibleWidth, visibleHeight,
