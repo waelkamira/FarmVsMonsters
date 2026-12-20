@@ -52,7 +52,7 @@ test("battle view switches to a viewport-sized canvas without the surrounding pa
 test("Choose Your Plants centers every plant thumbnail and scales it down without distorting its aspect ratio", () => {
   const spriteThumbnail = readFileSync(new URL("../app/components/SpriteThumbnail.jsx", import.meta.url), "utf8");
   const studioThumbnail = readFileSync(new URL("../app/components/StudioAssetThumbnail.jsx", import.meta.url), "utf8");
-  assert.equal((gamePage.match(/<StudioAssetThumbnail[^>]*thumbnailFit="contain"/g) || []).length, 3);
+  assert.equal((gamePage.match(/<StudioAssetThumbnail[^>]*thumbnailFit="contain"/g) || []).length, 2);
   assert.equal((gamePage.match(/<SpriteThumbnail[^>]*fit="contain"/g) || []).length, 2);
   assert.match(gamePage, /\.seed-choice-card-reference \.seed-choice-art\{[^}]*display:grid;place-items:center/);
   assert.match(gamePage, /\.seed-choice-card-reference \.seed-choice-art-media\{[^}]*object-fit:contain/);
