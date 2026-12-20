@@ -9,6 +9,9 @@ import { useLocale, LanguageToggle } from "../../../LocaleProvider";
 import { loadUnlockedPlantIds } from "../../../../game/rules/phaseOneRules.mjs";
 
 const MAX_SEEDS = 6;
+const BUILTIN_MONSTER_ART = {
+  "monster-1": "/assets/monsters/monster-1-f6a634ee5961ae00bead443aea7ba9e6a4e0e16a5a929e89d24c304d38c32ecf.png"
+};
 
 export default function StageOneSeedSelectionPage() {
   const { locale } = useLocale();
@@ -18,6 +21,8 @@ export default function StageOneSeedSelectionPage() {
   const [unlockedIds, setUnlockedIds] = useState([]);
   const [selected, setSelected] = useState([]);
   const [plantCatalog, setPlantCatalog] = useState([]);
+  const [monsterCatalog, setMonsterCatalog] = useState([]);
+  const [stageMonsters, setStageMonsters] = useState([]);
   const [stagePlantsConfigured, setStagePlantsConfigured] = useState(false);
   const [stageSettingsReady, setStageSettingsReady] = useState(false);
   const [stageSettingsError, setStageSettingsError] = useState("");
@@ -35,19 +40,31 @@ export default function StageOneSeedSelectionPage() {
         if (!response.ok) return [];
         const data = await response.json();
         if (Array.isArray(data.plants)) return data.plants;
-        // Local development returns the authenticated registry as { assets },
-        // while GitHub-backed testing catalogs return { plants }.
         return Array.isArray(data.assets)
           ? data.assets.filter(asset => asset?.type === "plant" && (asset.status === "testing" || asset.status === "draft"))
             .map(asset => ({ ...asset, path: asset.previewUrl || asset.path }))
           : [];
       } catch { return []; }
     };
+    const readMonsterCatalog = async (url) => {
+      try {
+        const response = await fetch(url, { cache: "no-store", credentials: "same-origin" });
+        if (!response.ok) return [];
+        const data = await response.json();
+        if (Array.isArray(data.monsters)) return data.monsters;
+        return Array.isArray(data.assets)
+          ? data.assets.filter(asset => asset?.type === "monster" && (asset.status === "testing" || asset.status === "draft"))
+            .map(asset => ({ ...asset, path: asset.previewUrl || asset.path }))
+          : [];
+      } catch { return []; }
+    };
     (async () => {
       try {
-      const [published, testingCatalog, stageSettings, studioSession] = await Promise.all([
+      const [published, testingCatalog, publishedMonsters, testingMonsters, stageSettings, studioSession] = await Promise.all([
         readCatalog("/assets/studio-plant-catalog.json"),
         readCatalog("/api/studio/assets?catalog=testing"),
+        readMonsterCatalog("/assets/studio-monster-catalog.json"),
+        readMonsterCatalog("/api/studio/assets?catalog=testing"),
         fetch("/api/studio/stage-encounters", { cache: "no-store" }).then(async response => {
           if (!response.ok) {
             const data = await response.json().catch(() => ({}));
@@ -90,6 +107,26 @@ export default function StageOneSeedSelectionPage() {
       }));
       const plantMap = new Map(studioPlants.map((plant) => [plant.id, plant]));
       const configuredStage = stageSettings?.stages?.[String(activeStage)];
+      const mergedMonsterCatalog = new Map([...publishedMonsters, ...testingMonsters].map(monster => [monster.id, monster]));
+      setMonsterCatalog([...mergedMonsterCatalog.values()]);
+      const configuredMonsterEntries = (configuredStage?.monsters || []).filter(entry => entry.enabled !== false);
+      const groupedStageMonsters = new Map();
+      for (const entry of configuredMonsterEntries) {
+        const existing = groupedStageMonsters.get(entry.id) || { id: entry.id, waves: new Set(), entries: [] };
+        existing.waves.add(Number(entry.wave) || 1);
+        existing.entries.push(entry);
+        groupedStageMonsters.set(entry.id, existing);
+      }
+      setStageMonsters([...groupedStageMonsters.values()].map(group => {
+        const asset = mergedMonsterCatalog.get(group.id);
+        return {
+          id: group.id,
+          name: asset?.name || group.id,
+          nameAr: asset?.nameAr || asset?.name || group.id,
+          image: asset?.previewUrl || asset?.path || BUILTIN_MONSTER_ART[group.id] || "",
+          waves: [...group.waves].sort((a, b) => a - b)
+        };
+      }));
           const stageRosterConfigured = true;
       const useStageRoster = stageRosterConfigured;
       setStagePlantsConfigured(useStageRoster);
@@ -186,14 +223,14 @@ export default function StageOneSeedSelectionPage() {
 
         <div className="seed-select-status seed-select-status-reference">
           <span>{ar ? "النباتات المختارة" : "SELECTED PLANTS"}</span>
-          <strong>{selectedPlants.length} / {MAX_SEEDS}</strong>
+          <strong dir="ltr">{selectedPlants.length} / {MAX_SEEDS}</strong>
           <div className="seed-select-meter"><i style={{ width: (selectedPlants.length / MAX_SEEDS * 100) + "%" }} /></div>
         </div>
 
         <section className="seed-select-tray" aria-label={ar ? "النباتات المختارة" : "Selected plants"}>
           <div className="seed-select-tray-heading">
             <strong>{ar ? "تشكيلتك للمعركة" : "YOUR BATTLE LOADOUT"}</strong>
-            <span>{selectedPlants.length} / {MAX_SEEDS}</span>
+            <span dir="ltr">{selectedPlants.length} / {MAX_SEEDS}</span>
           </div>
           <div className="seed-select-tray-slots">
             {Array.from({ length: MAX_SEEDS }, (_, index) => {
@@ -214,6 +251,31 @@ export default function StageOneSeedSelectionPage() {
                 </div>
               );
             })}
+          </div>
+        </section>
+
+        <section className="seed-select-enemy-panel" aria-label={ar ? "وحوش المرحلة" : "Stage monsters"}>
+          <div className="seed-select-enemy-heading">
+            <div>
+              <strong>{ar ? "وحوش المرحلة" : "STAGE ENEMIES"}</strong>
+              <span>{ar ? "تعرف على الأعداء الذين ستواجههم" : "Meet the enemies you will face"}</span>
+            </div>
+            <span>{stageMonsters.length} {ar ? "نوع" : "TYPES"}</span>
+          </div>
+          <div className="seed-select-enemy-grid">
+            {stageMonsters.length === 0
+              ? <p className="seed-select-enemy-empty">{stageSettingsReady ? (ar ? "لم يتم تحديد وحوش لهذه المرحلة." : "No monsters are configured for this stage.") : (ar ? "جارٍ تحميل وحوش المرحلة…" : "Loading stage enemies…")}</p>
+              : stageMonsters.map(monster => (
+                <article className="seed-select-enemy-card" key={monster.id}>
+                  <span className="seed-select-enemy-art">
+                    {monster.image
+                      ? <img src={monster.image} alt={ar ? monster.nameAr : monster.name} loading="lazy" />
+                      : <span className="seed-select-enemy-missing" aria-hidden="true">?</span>}
+                  </span>
+                  <strong>{ar ? monster.nameAr : monster.name}</strong>
+                  <span className="seed-select-enemy-waves">{ar ? "الموجات" : "WAVES"}: {monster.waves.join("، ")}</span>
+                </article>
+              ))}
           </div>
         </section>
 
