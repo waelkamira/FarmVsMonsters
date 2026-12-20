@@ -62,7 +62,7 @@ test("Atlas import preview carries edited Atlas combat metadata through validati
   assert.match(preview, /const combatChanged = JSON\.stringify\(combat\) !== JSON\.stringify\(initialCombat\(asset\)\)/);
   assert.match(preview, /if \(combatChanged\) onAtlasCombatChange\?\.\(combat\)/);
   assert.match(preview, /if \(animationsChanged\) onAnimationsChange\?\.\(animations\)/);
-  assert.match(folderImporter, /onAtlasCombatChange=\{\(value\) => \{ if \(!selectedCharacter\) onAtlasCombatChange\(candidate\.key, value\); \}\}/);
+  assert.match(folderImporter, /onAtlasCombatChange=\{\(value\) => \{ if \(selectedCharacter\) setWorkspaceOverrides[\s\S]*?else onAtlasCombatChange\(candidate\.key, value\); \}\}/);
   assert.match(folderImporter, /atlasCombatEdited: true/);
   assert.match(folderImporter, /onAtlasCombatChange=\{changeAtlasCombat\}/);
   assert.match(atlasClient, /form\.set\("atlasCombatDraft", JSON\.stringify\(candidate\.validation\?\.parsed\?\.atlasCombat \?\? null\)\)/);
@@ -196,6 +196,20 @@ test("Legacy character import URLs redirect to the single Atlas Import workflow"
   }
 });
 
+test("Atlas import and monster editor defer character settings to one save-all button", () => {
+  const singleImage = readFileSync(new URL("../app/studio/single-image/page.jsx", import.meta.url), "utf8");
+  assert.match(folderImporter, /حفظ جميع إعدادات الشخصية/);
+  assert.match(folderImporter, /deferSave onDraftChange=/);
+  assert.match(folderImporter, /operation: "set-atlas-audio-cues"/);
+  assert.match(folderImporter, /operation: "set-projectile-loadout"/);
+  assert.match(singleImage, /حفظ جميع إعدادات الوحش/);
+  assert.match(singleImage, /deferSave/);
+  assert.match(singleImage, /operation: "set-atlas-audio-cues"/);
+  assert.match(singleImage, /operation: "set-authoring-profile"/);
+  assert.match(singleImage, /operation: "set-projectile-loadout"/);
+  assert.doesNotMatch(singleImage, /حفظ اسم الشخصية|حفظ حجم الشخصية|حفظ إعدادات القتال الموحد|حفظ تعديلات Atlas/);
+});
+ 
 test("Atlas import and folder import live on a standalone authenticated Studio page", () => {
   assert.match(page, /<AtlasImportPanel assets=\{assets\} busy=\{busy\} onImported=\{refreshAssets\} \/>/);
   assert.match(page, /fetch\("\/api\/studio\/session"/);
