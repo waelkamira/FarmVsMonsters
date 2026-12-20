@@ -15,6 +15,15 @@ test("normal monsters resume advancing when their locked plant target dies", () 
   assert.match(profile, /movement:\s*\{\s*\.\.\.rangeProfile\.movement,\s*onNoTarget:\s*["']hold["']/);
 });
 
+test("same-cell targeting ignores destroyed plants so zero-distance dead blockers cannot stall movement", () => {
+  const start = source.indexOf("const sameCellTarget = laneOnly");
+  const end = source.indexOf("const target =", start);
+  assert.ok(start >= 0 && end > start, "same-cell target selection must exist");
+  const selection = source.slice(start, end);
+  assert.match(selection, /candidate\.alive\s*&&\s*candidate\.row\s*===\s*monster\.row/);
+  assert.match(selection, /candidate\.view\?\.active/);
+});
+
 test("monster breach handling remains active after the lane becomes empty", () => {
   assert.match(
     source,
