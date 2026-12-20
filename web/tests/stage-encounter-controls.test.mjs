@@ -88,6 +88,8 @@ test("BattleScene loads the selected stage farmer atlas and authored animation r
  assert.match(battle,/selectedFarmer\.atlasFormat === "sprite-sheet-json"/);
  assert.match(battle,/this\.stageFarmerAtlasAnimations = selectedFarmer\.atlasAnimations/);
  assert.match(battle,/authoredClip\?\.frames/);
+ assert.match(battle,/stageFarmerAtlasFrames\.findIndex/);
+ assert.match(api,/atlasFormat==="sprite-sheet-json"/);
  assert.match(battle,/generateFrameNumbers\(texture, \{ frames \}\)/);
 });
 
