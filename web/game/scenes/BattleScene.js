@@ -394,6 +394,7 @@ export default class BattleScene extends Scene {
         frameWidth > 0 && frameHeight > 0 && selectedFarmer.atlasAnimations && typeof selectedFarmer.atlasAnimations === "object");
       if (customFarmerReady) {
         this.stageFarmerAtlasAnimations = selectedFarmer.atlasAnimations;
+        this.stageFarmerAtlasFrames = selectedFarmer.atlasFrames || [];
         this.stageFarmerAssetId = selectedFarmer.id;
         for (const key of farmerKeys) {
           this.load.spritesheet(key, selectedFarmer.path, { frameWidth, frameHeight, margin: 0, spacing: 0 });
@@ -1826,10 +1827,15 @@ export default class BattleScene extends Scene {
         const authoredClip = this.stageFarmerAtlasAnimations?.[clipName] || this.stageFarmerAtlasAnimations?.[key];
         const authoredFrames = Array.isArray(authoredClip?.frames) ? authoredClip.frames.map((reference) => {
           const value = reference && typeof reference === "object"
-            ? (reference.index ?? reference.frame ?? reference.id)
+            ? (reference.frame ?? reference.name ?? reference.index ?? reference.id)
             : reference;
-          const frame = Number(value);
-          return Number.isInteger(frame) && frame >= 0 ? frame : null;
+          if (typeof value === "number" && Number.isInteger(value) && value >= 0) return value;
+          const text = String(value ?? "");
+          if (/^\d+$/.test(text)) return Number(text);
+          const frameIndex = this.stageFarmerAtlasFrames.findIndex((frame, index) =>
+            String(frame?.name ?? frame?.index ?? index) === text
+          );
+          return frameIndex >= 0 ? frameIndex : null;
         }).filter((frame) => frame !== null) : [];
         const frames = authoredFrames.length
           ? authoredFrames.filter((frame) => frame < availableFrameNames.length)
