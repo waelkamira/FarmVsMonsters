@@ -1,5 +1,6 @@
 import {resolveStageMonsterGroupSpawnStep, findNextConfiguredMonsterWave, resolveMonsterLaneStep} from "../game/rules/combatSimulation.mjs";
 import {validateStageEncounterConfig} from "../game/studio/stageEncounterConfig.mjs";
+import {getStageAssetReferences} from "../game/studio/stageMonsterReferences.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
@@ -121,6 +122,8 @@ test("each stage supports one optional farmer selected from the farmer library",
  assert.match(manager,/updateStageSettings\(\{farmerId:e\.target\.value\|\|null\}\)/);
  assert.match(configModule,/farmerId/);
  assert.match(api,/INVALID_STAGE_FARMER_REFERENCES/);
+ assert.match(read("app/api/studio/assets/route.js"),/FARMER_ATLAS_FORMAT_UNSUPPORTED/);
+ assert.deepEqual(getStageAssetReferences({stages:{"3":{farmerId:"farmer-one"}}},"farmer-one"),[{stageId:"3",kind:"farmer",enabled:true}]);
  assert.match(atlas,/option value="farmer">مزارع/);
  const valid=validateStageEncounterConfig({version:1,stages:{1:{monsters:[],plants:[],farmerId:"farmer-one",background:"/assets/backgrounds/farm-battlefield-clean.svg",published:false}}});
  assert.equal(valid.stages["1"].farmerId,"farmer-one");
