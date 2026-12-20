@@ -160,7 +160,7 @@ function FolderCandidate({ candidate, assets = [], disabled, reviewAction, defau
       setWorkspaceOverrides(null);
       setWorkspaceMessage("تم حفظ جميع إعدادات الشخصية بنجاح.");
     } catch (error) {
-      setWorkspaceMessage(error.message || "تعذر حفظ جميع إعدادات الشخصية. لم تُمسح التعديلات من المسودة.");
+      setWorkspaceMessage(error.message || "توقف الحفظ أثناء تنفيذ الخطوات؛ قد تكون بعض الإعدادات حُفظت بالفعل. بقيت المسودة كما هي لإكمال الحفظ.");
     } finally { setWorkspaceBusy(false); }
   }
 
