@@ -403,6 +403,8 @@ export default class BattleScene extends Scene {
           this.load.spritesheet(key, farmerTextureUrl, { frameWidth, frameHeight, margin: 0, spacing: 0 });
         }
       } else {
+        this.stageFarmerAtlasAnimations = null;
+        this.stageFarmerAtlasFrames = [];
         this.stageFarmerAssetId = null;
         this.stageFarmerScaleMultiplier = 1;
         this.stageFarmerFlipX = false;
