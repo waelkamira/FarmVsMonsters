@@ -267,8 +267,8 @@ test("lane-locked unified monster attacks measure horizontal body-edge distance 
     scene.indexOf("  updateUnifiedCombatMonster(monster"),
     scene.indexOf("  updateMonsters(dt, delta) {")
   );
-  assert.ok(combat.includes("if (laneOnly) return horizontal"));
+  assert.ok(combat.includes("if (profile.targeting?.laneOnly !== false) return horizontalCellDistance"));
   assert.ok(combat.includes("return Math.hypot(horizontal, vertical)"));
   assert.ok(combat.indexOf("const laneOnly = profile.targeting?.laneOnly !== false;") <
-    combat.indexOf("if (laneOnly) return horizontal"));
+    combat.indexOf("if (profile.targeting?.laneOnly !== false) return horizontalCellDistance"));
 });
