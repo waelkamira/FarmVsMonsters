@@ -1,5 +1,6 @@
 export const STUDIO_ASSET_TYPES=Object.freeze({
  plant:{folder:"plants",accepts:["image/png","image/webp"],spriteSheet:true},
+ farmer:{folder:"farmers",accepts:["image/png","image/webp"],spriteSheet:true},
  monster:{folder:"monsters",accepts:["image/png","image/webp"],spriteSheet:true},
  character:{folder:"characters",accepts:["image/png","image/webp"],spriteSheet:true},
  machine:{folder:"machines",accepts:["image/png","image/webp"],spriteSheet:true},
