@@ -265,35 +265,6 @@ export default function StageOneSeedSelectionPage() {
         </section>
 
         <div className="stage-loadout-workspace">
-        <section className="stage-loadout-enemy-panel stage-loadout-compact-panel" aria-label={ar ? "وحوش المرحلة" : "Stage monsters"}>
-          <div className="stage-loadout-enemy-heading">
-            <div>
-              <strong>{ar ? "وحوش المرحلة" : "STAGE ENEMIES"}</strong>
-              <span>{ar ? "للمعاينة فقط — لا يمكن اختيار الوحوش" : "Preview only — monsters cannot be selected"}</span>
-            </div>
-            <span>{stageMonsters.length} {ar ? "نوع" : "TYPES"}</span>
-          </div>
-          <div className="stage-loadout-enemy-grid">
-            {stageMonsters.length === 0
-              ? <p className="stage-loadout-enemy-empty">{stageSettingsReady ? (ar ? "لم يتم تحديد وحوش لهذه المرحلة." : "No monsters are configured for this stage.") : (ar ? "جارٍ تحميل وحوش المرحلة…" : "Loading stage enemies…")}</p>
-              : stageMonsters.map(monster => (
-                <article className="stage-loadout-enemy-card" key={monster.id}>
-                  <span className="stage-loadout-enemy-art stage-loadout-compact-art">
-                    {monster.image
-                      ? monster.atlasFormat && Array.isArray(monster.atlasFrames) && monster.atlasFrames.length > 0
-                        ? <StudioAssetThumbnail asset={monster} src={monster.image} alt={ar ? monster.nameAr : monster.name} decorative thumbnailFit="contain" viewportWidth={30} viewportHeight={50} thumbnailPadding={1} />
-                        : <SpriteThumbnail src={monster.image} rows={monster.rows || 1} columns={monster.columns || 1} frameCount={monster.frameCount} alt={ar ? monster.nameAr : monster.name} decorative fit="contain" viewportWidth={30} viewportHeight={50} fitPadding={1} />
-                      : <span className="stage-loadout-enemy-missing" aria-hidden="true">?</span>}
-                  </span>
-                  <span className="stage-loadout-enemy-meta">
-                    <strong>{ar ? monster.nameAr : monster.name}</strong>
-                    <small className="stage-loadout-enemy-waves">{ar ? "الموجات" : "WAVES"}: {monster.waves.join("، ")}</small>
-                  </span>
-                </article>
-              ))}
-          </div>
-        </section>
-
         <section className="stage-loadout-plant-panel stage-loadout-compact-panel">
         <div className="stage-loadout-catalog-heading">
           <div><strong>{ar ? "مجموعة النباتات" : "PLANT COLLECTION"}</strong><span>{ar ? "اضغط على بطاقة لإضافتها أو إزالتها" : "Tap a card to add or remove a plant"}</span></div>
@@ -331,6 +302,35 @@ export default function StageOneSeedSelectionPage() {
           })}
         </div>
         </section>
+        <section className="stage-loadout-enemy-panel stage-loadout-compact-panel" aria-label={ar ? "وحوش المرحلة" : "Stage monsters"}>
+          <div className="stage-loadout-enemy-heading">
+            <div>
+              <strong>{ar ? "وحوش المرحلة" : "STAGE ENEMIES"}</strong>
+              <span>{ar ? "للمعاينة فقط — لا يمكن اختيار الوحوش" : "Preview only — monsters cannot be selected"}</span>
+            </div>
+            <span>{stageMonsters.length} {ar ? "نوع" : "TYPES"}</span>
+          </div>
+          <div className="stage-loadout-enemy-grid">
+            {stageMonsters.length === 0
+              ? <p className="stage-loadout-enemy-empty">{stageSettingsReady ? (ar ? "لم يتم تحديد وحوش لهذه المرحلة." : "No monsters are configured for this stage.") : (ar ? "جارٍ تحميل وحوش المرحلة…" : "Loading stage enemies…")}</p>
+              : stageMonsters.map(monster => (
+                <article className="stage-loadout-enemy-card" key={monster.id}>
+                  <span className="stage-loadout-enemy-art stage-loadout-compact-art">
+                    {monster.image
+                      ? monster.atlasFormat && Array.isArray(monster.atlasFrames) && monster.atlasFrames.length > 0
+                        ? <StudioAssetThumbnail asset={monster} src={monster.image} alt={ar ? monster.nameAr : monster.name} decorative thumbnailFit="contain" viewportWidth={30} viewportHeight={50} thumbnailPadding={1} />
+                        : <SpriteThumbnail src={monster.image} rows={monster.rows || 1} columns={monster.columns || 1} frameCount={monster.frameCount} alt={ar ? monster.nameAr : monster.name} decorative fit="contain" viewportWidth={30} viewportHeight={50} fitPadding={1} />
+                      : <span className="stage-loadout-enemy-missing" aria-hidden="true">?</span>}
+                  </span>
+                  <span className="stage-loadout-enemy-meta">
+                    <strong>{ar ? monster.nameAr : monster.name}</strong>
+                    <small className="stage-loadout-enemy-waves">{ar ? "الموجات" : "WAVES"}: {monster.waves.join("، ")}</small>
+                  </span>
+                </article>
+              ))}
+          </div>
+        </section>
+
         </div>
 
         <div className="stage-loadout-loadout">
