@@ -967,7 +967,7 @@ test("saved monster editor exposes one save-all action for identity, combat, and
   assert.match(singleImagePage, /onSave: undefined/);
   assert.match(singleImagePage, /onSaveGameScale=\{undefined\}/);
   assert.match(singleImagePage, /حفظ جميع إعدادات الوحش/);
-  assert.match(singleImagePage, /operation: "set-asset-name"/);
+  assert.match(singleImagePage, /operation: "set-monster-workspace-settings"/);
   assert.match(singleImagePage, /settings: \{ name, scale: scalePercent \/ 100, combatSettings: mergeAtlasWorkspaceCombatSettings\(combatSettings, latest\.combat \|\| \{\}\) \}/);
 });
 
