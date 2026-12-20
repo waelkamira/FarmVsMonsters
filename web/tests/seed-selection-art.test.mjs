@@ -32,8 +32,10 @@ test("one-frame Studio assets render as complete images without sprite-sheet cro
 
 
 test("seed selection uses the unified lime glass visual system and clear primary/secondary actions", () => {
-  assert.match(readFileSync(new URL("../app/stage/1/select/selection-screen.css", import.meta.url), "utf8"), /\.stage-loadout-panel\s*\{[^}]*background:linear-gradient\(145deg,#e5ffd02b/);
-  assert.match(readFileSync(new URL("../app/stage/1/select/selection-screen.css", import.meta.url), "utf8"), /\.stage-loadout-card\.is-selected\s*\{[^}]*background:linear-gradient\(145deg,#6a963a,#315c2d\)/s);
+  const theme = readFileSync(new URL("../app/stage/1/select/selection-screen.css", import.meta.url), "utf8");
+  assert.match(theme, /\.stage-loadout-panel\s*\{[^}]*background:linear-gradient\(145deg,#e5ffd02b/);
+  assert.match(theme, /\.stage-loadout-shell \.stage-loadout-panel \.stage-loadout-card\.is-selected\s*\{[^}]*background:linear-gradient\(145deg,#426d31,#234a2b\)!important/s);
+  assert.match(theme, /\.stage-loadout-shell \.stage-loadout-panel \.stage-loadout-plant-panel[\s\S]*background:[\s\S]*#28563a/);
   assert.match(readFileSync(new URL("../app/stage/1/select/selection-screen.css", import.meta.url), "utf8"), /\.stage-loadout-start\s*\{[^}]*background:linear-gradient\(180deg,#e8f879,#91c83d\)/s);
   assert.match(readFileSync(new URL("../app/stage/1/select/selection-screen.css", import.meta.url), "utf8"), /\.stage-loadout-secondary\s*\{[^}]*background:linear-gradient\(180deg,#7c9bb4,#42647e\)/);
   assert.match(selectionPage, /className="stage-loadout-secondary"><span aria-hidden="true">←<\/span>/);
@@ -81,7 +83,9 @@ test("stage plant selection renders stable LTR counts and the configured stage m
   assert.match(selectionPage, /configuredStage\?\.monsters/);
   assert.match(selectionPage, /stage-loadout-enemy-card/);
   assert.match(selectionPage, /monster-1-f6a634ee5961ae00bead443aea7ba9e6a4e0e16a5a929e89d24c304d38c32ecf\.png/);
-  assert.match(readFileSync(new URL("../app/stage/1/select/selection-screen.css", import.meta.url), "utf8"), /\.stage-loadout-grid\s*\{[^}]*grid-template-columns:repeat\(auto-fit,minmax\(132px,1fr\)\)/s);
+  const theme = readFileSync(new URL("../app/stage/1/select/selection-screen.css", import.meta.url), "utf8");
+  assert.match(theme, /\.stage-loadout-grid\s*\{[^}]*grid-template-columns:repeat\(5,minmax\(0,1fr\)\)/s);
+  assert.match(theme, /@media\(max-width:900px\)[\s\S]*\.stage-loadout-grid\s*\{grid-template-columns:repeat\(4,minmax\(0,1fr\)\)/s);
   assert.match(readFileSync(new URL("../app/stage/1/select/selection-screen.css", import.meta.url), "utf8"), /\.stage-loadout-enemy-art img[^}]*object-fit:contain/s);
   assert.match(readFileSync(new URL("../app/stage/1/select/selection-screen.css", import.meta.url), "utf8"), /\.stage-loadout-status strong[^}]*unicode-bidi:isolate/);
 });
@@ -118,7 +122,8 @@ test("Stage 1 game loadout screen uses a balanced two-panel layout and portrait 
   assert.match(theme, /grid-template-columns:minmax\(245px,\.82fr\) minmax\(0,2fr\)/);
   assert.match(theme, /width:30px!important;height:50px!important/);
   assert.match(theme, /object-fit:contain!important/);
-  assert.match(theme, /grid-template-columns:repeat\(auto-fit,minmax\(132px,1fr\)\)/);
+  assert.match(theme, /\.stage-loadout-grid\s*\{[^}]*grid-template-columns:repeat\(5,minmax\(0,1fr\)\)/s);
+  assert.match(theme, /@media\(max-width:900px\)[\s\S]*\.stage-loadout-grid\s*\{grid-template-columns:repeat\(4,minmax\(0,1fr\)\)/s);
 });
 
 test("Stage 1 plant and monster thumbnails use a true 3:5 portrait canvas", () => {
