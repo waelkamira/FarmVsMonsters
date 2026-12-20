@@ -307,7 +307,9 @@ test("Import preview publishes animation edits to the pending candidate", () => 
   assert.match(atlasImportEditor, /onAnimationsChange/);
   assert.match(atlasImportEditor, /onAnimationsChange\?\.\(next\)/);
   assert.match(atlasImportPanel, /<AtlasFolderImport/);
-  assert.match(atlasFolderImport, /onAnimationsChange=\{\(animations\) => \{ if \(!selectedCharacter\) onAnimationsChange\(candidate\.key, animations\); \}\}/);
+  assert.match(atlasFolderImport, /onAnimationsChange=/);
+  assert.match(atlasFolderImport, /else onAnimationsChange\(candidate\.key, animations\)/);
+  assert.match(atlasFolderImport, /deferSave onDraftChange=/);
 });
 
 test("Import Atlas preview no longer inherits the later compact-stage override chain", () => {
