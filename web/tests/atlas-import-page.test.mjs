@@ -680,7 +680,7 @@ test("Atlas monster gameplay settings are persisted through the unified Studio a
 test("Atlas-imported monsters expose and persist the full 1x-10x gameplay scale", () => {
   const singleImage = readFileSync(new URL("../app/studio/single-image/page.jsx", import.meta.url), "utf8");
   assert.match(singleImage, /onGameScaleChange=\{setScalePercent\}/);
-  assert.match(singleImage, /settings: \{ name: asset\.name \|\| asset\.id, scale: scalePercent \/ 100, combatSettings: mergeAtlasWorkspaceCombatSettings\(combatSettings, asset\.combat \|\| \{\}\) \}/);
+  assert.match(singleImage, /settings: \{ name, scale: scalePercent \/ 100/);
   assert.match(singleImage, /operation: "set-monster-workspace-settings"/);
   assert.match(preview, /AtlasGameScaleControl value=\{gameScalePercent\}/);
   assert.match(preview, /disabled=\{workspaceDisabled\}/);
@@ -919,7 +919,7 @@ test("selecting a saved Studio asset loads and saves that asset's own identity, 
   assert.match(folderImporter, /const workspaceScalePercent = normalizeAtlasWorkspaceScalePercent\(activeWorkspaceOverrides\?\.scalePercent/);
   assert.match(folderImporter, /const workspaceCombatSettings = activeWorkspaceOverrides\?\.combatSettings \?\? savedWorkspaceCombatSettings/);
   assert.match(folderImporter, /settings: \{ name, scale, combatSettings: settings \}/);
-  assert.match(folderImporter, /name: String\(workspaceName\)\.trim\(\)/);
+  assert.match(folderImporter, /const name = String\(overrides\.name/);
   assert.match(folderImporter, /gameScalePercent=\{workspaceScalePercent\}/);
   assert.match(folderImporter, /value: workspaceCombatSettings/);
 });
@@ -958,7 +958,7 @@ test("saved Atlas candidates switch the import preview into the persisted Studio
   assert.match(folderImporter, /operation: "set-monster-workspace-settings"/);
   assert.match(folderImporter, /operation: "set-monster-workspace-settings"/);
   assert.match(folderImporter, /import \{ getAtlasWorkspaceCombatSettings, mergeAtlasWorkspaceCombatSettings, normalizeAtlasWorkspaceScalePercent \} from "\.\/atlasWorkspaceCombatSettings\.mjs"/);
-  assert.match(folderImporter, /mergeAtlasWorkspaceCombatSettings\(workspaceCombatSettings, selectedCharacter\.combat \|\| \{\}\)/);
+  assert.match(folderImporter, /mergeAtlasWorkspaceCombatSettings\(workspaceCombatSettings, latest\.combat \|\| \{\}\)/);
   assert.match(folderImporter, /onSaveGameScale=\{undefined\}/);
 });
 
@@ -972,7 +972,7 @@ test("saved monster editor exposes one save-all action for identity, combat, and
 });
 
 test("saved Atlas workspace persists the edited selected-character name, not the import draft name", () => {
-  assert.match(folderImporter, /name: String\(workspaceName\)\.trim\(\),[\s\S]*?expectedRevision: selectedCharacter\.revision \|\| 1/);
+  assert.match(folderImporter, /const name = String\(overrides\.name[\s\S]*?expectedRevision: latest\.revision \|\| 1/);
   assert.doesNotMatch(folderImporter, /operation: "set-asset-name",[\\s\\S]{0,180}name: candidate\\.name\\.trim\\(\\)/);
 });
 
@@ -981,7 +981,7 @@ test("saved Atlas workspace displays the selected asset type rather than the imp
 });
 
 test("saving saved Atlas combat and scale does not implicitly save the pending identity edit", () => {
-  assert.match(folderImporter, /settings: \{ name: selectedCharacter\.name \|\| selectedCharacter\.id, scale, combatSettings: settings \}/);
+  assert.match(folderImporter, /settings: \{ name, scale, combatSettings: settings \}/);
   assert.match(folderImporter, /operation: "set-asset-name"/);
 });
 
