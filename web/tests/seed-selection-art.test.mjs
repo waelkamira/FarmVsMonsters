@@ -32,11 +32,11 @@ test("one-frame Studio assets render as complete images without sprite-sheet cro
 
 
 test("seed selection uses the unified lime glass visual system and clear primary/secondary actions", () => {
-  assert.match(styles, /\.seed-select-panel\s*\{[^}]*background:linear-gradient\(145deg,rgba\(250,248,224/);
-  assert.match(styles, /\.seed-select-card\s*\{[^}]*background:linear-gradient\(180deg,#F7F76E 0%,#68B301 100%\)!important/s);
-  assert.match(styles, /\.seed-select-start\s*\{[^}]*background:linear-gradient\(180deg,#F7F76E 0%,#68B301 100%\)/s);
-  assert.match(styles, /\.seed-select-secondary\s*\{[^}]*background:linear-gradient\(145deg,rgba\(255,255,255/);
-  assert.match(selectionPage, /className="seed-select-secondary"><span aria-hidden="true">←<\/span>/);
+  assert.match(readFileSync(new URL("../app/stage/1/select/selection-screen.css", import.meta.url), "utf8"), /\.stage-loadout-panel\s*\{[^}]*background:linear-gradient\(145deg,#e5ffd02b/);
+  assert.match(readFileSync(new URL("../app/stage/1/select/selection-screen.css", import.meta.url), "utf8"), /\.stage-loadout-card\.is-selected\s*\{[^}]*background:linear-gradient\(145deg,#6a963a,#315c2d\)/s);
+  assert.match(readFileSync(new URL("../app/stage/1/select/selection-screen.css", import.meta.url), "utf8"), /\.stage-loadout-start\s*\{[^}]*background:linear-gradient\(180deg,#e8f879,#91c83d\)/s);
+  assert.match(readFileSync(new URL("../app/stage/1/select/selection-screen.css", import.meta.url), "utf8"), /\.stage-loadout-secondary\s*\{[^}]*background:linear-gradient\(180deg,#7c9bb4,#42647e\)/);
+  assert.match(selectionPage, /className="stage-loadout-secondary"><span aria-hidden="true">←<\/span>/);
   assert.match(selectionPage, /className="seed-select-start"[^>]*>[\s\S]*<span aria-hidden="true">⚔<\/span>/);
 });
 
@@ -56,8 +56,8 @@ test("Choose Your Plants centers every plant thumbnail and scales it down withou
   assert.equal((gamePage.match(/<SpriteThumbnail[^>]*fit="contain"/g) || []).length, 2);
   assert.match(gamePage, /\.seed-choice-card-reference \.seed-choice-art\{[^}]*display:grid;place-items:center/);
   assert.match(gamePage, /\.seed-choice-card-reference \.seed-choice-art-media\{[^}]*object-fit:contain/);
-  assert.match(spriteThumbnail, /Math\.min\(size \/ frameWidth, size \/ frameHeight\)/);
-  assert.match(spriteThumbnail, /\(size - width\) \/ 2, \(size - height\) \/ 2/);
+  assert.match(spriteThumbnail, /Math\.min\(sizeWidth \* 0\.95 \/ visibleWidth, sizeHeight \* 0\.95 \/ visibleHeight\)/);
+  assert.match(spriteThumbnail, /\(sizeWidth - width\) \/ 2, \(sizeHeight - height\) \/ 2/);
   assert.match(studioThumbnail, /fit=\{thumbnailFit\}/);
 });
 
