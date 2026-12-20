@@ -71,3 +71,16 @@ test("unified combat engine resumes forward movement after a locked target is lo
   assert.equal(result.movement, "advance");
   assert.equal(state.holdAfterTargetLoss, false);
 });
+
+
+test("normal monsters can cross the final grid edge and reach the farmhouse breach boundary", () => {
+  assert.match(
+    source,
+    /Math\.max\(HOME_LOCAL_X\s*-\s*48,\s*monster\.localX\s*-\s*moveLocal\)/
+  );
+  assert.doesNotMatch(
+    source,
+    /Math\.max\(-GRID_WIDTH\s*\/\s*2,\s*monster\.localX\s*-\s*moveLocal\)/
+  );
+  assert.match(source, /monster\.localX\s*<=\s*HOME_LOCAL_X\s*\+\s*34/);
+});
