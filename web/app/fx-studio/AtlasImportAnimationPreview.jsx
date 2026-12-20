@@ -1420,13 +1420,6 @@ export default function AtlasAnimationPreview({ asset, onSaved, onClose, preview
       )}</ul>
     </div>}
 
-
-
-    {warnings.length > 0 && <div className="fx-atlas-editor-warnings" role="status">
-      <b>تحذيرات مراجعة غير مانعة</b>
-      <ul>{warnings.map((warning, index) => <li key={warning.code + warning.animationName + index}>{describeWarning(warning)}</li>)}</ul>
-    </div>}
-
     <div className="fx-atlas-save-row">
       <span>سيُحفظ التعديل كمسودة بإصدار جديد؛ ملفات Atlas وJSON الأصلية لا تتغير.</span>
       {deferSave ? <span>تُحفظ جميع التعديلات من زر الحفظ الموحد أسفل الصفحة.</span> : previewMode === "import" ? <>
