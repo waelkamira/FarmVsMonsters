@@ -108,7 +108,7 @@ test("Monster editor reuses the Atlas workspace without duplicate legacy combat 
   assert.match(singleImage, /<AtlasAnimationPreview/);
   assert.match(singleImage, /<FxProjectileLibrary/);
   assert.match(singleImage, /<UnifiedMonsterCombatEditor/);
-  assert.doesNotMatch(singleImage, /<details[^>]*fx-atlas-dashboard-accordion[^>]*open/);
+  assert.match(singleImage, /<details id="atlas-projectile-link"/);
   assert.doesNotMatch(importer, /المعرّف البرمجي/);
 });
 
@@ -124,7 +124,7 @@ test("Atlas import and monster editor share unified combat and projectile author
   assert.doesNotMatch(folderImporter, /key=\{candidate\.key \+ \":draft-projectile:\" \+ JSON\.stringify/);
   assert.match(folderImporter, /unifiedCombatProfile: candidate\.unifiedCombatProfile/);
   assert.match(projectileLibrary, /draftMode=false,onDraftChange/);
-  assert.match(projectileLibrary, /if\(draftMode\)[\s\S]*?onDraftChange\(draft\)/);
+  assert.match(projectileLibrary, /if\(draftMode\)[\s\S]*?draftChangeRef\.current\?\.\(draft\)/);
   assert.match(atlasClient, /unifiedMonsterCombatProfile/);
   assert.match(atlasClient, /projectileLoadout/);
   assert.match(assetsRoute, /updateStudioAuthoringProfile\(\{\.\.\.\(existing\|\|\{\}\),id,type,status:"draft",combat:atlasCombatProfile\},"unifiedMonsterCombat"/);
@@ -729,7 +729,7 @@ test("Atlas audio state, frame, timing, and loop edits are persisted by the sing
   const singleImage = readFileSync(new URL("../app/studio/single-image/page.jsx", import.meta.url), "utf8");
   assert.match(singleImage, /onAudioFilesChange=\{changeAudioFiles\}/);
   assert.match(singleImage, /operation: "set-atlas-audio-cues"/);
-  assert.match(singleImage, /audioCues: normalized\.filter\(entry => entry\.assetId\)/);
+  assert.match(singleImage, /audioCues: audioFiles\.filter\(entry => entry\.assetId\)/);
   assert.match(assetsRoute, /async function setAtlasAudioCues\(id,audioCues,expectedRevision\)/);
   assert.match(assetsRoute, /operation==="set-atlas-audio-cues"/);
   assert.match(singleImage, /state: entry\.state,[\s\S]*?frameIndex: entry\.frameIndex == null \? null : Number\(entry\.frameIndex\),[\s\S]*?atMs: Number\(entry\.atMs \?\? 0\)/);
