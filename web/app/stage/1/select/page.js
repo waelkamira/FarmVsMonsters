@@ -10,7 +10,11 @@ import { loadUnlockedPlantIds } from "../../../../game/rules/phaseOneRules.mjs";
 
 const MAX_SEEDS = 6;
 const BUILTIN_MONSTER_ART = {
-  "monster-1": "/assets/monsters/monster-1-f6a634ee5961ae00bead443aea7ba9e6a4e0e16a5a929e89d24c304d38c32ecf.png"
+  "monster-1": {
+    image: "/assets/monsters/monster-1-f6a634ee5961ae00bead443aea7ba9e6a4e0e16a5a929e89d24c304d38c32ecf.png",
+    name: "Monster 01",
+    nameAr: "الوحش 01"
+  }
 };
 
 export default function StageOneSeedSelectionPage() {
@@ -110,18 +114,18 @@ export default function StageOneSeedSelectionPage() {
       const configuredMonsterEntries = (configuredStage?.monsters || []).filter(entry => entry.enabled !== false);
       const groupedStageMonsters = new Map();
       for (const entry of configuredMonsterEntries) {
-        const existing = groupedStageMonsters.get(entry.id) || { id: entry.id, waves: new Set(), entries: [] };
+        const existing = groupedStageMonsters.get(entry.id) || { id: entry.id, waves: new Set() };
         existing.waves.add(Number(entry.wave) || 1);
-        existing.entries.push(entry);
         groupedStageMonsters.set(entry.id, existing);
       }
       setStageMonsters([...groupedStageMonsters.values()].map(group => {
         const asset = mergedMonsterCatalog.get(group.id);
+        const builtin = BUILTIN_MONSTER_ART[group.id];
         return {
           id: group.id,
-          name: asset?.name || group.id,
-          nameAr: asset?.nameAr || asset?.name || group.id,
-          image: asset?.previewUrl || asset?.path || BUILTIN_MONSTER_ART[group.id] || "",
+          name: asset?.name || builtin?.name || group.id,
+          nameAr: asset?.nameAr || builtin?.nameAr || asset?.name || group.id,
+          image: asset?.previewUrl || asset?.path || builtin?.image || "",
           waves: [...group.waves].sort((a, b) => a - b)
         };
       }));
