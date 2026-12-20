@@ -116,7 +116,15 @@ function FolderCandidate({ candidate, assets = [], disabled, reviewAction, defau
         if (!response.ok) throw new Error(result.error || "تعذر حفظ جميع إعدادات الشخصية.");
         if (result.asset) latest = result.asset;
       }
-      const settings = mergeAtlasWorkspaceCombatSettings(workspaceCombatSettings, selectedCharacter.combat || {});
+      if (overrides.projectileDraft?.fxProfile?.profile && overrides.projectileDraft?.projectileCombat) {
+        await patch({
+          operation: "set-projectile-loadout",
+          profile: overrides.projectileDraft.fxProfile.profile,
+          effects: overrides.projectileDraft.effects || [],
+          combat: overrides.projectileDraft.projectileCombat
+        });
+      }
+      const settings = mergeAtlasWorkspaceCombatSettings(workspaceCombatSettings, latest.combat || {});
       const scale = Number(workspaceScalePercent ?? 100) / 100;
       if (selectedCharacter.type === "monster") {
         await patch({ operation: "set-monster-workspace-settings", settings: { name, scale, combatSettings: settings } });
@@ -147,14 +155,6 @@ function FolderCandidate({ candidate, assets = [], disabled, reviewAction, defau
       }
       if (overrides.unifiedCombatProfile) {
         await patch({ operation: "set-authoring-profile", profileType: "unifiedMonsterCombat", profile: overrides.unifiedCombatProfile });
-      }
-      if (overrides.projectileDraft?.fxProfile?.profile && overrides.projectileDraft?.projectileCombat) {
-        await patch({
-          operation: "set-projectile-loadout",
-          profile: overrides.projectileDraft.fxProfile.profile,
-          effects: overrides.projectileDraft.effects || [],
-          combat: overrides.projectileDraft.projectileCombat
-        });
       }
       await onAssetSaved?.(selectedCharacter.id);
       setWorkspaceOverrides(null);
