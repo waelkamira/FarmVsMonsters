@@ -32,7 +32,7 @@ export default function StudioAssetThumbnail({ asset, src, fallbackSrc = "", alt
     };
     image.src = displaySrc;
     return () => { active = false; image.onload = null; image.onerror = null; };
-  }, [displaySrc, firstFrame, failed, src, fallbackSrc, viewportWidth, viewportHeight]);
+  }, [displaySrc, firstFrame, failed, src, fallbackSrc, viewportWidth, viewportHeight, thumbnailPadding]);
   if (firstFrame && failed) return <span className={"studio-atlas-thumb-fallback " + className}
     role={decorative ? undefined : "img"} aria-label={decorative ? undefined : alt || asset?.name || asset?.id}>🖼️</span>;
   if (firstFrame) {
