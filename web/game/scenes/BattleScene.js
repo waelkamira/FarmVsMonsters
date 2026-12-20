@@ -5801,7 +5801,17 @@ export default class BattleScene extends Scene {
             minRange: 0, maxRange: charmedRange, projectile: null
           }))
         }
-      : rangeProfile;
+      : {
+          ...rangeProfile,
+          // Losing the last plant must never leave a monster idling forever.
+          // Resume movement after a locked target dies and keep advancing toward
+          // the farmhouse when its lane has no remaining valid targets.
+          movement: {
+            ...rangeProfile.movement,
+            onNoTarget: "advance",
+            resumeAfterTargetLost: true
+          }
+        };
     const canAttack = attackMultiplier > 0 && !statusModifiers.stunned;
     const runtimeProfile = canAttack || (state.phase === "attacking" && !statusModifiers.stunned)
       ? effectiveProfile
