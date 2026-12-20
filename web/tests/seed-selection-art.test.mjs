@@ -142,3 +142,15 @@ test("Stage 1 plant and monster thumbnails use a true 3:5 portrait canvas", () =
   assert.match(studio, /width: viewportWidth, height: viewportHeight/);
   assert.match(studio, /viewportWidth = 96, viewportHeight = 96/);
 });
+
+test("Stage 1 selector stacks selectable plants above a read-only monster preview at every breakpoint", () => {
+  const page = readFileSync(new URL("../app/stage/1/select/page.js", import.meta.url), "utf8");
+  const theme = readFileSync(new URL("../app/stage/1/select/selection-screen.css", import.meta.url), "utf8");
+  const workspace = page.slice(page.indexOf('<div className="stage-loadout-workspace">'));
+  assert.ok(workspace.indexOf("stage-loadout-plant-panel") < workspace.indexOf("stage-loadout-enemy-panel"));
+  assert.match(page, /<article className="stage-loadout-enemy-card"/);
+  assert.doesNotMatch(page, /stage-loadout-enemy-card[^>]*onClick|onClick=\{[^}]*toggleMonster/);
+  assert.match(theme, /\.stage-loadout-shell \.stage-loadout-panel \.stage-loadout-workspace\s*\{[^}]*display:flex!important;[^}]*flex-direction:column!important/s);
+  assert.match(theme, /\.stage-loadout-shell \.stage-loadout-panel \.stage-loadout-plant-panel\s*\{[^}]*order:1!important/);
+  assert.match(theme, /\.stage-loadout-shell \.stage-loadout-panel \.stage-loadout-enemy-panel\s*\{[^}]*order:2!important/);
+});
