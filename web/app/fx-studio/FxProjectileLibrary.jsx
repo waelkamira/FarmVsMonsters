@@ -85,6 +85,8 @@ export default function FxProjectileLibrary({asset,onSaved,draftMode=false,onDra
  const defaultAnchorX=asset.type==="monster"?(asset.flipX ? 0.74 : 0.26):(asset.flipX ? 0.26 : 0.74);
  const combat=asset.combat||{};
  const [projectileBaked,setProjectileBaked]=useState(Boolean(combat.projectileBaked));
+ const draftChangeRef=useRef(onDraftChange);
+ useEffect(()=>{draftChangeRef.current=onDraftChange;},[onDraftChange]);
  const [anchor,setAnchor]=useState(initial.anchor||{x:defaultAnchorX,y:.42}),[file,setFile]=useState(null),[busy,setBusy]=useState(false),[message,setMessage]=useState("");
  const [pathPoints,setPathPoints]=useState(Array.isArray(combat.projectilePathPoints)&&combat.projectilePathPoints.length>=2?combat.projectilePathPoints:[{progress:0,x:0,y:0},{progress:.5,x:0,y:110},{progress:1,x:0,y:0}]);
  const [speed,setSpeed]=useState(Number.isFinite(Number(combat.projectileSpeed))?Number(combat.projectileSpeed):280),[collisionRadius,setCollisionRadius]=useState(Number(combat.projectileCollisionRadius)||22),[projectileSizePercent,setProjectileSizePercent]=useState(Math.max(25,Math.min(200,(Number.isFinite(Number(combat.projectileSizePercent))?Number(combat.projectileSizePercent):100)*(Number.isFinite(Number(initial.scale))?Number(initial.scale):1)))),[height,setHeight]=useState(Number(combat.projectileHeight)||0),[rotation,setRotation]=useState(Number(combat.projectileRotation)||0);
