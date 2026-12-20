@@ -114,3 +114,18 @@ test("Stage 1 desktop selector balances plant cards and gives configured monster
   assert.match(rebuild, /\.seed-select-grid-reference \.seed-select-card\s*\{[^}]*min-height:\s*142px !important;[^}]*height:\s*142px/s);
   assert.match(rebuild, /\.seed-select-grid-reference \.seed-select-card \.seed-select-cost\s*\{[^}]*display:\s*inline-flex/s);
 });
+
+
+test("Stage 1 selector uses 30x50 plant and monster artwork with no scrollable catalog", () => {
+  const page = readFileSync(new URL("../app/stage/1/select/page.js", import.meta.url), "utf8");
+  const theme = readFileSync(new URL("../app/game-glass-theme.css", import.meta.url), "utf8");
+  const redesign = theme.slice(theme.lastIndexOf("Stage 1 selector — rebuilt as a compact"));
+  assert.match(page, /className="seed-select-workspace"/);
+  assert.match(page, /seed-select-compact-panel/);
+  assert.match(page, /seed-select-card-meta/);
+  assert.match(page, /seed-select-enemy-meta/);
+  assert.match(redesign, /width:\s*30px !important;[^}]*height:\s*50px !important/s);
+  assert.match(redesign, /grid-template-columns:\s*repeat\(auto-fit,minmax\(112px,1fr\)\)/);
+  assert.match(redesign, /overflow:\s*hidden !important/);
+  assert.doesNotMatch(redesign, /overflow-y:\s*auto|overflow-x:\s*auto|overflow:\s*scroll/);
+});
