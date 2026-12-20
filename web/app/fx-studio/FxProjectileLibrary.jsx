@@ -196,7 +196,9 @@ export default function FxProjectileLibrary({asset,onSaved,draftMode=false,onDra
 }
  useEffect(()=>{
   if(!draftMode||!activeProjectile||pendingPreset)return;
-  void saveLoadout(activeProjectile,presetId,anchor,{points:pathPoints,speed,collisionRadius,projectileSizePercent,height,rotation,rotationMode,rotationOffset,rotationSmoothing,rotationKeyframes,launchX,launchY},false,false).catch(error=>setMessage(error.message||"تعذر تجهيز إعدادات القذيفة."));
+  let cancelled=false;
+  void Promise.resolve().then(()=>cancelled?null:saveLoadout(activeProjectile,presetId,anchor,{points:pathPoints,speed,collisionRadius,projectileSizePercent,height,rotation,rotationMode,rotationOffset,rotationSmoothing,rotationKeyframes,launchX,launchY},false,false)).catch(error=>{if(!cancelled)setMessage(error.message||"تعذر تجهيز إعدادات القذيفة.");});
+  return ()=>{cancelled=true;};
  // The complete projectile draft is lifted to the page; no write occurs in draft mode.
  // eslint-disable-next-line react-hooks/exhaustive-deps
  },[draftMode,activeProjectile?.id,pendingPreset,presetId,anchor,pathPoints,speed,collisionRadius,projectileSizePercent,height,rotation,rotationMode,rotationOffset,rotationSmoothing,rotationKeyframes,launchX,launchY,projectileBaked]);
