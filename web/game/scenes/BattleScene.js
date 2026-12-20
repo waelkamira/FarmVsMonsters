@@ -396,7 +396,7 @@ export default class BattleScene extends Scene {
         this.stageFarmerAtlasAnimations = selectedFarmer.atlasAnimations;
         this.stageFarmerAtlasFrames = selectedFarmer.atlasFrames || [];
         this.stageFarmerAssetId = selectedFarmer.id;
-        this.stageFarmerScaleMultiplier = Math.max(0.25, Math.min(4, Number(selectedFarmer.farmerProfile?.sizePercent || 100) / 100));
+        this.stageFarmerScaleMultiplier = Math.max(0.25, Math.min(10, Number(selectedFarmer.farmerProfile?.sizePercent || 100) / 100));
         this.stageFarmerFlipX = selectedFarmer.flipX === true;
         for (const key of farmerKeys) {
           this.load.spritesheet(key, selectedFarmer.path, { frameWidth, frameHeight, margin: 0, spacing: 0 });
