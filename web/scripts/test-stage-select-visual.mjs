@@ -88,6 +88,7 @@ try {
       await firstCard.click();
       assert.equal(await firstCard.getAttribute("aria-pressed"), "true", "clicking again restores the plant");
       assert.match(await page.locator(".stage-loadout-status strong").innerText(), /6\s*\/\s*6/);
+      await page.mouse.move(5, 5);
 
       const geometry = await page.evaluate(() => {
         const rect = (element) => {
