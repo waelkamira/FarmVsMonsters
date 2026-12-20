@@ -152,5 +152,5 @@ test("Stage 1 selector stacks selectable plants above a read-only monster previe
   assert.doesNotMatch(page, /stage-loadout-enemy-card[^>]*onClick|onClick=\{[^}]*toggleMonster/);
   assert.match(theme, /\.stage-loadout-workspace\{[^}]*display:flex;flex-direction:column/);
   assert.match(theme, /\.stage-loadout-plant-panel\{[^}]*width:min\(990px,100%\)/);
-  assert.match(theme, /\.stage-loadout-enemy-panel\{[^}]*width:min\(380px,100%\)/);
+  assert.match(theme, /\.stage-loadout-enemy-panel\{[^}]*width:min\(388px,100%\)/);
 });
