@@ -80,6 +80,15 @@ test("configured first spawn delay uses Studio group timing and final wave has n
 });
 
 
+test("farmer references participate in stage deletion safety and draft preparation",()=>{
+ const refs=read("game/studio/stageMonsterReferences.mjs");
+ const deletion=read("game/studio/assetDeletion.mjs");
+ const draft=read("game/studio/stageDraftAssets.mjs");
+ assert.match(refs,/stage\?\.farmerId/);
+ assert.match(deletion,/kind: "farmer"/);
+ assert.match(draft,/type: "farmer"/);
+});
+
 test("each stage supports one optional farmer selected from the farmer library",()=>{
  const manager=read("app/studio/StageRosterManager.jsx");
  const configModule=read("game/studio/stageEncounterConfig.mjs");
