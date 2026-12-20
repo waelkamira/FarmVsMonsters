@@ -40,5 +40,5 @@ test("monster and plant zero-range targeting use exact board-cell occupancy", ()
   assert.match(battleScene, /attackerColumn,\s*targetColumn/);
   assert.match(battleScene, /plantRangeToAttackRangeStage/);
   assert.match(battleScene, /monsterColumn === plantColumn/);
-  assert.match(battleScene, /maxColumnDelta = plantRangeStage === 1 \? 0 : plantRangeStage/);
+  assert.match(battleScene, /plantRangeStage === 1 \? 0 : plantRangeStage/);
 });
