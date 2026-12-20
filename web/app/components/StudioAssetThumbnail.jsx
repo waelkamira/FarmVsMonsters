@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import SpriteThumbnail from "./SpriteThumbnail.jsx";
 import { drawStudioAtlasThumbnailFrame } from "../../game/studio/atlasPreview.mjs";
 
-export default function StudioAssetThumbnail({ asset, src, fallbackSrc = "", alt = "", className = "", decorative = false, thumbnailFit = "cover", viewportWidth = 96, viewportHeight = 96 }) {
+export default function StudioAssetThumbnail({ asset, src, fallbackSrc = "", alt = "", className = "", decorative = false, thumbnailFit = "cover", viewportWidth = 96, viewportHeight = 96, thumbnailPadding = 0.95 }) {
   const canvasRef = useRef(null);
   const [imageState, setImageState] = useState({ source: "", currentSrc: "", failed: false });
   const stateMatches = imageState.source === src;
@@ -19,7 +19,7 @@ export default function StudioAssetThumbnail({ asset, src, fallbackSrc = "", alt
     const image = new window.Image();
     image.onload = () => {
       if (!active) return;
-      const rendered = drawStudioAtlasThumbnailFrame(canvas.getContext("2d"), image, firstFrame, { width: viewportWidth, height: viewportHeight });
+      const rendered = drawStudioAtlasThumbnailFrame(canvas.getContext("2d"), image, firstFrame, { width: viewportWidth, height: viewportHeight }, thumbnailPadding);
       if (!rendered) setImageState({ source: src, currentSrc: displaySrc, failed: true });
     };
     image.onerror = () => {
@@ -49,5 +49,5 @@ export default function StudioAssetThumbnail({ asset, src, fallbackSrc = "", alt
   const frameCount = isSpriteSheet ? Math.max(1, Number(asset?.frameCount) || rows * columns) : 1;
   return <SpriteThumbnail src={src} rows={isSpriteSheet ? rows : 1}
     columns={isSpriteSheet ? columns : 1} frameCount={frameCount}
-    alt={alt || asset?.name || asset?.id} decorative={decorative} className={className} fit={thumbnailFit} viewportWidth={viewportWidth} viewportHeight={viewportHeight} />;
+    alt={alt || asset?.name || asset?.id} decorative={decorative} className={className} fit={thumbnailFit} viewportWidth={viewportWidth} viewportHeight={viewportHeight} fitPadding={thumbnailPadding} />;
 }
