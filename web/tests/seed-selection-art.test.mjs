@@ -119,7 +119,7 @@ test("Stage 1 game loadout screen uses a balanced two-panel layout and portrait 
   const theme = readFileSync(new URL("../app/stage/1/select/selection-screen.css", import.meta.url), "utf8");
   assert.match(page, /stage-loadout-enemy-panel/);
   assert.match(page, /stage-loadout-plant-panel/);
-  assert.match(theme, /grid-template-rows:minmax\(0,1\.7fr\) minmax\(112px,\.78fr\)/);
+  assert.match(theme, /\.stage-loadout-workspace\{[^}]*display:flex;flex-direction:column/);
   assert.match(page, /Preview only — monsters cannot be selected|للمعاينة فقط — لا يمكن اختيار الوحوش/);
   assert.doesNotMatch(page, /onClick=\{[^}]*toggleMonster|onClick=\{[^}]*selectMonster/);
   assert.match(theme, /width:30px!important;height:50px!important/);
@@ -150,7 +150,7 @@ test("Stage 1 selector stacks selectable plants above a read-only monster previe
   assert.ok(page.indexOf('<section className="stage-loadout-plant-panel"') < page.indexOf('<section className="stage-loadout-enemy-panel'));
   assert.match(page, /<article className="stage-loadout-enemy-card"/);
   assert.doesNotMatch(page, /stage-loadout-enemy-card[^>]*onClick|onClick=\{[^}]*toggleMonster/);
-  assert.match(theme, /\.stage-loadout-shell \.stage-loadout-panel \.stage-loadout-workspace\s*\{[^}]*display:flex!important;[^}]*flex-direction:column!important/s);
-  assert.match(theme, /\.stage-loadout-shell \.stage-loadout-panel \.stage-loadout-plant-panel\s*\{[^}]*order:1!important/);
-  assert.match(theme, /\.stage-loadout-shell \.stage-loadout-panel \.stage-loadout-enemy-panel\s*\{[^}]*order:2!important/);
+  assert.match(theme, /\.stage-loadout-workspace\{[^}]*display:flex;flex-direction:column/);
+  assert.match(theme, /\.stage-loadout-plant-panel\{[^}]*flex:1 1 72%/);
+  assert.match(theme, /\.stage-loadout-enemy-panel\{[^}]*flex:0 1 28%/);
 });
