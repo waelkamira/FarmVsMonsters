@@ -64,6 +64,14 @@ function AtlasImportedMonsterEditor({ asset, assets, onSaved, readOnly }) {
         const result = await studioRequest({ id: asset.id, expectedRevision: latest.revision || 1, ...operation });
         if (result.asset) latest = result.asset;
       }
+      if (projectileDraft?.fxProfile?.profile && projectileDraft?.projectileCombat) {
+        await patch({
+          operation: "set-projectile-loadout",
+          profile: projectileDraft.fxProfile.profile,
+          effects: projectileDraft.effects || [],
+          combat: projectileDraft.projectileCombat
+        });
+      }
       await patch({
         operation: "set-monster-workspace-settings",
         settings: { name, scale: scalePercent / 100, combatSettings: mergeAtlasWorkspaceCombatSettings(combatSettings, latest.combat || {}) }
@@ -90,14 +98,6 @@ function AtlasImportedMonsterEditor({ asset, assets, onSaved, readOnly }) {
         }))
       });
       if (unifiedCombatProfile) await patch({ operation: "set-authoring-profile", profileType: "unifiedMonsterCombat", profile: unifiedCombatProfile });
-      if (projectileDraft?.fxProfile?.profile && projectileDraft?.projectileCombat) {
-        await patch({
-          operation: "set-projectile-loadout",
-          profile: projectileDraft.fxProfile.profile,
-          effects: projectileDraft.effects || [],
-          combat: projectileDraft.projectileCombat
-        });
-      }
       await onSaved(asset.id);
       setWorkspaceOverrides(null);
       setDraftAtlas({});
