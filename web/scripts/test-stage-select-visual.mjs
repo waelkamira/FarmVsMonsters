@@ -109,7 +109,12 @@ try {
           clippedPlants: [...plantGrid.querySelectorAll(".stage-loadout-card")].filter((item) => outside(item, plantGrid)).map((item) => ({ name: item.innerText, rect: rect(item) })),
           clippedMonsters: [...enemyGrid.querySelectorAll(".stage-loadout-enemy-card")].filter((item) => outside(item, enemyGrid)).map((item) => ({ name: item.innerText, rect: rect(item) })),
           plantGrid: rect(plantGrid),
-          enemyGrid: rect(enemyGrid)
+          enemyGrid: rect(enemyGrid),
+          firstPlantStyle: (() => {
+            const item = plantGrid.querySelector(".stage-loadout-card");
+            const style = getComputedStyle(item);
+            return { backgroundImage: style.backgroundImage, backgroundColor: style.backgroundColor, color: style.color, opacity: style.opacity, height: style.height, className: item.className };
+          })()
         };
       });
       const fileName = "stage-select-" + viewport.width + "x" + viewport.height + "-" + locale + ".png";
