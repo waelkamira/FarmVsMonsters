@@ -69,3 +69,16 @@ test("Every plant thumbnail in the stage selector and package import uses a cent
   assert.doesNotMatch(stageSelector, /<img src=\{plant\.image\} alt="" \/>/);
   assert.match(atlasPackageImport, /<StudioAssetThumbnail asset=\{asset\}[^>]*thumbnailFit="contain"/);
 });
+
+
+test("stage plant selection renders stable LTR counts and the configured stage monster artwork", () => {
+  assert.match(selectionPage, /<strong dir="ltr">\{selectedPlants\.length\} \/ \{MAX_SEEDS\}<\/strong>/);
+  assert.match(selectionPage, /<span dir="ltr">\{selectedPlants\.length\} \/ \{MAX_SEEDS\}<\/span>/);
+  assert.match(selectionPage, /studio-monster-catalog\.json/);
+  assert.match(selectionPage, /configuredStage\?\.monsters/);
+  assert.match(selectionPage, /seed-select-enemy-card/);
+  assert.match(selectionPage, /monster-1-f6a634ee5961ae00bead443aea7ba9e6a4e0e16a5a929e89d24c304d38c32ecf\.png/);
+  assert.match(styles, /\.seed-select-grid-reference\s*\{[^}]*grid-template-columns:repeat\(4,minmax\(0,1fr\)\)/s);
+  assert.match(styles, /\.seed-select-enemy-art img\s*\{[^}]*object-fit:contain/s);
+  assert.match(styles, /\.seed-select-status-reference strong[^}]*unicode-bidi:isolate/);
+});
