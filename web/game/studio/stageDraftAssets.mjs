@@ -7,6 +7,7 @@ import { canonicalPlantId } from "./plantIdentity.mjs";
  */
 export function getStageDraftAssetsToPrepare(stageSettings, assets) {
   const staged = [
+    ...(stageSettings?.farmerId ? [{ entry: { id: stageSettings.farmerId }, type: "farmer" }] : []),
     ...(Array.isArray(stageSettings?.plants) ? stageSettings.plants : [])
       .filter(entry => entry?.enabled !== false && entry?.visible !== false)
       .map(entry => ({ entry, type: "plant" })),
