@@ -78,9 +78,14 @@ try {
       assert.equal(await page.locator(".stage-loadout-enemy-card").count(), 4, "all stage enemy cards must render");
       assert.equal(await page.locator("main.stage-loadout-shell").getAttribute("dir"), locale === "ar" ? "rtl" : "ltr");
 
-      await page.locator(".stage-loadout-card").first().click();
-      assert.equal(await page.locator(".stage-loadout-card").first().getAttribute("aria-pressed"), "true");
-      assert.match(await page.locator(".stage-loadout-status strong").innerText(), /1\s*\/\s*6/);
+      const firstCard = page.locator(".stage-loadout-card").first();
+      assert.equal(await firstCard.getAttribute("aria-pressed"), "true", "authored unlocked roster entries should seed the loadout");
+      await firstCard.click();
+      assert.equal(await firstCard.getAttribute("aria-pressed"), "false", "clicking a selected plant removes it");
+      assert.match(await page.locator(".stage-loadout-status strong").innerText(), /5\s*\/\s*6/);
+      await firstCard.click();
+      assert.equal(await firstCard.getAttribute("aria-pressed"), "true", "clicking again restores the plant");
+      assert.match(await page.locator(".stage-loadout-status strong").innerText(), /6\s*\/\s*6/);
 
       const geometry = await page.evaluate(() => {
         const rect = (element) => {
