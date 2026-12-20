@@ -154,7 +154,7 @@ export default function StageRosterManager({kind}){
      setMessage("تم حفظ إعدادات المرحلة ومزامنتها بنجاح إلى فرع studio/assets. النشر للإنتاج يحتاج مراجعة منفصلة.");
      return;
     }
-   const stageReferences={plants:(stageSettings.plants||[]).map(entry=>({...entry,enabled:true,visible:true})),monsters:(stageSettings.monsters||[]).map(entry=>({...entry,enabled:true}))};
+   const stageReferences={farmerId:stageSettings.farmerId||null,plants:(stageSettings.plants||[]).map(entry=>({...entry,enabled:true,visible:true})),monsters:(stageSettings.monsters||[]).map(entry=>({...entry,enabled:true}))};
    const pendingAssets=getStageDraftAssetsToPrepare(stageReferences,assets);
    const pendingBackground=assets.find(asset=>asset.type==="background"&&asset.path===(stageSettings.background||"")&&asset.status==="draft");
    if(pendingAssets.length||pendingBackground){
