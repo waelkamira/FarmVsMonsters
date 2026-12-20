@@ -2132,3 +2132,30 @@
   .fx-atlas-preview--import .fx-atlas-import-range-fields>button.fx-atlas-import-range-apply,
   .fx-atlas-unified-range-controls>button.fx-atlas-unified-range-apply{font-size:11px!important;padding-inline:3px!important}
 }
+
+/* One clear save-all action at the end of the character workspace. */
+.fx-atlas-character-save-all {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin: 22px 0 8px;
+  padding: 16px;
+  border: 1px solid rgba(37, 99, 72, .24);
+  border-radius: 14px;
+  background: rgba(235, 248, 239, .72);
+}
+.fx-atlas-character-save-all > span {
+  color: #355b45;
+  font-size: .9rem;
+  line-height: 1.6;
+}
+.fx-atlas-character-save-all > button {
+  min-width: 240px;
+  min-height: 46px;
+  font-weight: 800;
+}
+@media (max-width: 680px) {
+  .fx-atlas-character-save-all { align-items: stretch; flex-direction: column; }
+  .fx-atlas-character-save-all > button { width: 100%; min-width: 0; }
+}
