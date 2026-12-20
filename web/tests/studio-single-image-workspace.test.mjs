@@ -87,8 +87,8 @@ test("saved Atlas editor refreshes canonical settings after child saves without 
  assert.match(page,/const displayName = activeWorkspaceOverrides\?\.name \?\?/);
  assert.match(page,/const scalePercent = normalizeAtlasWorkspaceScalePercent\(activeWorkspaceOverrides\?\.scalePercent/);
  assert.match(page,/const combatSettings = activeWorkspaceOverrides\?\.combatSettings \?\? savedCombatSettings/);
- assert.match(page,/delete next\.scalePercent;[\s\S]*?delete next\.combatSettings/);
- assert.match(page,/delete next\.name/);
+  assert.match(page,/setWorkspaceOverrides\(null\)/);
+  assert.match(page,/setWorkspaceOverrides\(\(current\) => \(\{ \.\.\.\(current \|\| \{\}\), assetId: asset\.id/);
  assert.match(page,/setAudioFiles\(Array\.isArray\(asset\.atlasAudio\) \? asset\.atlasAudio : \[\]\)/);
 });
 

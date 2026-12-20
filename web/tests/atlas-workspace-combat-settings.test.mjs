@@ -7,8 +7,8 @@ const singleImagePage = readFileSync(new URL("../app/studio/single-image/page.js
 const atlasFolderImport = readFileSync(new URL("../app/fx-studio/AtlasFolderImport.jsx", import.meta.url), "utf8");
 
 test("Atlas import and saved monster editor use the same projectile-preserving workspace merge", () => {
-  assert.match(singleImagePage, /mergeAtlasWorkspaceCombatSettings\(combatSettings, asset\.combat \|\| \{\}\)/);
-  assert.match(atlasFolderImport, /mergeAtlasWorkspaceCombatSettings\(workspaceCombatSettings, selectedCharacter\.combat \|\| \{\}\)/);
+  assert.match(singleImagePage, /mergeAtlasWorkspaceCombatSettings\(combatSettings, latest\.combat \|\| \{\}\)/);
+  assert.match(atlasFolderImport, /mergeAtlasWorkspaceCombatSettings\(workspaceCombatSettings, latest\.combat \|\| \{\}\)/);
 });
 
 test("saving Atlas base combat settings preserves every projectile trajectory control and linked asset", () => {
