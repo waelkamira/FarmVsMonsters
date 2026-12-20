@@ -26,6 +26,7 @@ export function getStageAssetReferences(config, assetId) {
   const references = [];
   const stages = config?.stages && typeof config.stages === "object" ? config.stages : {};
   for (const [stageId, stage] of Object.entries(stages)) {
+    if (canonicalMonsterId(stage?.farmerId) === targetId) references.push({ stageId: String(stageId), kind: "farmer", enabled: true });
     for (const field of ["monsters", "plants"]) {
       for (const entry of Array.isArray(stage?.[field]) ? stage[field] : []) {
         const entryId = canonicalMonsterId(entry?.id);
