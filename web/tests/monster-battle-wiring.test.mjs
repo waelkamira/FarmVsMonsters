@@ -262,13 +262,12 @@ test("imported Atlas movement audio plays the complete clip unless Studio explic
   assert.ok(!audioBinding.includes('(state==="walk"?null:700)'));
 });
 
-test("lane-locked unified monster attacks measure horizontal body-edge distance without Atlas vertical anchor offsets", () => {
+test("lane-locked unified monster attacks measure horizontal grid-cell distance without Atlas vertical anchor offsets", () => {
   const combat = scene.slice(
     scene.indexOf("  updateUnifiedCombatMonster(monster"),
     scene.indexOf("  updateMonsters(dt, delta) {")
   );
-  assert.ok(combat.includes("if (laneOnly) return horizontal"));
-  assert.ok(combat.includes("return Math.hypot(horizontal, vertical)"));
-  assert.ok(combat.indexOf("const laneOnly = profile.targeting?.laneOnly !== false;") <
-    combat.indexOf("if (laneOnly) return horizontal"));
+  assert.ok(combat.includes("if (profile.targeting?.laneOnly !== false) return horizontalCellDistance"));
+  assert.ok(combat.includes("return Math.hypot(horizontalCellDistance, verticalCellDistance)"));
+  assert.ok(combat.includes("const laneOnly = profile.targeting?.laneOnly !== false;"));
 });

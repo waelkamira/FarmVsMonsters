@@ -10,6 +10,7 @@ import { getPlantVFXProfile } from "../vfx/PlantVFXProfiles.mjs";
 import { getProjectileVFXProfile } from "../vfx/ProjectileVFXProfiles.mjs";
 import { getMonsterReactionProfile, getPlantAnimationProfile } from "../visuals/PlantMonsterVisualProfiles.mjs";
 import { createStudioAnimationProfile } from "../studio/animationProfiles.mjs";
+import { plantRangeToAttackRangeStage } from "../studio/attackRangeCells.mjs";
 import { createDefaultUnifiedMonsterCombatProfile } from "../studio/unifiedMonsterCombatProfile.mjs";
 import { getSpriteFrameRectangles } from "../studio/spriteSheetGrid.mjs";
 import { getStudioAtlasAnimationDefinitions, getStudioAtlasFrameAnchor, getStudioAtlasFrameName, getStudioAtlasVisibleFrameSize, registerStudioTrimmedAtlasFrames, resolveStudioAtlasAnimationName } from "../studio/atlasRuntime.mjs";
@@ -40,6 +41,7 @@ import {
   resolveUnifiedAttackRangePx,
   resolveUnifiedCollisionBounds,
   resolveUnifiedEdgeDistance,
+  resolveUnifiedGridCellDistance,
   resolveUnifiedTargetBodyBounds,
   resolveUnifiedHitAreaBounds
 } from "../rules/unifiedCombatEngine.mjs";
@@ -3909,24 +3911,29 @@ export default class BattleScene extends Scene {
       if (plant.cooldown > 0) continue;
       const plantLaneX = this.worldToLane(plant).localX;
       // Every shooter is lane-locked: it never targets an adjacent row.
-      const plantLanePixelStep = Math.max(0.01, Math.abs(
-        this.monsterLanePoint(plantLaneX + 1, plant.row).x - this.monsterLanePoint(plantLaneX, plant.row).x
-      ));
-      const plantHalfWidth = (plant.view?.getBounds?.().width || 0) * 0.5 / plantLanePixelStep;
-      const target = selectNearestLaneTarget({
-        targets: this.monsters,
-        row: plant.row,
-        attackerLocalX: plantLaneX,
-        attackerHalfWidth: plantHalfWidth,
-        targetHalfWidth: (monster) => (monster.view?.getBounds?.().width || 0) * 0.5 / plantLanePixelStep,
-        maxRange: studioProfile?.range ?? GRID_WIDTH,
-        direction: 1,
-        // Contact plants may only engage an enemy currently eating; treat that
-        // as target eligibility so another valid nearby enemy can be selected.
-        isValid: (monster) => monster.alive && !monster.charmed &&
-          monster.localX <= GRID_WIDTH / 2 &&
-          (studioProfile?.mode !== "contact" || monster.isEating)
-      });
+      const plantColumn = Number.isInteger(plant.col)
+        ? PhaserMath.Clamp(plant.col, 0, COLUMNS - 1)
+        : PhaserMath.Clamp(Math.floor(((plantLaneX + GRID_WIDTH / 2) / GRID_WIDTH) * COLUMNS), 0, COLUMNS - 1);
+      const plantRangeStage = plantRangeToAttackRangeStage(studioProfile?.range ?? GRID_WIDTH);
+      const maxColumnDelta = Number(studioProfile?.range) >= GRID_WIDTH
+        ? COLUMNS - 1
+        : plantRangeStage === 1 ? 0 : plantRangeStage;
+      const target = this.monsters
+        .filter((monster) => {
+          if (!monster?.alive || monster.charmed || monster.row !== plant.row ||
+              monster.localX > GRID_WIDTH / 2) return false;
+          const monsterColumn = PhaserMath.Clamp(
+            Math.floor(((monster.localX + GRID_WIDTH / 2) / GRID_WIDTH) * COLUMNS),
+            0,
+            COLUMNS - 1
+          );
+          const sameCell = monsterColumn === plantColumn;
+          if (!sameCell && monster.localX < plantLaneX) return false;
+          if (Math.abs(monsterColumn - plantColumn) > maxColumnDelta) return false;
+          // Contact plants may only engage an enemy currently eating.
+          return studioProfile?.mode !== "contact" || monster.isEating;
+        })
+        .sort((left, right) => Math.abs(left.localX - plantLaneX) - Math.abs(right.localX - plantLaneX))[0] || null;
       if (!target) continue;
       if (studioProfile?.mode === "melee" || studioProfile?.mode === "contact") {
         if (studioProfile.mode === "contact" && !target.isEating) continue;
@@ -5645,10 +5652,22 @@ export default class BattleScene extends Scene {
       y: frameMetrics.centerY
     }).localX;
     const attackerHalfWidth = collision.widthPx * 0.5 / lanePixelStep;
+    const resolveGridColumn = (localX) => PhaserMath.Clamp(
+      Math.floor(((localX + GRID_WIDTH / 2) / GRID_WIDTH) * COLUMNS),
+      0,
+      COLUMNS - 1
+    );
     const isCharmed = Boolean(statusModifiers.charmed);
+    const attackerColumn = resolveGridColumn(monster.localX);
+    const resolveTargetColumn = (candidate) => {
+      if (Number.isInteger(candidate?.col)) return PhaserMath.Clamp(candidate.col, 0, COLUMNS - 1);
+      const localX = isCharmed ? candidate?.localX : this.worldToLane(candidate).localX;
+      return resolveGridColumn(localX);
+    };
     const combatTargets = isCharmed
       ? this.monsters.filter((candidate) => candidate !== monster && candidate.alive &&
-          !candidate.charmed && candidate.row === monster.row && candidate.localX > monster.localX &&
+          !candidate.charmed && candidate.row === monster.row &&
+          (candidate.localX > monster.localX || resolveTargetColumn(candidate) === attackerColumn) &&
           candidate.view?.active)
       : this.plants.filter((plant) => plant?.alive && plant.view?.active &&
           (profile.targeting?.blockersOnly === false ||
@@ -5657,35 +5676,48 @@ export default class BattleScene extends Scene {
           !monster.testArenaSuppressAttacks);
     const distanceToTarget = (candidate) => {
       if (!candidate?.view?.active) return Infinity;
-      const visualBounds = candidate.view.getBounds();
-      // Gameplay range uses the authored character body, not the combined
-      // Phaser bounds of artwork, ground shadows, and attached visual effects.
-      const targetBounds = resolveUnifiedTargetBodyBounds({
-        characterBounds: candidate.view.getData?.("studioCharacterBounds"),
-        centerX: candidate.view.x,
-        scaleX: candidate.view.scaleX,
-        fallbackBounds: visualBounds
-      }) || visualBounds;
-      const horizontal = resolveUnifiedEdgeDistance({
-        attackerX: frameMetrics.centerX,
-        targetX: targetBounds.centerX,
-        attackerWidthPx: collision.widthPx,
-        targetWidthPx: targetBounds.width,
-        attackerOffsetXPx: collisionOffset
+      if (isCharmed) {
+        const visualBounds = candidate.view.getBounds();
+        const targetBounds = resolveUnifiedTargetBodyBounds({
+          characterBounds: candidate.view.getData?.("studioCharacterBounds"),
+          centerX: candidate.view.x,
+          scaleX: candidate.view.scaleX,
+          fallbackBounds: visualBounds
+        }) || visualBounds;
+        return resolveUnifiedEdgeDistance({
+          attackerX: frameMetrics.centerX,
+          targetX: targetBounds.centerX,
+          attackerWidthPx: collision.widthPx,
+          targetWidthPx: targetBounds.width,
+          attackerOffsetXPx: collisionOffset
+        });
+      }
+      // Authored range stages are measured in actual board columns, not
+      // sprite/body edge pixels. In particular, stage 1 (zero) is valid only
+      // while the monster and plant occupy the exact same grid cell.
+      const targetColumn = resolveTargetColumn(candidate);
+      const horizontalCellDistance = resolveUnifiedGridCellDistance({
+        attackerColumn,
+        targetColumn,
+        cellSizePx: gridCellWidthPx
       });
-      // Lane-locked combat uses horizontal body-edge distance only. Atlas
-      // sprite anchors and frame heights can differ vertically even when two
-      // characters occupy the same gameplay lane; including that visual offset
-      // in attack range makes close-range monsters walk past their targets.
-      const laneOnly = profile.targeting?.laneOnly !== false;
-      if (laneOnly) return horizontal;
-      const vertical = Math.max(0, Math.abs(targetBounds.centerY - frameMetrics.centerY) -
-        (targetBounds.height + frameMetrics.height) * 0.5);
-      return Math.hypot(horizontal, vertical);
+      if (profile.targeting?.laneOnly !== false) return horizontalCellDistance;
+      const verticalCellDistance = Math.abs((Number(candidate.row) || 0) - monster.row) * gridCellWidthPx;
+      return Math.hypot(horizontalCellDistance, verticalCellDistance);
     };
     const laneOnly = profile.targeting?.laneOnly !== false;
     const targetDirection = isCharmed ? 1 : -1;
-    const target = laneOnly
+    const sameCellTarget = laneOnly
+      ? combatTargets
+          .filter((candidate) => candidate.row === monster.row && candidate.view?.active &&
+            resolveTargetColumn(candidate) === attackerColumn)
+          .sort((left, right) => {
+            const leftX = isCharmed ? left.localX : this.worldToLane(left).localX;
+            const rightX = isCharmed ? right.localX : this.worldToLane(right).localX;
+            return Math.abs(leftX - monster.localX) - Math.abs(rightX - monster.localX);
+          })[0] || null
+      : null;
+    const target = sameCellTarget || (laneOnly
       ? selectNearestLaneTarget({
           targets: combatTargets.filter((candidate) => candidate.row === monster.row),
           row: monster.row,
@@ -5709,7 +5741,7 @@ export default class BattleScene extends Scene {
       : combatTargets.filter((candidate) => isCharmed
           ? candidate.localX > monster.localX
           : this.worldToLane(candidate).localX < monster.localX)
-          .sort((left, right) => distanceToTarget(left) - distanceToTarget(right))[0] || null;
+          .sort((left, right) => distanceToTarget(left) - distanceToTarget(right))[0] || null);
     const distance = target ? distanceToTarget(target) : Infinity;
     const hurtClip = profile.clips?.states?.hurt;
     const hurtDurationMs = hurtClip

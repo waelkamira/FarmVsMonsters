@@ -9,6 +9,7 @@ const monsterEditor = read("../app/fx-studio/UnifiedMonsterCombatEditor.jsx");
 const importer = read("../app/fx-studio/AtlasFolderImport.jsx");
 const monsterPage = read("../app/studio/single-image/page.jsx");
 const plantEditor = read("../app/studio/page.js");
+const battleScene = read("../game/scenes/BattleScene.js");
 
 test("plant range stages round-trip to the existing runtime pixel range", () => {
   for (let stage = 1; stage <= 8; stage += 1) {
@@ -31,4 +32,13 @@ test("saved plant and monster editors keep their range controls visible", () => 
   assert.match(plantEditor, /attackRangeStageToPlantRange/);
   assert.match(monsterPage, /<details id=\"atlas-projectile-link\"[^>]*open/);
   assert.match(monsterEditor, /<details className=\"fx-unified-attack-details\" key=\{attack\.id\} open/);
+});
+
+
+test("monster and plant zero-range targeting use exact board-cell occupancy", () => {
+  assert.match(battleScene, /resolveUnifiedGridCellDistance/);
+  assert.match(battleScene, /attackerColumn,\s*targetColumn/);
+  assert.match(battleScene, /plantRangeToAttackRangeStage/);
+  assert.match(battleScene, /monsterColumn === plantColumn/);
+  assert.match(battleScene, /plantRangeStage === 1 \? 0 : plantRangeStage/);
 });

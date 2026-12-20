@@ -330,8 +330,9 @@ export function resolveUnifiedAttackRangePx(attack, cellSizePx) {
       !finite(cellSizePx) || cellSizePx <= 0) {
     throw new RangeError("INVALID_UNIFIED_ATTACK_RANGE_STAGE");
   }
-  // Stages 1–8 represent 0–7 empty grid cells; one pixel allows physical contact.
-  return (stage - 1) * cellSizePx + 1;
+  // Stage 1 is strict same-cell contact. Stages 2–8 allow one through
+  // seven completely empty cells between the occupied monster/plant cells.
+  return stage === 1 ? 1 : stage * cellSizePx + 1;
 }
 
 export function resolveUnifiedTargetBodyBounds({ characterBounds, centerX, scaleX = 1, fallbackBounds } = {}) {
@@ -351,6 +352,16 @@ export function resolveUnifiedTargetBodyBounds({ characterBounds, centerX, scale
     centerY: fallback?.centerY,
     height: fallback?.height
   };
+}
+
+export function resolveUnifiedGridCellDistance({ attackerColumn, targetColumn, cellSizePx } = {}) {
+  if (!Number.isInteger(attackerColumn) || !Number.isInteger(targetColumn) ||
+      !finite(cellSizePx) || cellSizePx <= 0) {
+    throw new RangeError("INVALID_UNIFIED_GRID_CELL_DISTANCE");
+  }
+  // Stage 1 (zero) is the same grid cell; each additional stage permits
+  // exactly one more column of separation.
+  return Math.abs(attackerColumn - targetColumn) * cellSizePx;
 }
 
 export function resolveUnifiedEdgeDistance({
