@@ -114,7 +114,7 @@ function validateStageEncounterConfig(value) {
     version: 1,
     stages: Object.fromEntries(Object.entries(value.stages).map(([stageId, stage]) => [stageId, {
       ...stage,
-      ...(stage.farmerId ? { farmerId: stage.farmerId.trim().toLowerCase() } : { farmerId: null }),
+      ...(stage.farmerId ? { farmerId: stage.farmerId.trim().toLowerCase() } : {}),
       monsters: stage.monsters.map(item => ({
         ...item,
         id: item.id.trim().toLowerCase()
