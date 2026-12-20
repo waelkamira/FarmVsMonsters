@@ -1132,7 +1132,7 @@ test("saved monster editor groups start, end and Apply in one dedicated controls
 test("selected empty-cell attack range is visually distinct in the shared Atlas and monster editor control", () => {
   const rangeControl = readFileSync(new URL("../app/fx-studio/AttackRangeCellsControl.jsx", import.meta.url), "utf8");
   assert.match(rangeControl, /className=\\{selected \\? "is-selected" : ""\\}/);
-  assert.match(atlasCss, /button\\.is-selected\\{border:2px solid #f6c75b;background:linear-gradient/);
+  assert.match(atlasCss, /button\.is-selected\{border:2px solid #f6c75b;background:linear-gradient/);
   assert.match(atlasCss, /button\\.is-selected strong,\\.fx-attack-range-cells button\\.is-selected small/);
-  assert.match(atlasCss, /button:focus-visible\\{outline:3px solid #fff/);
+  assert.match(atlasCss, /button:focus-visible\{outline:3px solid #fff/);
 });
