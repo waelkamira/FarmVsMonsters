@@ -56,7 +56,9 @@ test("Choose Your Plants centers every plant thumbnail and scales it down withou
   assert.equal((gamePage.match(/<SpriteThumbnail[^>]*fit="contain"/g) || []).length, 2);
   assert.match(gamePage, /\.seed-choice-card-reference \.seed-choice-art\{[^}]*display:grid;place-items:center/);
   assert.match(gamePage, /\.seed-choice-card-reference \.seed-choice-art-media\{[^}]*object-fit:contain/);
-  assert.match(spriteThumbnail, /Math\.min\(sizeWidth \* 0\.95 \/ visibleWidth, sizeHeight \* 0\.95 \/ visibleHeight\)/);
+  assert.match(spriteThumbnail, /Math\.min\(sizeWidth \* fitPadding \/ visibleWidth, sizeHeight \* fitPadding \/ visibleHeight\)/);
+  assert.match(spriteThumbnail, /\[src, rows, columns, frameCount, onError, viewportWidth, viewportHeight, fitPadding\]/);
+  assert.match(studioThumbnail, /\[displaySrc, firstFrame, failed, src, fallbackSrc, viewportWidth, viewportHeight, thumbnailPadding\]/);
   assert.match(spriteThumbnail, /\(sizeWidth - width\) \/ 2, \(sizeHeight - height\) \/ 2/);
   assert.match(studioThumbnail, /fit=\{thumbnailFit\}/);
 });
