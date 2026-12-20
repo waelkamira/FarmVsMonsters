@@ -22,17 +22,40 @@ function ContainedSpriteFrame({ src, rows, columns, frameCount, alt, className, 
         return;
       }
 
-      const context = canvas.getContext("2d");
+      const context = canvas.getContext("2d", { willReadFrequently: true });
       const size = 96;
-      const scale = Math.min(size / frameWidth, size / frameHeight);
-      const width = frameWidth * scale;
-      const height = frameHeight * scale;
+      const source = document.createElement("canvas");
+      source.width = Math.max(1, Math.floor(frameWidth));
+      source.height = Math.max(1, Math.floor(frameHeight));
+      const sourceContext = source.getContext("2d", { willReadFrequently: true });
+      sourceContext.drawImage(image, 0, 0, frameWidth, frameHeight, 0, 0, source.width, source.height);
+      let bounds = { left: 0, top: 0, right: source.width, bottom: source.height };
+      try {
+        const pixels = sourceContext.getImageData(0, 0, source.width, source.height).data;
+        let left = source.width, top = source.height, right = -1, bottom = -1;
+        for (let y = 0; y < source.height; y += 1) {
+          for (let x = 0; x < source.width; x += 1) {
+            if (pixels[(y * source.width + x) * 4 + 3] > 8) {
+              if (x < left) left = x;
+              if (x > right) right = x;
+              if (y < top) top = y;
+              if (y > bottom) bottom = y;
+            }
+          }
+        }
+        if (right >= left && bottom >= top) bounds = { left, top, right: right + 1, bottom: bottom + 1 };
+      } catch { /* Keep the complete first frame when pixel access is restricted. */ }
+      const visibleWidth = bounds.right - bounds.left;
+      const visibleHeight = bounds.bottom - bounds.top;
+      const scale = Math.min(size * 0.95 / visibleWidth, size * 0.95 / visibleHeight);
+      const width = visibleWidth * scale;
+      const height = visibleHeight * scale;
       canvas.width = size;
       canvas.height = size;
       context.clearRect(0, 0, size, size);
       context.imageSmoothingEnabled = true;
       context.imageSmoothingQuality = "high";
-      context.drawImage(image, 0, 0, frameWidth, frameHeight,
+      context.drawImage(source, bounds.left, bounds.top, visibleWidth, visibleHeight,
         (size - width) / 2, (size - height) / 2, width, height);
     };
     image.onerror = () => {
@@ -73,14 +96,14 @@ export default function SpriteThumbnail({
   if (!src) return null;
   const count = Math.max(1, Number(frameCount) || (Number(rows) || 1) * (Number(columns) || 1));
   const isSpriteSheet = count > 1;
+  if (fit === "contain") {
+    return <ContainedSpriteFrame src={src} rows={isSpriteSheet ? rows : 1} columns={isSpriteSheet ? columns : 1}
+      frameCount={isSpriteSheet ? count : 1} alt={alt} className={className}
+      decorative={decorative} onError={onError} />;
+  }
   if (!isSpriteSheet) {
     return <img className={className} src={src} alt={decorative ? "" : alt}
-      aria-hidden={decorative ? true : undefined} loading={loading} onError={onError}
-      style={fit === "contain" ? { objectFit: "contain" } : undefined} />;
-  }
-  if (fit === "contain") {
-    return <ContainedSpriteFrame src={src} rows={rows} columns={columns} frameCount={count} alt={alt}
-      className={className} decorative={decorative} onError={onError} />;
+      aria-hidden={decorative ? true : undefined} loading={loading} onError={onError} />;
   }
   const grid = resolveSpriteThumbnailGrid(count, rows, columns);
   return <span
