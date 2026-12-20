@@ -251,7 +251,7 @@ export default function StageOneSeedSelectionPage() {
                     <>
                       <span className="stage-loadout-tray-art stage-loadout-compact-art">
                         {plant.atlasFormat && Array.isArray(plant.atlasFrames) && plant.atlasFrames.length > 0
-                          ? <StudioAssetThumbnail asset={plant} src={plant.image} alt="" decorative thumbnailFit="contain" viewportWidth={30} viewportHeight={50} fitPadding={1} />
+                          ? <StudioAssetThumbnail asset={plant} src={plant.image} alt="" decorative thumbnailFit="contain" viewportWidth={30} viewportHeight={50} thumbnailPadding={1} />
                           : <SpriteThumbnail src={plant.image} rows={plant.rows || 1} columns={plant.columns || 1} frameCount={plant.frameCount} alt="" decorative fit="contain" viewportWidth={30} viewportHeight={50} fitPadding={1} />}
                       </span>
                       <span className="stage-loadout-tray-cost">🍄 {plant.cost}</span>
@@ -281,7 +281,7 @@ export default function StageOneSeedSelectionPage() {
                   <span className="stage-loadout-enemy-art stage-loadout-compact-art">
                     {monster.image
                       ? monster.atlasFormat && Array.isArray(monster.atlasFrames) && monster.atlasFrames.length > 0
-                        ? <StudioAssetThumbnail asset={monster} src={monster.image} alt={ar ? monster.nameAr : monster.name} decorative thumbnailFit="contain" viewportWidth={30} viewportHeight={50} fitPadding={1} />
+                        ? <StudioAssetThumbnail asset={monster} src={monster.image} alt={ar ? monster.nameAr : monster.name} decorative thumbnailFit="contain" viewportWidth={30} viewportHeight={50} thumbnailPadding={1} />
                         : <SpriteThumbnail src={monster.image} rows={monster.rows || 1} columns={monster.columns || 1} frameCount={monster.frameCount} alt={ar ? monster.nameAr : monster.name} decorative fit="contain" viewportWidth={30} viewportHeight={50} fitPadding={1} />
                       : <span className="stage-loadout-enemy-missing" aria-hidden="true">?</span>}
                   </span>
@@ -322,7 +322,7 @@ export default function StageOneSeedSelectionPage() {
                     : undefined}
                 >
                   {plant.atlasFormat && Array.isArray(plant.atlasFrames) && plant.atlasFrames.length > 0
-                    ? <StudioAssetThumbnail asset={plant} src={plant.image} alt="" className="stage-loadout-atlas-first-frame" decorative thumbnailFit="contain" viewportWidth={30} viewportHeight={50} fitPadding={1} />
+                    ? <StudioAssetThumbnail asset={plant} src={plant.image} alt="" className="stage-loadout-atlas-first-frame" decorative thumbnailFit="contain" viewportWidth={30} viewportHeight={50} thumbnailPadding={1} />
                     : <SpriteThumbnail src={plant.image} rows={plant.rows || 1} columns={plant.columns || 1} frameCount={plant.frameCount} alt="" className="stage-loadout-atlas-first-frame" decorative fit="contain" viewportWidth={30} viewportHeight={50} fitPadding={1} />}
                 </span>
                 <span className="stage-loadout-card-meta"><strong>{ar ? plant.ar : plant.name}</strong><small>🍄 {plant.cost}</small></span>
