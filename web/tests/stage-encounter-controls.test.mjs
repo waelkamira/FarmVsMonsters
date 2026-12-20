@@ -130,6 +130,8 @@ test("each stage supports one optional farmer selected from the farmer library",
  assert.match(read("app/api/studio/assets/route.js"),/FARMER_ATLAS_FORMAT_UNSUPPORTED/);
  assert.deepEqual(getStageAssetReferences({stages:{"3":{farmerId:"farmer-one"}}},"farmer-one"),[{stageId:"3",kind:"farmer",enabled:true}]);
  assert.match(atlas,/option value="farmer">مزارع/);
+ const legacy=validateStageEncounterConfig({version:1,stages:{1:{monsters:[],plants:[],background:"/assets/backgrounds/farm-battlefield-clean.svg",published:false}}});
+ assert.equal(Object.hasOwn(legacy.stages["1"],"farmerId"),false);
  const valid=validateStageEncounterConfig({version:1,stages:{1:{monsters:[],plants:[],farmerId:"farmer-one",background:"/assets/backgrounds/farm-battlefield-clean.svg",published:false}}});
  assert.equal(valid.stages["1"].farmerId,"farmer-one");
  assert.throws(()=>validateStageEncounterConfig({version:1,stages:{1:{monsters:[],plants:[],farmerId:"bad id",background:"/assets/backgrounds/farm-battlefield-clean.svg"}}}),/farmerId is invalid/);
