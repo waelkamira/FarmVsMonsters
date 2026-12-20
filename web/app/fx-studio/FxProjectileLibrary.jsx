@@ -164,7 +164,7 @@ export default function FxProjectileLibrary({asset,onSaved,draftMode=false,onDra
   if(disabled||!item)return;
   setBusy(true);setMessage("");
   try{const items=await refresh();const id=projectilePrefix+item.id;let projectile=items.find(a=>[id,"fx-plant-"+item.id,"fx-monster-"+item.id].includes(a.id));if(!projectile)projectile=await uploadAsset(id,item.name,await makeProjectilePng(item.shape,item.color),{frameCount:1,rows:1,columns:1});
-   setSelectedId(projectile.id);setPresetId(item.id);setPendingPreset(null);setFile(null);const result=await saveLoadout(projectile,item.id,anchor,{points:pathPoints,speed,collisionRadius,projectileSizePercent,height,rotation,rotationMode,rotationOffset,rotationSmoothing,rotationKeyframes,launchX,launchY},true,true);await refresh();setMessage("تم إنشاء القذيفة وربطها بالشخصية وحفظ تأثيراتها."+(result.truncated?" ملاحظة: يُحفظ أول 4 تأثيرات فقط لكل شخصية.":""));
+   setSelectedId(projectile.id);setPresetId(item.id);setPendingPreset(null);setFile(null);const result=await saveLoadout(projectile,item.id,anchor,{points:pathPoints,speed,collisionRadius,projectileSizePercent,height,rotation,rotationMode,rotationOffset,rotationSmoothing,rotationKeyframes,launchX,launchY},true,true);await refresh();setMessage((draftMode?"تم إنشاء القذيفة في المكتبة وتجهيز ربطها؛ سيُحفظ الربط مع الشخصية من الزر الموحد.":"تم إنشاء القذيفة وربطها بالشخصية وحفظ تأثيراتها.")+(result.truncated?" ملاحظة: يُحفظ أول 4 تأثيرات فقط لكل شخصية.":""));
   }catch(e){setMessage(e.message||"تعذر تطبيق القذيفة.");}finally{setBusy(false);}
  }
  async function uploadCustom(){if(disabled||!file)return;setBusy(true);setMessage("");try{
@@ -173,7 +173,7 @@ export default function FxProjectileLibrary({asset,onSaved,draftMode=false,onDra
   const existing=library.find(item=>item.id===id);
   if(!Number.isInteger(projectileFrameCount)||projectileFrameCount<1||projectileFrameCount>24||!Number.isInteger(projectileRows)||!Number.isInteger(projectileColumns)||projectileRows<1||projectileColumns<1||projectileRows*projectileColumns!==projectileFrameCount){setMessage("عدد الإطارات يجب أن يساوي الصفوف × الأعمدة، من 1 إلى 24.");return;}if(file.type==="image/gif"&&projectileFrameCount!==1){setMessage("يُستخدم GIF كإطار ثابت واحد؛ استخدم PNG أو WebP لشبكة إطارات متحركة.");return;}
    const projectile=existing||await uploadAsset(id,file.name,file,{frameCount:projectileFrameCount,rows:projectileRows,columns:projectileColumns});
-  setSelectedId(projectile.id);setPendingPreset(null);await saveLoadout(projectile,presetId,anchor,{points:pathPoints,speed,collisionRadius,projectileSizePercent,height,rotation,rotationMode,rotationOffset,rotationSmoothing,rotationKeyframes,launchX,launchY},false,true);await refresh();setFile(null);setMessage("تم رفع القذيفة وربطها وحفظها.");
+  setSelectedId(projectile.id);setPendingPreset(null);await saveLoadout(projectile,presetId,anchor,{points:pathPoints,speed,collisionRadius,projectileSizePercent,height,rotation,rotationMode,rotationOffset,rotationSmoothing,rotationKeyframes,launchX,launchY},false,true);await refresh();setFile(null);setMessage(draftMode?"تم رفع القذيفة إلى المكتبة؛ سيُحفظ ربطها وإعداداتها مع الشخصية من الزر الموحد.":"تم رفع القذيفة وربطها وحفظها.");
  }catch(e){setMessage(e.message||"تعذر رفع القذيفة.");}finally{setBusy(false);}}
  async function selectSavedProjectile(id){
   if(disabled)return;
@@ -190,7 +190,7 @@ export default function FxProjectileLibrary({asset,onSaved,draftMode=false,onDra
   setBusy(true);setMessage("");
   try{
     await saveLoadout(saved,savedPreset,anchor,{points:pathPoints,speed,collisionRadius,projectileSizePercent,height,rotation,rotationMode,rotationOffset,rotationSmoothing,rotationKeyframes,launchX,launchY},false,true);
-    setMessage(`تم اختيار «${saved.name||saved.id}» وربطها بالشخصية وحفظ مؤثراتها. تم إظهار القذيفة المنفصلة.`);
+    setMessage(draftMode?`تم اختيار «${saved.name||saved.id}» وتجهيز ربطها في المسودة.`:`تم اختيار «${saved.name||saved.id}» وربطها بالشخصية وحفظ مؤثراتها. تم إظهار القذيفة المنفصلة.`);
   }catch(error){setMessage(error.message||"تعذر ربط القذيفة المحددة.");}
   finally{setBusy(false);}
 }
