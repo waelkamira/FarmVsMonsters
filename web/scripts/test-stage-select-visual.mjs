@@ -106,19 +106,20 @@ try {
           viewport: { width: window.innerWidth, height: window.innerHeight },
           document: { width: document.documentElement.scrollWidth, height: document.documentElement.scrollHeight },
           shell: rect(document.querySelector("main.stage-loadout-shell")),
-          clippedPlants: [...plantGrid.querySelectorAll(".stage-loadout-card")].filter((item) => outside(item, plantGrid)).length,
-          clippedMonsters: [...enemyGrid.querySelectorAll(".stage-loadout-enemy-card")].filter((item) => outside(item, enemyGrid)).length
+          clippedPlants: [...plantGrid.querySelectorAll(".stage-loadout-card")].filter((item) => outside(item, plantGrid)).map((item) => ({ name: item.innerText, rect: rect(item) })),
+          clippedMonsters: [...enemyGrid.querySelectorAll(".stage-loadout-enemy-card")].filter((item) => outside(item, enemyGrid)).map((item) => ({ name: item.innerText, rect: rect(item) })),
+          plantGrid: rect(plantGrid),
+          enemyGrid: rect(enemyGrid)
         };
       });
-      assert.ok(geometry.document.width <= viewport.width, "horizontal page overflow: " + JSON.stringify(geometry));
-      assert.ok(geometry.document.height <= viewport.height, "vertical page overflow: " + JSON.stringify(geometry));
-      assert.equal(geometry.clippedPlants, 0, "plant cards clipped by catalog panel: " + JSON.stringify(geometry));
-      assert.equal(geometry.clippedMonsters, 0, "monster cards clipped by enemy panel: " + JSON.stringify(geometry));
-      assert.ok(geometry.shell.top >= 0 && geometry.shell.bottom <= viewport.height + 1, "screen shell exceeds viewport: " + JSON.stringify(geometry));
-
       const fileName = "stage-select-" + viewport.width + "x" + viewport.height + "-" + locale + ".png";
       await page.screenshot({ path: new URL(fileName, outputDirectory).pathname, fullPage: false });
       console.log("Captured " + fileName + " " + JSON.stringify(geometry));
+      assert.ok(geometry.document.width <= viewport.width, "horizontal page overflow: " + JSON.stringify(geometry));
+      assert.ok(geometry.document.height <= viewport.height, "vertical page overflow: " + JSON.stringify(geometry));
+      assert.equal(geometry.clippedPlants.length, 0, "plant cards clipped by catalog panel: " + JSON.stringify(geometry));
+      assert.equal(geometry.clippedMonsters.length, 0, "monster cards clipped by enemy panel: " + JSON.stringify(geometry));
+      assert.ok(geometry.shell.top >= 0 && geometry.shell.bottom <= viewport.height + 1, "screen shell exceeds viewport: " + JSON.stringify(geometry));
       await page.close();
     }
   }
