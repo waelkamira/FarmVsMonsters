@@ -81,7 +81,7 @@ test("stage plant selection renders stable LTR counts and the configured stage m
   assert.match(selectionPage, /monster-1-f6a634ee5961ae00bead443aea7ba9e6a4e0e16a5a929e89d24c304d38c32ecf\.png/);
   assert.match(readFileSync(new URL("../app/stage/1/select/selection-screen.css", import.meta.url), "utf8"), /\.stage-loadout-grid\s*\{[^}]*grid-template-columns:repeat\(auto-fit,minmax\(132px,1fr\)\)/s);
   assert.match(readFileSync(new URL("../app/stage/1/select/selection-screen.css", import.meta.url), "utf8"), /\.stage-loadout-enemy-art img[^}]*object-fit:contain/s);
-  assert.match(styles, /\.seed-select-status-reference strong[^}]*unicode-bidi:isolate/);
+  assert.match(readFileSync(new URL("../app/stage/1/select/selection-screen.css", import.meta.url), "utf8"), /\.stage-loadout-status strong[^}]*unicode-bidi:isolate/);
 });
 
 
