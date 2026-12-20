@@ -7,7 +7,7 @@ import AtlasAnimationPreview from "../../fx-studio/AtlasImportAnimationPreview.j
 import AtlasAudioFileManagement from "../../fx-studio/AtlasAudioFileManagement.jsx";
 import FxProjectileLibrary from "../../fx-studio/FxProjectileLibrary.jsx";
 import UnifiedMonsterCombatEditor from "../../fx-studio/UnifiedMonsterCombatEditor.jsx";
-import { getAtlasWorkspaceCombatSettings, mergeAtlasWorkspaceCombatSettings, normalizeAtlasWorkspaceScalePercent } from "../../fx-studio/atlasWorkspaceCombatSettings.mjs";
+import { mergeAtlasWorkspaceCombatSettings, normalizeAtlasWorkspaceScalePercent } from "../../fx-studio/atlasWorkspaceCombatSettings.mjs";
 import { sortStudioAssetsByLibraryOrder } from "../../../game/studio/studioAssetOrdering.mjs";
 import "../studio.css";
 import "../../fx-studio/fx-studio.css";
