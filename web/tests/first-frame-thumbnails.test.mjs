@@ -141,7 +141,7 @@ test("sprite metadata and preview URL helpers remain generic for new Studio asse
 
 
 test("Studio first-frame thumbnails maximize the frame inside every thumbnail card", () => {
-  assert.match(thumbnail, /Math\.min\(size \/ frameWidth, size \/ frameHeight\)(?!\s*\*)/);
-  assert.match(atlasPreview, /Math\.min\(canvasWidth \/ logicalWidth, canvasHeight \/ logicalHeight\)(?!\s*\*)/);
+  assert.match(thumbnail, /Math\.min\(sizeWidth \* fitPadding \/ visibleWidth, sizeHeight \* fitPadding \/ visibleHeight\)/);
+  assert.match(atlasPreview, /Math\.min\(canvasWidth \* padding \/ sourceWidth, canvasHeight \* padding \/ sourceHeight\)/);
   assert.match(roster, /stage-roster-unified-thumbnail/);
 });
