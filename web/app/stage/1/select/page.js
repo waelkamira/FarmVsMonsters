@@ -110,7 +110,8 @@ export default function StageOneSeedSelectionPage() {
       }));
       const plantMap = new Map(studioPlants.map((plant) => [plant.id, plant]));
       const configuredStage = stageSettings?.stages?.[String(activeStage)];
-      const mergedMonsterCatalog = new Map([...publishedMonsters, ...testingMonsters].map(monster => [monster.id, monster]));
+      const stageMonsterAssets = Array.isArray(stageSettings?.monsterAssets) ? stageSettings.monsterAssets : [];
+      const mergedMonsterCatalog = new Map([...publishedMonsters, ...testingMonsters, ...stageMonsterAssets].map(monster => [String(monster.id || "").trim().toLowerCase(), monster]));
       const configuredMonsterEntries = (configuredStage?.monsters || []).filter(entry => entry.enabled !== false);
       const groupedStageMonsters = new Map();
       for (const entry of configuredMonsterEntries) {
@@ -119,12 +120,12 @@ export default function StageOneSeedSelectionPage() {
         groupedStageMonsters.set(entry.id, existing);
       }
       setStageMonsters([...groupedStageMonsters.values()].map(group => {
-        const asset = mergedMonsterCatalog.get(group.id);
+        const asset = mergedMonsterCatalog.get(String(group.id || "").trim().toLowerCase());
         const builtin = BUILTIN_MONSTER_ART[group.id];
         return {
           id: group.id,
-          name: asset?.name || builtin?.name || group.id,
-          nameAr: asset?.nameAr || builtin?.nameAr || asset?.name || group.id,
+          name: asset?.displayName || asset?.name || builtin?.name || (ar ? "الوحش " + group.id : "Monster " + group.id),
+          nameAr: asset?.displayNameAr || asset?.nameAr || builtin?.nameAr || asset?.displayName || asset?.name || ("الوحش " + group.id),
           image: asset?.previewUrl || asset?.path || builtin?.image || "",
           waves: [...group.waves].sort((a, b) => a - b)
         };
