@@ -74,11 +74,11 @@ try {
       await page.locator(".stage-loadout-card").first().waitFor({ state: "visible" });
       await page.locator(".stage-loadout-enemy-card").first().waitFor({ state: "visible" });
       await page.evaluate(() => document.fonts.ready.then(() => true));
-      await page.locator('main.stage-loadout-shell[dir="' + locale + '"]').waitFor({ state: "visible" });
+      await page.waitForFunction((expected) => document.documentElement.dir === expected, locale === "ar" ? "rtl" : "ltr");
 
       assert.equal(await page.locator(".stage-loadout-card").count(), 10, "all mock plant cards must render");
       assert.equal(await page.locator(".stage-loadout-enemy-card").count(), 4, "all stage enemy cards must render");
-      assert.equal(await page.locator("main.stage-loadout-shell").getAttribute("dir"), locale === "ar" ? "rtl" : "ltr");
+      assert.equal(await page.locator("html").getAttribute("dir"), locale === "ar" ? "rtl" : "ltr");
 
       const firstCard = page.locator(".stage-loadout-card").first();
       assert.equal(await firstCard.getAttribute("aria-pressed"), "true", "authored unlocked roster entries should seed the loadout");
