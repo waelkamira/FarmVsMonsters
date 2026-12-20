@@ -1,6 +1,6 @@
 /* eslint-disable @next/next/no-img-element -- معاينات صور القذائف الصغيرة في محرر الأصول */
 "use client";
-import {useEffect,useState} from "react";
+import {useEffect,useRef,useState} from "react";
 import StudioAssetThumbnail from "../components/StudioAssetThumbnail.jsx";
 import ProjectileTrajectoryEditor from "./ProjectileTrajectoryEditor.jsx";
 import "./fx-projectile-library.css";
