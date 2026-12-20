@@ -234,8 +234,9 @@ function FolderCandidate({ candidate, assets = [], disabled, reviewAction, defau
             key={selectedCharacter.id + ":" + (selectedCharacter.revision || 1) + ":unified-combat"}
             asset={selectedCharacter}
             assets={assets}
-            onSaved={() => onAssetSaved?.(selectedCharacter.id)}
-            disabled={disabled || workspaceBusy}
+            draftMode
+             onDraftChange={(value) => setWorkspaceOverrides((current) => ({ ...(current || {}), assetId: selectedCharacter.id, unifiedCombatProfile: value }))}
+             disabled={disabled || workspaceBusy}
           />}
         </>
         : <div className="fx-atlas-draft-workspace">
