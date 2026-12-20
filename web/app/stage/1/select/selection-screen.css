@@ -73,10 +73,27 @@
 .stage-loadout-card:hover:not(:disabled){transform:none;filter:brightness(1.12)}
 .stage-loadout-card.is-selected{border:2px solid #e3ff7a;background:linear-gradient(145deg,#426d31,#234a2b);box-shadow:inset 0 0 0 1px #fff7b566,0 0 0 2px #b1db57,0 4px 0 #214324}
 .stage-loadout-card.is-locked{filter:grayscale(.8) brightness(.7)}
-/* Keep the game-card palette above generic button skins from shared UI styles. */
-.stage-loadout-shell .stage-loadout-panel .stage-loadout-card{background:linear-gradient(145deg,#315c34,#183d28);color:#fff4ce}
-.stage-loadout-shell .stage-loadout-panel .stage-loadout-card.is-selected{background:linear-gradient(145deg,#426d31,#234a2b);color:#fff8dc}
-.stage-loadout-shell .stage-loadout-panel .stage-loadout-enemy-card{background:linear-gradient(145deg,#315c34,#183d28);color:#fff4ce}
+/* Lock the game-card palette against the app-wide glass/button skin. */
+.stage-loadout-shell .stage-loadout-panel .stage-loadout-card{
+  background:linear-gradient(145deg,#315c34,#183d28)!important;
+  color:#fff4ce!important;
+  border-color:#88a95d!important;
+  text-shadow:0 1px 2px #102b19;
+}
+.stage-loadout-shell .stage-loadout-panel .stage-loadout-card.is-selected{
+  background:linear-gradient(145deg,#426d31,#234a2b)!important;
+  color:#fff8dc!important;
+  border-color:#e3ff7a!important;
+}
+.stage-loadout-shell .stage-loadout-panel .stage-loadout-card .stage-loadout-card-meta strong{color:#fff2c4!important}
+.stage-loadout-shell .stage-loadout-panel .stage-loadout-card .stage-loadout-card-meta small{background:#183c2b!important;color:#ffefad!important}
+.stage-loadout-shell .stage-loadout-panel .stage-loadout-enemy-card{
+  background:linear-gradient(145deg,#315c34,#183d28)!important;
+  color:#fff4ce!important;
+  border-color:#8caf65!important;
+}
+.stage-loadout-shell .stage-loadout-panel .stage-loadout-enemy-card .stage-loadout-enemy-meta strong{color:#fff2c4!important}
+.stage-loadout-shell .stage-loadout-panel .stage-loadout-enemy-card .stage-loadout-enemy-waves{color:#d4efad!important}
 .stage-loadout-card-meta strong{font-size:.7rem}
 .stage-loadout-card-meta small{padding:3px 8px;border:1px solid #fff1a366;border-radius:99px;background:#183c2b;color:#ffefad;font-size:.6rem;font-weight:950;white-space:nowrap}
 .stage-loadout-check{position:absolute;inset-block-start:4px;inset-inline-end:4px;width:17px;height:17px;display:grid;place-items:center;border:1px solid #ffffff99;border-radius:50%;background:#d9f36e;color:#244522;font-size:.6rem;font-weight:1000}
