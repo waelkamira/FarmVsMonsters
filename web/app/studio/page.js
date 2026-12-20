@@ -12,7 +12,7 @@ import { plantRangeToAttackRangeStage, attackRangeStageToPlantRange } from "../.
 import EffectBadges from "./EffectBadges.jsx";
 import { MONSTER_STATUS_EFFECT_DEFINITIONS } from "../../game/studio/monsterStatusEffects.mjs";
 import "./effects.css";
-const TYPES=[["plant","نبات","🌱"],["monster","وحش","👾"],["background","خلفية مرحلة","🏞️"],["plantProjectile","قذيفة نبات","🔥"],["monsterProjectile","قذيفة وحش","☄️"],["effect","مؤثر","✨"],["item","عنصر","🎒"]];
+const TYPES=[["plant","نبات","🌱"],["monster","وحش","👾"],["farmer","مزارع","🧑‍🌾"],["background","خلفية مرحلة","🏞️"],["plantProjectile","قذيفة نبات","🔥"],["monsterProjectile","قذيفة وحش","☄️"],["effect","مؤثر","✨"],["item","عنصر","🎒"]];
 function defaultStudioAnimationProfile(rows=3,columns=3){const lastFrame=Math.max(0,rows*columns-1);return {idle:{startFrame:0,endFrame:0,fps:6,loop:true},move:{startFrame:0,endFrame:lastFrame,fps:10,loop:true},attack:{startFrame:0,endFrame:lastFrame,fps:12,loop:false}};}
 function defaultStudioMonsterProfile(){return {baseArchetype:"standard",hpMultiplier:1,speedMultiplier:1,damageMultiplier:1,attackIntervalMultiplier:1,widthScale:1,heightScale:1,spawnWeight:0,firstWave:1};}
 export default function StudioPage(){
