@@ -100,6 +100,15 @@ test("farmer references participate in stage deletion safety and draft preparati
  assert.match(draft,/type: "farmer"/);
 });
 
+test("farmers are manageable Studio assets and selected farmers must be release-ready",()=>{
+ const studio=read("app/studio/page.js");
+ const gate=read("game/studio/stageReleaseGate.mjs");
+ const catalog=read("game/studio/catalogRecords.mjs");
+ assert.match(studio,/\["farmer","مزارع","🧑‍🌾"\]/);
+ assert.match(gate,/requireRecord\(\{ id: stage\.farmerId \}, "farmer", missingFarmers\)/);
+ assert.match(catalog,/\["plant", "monster", "farmer", "background"\]/);
+});
+
 test("each stage supports one optional farmer selected from the farmer library",()=>{
  const manager=read("app/studio/StageRosterManager.jsx");
  const configModule=read("game/studio/stageEncounterConfig.mjs");
