@@ -124,7 +124,7 @@ test("Stage 1 plant and monster thumbnails use a true 3:5 portrait canvas", () =
   const sprite = readFileSync(new URL("../app/components/SpriteThumbnail.jsx", import.meta.url), "utf8");
   const studio = readFileSync(new URL("../app/components/StudioAssetThumbnail.jsx", import.meta.url), "utf8");
   assert.match(page, /viewportWidth=\{30\} viewportHeight=\{50\}/);
-  assert.equal((page.match(/viewportWidth=\\{30\\} viewportHeight=\\{50\\}/g) || []).length, 6);
+  assert.equal((page.match(/viewportWidth=\x7b30\x7d viewportHeight=\x7b50\x7d/g) || []).length, 6);
   assert.match(sprite, /viewportWidth = 96, viewportHeight = 96/);
   assert.match(sprite, /canvas\.width = sizeWidth;[\s\S]*canvas\.height = sizeHeight;/);
   assert.match(studio, /width: viewportWidth, height: viewportHeight/);
