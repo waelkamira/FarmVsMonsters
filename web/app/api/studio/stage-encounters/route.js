@@ -121,6 +121,12 @@ async function readGithubPlantAssets(){
  return [...assets.values()];
 }
 
+async function readFarmerAssets(driver){
+ let registry={assets:[]};
+ if(driver==="github") registry=await readGithubJson(REGISTRY_PATH,workingBranch())||{assets:[]};
+ else {try{registry=JSON.parse(await readFile(path.join(process.cwd(),REGISTRY_PATH.replace(/^web\\//,"")),"utf8"));}catch(error){if(error.code!=="ENOENT")throw error;}}
+ return (Array.isArray(registry.assets)?registry.assets:[]).filter(asset=>asset?.type==="farmer"&&asset.status!=="archived"&&typeof asset.id==="string");
+}
 async function writeGithub(config,expectedSha){
  const token=process.env.STUDIO_GITHUB_TOKEN;
  const branch=workingBranch();
@@ -191,6 +197,11 @@ export async function PATCH(req){
  try{config=validateStageEncounterConfig(body.config);}catch(error){
   return NextResponse.json({error:error instanceof TypeError?"Invalid stage configuration.":"Stage configuration could not be validated.",code:"INVALID_STAGE_CONFIG"},{status:400});
  }
+ const configuredFarmerIds=Object.entries(config.stages||{}).filter(([,stage])=>stage?.farmerId).map(([stageId,stage])=>({stageId,id:String(stage.farmerId).trim().toLowerCase()}));
+ const farmerAssets=await readFarmerAssets(driver);
+ const availableFarmerIds=new Set(farmerAssets.map(asset=>asset.id.trim().toLowerCase()));
+ const invalidFarmerReferences=configuredFarmerIds.filter(entry=>!availableFarmerIds.has(entry.id));
+ if(invalidFarmerReferences.length)return NextResponse.json({error:"إعدادات المرحلة تشير إلى مزارعين غير موجودين أو مؤرشفين.",invalidFarmerReferences,code:"INVALID_STAGE_FARMER_REFERENCES"},{status:409});
  if(driver==="github"){
   try{
    const [invalidReferences,invalidPlantReferences]=await Promise.all([
