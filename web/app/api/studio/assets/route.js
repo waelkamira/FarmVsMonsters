@@ -100,7 +100,7 @@ async function saveAtlasImport(form,registry,registrySha,id,type,existing){
  const config=STUDIO_ASSET_TYPES[type],image=form.get("atlasImage"),metadataFile=form.get("atlasMetadata"),animationFile=form.get("atlasAnimationMetadata");
  const name=String(form.get("name")||"").trim().slice(0,80);
  if(!name)return NextResponse.json({error:"اسم الشخصية مطلوب قبل الاستيراد.",code:"ATLAS_CHARACTER_NAME_REQUIRED"},{status:400});
- if(!["plant","monster"].includes(type)||!config)return NextResponse.json({error:"Atlas import currently supports plants and monsters."},{status:400});
+ if(!["plant","monster","farmer"].includes(type)||!config)return NextResponse.json({error:"Atlas import currently supports plants, monsters, and farmers."},{status:400});
  if(!STUDIO_ID_PATTERN.test(id)||id.length>64)return NextResponse.json({error:"Invalid character ID."},{status:400});
  const replaceExisting=String(form.get("replaceAtlas")||"false")==="true";
  if(existing&&!replaceExisting)return NextResponse.json({error:"An asset with this ID already exists. Confirm re-import to preserve its Studio edits in a new revision.",code:"ATLAS_REIMPORT_CONFIRMATION_REQUIRED",asset:{id:existing.id,type:existing.type,name:existing.name,revision:existing.revision||1}},{status:409});
