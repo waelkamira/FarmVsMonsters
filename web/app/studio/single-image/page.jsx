@@ -33,7 +33,6 @@ async function studioRequest(body) {
 function AtlasImportedMonsterEditor({ asset, assets, onSaved, readOnly }) {
   const [workspaceOverrides, setWorkspaceOverrides] = useState(null);
   const activeWorkspaceOverrides = workspaceOverrides?.assetId === asset.id ? workspaceOverrides : null;
-  const savedCombatSettings = getAtlasWorkspaceCombatSettings(asset);
   const displayName = activeWorkspaceOverrides?.name ?? (asset.name || asset.id);
   const scalePercent = normalizeAtlasWorkspaceScalePercent(activeWorkspaceOverrides?.scalePercent ?? asset.combat?.sizePercent);
   const combatSettings = activeWorkspaceOverrides?.combatSettings ?? savedCombatSettings;
@@ -146,9 +145,6 @@ function AtlasImportedMonsterEditor({ asset, assets, onSaved, readOnly }) {
     setAudioFiles(Array.isArray(next) ? next : []);
     setMessage("تم تحديث مواضع الأصوات في المسودة. ستُحفظ مع بقية إعدادات الوحش.");
   }
-
-  const workspaceSettingsChanged = scalePercent !== Math.max(100, Math.min(1000, Number(asset.combat?.sizePercent) || 100))
-    || JSON.stringify(combatSettings) !== JSON.stringify(savedCombatSettings);
 
   const identityFields = <section className="fx-atlas-identity-fields" aria-label="هوية الشخصية">
     <label>نوع الشخصية
