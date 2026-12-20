@@ -80,6 +80,17 @@ test("configured first spawn delay uses Studio group timing and final wave has n
 });
 
 
+test("BattleScene loads the selected stage farmer atlas and authored animation ranges",()=>{
+ const battle=read("game/scenes/BattleScene.js");
+ const api=read("app/api/studio/stage-encounters/route.js");
+ assert.match(api,/farmerAssets/);
+ assert.match(battle,/stagePayload\.farmerAssets/);
+ assert.match(battle,/selectedFarmer\.atlasFormat === "sprite-sheet-json"/);
+ assert.match(battle,/this\.stageFarmerAtlasAnimations = selectedFarmer\.atlasAnimations/);
+ assert.match(battle,/authoredClip\?\.frames/);
+ assert.match(battle,/generateFrameNumbers\(texture, \{ frames \}\)/);
+});
+
 test("farmer references participate in stage deletion safety and draft preparation",()=>{
  const refs=read("game/studio/stageMonsterReferences.mjs");
  const deletion=read("game/studio/assetDeletion.mjs");
