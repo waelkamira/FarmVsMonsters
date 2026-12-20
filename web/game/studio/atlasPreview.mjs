@@ -191,8 +191,6 @@ export function drawStudioAtlasPreviewFrame(context, image, frame, canvasSize = 
 export function drawStudioAtlasThumbnailFrame(context, image, frame, canvasSize = { width: 96, height: 96 }) {
   if (!context || !image || !frame) return false;
   const rect = frame.frame && typeof frame.frame === "object" ? frame.frame : frame;
-  const source = frame.spriteSourceSize || {};
-  const logical = frame.sourceSize || {};
   const x = Number(rect.x ?? frame.x);
   const y = Number(rect.y ?? frame.y);
   const packedWidth = Number(rect.w ?? rect.width ?? frame.width);
@@ -200,32 +198,33 @@ export function drawStudioAtlasThumbnailFrame(context, image, frame, canvasSize 
   const rotated = frame.rotated === true;
   const sourceWidth = rotated ? packedHeight : packedWidth;
   const sourceHeight = rotated ? packedWidth : packedHeight;
-  const logicalWidth = Number(frame.logicalWidth ?? logical.w ?? logical.width) || sourceWidth;
-  const logicalHeight = Number(frame.logicalHeight ?? logical.h ?? logical.height) || sourceHeight;
-  const offsetX = Number(frame.offsetX ?? source.x ?? 0);
-  const offsetY = Number(frame.offsetY ?? source.y ?? 0);
   const imageWidth = Number(image.naturalWidth || image.width);
   const imageHeight = Number(image.naturalHeight || image.height);
   const canvasWidth = Math.max(1, Math.round(Number(canvasSize.width) || 96));
   const canvasHeight = Math.max(1, Math.round(Number(canvasSize.height) || 96));
-  if (![x, y, packedWidth, packedHeight, logicalWidth, logicalHeight, offsetX, offsetY].every(Number.isFinite) ||
-      x < 0 || y < 0 || packedWidth < 1 || packedHeight < 1 || logicalWidth < 1 || logicalHeight < 1 ||
-      offsetX < 0 || offsetY < 0 || offsetX + sourceWidth > logicalWidth || offsetY + sourceHeight > logicalHeight ||
+  if (![x, y, packedWidth, packedHeight, sourceWidth, sourceHeight].every(Number.isFinite) ||
+      x < 0 || y < 0 || packedWidth < 1 || packedHeight < 1 ||
       x + packedWidth > imageWidth || y + packedHeight > imageHeight) return false;
-  const scale = Math.min(canvasWidth / logicalWidth, canvasHeight / logicalHeight);
-  const targetX = (canvasWidth - logicalWidth * scale) / 2 + offsetX * scale;
-  const targetY = (canvasHeight - logicalHeight * scale) / 2 + offsetY * scale;
+
+  // Thumbnail policy: show exactly one packed frame and let its visible artwork
+  // occupy 95% of the thumbnail, ignoring transparent logical-canvas padding.
+  const scale = Math.min(canvasWidth * 0.95 / sourceWidth, canvasHeight * 0.95 / sourceHeight);
+  const targetWidth = sourceWidth * scale;
+  const targetHeight = sourceHeight * scale;
+  const targetX = (canvasWidth - targetWidth) / 2;
+  const targetY = (canvasHeight - targetHeight) / 2;
   context.canvas.width = canvasWidth;
   context.canvas.height = canvasHeight;
   context.clearRect(0, 0, canvasWidth, canvasHeight);
-  context.imageSmoothingEnabled = false;
+  context.imageSmoothingEnabled = true;
+  context.imageSmoothingQuality = "high";
   context.save();
   if (rotated) {
-    context.translate(targetX, targetY + sourceHeight * scale);
+    context.translate(targetX, targetY + targetHeight);
     context.rotate(-Math.PI / 2);
-    context.drawImage(image, x, y, packedWidth, packedHeight, 0, 0, sourceHeight * scale, sourceWidth * scale);
+    context.drawImage(image, x, y, packedWidth, packedHeight, 0, 0, targetHeight, targetWidth);
   } else {
-    context.drawImage(image, x, y, packedWidth, packedHeight, targetX, targetY, sourceWidth * scale, sourceHeight * scale);
+    context.drawImage(image, x, y, packedWidth, packedHeight, targetX, targetY, targetWidth, targetHeight);
   }
   context.restore();
   return true;
