@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 const selectionPage = readFileSync(new URL("../app/stage/1/select/page.js", import.meta.url), "utf8");
 const styles = readFileSync(new URL("../app/globals.css", import.meta.url), "utf8");
 const gamePage = readFileSync(new URL("../app/game/page.js", import.meta.url), "utf8");
+const stageRoute = readFileSync(new URL("../app/api/studio/stage-encounters/route.js", import.meta.url), "utf8");
 
 test("stage seed cards are generated only from Studio catalogs", () => {
   assert.match(selectionPage, /studio-plant-catalog\.json/);
@@ -81,4 +82,13 @@ test("stage plant selection renders stable LTR counts and the configured stage m
   assert.match(styles, /\.seed-select-grid-reference\s*\{[^}]*grid-template-columns:repeat\(4,minmax\(0,1fr\)\)/s);
   assert.match(styles, /\.seed-select-enemy-art img\s*\{[^}]*object-fit:contain/s);
   assert.match(styles, /\.seed-select-status-reference strong[^}]*unicode-bidi:isolate/);
+});
+
+
+test("stage selector resolves each configured monster preview from the stage-scoped asset roster", () => {
+  assert.match(selectionPage, /stageSettings\?\.monsterAssets/);
+  assert.match(selectionPage, /mergedMonsterCatalog\.get\(String\(group\.id/);
+  assert.match(stageRoute, /monsterPreviews=monsterAssets\.filter/);
+  assert.match(stageRoute, /referencedMonsterIds/);
+  assert.match(styles, /\.seed-select-enemy-grid\s*\{[^}]*grid-template-columns:repeat\(auto-fill,minmax\(230px,270px\)\)/s);
 });
