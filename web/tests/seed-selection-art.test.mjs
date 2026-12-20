@@ -147,6 +147,7 @@ test("Stage 1 selector stacks selectable plants above a read-only monster previe
   const page = readFileSync(new URL("../app/stage/1/select/page.js", import.meta.url), "utf8");
   const theme = readFileSync(new URL("../app/stage/1/select/selection-screen.css", import.meta.url), "utf8");
   const workspace = page.slice(page.indexOf('<div className="stage-loadout-workspace">'));
+  assert.ok(page.indexOf('<section className="stage-loadout-plant-panel"') < page.indexOf('<section className="stage-loadout-enemy-panel'));
   assert.match(page, /<article className="stage-loadout-enemy-card"/);
   assert.doesNotMatch(page, /stage-loadout-enemy-card[^>]*onClick|onClick=\{[^}]*toggleMonster/);
   assert.match(theme, /\.stage-loadout-shell \.stage-loadout-panel \.stage-loadout-workspace\s*\{[^}]*display:flex!important;[^}]*flex-direction:column!important/s);
