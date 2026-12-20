@@ -45,9 +45,9 @@ function FolderCandidate({ candidate, assets = [], disabled, reviewAction, defau
   const activeWorkspaceOverrides = workspaceOverrides?.assetId === selectedCharacter?.id
     ? workspaceOverrides
     : null;
-  const savedWorkspaceCombatSettings = selectedCharacter ? getAtlasWorkspaceCombatSettings(selectedCharacter) : candidate.combatSettings || {};
+  const savedWorkspaceCombatSettings = selectedCharacter?.type === "farmer" ? {} : (selectedCharacter ? getAtlasWorkspaceCombatSettings(selectedCharacter) : candidate.combatSettings || {});
   const workspaceName = activeWorkspaceOverrides?.name ?? (selectedCharacter?.name || selectedCharacter?.id || candidate.name);
-  const workspaceScalePercent = normalizeAtlasWorkspaceScalePercent(activeWorkspaceOverrides?.scalePercent ?? (selectedCharacter ? selectedCharacter.combat?.sizePercent : candidate.gameScalePercent));
+  const workspaceScalePercent = normalizeAtlasWorkspaceScalePercent(activeWorkspaceOverrides?.scalePercent ?? (selectedCharacter ? (selectedCharacter.type === "farmer" ? selectedCharacter.farmerProfile?.sizePercent : selectedCharacter.combat?.sizePercent) : candidate.gameScalePercent));
   const workspaceCombatSettings = activeWorkspaceOverrides?.combatSettings ?? savedWorkspaceCombatSettings;
   const savedAudioFiles = selectedCharacter?.atlasAudio || [];
   function saveSavedAudioCues(update) {
