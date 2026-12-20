@@ -41,6 +41,9 @@ function AtlasImportedMonsterEditor({ asset, assets, onSaved, readOnly }) {
   const setScalePercent = (value) => setWorkspaceOverrides((current) => ({ ...(current || {}), assetId: asset.id, scalePercent: value }));
   const setCombatSettings = (value) => setWorkspaceOverrides((current) => ({ ...(current || {}), assetId: asset.id, combatSettings: value }));
   const [audioFiles, setAudioFiles] = useState(() => Array.isArray(asset.atlasAudio) ? asset.atlasAudio : []);
+  const [draftAtlas, setDraftAtlas] = useState({});
+  const [unifiedCombatProfile, setUnifiedCombatProfile] = useState(null);
+  const [projectileDraft, setProjectileDraft] = useState(null);
   useEffect(() => {
     // The audio cue list is a local editable mirror of the canonical saved asset.
     // Refresh it when another shared editor publishes a new asset revision.
@@ -51,48 +54,60 @@ function AtlasImportedMonsterEditor({ asset, assets, onSaved, readOnly }) {
   const [message, setMessage] = useState("");
 
 
-  async function saveWorkspaceSettings() {
+  async function saveAllCharacterSettings() {
+    if (readOnly || busyAction) return;
     setBusyAction("workspace"); setMessage("");
+    const name = String(displayName || "").trim();
+    if (!name || name.length > 80) { setMessage("اسم الوحش مطلوب ويجب ألا يتجاوز 80 حرفاً."); setBusyAction(""); return; }
     try {
-      const result = await studioRequest({
-        id: asset.id,
+      let latest = asset;
+      async function patch(operation) {
+        const result = await studioRequest({ id: asset.id, expectedRevision: latest.revision || 1, ...operation });
+        if (result.asset) latest = result.asset;
+      }
+      await patch({
         operation: "set-monster-workspace-settings",
-        expectedRevision: asset.revision || 1,
-        settings: { name: asset.name || asset.id, scale: scalePercent / 100, combatSettings: mergeAtlasWorkspaceCombatSettings(combatSettings, asset.combat || {}) }
+        settings: { name, scale: scalePercent / 100, combatSettings: mergeAtlasWorkspaceCombatSettings(combatSettings, latest.combat || {}) }
       });
+      if (draftAtlas.atlasAnimations || Object.hasOwn(draftAtlas, "atlasCombat")) {
+        await patch({
+          operation: "set-atlas-data",
+          atlasAnimations: draftAtlas.atlasAnimations || latest.atlasAnimations || {},
+          atlasCombat: Object.hasOwn(draftAtlas, "atlasCombat") ? draftAtlas.atlasCombat : (latest.atlasCombat ?? null)
+        });
+      }
+      if (typeof draftAtlas.flipX === "boolean" && draftAtlas.flipX !== Boolean(latest.flipX)) {
+        await patch({ operation: "set-facing-direction", flipX: draftAtlas.flipX });
+      }
+      await patch({
+        operation: "set-atlas-audio-cues",
+        audioCues: audioFiles.filter(entry => entry.assetId).map(entry => ({
+          assetId: entry.assetId, state: entry.state,
+          frameIndex: entry.frameIndex == null ? null : Number(entry.frameIndex),
+          atMs: Number(entry.atMs ?? 0), loop: entry.loop === true,
+          volume: entry.volume, rate: entry.rate, weight: entry.weight,
+          probability: entry.probability, priority: entry.priority,
+          cooldownMs: entry.cooldownMs, durationMs: entry.durationMs, group: entry.group
+        }))
+      });
+      if (unifiedCombatProfile) await patch({ operation: "set-authoring-profile", profileType: "unifiedMonsterCombat", profile: unifiedCombatProfile });
+      if (projectileDraft?.fxProfile?.profile && projectileDraft?.projectileCombat) {
+        await patch({
+          operation: "set-projectile-loadout",
+          profile: projectileDraft.fxProfile.profile,
+          effects: projectileDraft.effects || [],
+          combat: projectileDraft.projectileCombat
+        });
+      }
       await onSaved(asset.id);
-      setWorkspaceOverrides((current) => {
-        if (!current || current.assetId !== asset.id) return current;
-        const next = { ...current };
-        delete next.scalePercent;
-        delete next.combatSettings;
-        return Object.keys(next).length > 1 ? next : null;
-      });
-      setMessage(result.message || "تم حفظ إعدادات الوحش.");
-    } catch (error) { setMessage(error.message); }
-    finally { setBusyAction(""); }
-  }
-
-  async function saveWorkspaceIdentity() {
-    if (!displayName.trim() || displayName.trim() === (asset.name || asset.id)) return;
-    setBusyAction("identity"); setMessage("");
-    try {
-      const result = await studioRequest({
-        id: asset.id,
-        operation: "set-asset-name",
-        expectedRevision: asset.revision || 1,
-        name: displayName.trim()
-      });
-      await onSaved(asset.id);
-      setWorkspaceOverrides((current) => {
-        if (!current || current.assetId !== asset.id) return current;
-        const next = { ...current };
-        delete next.name;
-        return Object.keys(next).length > 1 ? next : null;
-      });
-      setMessage(result.message || "تم حفظ اسم الوحش.");
-    } catch (error) { setMessage(error.message); }
-    finally { setBusyAction(""); }
+      setWorkspaceOverrides(null);
+      setDraftAtlas({});
+      setUnifiedCombatProfile(null);
+      setProjectileDraft(null);
+      setMessage("تم حفظ جميع إعدادات الوحش بنجاح.");
+    } catch (error) {
+      setMessage(error.message || "تعذر حفظ جميع إعدادات الوحش. بقيت التعديلات في المسودة.");
+    } finally { setBusyAction(""); }
   }
 
   async function manageAudioFile(file, operation, assetId = "", selectedAudioState = "walk") {
@@ -126,32 +141,12 @@ function AtlasImportedMonsterEditor({ asset, assets, onSaved, readOnly }) {
     onManage={manageAudioFile}
   />;
 
-  async function changeAudioFiles(update) {
+  function changeAudioFiles(update) {
     const next = typeof update === "function" ? update(audioFiles) : update;
-    const normalized = Array.isArray(next) ? next : [];
-    setAudioFiles(normalized); setMessage(""); setBusyAction("audio");
-    try {
-      const result = await studioRequest({
-        id: asset.id,
-        operation: "set-atlas-audio-cues",
-        expectedRevision: asset.revision || 1,
-        audioCues: normalized.filter(entry => entry.assetId).map(entry => ({
-          assetId: entry.assetId, state: entry.state,
-          frameIndex: entry.frameIndex == null ? null : Number(entry.frameIndex),
-          atMs: Number(entry.atMs ?? 0), loop: entry.loop === true,
-          volume: entry.volume, rate: entry.rate, weight: entry.weight,
-          probability: entry.probability, priority: entry.priority,
-          cooldownMs: entry.cooldownMs, durationMs: entry.durationMs, group: entry.group
-        }))
-      });
-      await onSaved(asset.id); setMessage(result.message || "تم حفظ إعدادات الصوت.");
-    } catch (error) {
-      setAudioFiles(Array.isArray(asset.atlasAudio) ? asset.atlasAudio : []);
-      setMessage(error.message || "تعذر حفظ إعدادات الصوت.");
-    } finally { setBusyAction(""); }
+    setAudioFiles(Array.isArray(next) ? next : []);
+    setMessage("تم تحديث مواضع الأصوات في المسودة. ستُحفظ مع بقية إعدادات الوحش.");
   }
 
-  const identityChanged = displayName.trim() !== (asset.name || asset.id);
   const workspaceSettingsChanged = scalePercent !== Math.max(100, Math.min(1000, Number(asset.combat?.sizePercent) || 100))
     || JSON.stringify(combatSettings) !== JSON.stringify(savedCombatSettings);
 
@@ -162,9 +157,7 @@ function AtlasImportedMonsterEditor({ asset, assets, onSaved, readOnly }) {
     <label>اسم الشخصية
       <input type="text" dir="auto" lang="ar" inputMode="text" autoComplete="off" spellCheck={false} maxLength={80} value={displayName} disabled={readOnly || Boolean(busyAction)} onChange={event => setDisplayName(event.target.value)} />
     </label>
-    <button type="button" className="fx-atlas-import-save" disabled={readOnly || Boolean(busyAction) || !displayName.trim() || !identityChanged} onClick={saveWorkspaceIdentity}>
-      {busyAction === "identity" ? "جارٍ حفظ الاسم…" : "حفظ اسم الشخصية"}
-    </button>
+    <small className="fx-help">يُحفظ الاسم مع بقية إعدادات الوحش من الزر الموحد أسفل الصفحة.</small>
   </section>;
 
   const characterCombatSettings = {
@@ -173,7 +166,7 @@ function AtlasImportedMonsterEditor({ asset, assets, onSaved, readOnly }) {
     onChange: setCombatSettings,
     projectileEditorManaged: true,
     disabled: readOnly || Boolean(busyAction),
-    onSave: saveWorkspaceSettings,
+    onSave: undefined,
     saving: busyAction === "workspace"
   };
 
@@ -181,8 +174,8 @@ function AtlasImportedMonsterEditor({ asset, assets, onSaved, readOnly }) {
     <summary><span><small>إعدادات الهجوم</small><strong>ربط قذيفة بالشخصية</strong></span></summary>
     <section className="fx-panel fx-atlas-character-loadout fx-atlas-dashboard-card fx-atlas-dashboard-projectile" aria-label="ربط قذيفة بالشخصية">
       <p className="fx-help">القذائف مكتبة مشتركة؛ ربطها بالوحش لا ينشئ نسخة إضافية منها. إعدادات الهجوم والمدى والتوقيت تُحرر في المحرك الموحد أدناه.</p>
-      <FxProjectileLibrary key={asset.id + ":" + (asset.revision || 1) + ":projectiles"} asset={asset} onSaved={() => onSaved(asset.id)} disabled={readOnly || Boolean(busyAction)} />
-      <UnifiedMonsterCombatEditor key={asset.id + ":" + (asset.revision || 1) + ":combat"} asset={asset} assets={assets} onSaved={onSaved} disabled={readOnly || Boolean(busyAction)} />
+      <FxProjectileLibrary key={asset.id + ":" + (asset.revision || 1) + ":projectiles"} asset={asset} draftMode onDraftChange={setProjectileDraft} disabled={readOnly || Boolean(busyAction)} />
+      <UnifiedMonsterCombatEditor key={asset.id + ":" + (asset.revision || 1) + ":combat"} asset={asset} assets={assets} draftMode onDraftChange={setUnifiedCombatProfile} disabled={readOnly || Boolean(busyAction)} />
     </section>
   </details>;
 
@@ -193,11 +186,13 @@ function AtlasImportedMonsterEditor({ asset, assets, onSaved, readOnly }) {
       key={asset.id + ":" + (asset.revision || 1) + ":atlas"}
       asset={asset}
       onSaved={onSaved}
+      deferSave
+      onDraftChange={setDraftAtlas}
       audioFiles={audioFiles}
       onAudioFilesChange={changeAudioFiles}
       gameScalePercent={scalePercent}
       onGameScaleChange={setScalePercent}
-      onSaveGameScale={saveWorkspaceSettings}
+      onSaveGameScale={undefined}
       characterCombatSettings={characterCombatSettings}
       identityFields={identityFields}
       workspaceDisabled={readOnly || Boolean(busyAction)}
@@ -207,7 +202,7 @@ function AtlasImportedMonsterEditor({ asset, assets, onSaved, readOnly }) {
       belowFrameLibrary={belowFrameLibrary}
       />
     </details>
-    {busyAction === "audio" && <p className="fx-help" role="status">جارٍ حفظ إعدادات الصوت…</p>}
+    <div className="fx-atlas-save-row fx-atlas-character-save-all"><span>زر واحد يحفظ الاسم والحجم والحركات والقتال والمدى والأصوات والقذائف.</span><button type="button" className="fx-atlas-import-save" disabled={readOnly || Boolean(busyAction) || !displayName.trim()} onClick={saveAllCharacterSettings}>{busyAction === "workspace" ? "جارٍ حفظ جميع الإعدادات…" : "✓ حفظ جميع إعدادات الوحش"}</button></div>
     {message && <p className="fx-global-message" role="status" aria-live="polite">{message}</p>}
   </div>;
 }
