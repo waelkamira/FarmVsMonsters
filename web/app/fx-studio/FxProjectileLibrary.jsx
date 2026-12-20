@@ -148,7 +148,7 @@ export default function FxProjectileLibrary({asset,onSaved,draftMode=false,onDra
   const requestedCombat={...latestCombat,mode:"projectile",projectile:{id:projectileId,path:projectileRecord.path,filename:projectileRecord.name||projectileRecord.id,managed:true,ownership:"shared",frameCount:Math.max(1,Number(projectileRecord.frameCount)||1),rows:Math.max(1,Number(projectileRecord.rows)||1),columns:Math.max(1,Number(projectileRecord.columns)||1)},projectileSpeed:trajectory.speed,projectileCollisionRadius:trajectory.collisionRadius,projectileSizePercent:trajectory.projectileSizePercent,projectileBaked:forceSeparateProjectile?false:projectileBaked,projectileHeight:trajectory.height,projectileRotation:trajectory.rotation,projectileRotationMode:trajectory.rotationMode,projectileRotationOffset:trajectory.rotationOffset,projectileRotationSmoothing:trajectory.rotationSmoothing,projectileRotationKeyframes:trajectory.rotationKeyframes,projectileTrajectoryType:"custom",projectilePathPoints:trajectory.points,projectileCurveX:0,projectileCurveY:trajectory.height,projectileLaunchOffsetX:0,projectileLaunchOffsetY:0,projectileTargetOffsetX:0,projectileTargetOffsetY:0};
   if(draftMode){
    const draft={projectileAssetId:projectileId,projectileAttachment:profile.projectileAttachment,fxProfile:{version:1,profile},projectileCombat:requestedCombat,effects:characterEffects};
-   onDraftChange(draft);
+   draftChangeRef.current?.(draft);
    if(forceSeparateProjectile)setProjectileBaked(false);
    return {asset:{...asset,...draft},truncated:uniqueEffects.length>characterEffects.length};
   }
@@ -192,6 +192,12 @@ export default function FxProjectileLibrary({asset,onSaved,draftMode=false,onDra
   }catch(error){setMessage(error.message||"تعذر ربط القذيفة المحددة.");}
   finally{setBusy(false);}
 }
+ useEffect(()=>{
+  if(!draftMode||!activeProjectile||pendingPreset)return;
+  void saveLoadout(activeProjectile,presetId,anchor,{points:pathPoints,speed,collisionRadius,projectileSizePercent,height,rotation,rotationMode,rotationOffset,rotationSmoothing,rotationKeyframes,launchX,launchY},false,false).catch(error=>setMessage(error.message||"تعذر تجهيز إعدادات القذيفة."));
+ // The complete projectile draft is lifted to the page; no write occurs in draft mode.
+ // eslint-disable-next-line react-hooks/exhaustive-deps
+ },[draftMode,activeProjectile?.id,pendingPreset,presetId,anchor,pathPoints,speed,collisionRadius,projectileSizePercent,height,rotation,rotationMode,rotationOffset,rotationSmoothing,rotationKeyframes,launchX,launchY,projectileBaked]);
  async function saveCurrent(){if(disabled||!selectedId)return;setBusy(true);setMessage("");try{const result=await saveLoadout(activeProjectile,presetId,anchor,{points:pathPoints,speed,collisionRadius,projectileSizePercent,height,rotation,rotationMode,rotationOffset,rotationSmoothing,rotationKeyframes,launchX,launchY},false);setMessage((projectileBaked?"تم حفظ ربط القذيفة وتأثيراتها؛ لن تظهر قذيفة منفصلة.":"تم حفظ القذيفة وموضع الإطلاق والمؤثرات مع الشخصية.")+(result.truncated?" ملاحظة: يُحفظ أول 4 تأثيرات فقط لكل شخصية.":""));}catch(e){setMessage(e.message||"تعذر الحفظ.");}finally{setBusy(false);}}
  return <section className="fx-projectile-panel fx-projectile-library" data-testid="fx-projectile-library" style={{"--fx-projectile-library-height":`${libraryHeight}px`}}>
   <fieldset disabled={disabled||busy} aria-label="إعدادات مكتبة القذائف" style={{display:"contents",border:0,margin:0,padding:0,minWidth:0,width:"100%"}}>
