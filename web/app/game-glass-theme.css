@@ -1227,3 +1227,8 @@ html:has(.game-shell-battle-only),body:has(.game-shell-battle-only){
   .seed-select-grid-reference .seed-select-card { height: 52px !important; min-height: 52px !important; max-height: 52px; }
   .seed-select-actions-reference { padding-top: 3px !important; }
 }
+
+.seed-select-enemy-meta { min-width:0; flex:1 1 auto; display:flex; flex-direction:column; align-items:flex-start; justify-content:center; gap:3px; overflow:hidden; }
+.seed-select-enemy-meta strong { max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:.62rem; }
+.seed-select-enemy-meta small { font-size:.52rem; white-space:nowrap; }
+.seed-select-notice { flex:0 0 auto; margin:2px 0; padding:4px 8px; font-size:.62rem; }
