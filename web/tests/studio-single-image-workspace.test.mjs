@@ -80,6 +80,11 @@ test("single-image monster jump lifecycle is enabled through its deterministic r
  assert.doesNotMatch(battle,/if\s*\(false\)\s*\{\s*const profile = monster\.combatProfile/);
 });
 
+test("saved Atlas monster editor imports the shared combat settings reader it calls at render time",()=>{
+ assert.match(page,/import \\{ getAtlasWorkspaceCombatSettings, mergeAtlasWorkspaceCombatSettings, normalizeAtlasWorkspaceScalePercent \\} from "\.\.\/\.\.\/fx-studio\/atlasWorkspaceCombatSettings\.mjs"/);
+ assert.match(page,/const savedCombatSettings = getAtlasWorkspaceCombatSettings\\(asset\\)/);
+});
+
 test("saved Atlas editor refreshes canonical settings after child saves without discarding unsaved workspace edits",()=>{
  assert.match(page,/const activeWorkspaceOverrides = workspaceOverrides\?\.assetId === asset\.id/);
  assert.match(page,/<AtlasImportedMonsterEditor key=\{selected.id\} asset=\{selected\}/);
