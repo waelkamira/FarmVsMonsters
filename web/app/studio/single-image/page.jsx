@@ -106,7 +106,7 @@ function AtlasImportedMonsterEditor({ asset, assets, onSaved, readOnly }) {
       setProjectileDraft(null);
       setMessage("تم حفظ جميع إعدادات الوحش بنجاح.");
     } catch (error) {
-      setMessage(error.message || "تعذر حفظ جميع إعدادات الوحش. بقيت التعديلات في المسودة.");
+      setMessage(error.message || "توقف الحفظ أثناء تنفيذ الخطوات؛ قد تكون بعض الإعدادات حُفظت بالفعل. بقيت المسودة كما هي لإكمال الحفظ.");
     } finally { setBusyAction(""); }
   }
 
