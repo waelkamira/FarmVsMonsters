@@ -59,6 +59,30 @@ jobs:
       - name: Production build
         run: npm run build
 
+      - name: Start production server for stage selector visual regression
+        run: |
+          npm start -- --hostname 127.0.0.1 > /tmp/fvm-next.log 2>&1 &
+          echo $! > /tmp/fvm-next.pid
+          for attempt in $(seq 1 60); do
+            if curl --fail --silent "http://127.0.0.1:3000/stage/1/select?stage=1&studioPlaytest=1" >/dev/null; then
+              exit 0
+            fi
+            sleep 2
+          done
+          cat /tmp/fvm-next.log
+          exit 1
+
+      - name: Capture Stage 1 selector at desktop resolutions
+        run: node scripts/test-stage-select-visual.mjs
+
+      - name: Upload Stage 1 selector screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: stage-1-selector-visual-regression
+          path: web/artifacts/stage-select/*.png
+          if-no-files-found: warn
+
       - name: Verify generated capability registry
         run: npm run capabilities:check
 
