@@ -1114,4 +1114,4 @@ test("saved monster editor groups start, end and Apply in one dedicated controls
   assert.match(atlasCss, /\.fx-atlas-unified-range-controls\{[\s\S]*?grid-template-columns:minmax\(0,1fr\) minmax\(0,1fr\) minmax\(76px,auto\)!important/);
   assert.match(atlasCss, /\.fx-atlas-unified-range-controls>\.fx-atlas-unified-range-apply\{[\s\S]*?grid-column:3!important;[\s\S]*?grid-row:1!important/);
   assert.match(atlasCss, /@media\(max-width:640px\)[\s\S]*?\.fx-atlas-unified-range-controls\{[\s\S]*?minmax\(58px,auto\)!important/);
-});
+});\ntest("selected empty-cell attack range is visually distinct in the shared Atlas and monster editor control", () => {\n  const rangeControl = readFileSync(new URL("../app/fx-studio/AttackRangeCellsControl.jsx", import.meta.url), "utf8");\n  assert.match(rangeControl, /className=\\{selected \\? "is-selected" : ""\\}/);\n  assert.match(atlasCss, /button\\.is-selected\\{border:2px solid #f6c75b;background:linear-gradient/);\n  assert.match(atlasCss, /button\\.is-selected strong,\\.fx-attack-range-cells button\\.is-selected small/);\n  assert.match(atlasCss, /button:focus-visible\\{outline:3px solid #fff/);\n});\n
