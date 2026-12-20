@@ -1117,3 +1117,12 @@ Final anti-tunneling check: replay now compares the claimed travelled distance w
 - The failing test was `asset-manager-destroy-during-load.test.mjs`: it asserted that the loader queue had been populated after only one resolved microtask. The manager's shared serialized load queue schedules the task through a promise continuation, so the assertion raced the queue setup rather than exposing a production lifecycle defect.
 - Updated the test to wait one event-loop turn with `setImmediate` before asserting the two queued audio files. Production asset-manager behavior was not changed.
 - A new GitHub Actions run is required to verify the corrected test, lint, and production build. No local npm or Chrome runtime result is claimed.
+
+
+## 2026-12-20 — Verify Phaser audio loader listener cleanup after rollback
+
+- Extended `web/tests/asset-manager-audio-rollback.test.mjs` to assert that the manager's persistent metrics observers are the only remaining `loaderror` and `complete` listeners after a partial audio-group failure.
+- Repeated the listener-count assertions after a successful retry, guarding against per-batch listener accumulation on the shared Phaser loader.
+- This is a regression-coverage change only; production asset-manager code and gameplay behavior were not modified.
+- The prior teardown-timing repair is verified by GitHub Actions run 50441715032: the validate job completed successfully, including Phase 1 gameplay tests, lint, and production build. The new listener assertions require a fresh CI run.
+- No local npm execution or Chrome gameplay/audio test is claimed.
