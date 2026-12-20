@@ -71,7 +71,8 @@ try {
       await page.goto("http://127.0.0.1:3000/stage/1/select?stage=1&studioPlaytest=1", { waitUntil: "networkidle" });
       await page.locator(".stage-loadout-card").first().waitFor({ state: "visible" });
       await page.locator(".stage-loadout-enemy-card").first().waitFor({ state: "visible" });
-      await page.evaluate(() => document.fonts.ready);
+      await page.evaluate(() => document.fonts.ready.then(() => true));
+      await page.locator('main.stage-loadout-shell[dir="' + locale + '"]').waitFor({ state: "visible" });
 
       assert.equal(await page.locator(".stage-loadout-card").count(), 10, "all mock plant cards must render");
       assert.equal(await page.locator(".stage-loadout-enemy-card").count(), 4, "all stage enemy cards must render");
