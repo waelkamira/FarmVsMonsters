@@ -33,6 +33,7 @@ async function studioRequest(body) {
 function AtlasImportedMonsterEditor({ asset, assets, onSaved, readOnly }) {
   const [workspaceOverrides, setWorkspaceOverrides] = useState(null);
   const activeWorkspaceOverrides = workspaceOverrides?.assetId === asset.id ? workspaceOverrides : null;
+  const savedCombatSettings = getAtlasWorkspaceCombatSettings(asset);
   const displayName = activeWorkspaceOverrides?.name ?? (asset.name || asset.id);
   const scalePercent = normalizeAtlasWorkspaceScalePercent(activeWorkspaceOverrides?.scalePercent ?? asset.combat?.sizePercent);
   const combatSettings = activeWorkspaceOverrides?.combatSettings ?? savedCombatSettings;
