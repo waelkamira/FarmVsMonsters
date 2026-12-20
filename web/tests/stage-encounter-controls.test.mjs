@@ -91,6 +91,8 @@ test("BattleScene loads the selected stage farmer atlas and authored animation r
  assert.match(battle,/this\.stageFarmerAtlasAnimations = selectedFarmer\.atlasAnimations/);
  assert.match(battle,/authoredClip\?\.frames/);
  assert.match(battle,/stageFarmerAtlasFrames\.findIndex/);
+ assert.match(battle,/stageFarmerAtlasAnimations = null/);
+ assert.match(battle,/stageFarmerAtlasFrames = \[\]/);
  assert.match(battle,/farmerTextureUrl = selectedFarmer\?\.previewUrl \|\| selectedFarmer\?\.path/);
  assert.match(battle,/stageFarmerScaleMultiplier/);
  assert.match(battle,/stageFarmerFlipX/);
