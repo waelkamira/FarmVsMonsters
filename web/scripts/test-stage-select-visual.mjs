@@ -1,0 +1,118 @@
+import assert from "node:assert/strict";
+import { mkdir } from "node:fs/promises";
+import { chromium } from "playwright";
+
+const outputDirectory = new URL("../artifacts/stage-select/", import.meta.url);
+await mkdir(outputDirectory, { recursive: true });
+
+function artwork(kind, index) {
+  const palettes = kind === "plant"
+    ? [["#a7d84b", "#326b37"], ["#f3d75a", "#547c32"], ["#78c9a1", "#24624e"]]
+    : [["#b77a57", "#603d39"], ["#a9a0d8", "#45406e"], ["#d29b53", "#68452d"]];
+  const colors = palettes[index % palettes.length];
+  const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="120" height="180" viewBox="0 0 120 180"><rect width="120" height="180" rx="22" fill="' +
+    colors[1] + '"/><circle cx="60" cy="58" r="36" fill="' + colors[0] +
+    '"/><path d="M60 92 C20 105 28 142 60 150 C92 142 100 105 60 92Z" fill="' +
+    colors[0] + '"/><path d="M60 150V169" stroke="#f4e9bf" stroke-width="8" stroke-linecap="round"/><circle cx="47" cy="57" r="5" fill="#263b24"/><circle cx="73" cy="57" r="5" fill="#263b24"/></svg>';
+  return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+}
+
+const plants = Array.from({ length: 10 }, (_, index) => ({
+  id: "visual-plant-" + (index + 1),
+  name: ["Sunroot Defender", "Mooncap Guardian", "Bramble Shield", "Amber Bloom", "Stoneleaf", "Wildberry", "Moss Lantern", "Thorn Keeper", "Glowroot", "Fern Archer"][index],
+  nameAr: ["درع الجذور", "حارس الفطر", "ترس الأشواك", "زهرة العنبر", "ورقة الحجر", "التوت البري", "فانوس الطحلب", "حارس الشوك", "الجذر المتوهج", "رامية السرخس"][index],
+  path: artwork("plant", index),
+  combat: { energyCost: 40 + index * 10 },
+  rows: 1,
+  columns: 1,
+  frameCount: 1
+}));
+
+const monsters = Array.from({ length: 4 }, (_, index) => ({
+  id: "visual-monster-" + (index + 1),
+  name: ["Cave Brute", "Moss Stalker", "Ash Howler", "Root Crusher"][index],
+  nameAr: ["عملاق الكهف", "متسلل الطحلب", "عواء الرماد", "حاطم الجذور"][index],
+  path: artwork("monster", index),
+  rows: 1,
+  columns: 1,
+  frameCount: 1
+}));
+
+const stageSettings = {
+  stages: {
+    "1": {
+      plants: plants.map((plant) => ({ id: plant.id, visible: true, enabled: true, unlocked: true })),
+      monsters: monsters.map((monster, index) => ({ id: monster.id, wave: index + 1, enabled: true }))
+    }
+  },
+  monsterAssets: monsters
+};
+
+const browser = await chromium.launch({ headless: true, args: ["--no-sandbox"] });
+try {
+  for (const viewport of [{ width: 1920, height: 1080 }, { width: 1366, height: 768 }]) {
+    for (const locale of ["ar", "en"]) {
+      const page = await browser.newPage({ viewport, deviceScaleFactor: 1 });
+      await page.addInitScript((language) => {
+        window.localStorage.setItem("farmVsMonsters.language", language);
+      }, locale);
+
+      await page.route("**/assets/studio-plant-catalog.json", (route) =>
+        route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ plants }) }));
+      await page.route("**/assets/studio-monster-catalog.json", (route) =>
+        route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ monsters }) }));
+      await page.route(/\/api\/studio\/assets\?catalog=testing(?:&|$)/, (route) =>
+        route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ assets: [] }) }));
+      await page.route("**/api/studio/stage-encounters", (route) =>
+        route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(stageSettings) }));
+      await page.route("**/api/studio/session", (route) =>
+        route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ authenticated: true }) }));
+
+      await page.goto("http://127.0.0.1:3000/stage/1/select?stage=1&studioPlaytest=1", { waitUntil: "networkidle" });
+      await page.locator(".stage-loadout-card").first().waitFor({ state: "visible" });
+      await page.locator(".stage-loadout-enemy-card").first().waitFor({ state: "visible" });
+      await page.evaluate(() => document.fonts.ready);
+
+      assert.equal(await page.locator(".stage-loadout-card").count(), 10, "all mock plant cards must render");
+      assert.equal(await page.locator(".stage-loadout-enemy-card").count(), 4, "all stage enemy cards must render");
+      assert.equal(await page.locator("main.stage-loadout-shell").getAttribute("dir"), locale === "ar" ? "rtl" : "ltr");
+
+      await page.locator(".stage-loadout-card").first().click();
+      assert.equal(await page.locator(".stage-loadout-card").first().getAttribute("aria-pressed"), "true");
+      assert.match(await page.locator(".stage-loadout-status strong").innerText(), /1\s*\/\s*6/);
+
+      const geometry = await page.evaluate(() => {
+        const rect = (element) => {
+          const value = element.getBoundingClientRect();
+          return { top: value.top, right: value.right, bottom: value.bottom, left: value.left };
+        };
+        const outside = (child, parent) => {
+          const a = rect(child);
+          const b = rect(parent);
+          return a.top < b.top - 1 || a.left < b.left - 1 || a.right > b.right + 1 || a.bottom > b.bottom + 1;
+        };
+        const plantGrid = document.querySelector(".stage-loadout-grid");
+        const enemyGrid = document.querySelector(".stage-loadout-enemy-grid");
+        return {
+          viewport: { width: window.innerWidth, height: window.innerHeight },
+          document: { width: document.documentElement.scrollWidth, height: document.documentElement.scrollHeight },
+          shell: rect(document.querySelector("main.stage-loadout-shell")),
+          clippedPlants: [...plantGrid.querySelectorAll(".stage-loadout-card")].filter((item) => outside(item, plantGrid)).length,
+          clippedMonsters: [...enemyGrid.querySelectorAll(".stage-loadout-enemy-card")].filter((item) => outside(item, enemyGrid)).length
+        };
+      });
+      assert.ok(geometry.document.width <= viewport.width, "horizontal page overflow: " + JSON.stringify(geometry));
+      assert.ok(geometry.document.height <= viewport.height, "vertical page overflow: " + JSON.stringify(geometry));
+      assert.equal(geometry.clippedPlants, 0, "plant cards clipped by catalog panel: " + JSON.stringify(geometry));
+      assert.equal(geometry.clippedMonsters, 0, "monster cards clipped by enemy panel: " + JSON.stringify(geometry));
+      assert.ok(geometry.shell.top >= 0 && geometry.shell.bottom <= viewport.height + 1, "screen shell exceeds viewport: " + JSON.stringify(geometry));
+
+      const fileName = "stage-select-" + viewport.width + "x" + viewport.height + "-" + locale + ".png";
+      await page.screenshot({ path: new URL(fileName, outputDirectory).pathname, fullPage: false });
+      console.log("Captured " + fileName + " " + JSON.stringify(geometry));
+      await page.close();
+    }
+  }
+} finally {
+  await browser.close();
+}
