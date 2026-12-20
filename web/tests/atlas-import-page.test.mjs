@@ -132,7 +132,9 @@ test("Atlas import and monster editor share unified combat and projectile author
   assert.match(assetsRoute, /submittedProjectileLoadout\.fxProfile/);
   assert.match(assetsRoute, /\.\.\.unifiedCombatFields/);
   const recordStart = assetsRoute.indexOf("const recordData={", assetsRoute.indexOf("async function saveAtlasImport"));
-  const recordEnd = assetsRoute.indexOf("\n };\n const record=createStudioAssetRevision", recordStart);
+  const recordEnd = assetsRoute.indexOf("
+ };
+ const record=createStudioAssetRevision", recordStart);
   const atlasRecordData = assetsRoute.slice(recordStart, recordEnd);
   assert.match(atlasRecordData, /effects:Array\.isArray\(submittedProjectileLoadout\.effects\)\?submittedProjectileLoadout\.effects/);
   assert.equal((atlasRecordData.match(/^\s*effects\s*:/gm) || []).length, 1, "submitted projectile effects must not be overwritten later in the asset record");
@@ -228,7 +230,8 @@ test("Atlas import keeps projectile selection, trajectory editing, and combat pe
   assert.match(projectile, /projectileRecord\.projectileProfile\?\.effects/);
   assert.match(projectile, /form\.set\("type",kind\)/);
   assert.match(projectile, /form\.set\("frameCount",String\(grid\.frameCount\|\|1\)\)/);
-  assert.match(readFileSync(new URL("../game/studio/assetTypes.mjs", import.meta.url), "utf8"), /projectile:\{folder:"projectiles\/shared"[^\n]*spriteSheet:true/);
+  assert.match(readFileSync(new URL("../game/studio/assetTypes.mjs", import.meta.url), "utf8"), /projectile:\{folder:"projectiles\/shared"[^
+]*spriteSheet:true/);
   assert.match(readFileSync(new URL("../game/studio/catalogRecords.mjs", import.meta.url), "utf8"), /linked\.projectileProfile\?\.effects/);
   assert.match(readFileSync(new URL("../game/scenes/BattleScene.js", import.meta.url), "utf8"), /attachment\?\.projectileProfile\?\.projectile/);
   assert.match(trajectory, /واسحبه لتشكيل المسار/);
@@ -1114,4 +1117,11 @@ test("saved monster editor groups start, end and Apply in one dedicated controls
   assert.match(atlasCss, /\.fx-atlas-unified-range-controls\{[\s\S]*?grid-template-columns:minmax\(0,1fr\) minmax\(0,1fr\) minmax\(76px,auto\)!important/);
   assert.match(atlasCss, /\.fx-atlas-unified-range-controls>\.fx-atlas-unified-range-apply\{[\s\S]*?grid-column:3!important;[\s\S]*?grid-row:1!important/);
   assert.match(atlasCss, /@media\(max-width:640px\)[\s\S]*?\.fx-atlas-unified-range-controls\{[\s\S]*?minmax\(58px,auto\)!important/);
-});\ntest("selected empty-cell attack range is visually distinct in the shared Atlas and monster editor control", () => {\n  const rangeControl = readFileSync(new URL("../app/fx-studio/AttackRangeCellsControl.jsx", import.meta.url), "utf8");\n  assert.match(rangeControl, /className=\\{selected \\? "is-selected" : ""\\}/);\n  assert.match(atlasCss, /button\\.is-selected\\{border:2px solid #f6c75b;background:linear-gradient/);\n  assert.match(atlasCss, /button\\.is-selected strong,\\.fx-attack-range-cells button\\.is-selected small/);\n  assert.match(atlasCss, /button:focus-visible\\{outline:3px solid #fff/);\n});\n
+});
+test("selected empty-cell attack range is visually distinct in the shared Atlas and monster editor control", () => {
+  const rangeControl = readFileSync(new URL("../app/fx-studio/AttackRangeCellsControl.jsx", import.meta.url), "utf8");
+  assert.match(rangeControl, /className=\\{selected \\? "is-selected" : ""\\}/);
+  assert.match(atlasCss, /button\\.is-selected\\{border:2px solid #f6c75b;background:linear-gradient/);
+  assert.match(atlasCss, /button\\.is-selected strong,\\.fx-attack-range-cells button\\.is-selected small/);
+  assert.match(atlasCss, /button:focus-visible\\{outline:3px solid #fff/);
+});
