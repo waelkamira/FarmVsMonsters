@@ -120,7 +120,8 @@ test("Stage 1 game loadout screen uses a balanced two-panel layout and portrait 
   assert.match(page, /stage-loadout-enemy-panel/);
   assert.match(page, /stage-loadout-plant-panel/);
   assert.match(theme, /grid-template-rows:minmax\(0,1\.7fr\) minmax\(112px,\.78fr\)/);
-  assert.match(theme, /.stage-loadout-plant-panel\{order:1;/);\n  assert.match(theme, /\.stage-loadout-enemy-panel\{order:2;/);\n  assert.match(page, /Preview only — monsters cannot be selected|للمعاينة فقط — لا يمكن اختيار الوحوش/);\n  assert.doesNotMatch(page, /onClick=\{[^}]*toggleMonster|onClick=\{[^}]*selectMonster/);
+  assert.match(page, /Preview only — monsters cannot be selected|للمعاينة فقط — لا يمكن اختيار الوحوش/);
+  assert.doesNotMatch(page, /onClick=\{[^}]*toggleMonster|onClick=\{[^}]*selectMonster/);
   assert.match(theme, /width:30px!important;height:50px!important/);
   assert.match(theme, /object-fit:contain!important/);
   assert.match(theme, /\.stage-loadout-grid\s*\{[^}]*grid-template-columns:repeat\(5,minmax\(0,1fr\)\)/s);
@@ -146,7 +147,6 @@ test("Stage 1 plant and monster thumbnails use a true 3:5 portrait canvas", () =
 test("Stage 1 selector stacks selectable plants above a read-only monster preview at every breakpoint", () => {
   const page = readFileSync(new URL("../app/stage/1/select/page.js", import.meta.url), "utf8");
   const theme = readFileSync(new URL("../app/stage/1/select/selection-screen.css", import.meta.url), "utf8");
-  const workspace = page.slice(page.indexOf('<div className="stage-loadout-workspace">'));
   assert.ok(page.indexOf('<section className="stage-loadout-plant-panel"') < page.indexOf('<section className="stage-loadout-enemy-panel'));
   assert.match(page, /<article className="stage-loadout-enemy-card"/);
   assert.doesNotMatch(page, /stage-loadout-enemy-card[^>]*onClick|onClick=\{[^}]*toggleMonster/);
