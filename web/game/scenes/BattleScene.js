@@ -396,11 +396,15 @@ export default class BattleScene extends Scene {
         this.stageFarmerAtlasAnimations = selectedFarmer.atlasAnimations;
         this.stageFarmerAtlasFrames = selectedFarmer.atlasFrames || [];
         this.stageFarmerAssetId = selectedFarmer.id;
+        this.stageFarmerScaleMultiplier = Math.max(0.25, Math.min(4, Number(selectedFarmer.farmerProfile?.sizePercent || 100) / 100));
+        this.stageFarmerFlipX = selectedFarmer.flipX === true;
         for (const key of farmerKeys) {
           this.load.spritesheet(key, selectedFarmer.path, { frameWidth, frameHeight, margin: 0, spacing: 0 });
         }
       } else {
         this.stageFarmerAssetId = null;
+        this.stageFarmerScaleMultiplier = 1;
+        this.stageFarmerFlipX = false;
         this.load.spritesheet("farmer-run", "/assets/characters/farmer/farmer-run.png", { frameWidth: 360, frameHeight: 430 });
         this.load.spritesheet("farmer-walk", "/assets/characters/farmer/farmer-walk.png", { frameWidth: 360, frameHeight: 430 });
         this.load.spritesheet("farmer-jump", "/assets/characters/farmer/farmer-jump.png", { frameWidth: 216, frameHeight: 720 });
@@ -1628,7 +1632,8 @@ export default class BattleScene extends Scene {
       // same visible body height and the feet stay attached to the world anchor.
       this.cavemanVisual = this.add.sprite(0, 0, "farmer-idle", 0)
         .setOrigin(0.5, 1)
-        .setScale(0.63);
+        .setScale(0.63 * (this.stageFarmerScaleMultiplier || 1))
+        .setFlipX(this.stageFarmerFlipX === true);
       this.farmerFrameMetrics = new Map();
       this.cavemanVisual.on("animationstart", () => this.normalizeFarmerFrame());
       this.cavemanVisual.on("animationupdate", () => this.normalizeFarmerFrame());
@@ -1794,7 +1799,7 @@ export default class BattleScene extends Scene {
       if (!Number.isFinite(textureScale)) textureScale = 0.63;
       this.farmerTextureScales.set(textureKey, textureScale);
     }
-    sprite.setScale(textureScale);
+    sprite.setScale(textureScale * (this.stageFarmerScaleMultiplier || 1));
   }
 
   createFarmerAnimations() {
