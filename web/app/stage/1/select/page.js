@@ -21,7 +21,6 @@ export default function StageOneSeedSelectionPage() {
   const [unlockedIds, setUnlockedIds] = useState([]);
   const [selected, setSelected] = useState([]);
   const [plantCatalog, setPlantCatalog] = useState([]);
-  const [monsterCatalog, setMonsterCatalog] = useState([]);
   const [stageMonsters, setStageMonsters] = useState([]);
   const [stagePlantsConfigured, setStagePlantsConfigured] = useState(false);
   const [stageSettingsReady, setStageSettingsReady] = useState(false);
@@ -108,7 +107,6 @@ export default function StageOneSeedSelectionPage() {
       const plantMap = new Map(studioPlants.map((plant) => [plant.id, plant]));
       const configuredStage = stageSettings?.stages?.[String(activeStage)];
       const mergedMonsterCatalog = new Map([...publishedMonsters, ...testingMonsters].map(monster => [monster.id, monster]));
-      setMonsterCatalog([...mergedMonsterCatalog.values()]);
       const configuredMonsterEntries = (configuredStage?.monsters || []).filter(entry => entry.enabled !== false);
       const groupedStageMonsters = new Map();
       for (const entry of configuredMonsterEntries) {
