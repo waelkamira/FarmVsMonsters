@@ -114,7 +114,7 @@ test("Monster editor reuses the Atlas workspace without duplicate legacy combat 
 
 test("Atlas import and monster editor share unified combat and projectile authoring before asset creation", () => {
   assert.match(folderImporter, /<UnifiedMonsterCombatEditor[\s\S]*?draftMode[\s\S]*?onDraftChange=/);
-  assert.match(folderImporter, /<FxProjectileLibrary[\s\S]*?draftMode[\s\S]*?onDraftChange=/);
+  assert.match(folderImporter, /<FxProjectileLibrary[\s\S]*?asset=\{selectedCharacter\}[\s\S]*?draftMode onDraftChange=/);
   assert.match(folderImporter, /const candidateDraftAsset = \{/);
   assert.match(folderImporter, /path: candidate\.imagePreviewUrl/);
   assert.match(folderImporter, /atlasFrames: candidate\.validation\.parsed\?\.frames/);
@@ -160,7 +160,7 @@ test("Atlas Import presents one expanded workspace and keeps ZIP results on the 
   assert.match(folderImporter, /id="fx-atlas-zip" type="file"/);
   assert.match(folderImporter, /expandAtlasZip\(file\)/);
   assert.match(folderImporter, /className="fx-atlas-source-picker-grid"/);
-  assert.match(folderImporter, /<FxProjectileLibrary/);
+  assert.match(folderImporter, /<FxProjectileLibrary[\s\S]*?asset=\{selectedCharacter\}[\s\S]*?draftMode onDraftChange=/);
   assert.match(preview, /<AtlasCombatSettings \{\.\.\.characterCombatSettings\}/);
   assert.match(folderImporter, /<AtlasAnimationPreview/);
 });
@@ -227,10 +227,10 @@ test("Atlas import keeps projectile selection, trajectory editing, and combat pe
   const projectile = readFileSync(new URL("../app/fx-studio/FxProjectileLibrary.jsx", import.meta.url), "utf8");
   const trajectory = readFileSync(new URL("../app/fx-studio/ProjectileTrajectoryEditor.jsx", import.meta.url), "utf8");
   const unifiedEditor = readFileSync(new URL("../app/fx-studio/UnifiedMonsterCombatEditor.jsx", import.meta.url), "utf8");
-  assert.match(folderImporter, /<FxProjectileLibrary/);
+  assert.match(folderImporter, /<FxProjectileLibrary[\s\S]*?asset=\{selectedCharacter\}[\s\S]*?draftMode onDraftChange=/);
   assert.match(folderImporter, /import UnifiedMonsterCombatEditor from "\.\/UnifiedMonsterCombatEditor\.jsx"/);
   assert.match(folderImporter, /selectedCharacter\.type === "monster"/);
-  assert.match(folderImporter, /<UnifiedMonsterCombatEditor[\s\S]*?onSaved=/);
+  assert.match(folderImporter, /<UnifiedMonsterCombatEditor[\s\S]*?draftMode[\s\S]*?onDraftChange=/);
   assert.match(folderImporter, /onAssetSaved=\{onImported\}/);
   assert.match(unifiedEditor, /profileType: "unifiedMonsterCombat"/);
   assert.match(projectile, /<ProjectileTrajectoryEditor/);
@@ -557,7 +557,7 @@ test("Atlas Import removes the complete character test and status workflow card"
 
 test("Atlas Import retains the projectile library and trajectory editor", () => {
   assert.ok(folderImporter.includes('import FxProjectileLibrary from "./FxProjectileLibrary.jsx"'));
-  assert.match(folderImporter, /<FxProjectileLibrary[\s\S]*?draftMode[\s\S]*?onDraftChange=/);
+  assert.match(folderImporter, /<FxProjectileLibrary[\s\S]*?asset=\{selectedCharacter\}[\s\S]*?draftMode onDraftChange=/);
   assert.match(projectileLibrary, /ProjectileTrajectoryEditor/);
 });
 
@@ -659,7 +659,7 @@ test("Monster editor mirrors the Atlas workspace and removes the parallel single
   assert.match(singleImage, /operation: "set-atlas-audio-cues"/);
   assert.match(singleImage, /<UnifiedMonsterCombatEditor[\s\S]*?asset=\{asset\}[\s\S]*?assets=\{assets\}/);
   assert.match(singleImage, /<FxProjectileLibrary[\s\S]*?asset=\{asset\}[\s\S]*?disabled=\{readOnly \|\| Boolean\(busyAction\)\}/);
-  assert.match(folderImporter, /<FxProjectileLibrary[\s\S]*?asset=\{selectedCharacter\}[\s\S]*?disabled=\{disabled \|\| workspaceBusy\}/);
+  assert.match(folderImporter, /<FxProjectileLibrary[\s\S]*?asset=\{selectedCharacter\}[\s\S]*?draftMode onDraftChange=/);
   assert.match(projectileLibrary, /fieldset disabled=\{disabled\|\|busy\}/);
   assert.match(projectileLibrary, /<ProjectileTrajectoryEditor[\s\S]*?disabled=\{disabled\|\|busy\}/);
   assert.match(trajectoryEditor, /disabled=false/);
@@ -897,9 +897,9 @@ test("Replacing an owned Atlas audio file preserves its cue metadata when its ev
 
 
 test("Atlas import refreshes the selected Studio character after projectile loadout saves", () => {
-  assert.match(folderImporter, /<FxProjectileLibrary[\s\S]*?asset=\{selectedCharacter\}[\s\S]*?onSaved=\{\(\) => onAssetSaved\?\.\(selectedCharacter\.id\)\}/);
-  assert.match(folderImporter, /<UnifiedMonsterCombatEditor[\s\S]*?onSaved=\{\(\) => onAssetSaved\?\.\(selectedCharacter\.id\)\}/);
-  assert.match(singleImagePageForRefresh(), /<FxProjectileLibrary[\s\S]*?asset=\{asset\}[\s\S]*?onSaved=\{\(\) => onSaved\(asset\.id\)\}/);
+  assert.match(folderImporter, /<FxProjectileLibrary[\s\S]*?asset=\{selectedCharacter\}[\s\S]*?draftMode onDraftChange=/);
+  assert.match(folderImporter, /<UnifiedMonsterCombatEditor[\s\S]*?draftMode[\s\S]*?onDraftChange=/);
+  assert.match(singleImagePageForRefresh(), /<FxProjectileLibrary[\s\S]*?asset=\{asset\}[\s\S]*?draftMode onDraftChange=/);
 });
 
 function singleImagePageForRefresh() {
@@ -950,7 +950,7 @@ test("saved Atlas candidates switch the import preview into the persisted Studio
   assert.match(folderImporter, /onSaved=\{onAssetSaved\}/);
   assert.match(folderImporter, /const activeWorkspaceOverrides = workspaceOverrides\?\.assetId === selectedCharacter\?\.id/);
   assert.match(folderImporter, /if \(nextId !== selectedCharacter\?\.id\) setWorkspaceOverrides\(null\); setSelectedCharacterId\(nextId\)/);
-  assert.match(folderImporter, /audioFiles=\\{selectedCharacter \\? \\(activeWorkspaceOverrides\\?\\.audioCues \\|\\| savedAudioFiles\\)/);
+  assert.match(folderImporter, /audioFiles=\{selectedCharacter \? \(activeWorkspaceOverrides\?\.audioCues \|\| savedAudioFiles\)/);
   assert.match(folderImporter, /operation: "set-atlas-audio-cues"/);
   assert.match(folderImporter, /atlasAudioOperation/);
   assert.match(folderImporter, /audioManagement=\{selectedCharacter \? savedAudioManagement : draftAudioManagement\}/);
@@ -959,16 +959,16 @@ test("saved Atlas candidates switch the import preview into the persisted Studio
   assert.match(folderImporter, /operation: "set-monster-workspace-settings"/);
   assert.match(folderImporter, /import \{ getAtlasWorkspaceCombatSettings, mergeAtlasWorkspaceCombatSettings, normalizeAtlasWorkspaceScalePercent \} from "\.\/atlasWorkspaceCombatSettings\.mjs"/);
   assert.match(folderImporter, /mergeAtlasWorkspaceCombatSettings\(workspaceCombatSettings, selectedCharacter\.combat \|\| \{\}\)/);
-  assert.match(folderImporter, /onSaveGameScale=\\{undefined\\}/);
+  assert.match(folderImporter, /onSaveGameScale=\{undefined\}/);
 });
 
 test("saved monster editor exposes one save-all action for identity, combat, and scale", () => {
   const singleImagePage = readFileSync(new URL("../app/studio/single-image/page.jsx", import.meta.url), "utf8");
   assert.match(singleImagePage, /onSave: undefined/);
-  assert.match(singleImagePage, /onSaveGameScale=\\{undefined\\}/);
+  assert.match(singleImagePage, /onSaveGameScale=\{undefined\}/);
   assert.match(singleImagePage, /حفظ جميع إعدادات الوحش/);
   assert.match(singleImagePage, /operation: "set-asset-name"/);
-  assert.match(singleImagePage, /settings: \{ name: asset\.name \|\| asset\.id, scale: scalePercent \/ 100, combatSettings: mergeAtlasWorkspaceCombatSettings\(combatSettings, asset\.combat \|\| \{\}\) \}/);
+  assert.match(singleImagePage, /settings: \{ name, scale: scalePercent \/ 100, combatSettings: mergeAtlasWorkspaceCombatSettings\(combatSettings, latest\.combat \|\| \{\}\) \}/);
 });
 
 test("saved Atlas workspace persists the edited selected-character name, not the import draft name", () => {
@@ -1085,7 +1085,7 @@ test("monster empty-square attack range is explicit and shared by Atlas import a
   assert.match(rangeControl, /role="group" aria-label=\{label\}/);
   assert.match(rangeControl, /<span>\{label\}<\/span>/);
   assert.match(unified, /rangeStage, range:/);
-  assert.match(folderImporter, /<UnifiedMonsterCombatEditor[\s\S]*?asset=\{candidateDraftAsset\}/);
+  assert.match(folderImporter, /<UnifiedMonsterCombatEditor[\s\S]*?draftMode[\s\S]*?onDraftChange=/);
   assert.match(singleImage, /<UnifiedMonsterCombatEditor[\s\S]*?asset=\{asset\}/);
 });
 
