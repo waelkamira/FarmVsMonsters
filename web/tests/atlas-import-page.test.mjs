@@ -242,8 +242,7 @@ test("Atlas import keeps projectile selection, trajectory editing, and combat pe
   assert.match(projectile, /projectileRecord\.projectileProfile\?\.effects/);
   assert.match(projectile, /form\.set\("type",kind\)/);
   assert.match(projectile, /form\.set\("frameCount",String\(grid\.frameCount\|\|1\)\)/);
-  assert.match(readFileSync(new URL("../game/studio/assetTypes.mjs", import.meta.url), "utf8"), /projectile:\{folder:"projectiles\/shared"[^
-]*spriteSheet:true/);
+  assert.match(readFileSync(new URL("../game/studio/assetTypes.mjs", import.meta.url), "utf8"), /projectile:\{folder:"projectiles\/shared"[^\n]*spriteSheet:true/);
   assert.match(readFileSync(new URL("../game/studio/catalogRecords.mjs", import.meta.url), "utf8"), /linked\.projectileProfile\?\.effects/);
   assert.match(readFileSync(new URL("../game/scenes/BattleScene.js", import.meta.url), "utf8"), /attachment\?\.projectileProfile\?\.projectile/);
   assert.match(trajectory, /واسحبه لتشكيل المسار/);
