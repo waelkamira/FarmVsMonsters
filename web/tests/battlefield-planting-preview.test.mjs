@@ -24,10 +24,13 @@ test("battlefield shows calibrated soil-cell boundaries without adding a baked s
   assert.doesNotMatch(drawField, /fillPoints|strokePoints|for \(let row = 0; row < LANES/);
   const drawGrid = scene.match(/drawPlantingGrid\(\) \{([\s\S]*?)\n  \}/)?.[1] || "";
   assert.match(drawGrid, /this\.plantingGrid = this\.add\.graphics\(\)\.setDepth\(9\.6\)/);
+  assert.match(drawGrid, /this\.plantingGrid\.fillStyle\(/);
+  assert.match(drawGrid, /this\.plantingGrid\.fillPoints\(polygon, true\)/);
   assert.match(drawGrid, /GRID_NODES\[row\]\[col\]/);
   assert.match(drawGrid, /GRID_NODES\[row\]\[col \+ 1\]/);
   assert.match(drawGrid, /GRID_NODES\[row \+ 1\]\[col\]/);
   assert.match(drawGrid, /lineBetween\(/);
+  assert.match(scene, /this\.add\.rectangle\(560, barY, 1084, 52, 0x56351f, 0\.82\)/);
   assert.match(scene, /this\.input\.on\("gameout"/);
 });
 
