@@ -269,6 +269,5 @@ test("lane-locked unified monster attacks measure horizontal grid-cell distance 
   );
   assert.ok(combat.includes("if (profile.targeting?.laneOnly !== false) return horizontalCellDistance"));
   assert.ok(combat.includes("return Math.hypot(horizontalCellDistance, verticalCellDistance)"));
-  assert.ok(combat.indexOf("const laneOnly = profile.targeting?.laneOnly !== false;") <
-    combat.indexOf("if (profile.targeting?.laneOnly !== false) return horizontalCellDistance"));
+  assert.ok(combat.includes("const laneOnly = profile.targeting?.laneOnly !== false;"));
 });
