@@ -269,7 +269,7 @@ export default function StageOneSeedSelectionPage() {
           <div className="stage-loadout-enemy-heading">
             <div>
               <strong>{ar ? "وحوش المرحلة" : "STAGE ENEMIES"}</strong>
-              <span>{ar ? "تعرف على الأعداء الذين ستواجههم" : "Meet the enemies you will face"}</span>
+              <span>{ar ? "للمعاينة فقط — لا يمكن اختيار الوحوش" : "Preview only — monsters cannot be selected"}</span>
             </div>
             <span>{stageMonsters.length} {ar ? "نوع" : "TYPES"}</span>
           </div>
