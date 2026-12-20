@@ -6022,7 +6022,10 @@ export default class BattleScene extends Scene {
         const previousLocalX = monster.localX;
         monster.localX = isCharmed
           ? Math.min(GRID_WIDTH / 2, monster.localX + moveLocal)
-          : Math.max(-GRID_WIDTH / 2, monster.localX - moveLocal);
+          // The calibrated board width is measured from its narrow top edge.
+          // Its left edge is not the farmhouse boundary: monsters must leave
+          // the grid and reach HOME_LOCAL_X to trigger the breach/game-over.
+          : Math.max(HOME_LOCAL_X - 48, monster.localX - moveLocal);
         const point = this.monsterLanePoint(monster.localX, monster.row);
         monster.x = point.x;
         monster.y = point.y;
