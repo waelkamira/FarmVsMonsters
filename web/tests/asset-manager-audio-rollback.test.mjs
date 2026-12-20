@@ -55,12 +55,18 @@ test("rolls back successful audio siblings after a partial group failure and per
   assert.equal(scene.cache.audio.exists("broken-stinger"), false);
   assert.deepEqual(manager.getStats().activeGroups, []);
   assert.equal(manager.getStats().referencedAssets, 0);
+  // Only the manager-wide metrics observer should remain after the batch settles.
+  assert.equal(scene.load.listenerCount("loaderror"), 1);
+  assert.equal(scene.load.listenerCount("complete"), 1);
 
   scene.load.failedKeys.clear();
   const retry = await manager.loadGroup("battleAudio");
   assert.deepEqual(retry, { group: "battleAudio", loaded: 2, skipped: 0 });
   assert.equal(scene.cache.audio.exists("victory-stinger"), true);
   assert.equal(scene.cache.audio.exists("broken-stinger"), true);
+  // A retry must not accumulate per-batch listeners on the shared Phaser loader.
+  assert.equal(scene.load.listenerCount("loaderror"), 1);
+  assert.equal(scene.load.listenerCount("complete"), 1);
 
   manager.releaseGroup("battleAudio");
   assert.equal(scene.cache.audio.exists("victory-stinger"), false);
