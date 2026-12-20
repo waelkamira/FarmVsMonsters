@@ -387,10 +387,11 @@ export default class BattleScene extends Scene {
       const background = stageConfig?.background;
       const selectedFarmer = (stagePayload.farmerAssets || []).find((asset) => asset?.id === stageConfig?.farmerId && asset?.status !== "archived");
       const farmerKeys = ["farmer-idle", "farmer-run", "farmer-walk", "farmer-jump", "farmer-plant", "farmer-collect", "farmer-uproot", "farmer-attack", "farmer-hit", "farmer-death"];
+      const farmerTextureUrl = selectedFarmer?.previewUrl || selectedFarmer?.path;
       const frameConfig = selectedFarmer?.atlasFrameConfig || {};
       const frameWidth = Number(frameConfig.frameWidth) || 0;
       const frameHeight = Number(frameConfig.frameHeight) || 0;
-      const customFarmerReady = Boolean(selectedFarmer?.path && selectedFarmer.atlasFormat === "sprite-sheet-json" &&
+      const customFarmerReady = Boolean(farmerTextureUrl && selectedFarmer.atlasFormat === "sprite-sheet-json" &&
         frameWidth > 0 && frameHeight > 0 && selectedFarmer.atlasAnimations && typeof selectedFarmer.atlasAnimations === "object");
       if (customFarmerReady) {
         this.stageFarmerAtlasAnimations = selectedFarmer.atlasAnimations;
@@ -399,7 +400,7 @@ export default class BattleScene extends Scene {
         this.stageFarmerScaleMultiplier = Math.max(0.25, Math.min(10, Number(selectedFarmer.farmerProfile?.sizePercent || 100) / 100));
         this.stageFarmerFlipX = selectedFarmer.flipX === true;
         for (const key of farmerKeys) {
-          this.load.spritesheet(key, selectedFarmer.path, { frameWidth, frameHeight, margin: 0, spacing: 0 });
+          this.load.spritesheet(key, farmerTextureUrl, { frameWidth, frameHeight, margin: 0, spacing: 0 });
         }
       } else {
         this.stageFarmerAssetId = null;
