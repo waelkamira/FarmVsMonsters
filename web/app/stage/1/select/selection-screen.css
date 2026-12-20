@@ -53,10 +53,10 @@
 .stage-loadout-tray-cost{color:#fff2a6;font-size:.58rem;font-weight:1000;white-space:nowrap}
 .stage-loadout-tray-remove{position:absolute;inset-block-start:2px;inset-inline-end:3px;width:17px;height:17px;border:1px solid #fff9;border-radius:50%;background:#a94334;color:white;font-size:12px;line-height:1;font-weight:1000;cursor:pointer}
 .stage-loadout-tray-empty{color:#b6d59a;font-size:1.15rem}
-.stage-loadout-workspace{flex:1 1 0;min-height:0;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1.7fr) minmax(112px,.78fr);gap:10px;overflow:hidden}
+.stage-loadout-workspace{flex:1 1 0;min-height:0;min-width:0;display:flex;flex-direction:column;gap:10px;overflow:hidden}
 .stage-loadout-enemy-panel,.stage-loadout-plant-panel{box-sizing:border-box;min-width:0;min-height:0;padding:10px;border:1px solid #e7f6bd;border-radius:17px;background:linear-gradient(155deg,#efffd6e8,#b8e4a5e8);color:#28472a;box-shadow:0 7px 0 #1b643a70,inset 0 1px #fff}
-.stage-loadout-enemy-panel{order:2;display:flex;flex-direction:column;gap:8px}
-.stage-loadout-plant-panel{order:1;display:flex;flex-direction:column;gap:8px}
+.stage-loadout-enemy-panel{flex:0 1 28%;min-height:104px;width:100%;display:flex;flex-direction:column;gap:8px}
+.stage-loadout-plant-panel{flex:1 1 72%;min-height:0;width:100%;display:flex;flex-direction:column;gap:8px}
 .stage-loadout-enemy-heading,.stage-loadout-catalog-heading{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:27px}
 .stage-loadout-enemy-heading>div,.stage-loadout-catalog-heading>div{display:flex;flex-direction:column;gap:2px;min-width:0}
 .stage-loadout-enemy-heading strong,.stage-loadout-catalog-heading strong{font-size:.82rem;font-weight:1000;color:#254a28}
@@ -130,7 +130,6 @@
 .stage-loadout-compact-art .studio-atlas-thumb-fallback{font-size:0}
 .stage-loadout-shell button:focus-visible,.stage-loadout-shell a:focus-visible{outline:3px solid #fff5a6;outline-offset:3px}
 @media(min-width:1500px){
- .stage-loadout-workspace{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1.7fr) minmax(112px,.78fr)}
  .stage-loadout-grid{grid-template-columns:repeat(5,minmax(0,1fr));grid-auto-rows:86px;gap:12px 10px}
  .stage-loadout-card{min-height:86px}
 }
@@ -149,7 +148,6 @@
  .stage-loadout-actions{padding-top:5px}
 }
 @media(max-width:900px){
- .stage-loadout-workspace{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1.7fr) minmax(105px,.78fr)}
  .stage-loadout-grid{grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:68px}
  .stage-loadout-enemy-grid{grid-template-columns:repeat(auto-fit,minmax(125px,1fr))}
 }
@@ -168,7 +166,7 @@
  .stage-loadout-tray-slot{height:53px;gap:2px}
  .stage-loadout-tray-art,.stage-loadout-compact-art{flex-basis:30px;width:30px!important;height:50px!important}
  .stage-loadout-tray-cost{display:none}
- .stage-loadout-workspace{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1.3fr) minmax(92px,.7fr);gap:5px}
+ .stage-loadout-workspace{gap:5px}
  .stage-loadout-enemy-panel,.stage-loadout-plant-panel{padding:5px;border-radius:10px;gap:3px}
  .stage-loadout-enemy-heading,.stage-loadout-catalog-heading{min-height:19px}
  .stage-loadout-enemy-heading strong,.stage-loadout-catalog-heading strong{font-size:.68rem}
@@ -184,43 +182,4 @@
 }
 @media(prefers-reduced-motion:reduce){
  .stage-loadout-card,.stage-loadout-meter i{transition:none}
-}
-
-/* The loadout hierarchy is vertical at every desktop size: selectable plants first,
-   read-only enemy preview second. Keep this explicit after responsive rules. */
-.stage-loadout-shell .stage-loadout-panel .stage-loadout-workspace{
-  display:flex!important;
-  flex:1 1 0;
-  flex-direction:column!important;
-  min-height:0;
-  gap:8px;
-  overflow:hidden;
-}
-.stage-loadout-shell .stage-loadout-panel .stage-loadout-plant-panel{
-  order:1!important;
-  flex:1 1 72%!important;
-  min-height:0;
-  width:100%;
-}
-.stage-loadout-shell .stage-loadout-panel .stage-loadout-enemy-panel{
-  order:2!important;
-  flex:0 1 28%!important;
-  min-height:104px;
-  width:100%;
-}
-.stage-loadout-shell .stage-loadout-panel .stage-loadout-enemy-grid{
-  grid-template-columns:repeat(4,minmax(0,1fr));
-  align-content:center;
-}
-@media(max-width:900px){
-  .stage-loadout-shell .stage-loadout-panel .stage-loadout-workspace{
-    display:flex!important;
-    flex-direction:column!important;
-  }
-  .stage-loadout-shell .stage-loadout-panel .stage-loadout-plant-panel{flex:1 1 68%!important}
-  .stage-loadout-shell .stage-loadout-panel .stage-loadout-enemy-panel{flex:0 1 32%!important}
-  .stage-loadout-shell .stage-loadout-panel .stage-loadout-enemy-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
-}
-@media(max-width:620px){
-  .stage-loadout-shell .stage-loadout-panel .stage-loadout-enemy-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
