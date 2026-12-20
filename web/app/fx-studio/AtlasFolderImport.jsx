@@ -128,6 +128,9 @@ function FolderCandidate({ candidate, assets = [], disabled, reviewAction, defau
       const scale = Number(workspaceScalePercent ?? 100) / 100;
       if (selectedCharacter.type === "monster") {
         await patch({ operation: "set-monster-workspace-settings", settings: { name, scale, combatSettings: settings } });
+      } else if (selectedCharacter.type === "farmer") {
+        await patch({ operation: "set-character-scale", scale });
+        if (name !== (selectedCharacter.name || selectedCharacter.id)) await patch({ operation: "set-asset-name", name });
       } else {
         await patch({ operation: "set-character-combat-settings", settings });
         await patch({ operation: "set-character-scale", scale });
