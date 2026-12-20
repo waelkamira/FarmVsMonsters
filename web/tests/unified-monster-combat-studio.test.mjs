@@ -288,7 +288,7 @@ test("Atlas Import exposes the unified monster editor only for selected monsters
   const editor = await readFile(new URL("../app/fx-studio/UnifiedMonsterCombatEditor.jsx", import.meta.url), "utf8");
   assert.ok(importer.includes("UnifiedMonsterCombatEditor"));
   assert.match(importer, /selectedCharacter\.type === "monster"/);
-  assert.match(importer, /onSaved=\{\(\) => onAssetSaved\?\.\(selectedCharacter\.id\)\}/);
+  assert.match(importer, /draftMode[\s\S]*?onDraftChange=/);
   for (const field of ["globalCooldownMs", "rangeHysteresis", "interruptible", "sourceOffsetFrame", "reloadDoneFrame", "hitAreaPct", "collision", "onAllOnCooldown"]) {
     assert.ok(editor.includes(field), "missing Atlas editor control for " + field);
   }
