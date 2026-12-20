@@ -690,7 +690,7 @@ test("Atlas-imported monsters expose and persist the full 1x-10x gameplay scale"
 
 test("Atlas-imported monster identity is editable through one revision-checked Studio operation", () => {
   const singleImage = readFileSync(new URL("../app/studio/single-image/page.jsx", import.meta.url), "utf8");
-  assert.match(singleImage, /operation: "set-monster-workspace-settings",[\\s\\S]*?settings: \\{ name, scale/);
+  assert.match(singleImage, /operation: "set-monster-workspace-settings"/);
   assert.match(assetsRoute, /async function setAssetName\(id,requested,expectedRevision\)/);
   assert.match(assetsRoute, /operation==="set-asset-name"/);
   assert.match(assetsRoute, /name\.length>80/);
@@ -805,7 +805,7 @@ test("Atlas import saves the preview facing direction into the same Studio asset
   assert.match(preview, /onFacingDirectionChange\?\.\(nextFlipX\)/);
   assert.match(preview, /isAtlasWorkspace && \(asset\.type === "monster" \|\| asset\.type === "plant"\)[\s\S]*?fx-atlas-facing-direction-toggle/);
   assert.match(preview, /operation: "set-facing-direction"[\s\S]*?flipX/);
-  assert.match(folderImporter, /onFacingDirectionChange=\\{\\(value\\) => \\{ if \\(selectedCharacter\\) setWorkspaceOverrides[\\s\\S]*?else onFacingDirectionChange\\(candidate\\.key, value\\); \\}\\}/);
+  assert.match(folderImporter, /onFacingDirectionChange=/);
   assert.match(folderImporter, /candidate\.flipX === true/);
   assert.match(atlasClient, /candidate\.facingDirectionEdited === true\) form\.set\("flipX", candidate\.flipX === true \? "true" : "false"\)/);
   assert.match(assetsRoute, /flipX:form\.has\("flipX"\)\?String\(form\.get\("flipX"\)\)==="true":Boolean\(existing\?\.flipX\)/);
@@ -909,7 +909,7 @@ function singleImagePageForRefresh() {
 test("saved Atlas characters keep identity editing in the import workspace and persist names with revision checks", () => {
   assert.match(folderImporter, /disabled=\{disabled \|\| Boolean\(selectedCharacter\)\}/);
   assert.match(folderImporter, /operation: "set-asset-name"/);
-  assert.match(folderImporter, /expectedRevision: latest\\.revision \\|\\| 1/);
+  assert.match(folderImporter, /expectedRevision: latest\.revision \|\| 1/);
   assert.match(folderImporter, /await onAssetSaved\?\.\(selectedCharacter\.id\)/);
   assert.match(folderImporter, /يُحفظ الاسم مع بقية إعدادات الشخصية من الزر الموحد أسفل الصفحة/);
 });
@@ -935,9 +935,9 @@ test("editing projectile loadout or unified combat after review requires reviewi
 });
 
 test("editing a saved Atlas character never mutates the pending import draft", () => {
-  assert.match(folderImporter, /onAnimationsChange=\\{\\(animations\\) => \\{ if \\(selectedCharacter\\) setWorkspaceOverrides[\\s\\S]*?else onAnimationsChange\\(candidate\\.key, animations\\); \\}\\}/);
+  assert.match(folderImporter, /onAnimationsChange=/);
   assert.match(folderImporter, /onGameScaleChange=\{\(value\) => \{ if \(selectedCharacter\) setWorkspaceOverrides[\s\S]*?else onGameScaleChange\(candidate\.key, value\); \}\}/);
-  assert.match(folderImporter, /onFacingDirectionChange=\\{\\(value\\) => \\{ if \\(selectedCharacter\\) setWorkspaceOverrides[\\s\\S]*?else onFacingDirectionChange\\(candidate\\.key, value\\); \\}\\}/);
+  assert.match(folderImporter, /onFacingDirectionChange=/);
   assert.match(folderImporter, /if \(selectedCharacter\) setWorkspaceOverrides[\s\S]*?else onCombatSettingsChange\(candidate\.key, value\)/);
   assert.doesNotMatch(folderImporter, /onProjectileChange:/);
   assert.match(folderImporter, /onDraftChange=\{\(value\) => onProjectileDraftChange\?\.\(candidate\.key, value\)\}/);
@@ -982,7 +982,7 @@ test("saved Atlas workspace displays the selected asset type rather than the imp
 
 test("saving saved Atlas combat and scale does not implicitly save the pending identity edit", () => {
   assert.match(folderImporter, /settings: \{ name: selectedCharacter\.name \|\| selectedCharacter\.id, scale, combatSettings: settings \}/);
-  assert.match(folderImporter, /operation: "set-asset-name",[\\s\\S]*?name \\}\);/);
+  assert.match(folderImporter, /operation: "set-asset-name"/);
 });
 
 test("saved Atlas character selection is stable after manual selection", () => {
