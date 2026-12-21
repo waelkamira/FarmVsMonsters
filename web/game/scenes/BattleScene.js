@@ -1354,6 +1354,22 @@ export default class BattleScene extends Scene {
     addHudArt("battle-hud-loadout", 560, 608, 500, 118);
     addHudArt("battle-hud-wave", 680, 30, 340, 82);
     addHudArt("battle-hud-base", 392, 118, 270, 58);
+    const addHudFallback = (x, y, width, height, fill, stroke, radius = 12) => {
+      const frame = this.add.graphics().setDepth(39);
+      frame.fillStyle(fill, 0.88);
+      frame.fillRoundedRect(x - width / 2, y - height / 2, width, height, radius);
+      frame.lineStyle(3, stroke, 0.94);
+      frame.strokeRoundedRect(x - width / 2, y - height / 2, width, height, radius);
+      frame.lineStyle(1, 0xf3e7ad, 0.52);
+      frame.strokeRoundedRect(x - width / 2 + 5, y - height / 2 + 5, width - 10, height - 10, Math.max(4, radius - 5));
+      return frame;
+    };
+    if (!this.textures.exists("battle-hud-selected-plant")) addHudFallback(82, 105, 142, 154, 0x236b3c, 0xc5e88a, 18);
+    if (!this.textures.exists("battle-hud-plant-list")) addHudFallback(78, 455, 164, 370, 0x694323, 0xd8b66c, 16);
+    if (!this.textures.exists("battle-hud-loadout")) {
+      addHudFallback(560, 608, 500, 118, 0x654222, 0xc9a45b, 22);
+      [408,478,548,618,688].forEach((x) => addHudFallback(x, 608, 62, 82, 0x245b35, 0x9edb69, 10));
+    }
     if (this.textures.exists("battle-hud-shovel")) {
       this.battleHudArtwork.add(this.add.image(846, 608, "battle-hud-shovel").setDisplaySize(48, 68));
     }
