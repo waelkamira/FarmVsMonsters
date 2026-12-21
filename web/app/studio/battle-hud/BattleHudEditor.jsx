@@ -18,7 +18,7 @@ function buildPlantCardElements(plants,existing=[]){
  const previous=existing.filter(item=>item.id.startsWith("plant-card-"));
  const gap=Math.min(90,440/Math.max(1,plants.length-1));
  return plants.map((plant,index)=>{
-  const old=previous.find(item=>item.plantId===plant.id)||previous[index];
+  const old=previous.find(item=>item.plantId===plant.id)||previous.find(item=>!item.plantId&&item.id==="plant-card-"+(index+1));
   return {...old,id:plantElementId(plant.id),plantId:plant.id,label:plant.name,icon:"🌱",x:old?.x??560+(index-(plants.length-1)/2)*gap,y:old?.y??150,width:old?.width??82,height:old?.height??100,visible:old?.visible??true,opacity:old?.opacity??1,rotation:old?.rotation??0,z:old?.z??10,asset:old?.asset||""};
  });
 }
