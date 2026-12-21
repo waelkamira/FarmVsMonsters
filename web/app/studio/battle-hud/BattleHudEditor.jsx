@@ -39,7 +39,7 @@ export default function BattleHudEditor(){
   </aside>
   <section className="bh-stage"><div className="bh-stage-top"><b>معاينة المرحلة {stage}</b><span>1120 × 700 · اسحب العناصر بالماوس</span></div><div className="bh-viewport"><div className="bh-canvas" ref={canvasRef} style={{width:W*zoom,height:H*zoom}} onPointerMove={pointerMove} onPointerUp={pointerUp} onPointerCancel={pointerUp} onClick={()=>setSelected("")}>
    <div className="bh-backdrop"/>{doc.elements.filter(e=>e.visible).map(e=><button key={e.id} className={"bh-object "+(selected===e.id?"selected":"")} style={{left:e.x*zoom,top:e.y*zoom,width:e.width*zoom,height:e.height*zoom,opacity:e.opacity,transform:"translate(-50%,-50%) rotate("+e.rotation+"deg)",zIndex:e.z}} onPointerDown={ev=>pointerDown(ev,e)} onClick={ev=>{ev.stopPropagation();setSelected(e.id);}} title={e.label}>
-    {e.asset?<img src={e.asset} alt=""/>:<><span>{e.icon}</span><small>{e.label}</small></>}
+    {e.asset?<img src={e.asset} alt=""/>:<><span>{e.icon}</span><small>{e.label}</small></>}{selected===e.id&&<i className="bh-resize-handle" onPointerDown={ev=>pointerDown(ev,e,"resize")} title="تغيير الحجم بالماوس"/>}
    </button>)}</div></div></section></div>
  </main>;
 }
