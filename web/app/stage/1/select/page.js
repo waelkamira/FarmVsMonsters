@@ -248,7 +248,7 @@ export default function StageOneSeedSelectionPage() {
           : "Choose the plants you want to take into battle."}</p>
 
         <div className="stage-loadout-status stage-loadout-status-reference">
-          <span>{ar ? "النباتات المختارة" : "SELECTED PLANTS"}</span>
+          <span>{ar ? "في التشكيلة" : "IN LOADOUT"}</span>
           <strong dir="ltr">{selectedPlants.length} / {selectionLimit}</strong>
           <div className="stage-loadout-meter"><i style={{ width: (selectionLimit > 0 ? selectedPlants.length / selectionLimit * 100 : 0) + "%" }} /></div>
         </div>
