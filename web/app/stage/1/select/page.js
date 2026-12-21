@@ -275,7 +275,6 @@ export default function StageOneSeedSelectionPage() {
               );
             }) : <p className="stage-loadout-tray-none">{ar ? "لا توجد نباتات مفتوحة لهذه المرحلة." : "No plants are unlocked for this stage."}</p>}
           </div>
-          </div>
         </section>
 
         <div className="stage-loadout-workspace">
