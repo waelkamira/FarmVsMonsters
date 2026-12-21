@@ -590,3 +590,11 @@ html body .stage-loadout-shell :is([class*="card"],[class*="panel"],[class*="loa
   background-image:url("/assets/items/ui/Mushroom currency counter frame.png")!important;
   background-color:transparent!important;
 }
+
+
+/* Keep the selected-plant counter frame above broad global card/span skins. */
+html body .stage-loadout-shell .stage-loadout-panel .stage-loadout-tray .stage-loadout-tray-card.has-plant > span.stage-loadout-currency-counter{
+  background:url("/assets/items/ui/Mushroom currency counter frame.png") center / 100% 100% no-repeat!important;
+  background-image:url("/assets/items/ui/Mushroom currency counter frame.png")!important;
+  background-color:transparent!important;
+}
