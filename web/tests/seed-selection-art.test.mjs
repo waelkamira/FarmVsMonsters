@@ -95,7 +95,7 @@ test("stage plant selection renders stable LTR counts and the configured stage m
   assert.match(selectionPage, /const remainingPlants = useMemo\(\(\) => plantCatalog\.filter\(\(plant\) => !selected\.includes\(plant\.id\)\)/);
   assert.match(selectionPage, /function addPlant\(plant\)/);
   assert.match(selectionPage, /function removePlant\(plant\)/);
-  assert.match(selectionPage, /setSelected\(\[\.\.\.new Set\(validSaved\)\]\)/);
+  assert.match(selectionPage, /setSelected\(\[\.\.\.new Set\(validSaved\)\]\.slice\(0, MAX_SEED_PACKETS\)\)/);
   assert.doesNotMatch(selectionPage, /setSelected\(\[\.\.\.new Set\(\[\.\.\.authoredDefaults/);
   assert.match(selectionPage, /تكلفة الطاقة عند زراعة النبتة/);
   assert.match(selectionPage, />✦ \{plant\.cost\}</);
