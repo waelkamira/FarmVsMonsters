@@ -38,4 +38,5 @@ test("battle HUD plant cards use the active stage roster and real Studio asset m
 test("Phaser applies stored background paths and binds HUD plant cards by plant identity",()=>{
  assert.match(battle,/backgroundAsset\.startsWith\("\/assets\/"\)/);
  assert.match(battle,/canonicalPlantId\(element\.plantId\)/);
+ assert.match(battle,/element\.asset\.startsWith\("\/api\/studio\/battle-hud\?asset="/);
 });
