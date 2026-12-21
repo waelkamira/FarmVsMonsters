@@ -151,7 +151,7 @@ async function applyStudioBattleHudLayout(scene) {
     for (const element of elements) {
       let targets = (direct[element.id] || []).filter(item => item?.active);
       if (!targets.length && /^plant-card-/.test(element.id)) {
-        const card = plantCards[Number(element.id.split("-").pop()) - 1];
+        const card = element.plantId ? scene.plantCardsByType?.[canonicalPlantId(element.plantId)] : plantCards[Number(element.id.split("-").pop()) - 1];
         if (card?.active) targets = [card];
       }
       if (element.id.startsWith("custom-button-")) {
