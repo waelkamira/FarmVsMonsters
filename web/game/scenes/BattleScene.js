@@ -106,6 +106,48 @@ const REFERENCE_CELL_SIZE = 160;
 const CHARACTER_CELL_OCCUPANCY = 0.72;
 // Keep seed packets clear of the top HUD while moving them slightly upward.
 const SEED_PACKET_ROW_Y = 144;
+async function applyStudioBattleHudLayout(scene) {
+  try {
+    const response = await fetch("/api/studio/battle-hud?stage=" + scene.stageNumber, { cache: "no-store", credentials: "same-origin" });
+    if (!response.ok) return;
+    const payload = await response.json();
+    const elements = Array.isArray(payload.layout?.elements) ? payload.layout.elements : [];
+    const direct = {
+      "energy": [scene.energyBank],\n      "score": [scene.hudLabelTexts?.[0], scene.hudValueTexts?.[0]],\n      "health": [scene.hudLabelTexts?.[1], scene.hudValueTexts?.[1]],\n      "stage-progress": [scene.hudLabelTexts?.[2], scene.hudValueTexts?.[2]],
+      "wave": [scene.waveProgressFrame, scene.waveProgressTrack, scene.waveProgressFill, scene.waveProgressMarker, scene.waveProgressLabel],
+      "monster-count": [scene.waveIcon, scene.waveBadge, scene.waveNumberLabel, scene.waveText],
+      "plant-tray": [scene.seedPacketTray],
+      "instruction": [scene.battleInstructionHint],\n      "message": [scene.messageText],\n      "battlefield": [scene.farmBackground],\n      "farmer": [scene.caveman],
+      "pause": [scene.battleMenuControl],
+      "menu": [scene.battleMenuControl],
+      "audio": [scene.audioButton]
+    };
+    const plantCards = Object.values(scene.plantCardsByType || {});
+    elements.forEach((element) => {
+      const targets = direct[element.id] || (/^plant-card-/.test(element.id) ? [plantCards[Number(element.id.split("-").pop()) - 1]] : []);
+      if (!targets.length) return;
+      targets.forEach((target, index) => {
+        if (!target?.active) return;
+        const x = Number(element.x), y = Number(element.y);
+        if (!Number.isFinite(x) || !Number.isFinite(y)) return;
+        target.setPosition(x, y);
+        target.setVisible(element.visible !== false);
+        target.setAlpha(Number.isFinite(element.opacity) ? element.opacity : 1);
+        target.setRotation((Number(element.rotation) || 0) * Math.PI / 180);
+        if (["plant-tray", "battlefield"].includes(element.id) && typeof target.setDisplaySize === "function") target.setDisplaySize(element.width, element.height);\n        if (element.id === "farmer" && typeof target.setScale === "function") { const bounds = target.getBounds?.(); if (bounds?.width > 0 && bounds?.height > 0) target.setScale(element.width / bounds.width, element.height / bounds.height); }
+        if (/^plant-card-/.test(element.id) && typeof target.setScale === "function") target.setScale(element.width / 82, element.height / 100);
+        if (element.asset?.startsWith("data:image/") && target.setTexture) {
+          const key = "studio-battle-hud-" + scene.stageNumber + "-" + element.id;
+          if (!scene.textures.exists(key)) scene.textures.addBase64(key, element.asset);
+          target.setTexture(key);
+        }
+      });
+    });
+  } catch (error) {
+    console.warn("Studio battle HUD layout could not be applied.", error);
+  }
+}
+
 // Reversible visual rarity palette for the current monster 01 archetypes.
 // White is the baseline; stronger archetypes receive progressively richer tints.
 const MONSTER_TIER_TINTS = { standard: 0xffffff };
@@ -997,7 +1039,7 @@ export default class BattleScene extends Scene {
     this.drawPlantingGrid();
     if (this.studioTestType === "plant") this.createStudioTestPlant();
     this.createHud();
-    createBattleHudButtons(this, translate);
+    createBattleHudButtons(this, translate);\n    applyStudioBattleHudLayout(this);
     this.createCaveman();
     this.bindInput();
     this.events.once("shutdown", () => {

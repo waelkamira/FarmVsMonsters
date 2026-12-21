@@ -1,0 +1,37 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+const read=path=>readFileSync(new URL(path,import.meta.url),"utf8");
+const page=read("../app/studio/battle-hud/page.js");
+const editor=read("../app/studio/battle-hud/BattleHudEditor.jsx");
+const route=read("../app/api/studio/battle-hud/route.js");
+const nav=read("../app/studio/StudioNavigation.jsx");
+const battle=read("../game/scenes/BattleScene.js");
+test("Studio exposes a per-stage visual battle HUD editor",()=>{
+ assert.match(page,/BattleHudEditor/);
+ assert.match(nav,/href: "\/studio\/battle-hud"/);
+ assert.match(editor,/setPointerCapture/);
+ assert.match(editor,/onPointerMove=\{pointerMove\}/);
+ assert.match(editor,/width/);
+ assert.match(editor,/height/);
+ assert.match(editor,/rotation/);
+ assert.match(editor,/opacity/);
+ assert.match(editor,/accept="image\/\*"/);
+ assert.match(editor,/تصدير التصميم/);
+ assert.match(editor,/استيراد تصميم/);
+});
+test("battle HUD layouts are authenticated and versioned on the Studio source branch",()=>{
+ assert.match(route,/verifyStudioSession/);
+ assert.match(route,/STUDIO_GITHUB_TOKEN/);
+ assert.match(route,/STUDIO_GITHUB_BRANCH/);
+ assert.match(route,/body\.sha/);
+ assert.match(route,/response\.status===409/);
+ assert.match(route,/battleHudLayouts\.json/);
+});
+test("battle runtime applies stage-specific positions and card artwork",()=>{
+ assert.match(battle,/applyStudioBattleHudLayout\(this\)/);
+ assert.match(battle,/\/api\/studio\/battle-hud\?stage=/);
+ assert.match(battle,/scene\.seedPacketTray/);
+ assert.match(battle,/scene\.plantCardsByType/);
+ assert.match(battle,/scene\.battleMenuControl/);
+});
