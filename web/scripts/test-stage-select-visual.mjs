@@ -87,14 +87,25 @@ try {
       assert.equal(await page.locator(".stage-loadout-enemy-card").count(), 4, "all stage enemy cards must render");
       assert.equal(await page.locator("html").getAttribute("dir"), locale === "ar" ? "rtl" : "ltr");
 
-      const firstCard = page.locator(".stage-loadout-card").first();
-      assert.equal(await firstCard.getAttribute("aria-pressed"), "true", "authored unlocked roster entries should seed the loadout");
-      await firstCard.click();
-      assert.equal(await firstCard.getAttribute("aria-pressed"), "false", "clicking a selected plant removes it");
-      assert.match(await page.locator(".stage-loadout-status strong").innerText(), /5\s*\/\s*6/);
-      await firstCard.click();
-      assert.equal(await firstCard.getAttribute("aria-pressed"), "true", "clicking again restores the plant");
-      assert.match(await page.locator(".stage-loadout-status strong").innerText(), /6\s*\/\s*6/);
+      assert.match(await page.locator(".stage-loadout-status strong").innerText(), /0\s*\/\s*6/, "new loadout starts empty and shows the six-packet capacity");
+      assert.equal(await page.locator(".stage-loadout-tray-slot").count(), 6, "six empty slots are shown when at least six plants are available");
+      await page.screenshot({ path: new URL("stage-select-" + viewport.width + "x" + viewport.height + "-" + locale + ".png", outputDirectory).pathname, fullPage: false });
+
+      await page.locator(".stage-loadout-card").first().click();
+      assert.match(await page.locator(".stage-loadout-status strong").innerText(), /1\s*\/\s*6/, "adding from the collection fills one loadout slot");
+      assert.equal(await page.locator(".stage-loadout-card").count(), 9, "a selected plant is removed from the collection to avoid duplicate display");
+      await page.locator(".stage-loadout-tray-remove").first().click();
+      assert.match(await page.locator(".stage-loadout-status strong").innerText(), /0\s*\/\s*6/, "removing from the loadout returns the plant to the collection");
+      assert.equal(await page.locator(".stage-loadout-card").count(), 10, "removed plant returns to the collection");
+
+      for (let index = 0; index < 6; index += 1) {
+        await page.locator(".stage-loadout-card").first().click();
+      }
+      assert.match(await page.locator(".stage-loadout-status strong").innerText(), /6\s*\/\s*6/, "loadout cannot exceed six plants");
+      assert.equal(await page.locator(".stage-loadout-card").count(), 4, "only unselected plants remain in the collection");
+      assert.equal(await page.locator(".stage-loadout-card").first().isDisabled(), true, "remaining plants are disabled when the six-slot limit is reached");
+      await page.locator(".stage-loadout-tray-remove").first().click();
+      assert.match(await page.locator(".stage-loadout-status strong").innerText(), /5\s*\/\s*6/, "removing a plant frees one slot");
       await page.mouse.move(5, 5);
 
       const geometry = await page.evaluate(() => {
