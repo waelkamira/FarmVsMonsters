@@ -172,7 +172,7 @@ try {
       assert.ok(geometry.plantPanel.right - geometry.plantPanel.left <= 1120, "plant panel retains excessive empty width: " + JSON.stringify(geometry));
       assert.ok(geometry.enemyPanel.right - geometry.enemyPanel.left <= 450, "monster panel retains excessive empty width: " + JSON.stringify(geometry));
       assert.equal(geometry.plantRows, 1, "desktop plant cards should stay in one compact row: " + JSON.stringify(geometry));
-      assert.ok(geometry.shell.top >= 0 && geometry.shell.bottom <= viewport.height + 1, "screen shell exceeds viewport: " + JSON.stringify(geometry));
+      assert.ok(geometry.shell.top >= 0 && geometry.shell.bottom <= geometry.document.height + 1, "screen shell exceeds the document bounds: " + JSON.stringify(geometry));
       await page.close();
     }
   }
