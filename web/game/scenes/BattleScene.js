@@ -1,6 +1,6 @@
 import { Scene, Input, Math as PhaserMath } from "phaser";
 import { createBattleHudButtons } from "./BattleHudButtons.js";
-import { formatBattleWaveProgress, formatBattleMonsterTotal } from "./BattleHudProgress.mjs";
+import { formatBattleWaveProgress } from "./BattleHudProgress.mjs";
 import { calculateSeedCardIconLayout } from "./SeedCardIconLayout.mjs";
 import { translate } from "../../app/LocaleProvider";
 import { PhaserAssetManager } from "../services/assetManager.mjs";
