@@ -221,10 +221,9 @@
 .stage-loadout-shell>:not(.stage-loadout-backdrop){position:relative;z-index:1}
 .stage-loadout-backdrop-image{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover;object-position:center center;filter:saturate(1.18) contrast(1.03) brightness(.9)}
 .stage-loadout-backdrop-atmosphere{position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,rgba(13,48,35,.18),rgba(11,44,34,.05) 45%,rgba(16,47,38,.42)),linear-gradient(0deg,rgba(20,73,35,.55),transparent 55%)}
-/* The global glass theme applies blur to every class containing "panel" or "loadout". Keep this screen glass-like, but never blur the farm image behind it. */
-html body .stage-loadout-shell .stage-loadout-panel,
-html body .stage-loadout-shell .stage-loadout-topbar .stage-loadout-back,
-html body .stage-loadout-shell .stage-loadout-topbar button{
+/* The global glass theme blurs every card/panel/loadout class. Keep all selector surfaces crisp over the farm image. */
+html body .stage-loadout-shell:is([class*="loadout"]),
+html body .stage-loadout-shell :is([class*="card"],[class*="panel"],[class*="loadout"],[class*="briefing"],[class*="notice"],[class*="board"],[class*="summary"],[class*="entry"],[class*="tile"],[class*="toolbar"],[class*="dialog"],[class*="modal"],[class*="popup"],[class*="popover"],[class*="dropdown"],[class*="window"]){
   -webkit-backdrop-filter:none!important;
   backdrop-filter:none!important;
 }
