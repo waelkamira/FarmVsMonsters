@@ -1487,19 +1487,37 @@ export default class BattleScene extends Scene {
       }
     }
     this.plantCardsByType = {};
-    const packetStartX = 164;
-    const packetGap = selectedTypes.length > 5 ? 88 : 96;
-    plantOptions.filter((plant) => selectedTypes.includes(plant.type)).forEach((plant, index) => {
-      this.plantCardsByType[plant.type] = this.createPlantCard(
-        packetStartX + index * packetGap,
-        plant.title,
-        String(plant.cost),
-        plant.type,
-        null,
-        plant.image,
-        SEED_PACKET_ROW_Y
-      );
-    });
+    const selectedPlantOptions = plantOptions.filter((plant) => selectedTypes.includes(plant.type));
+    const packetGap = 92;
+    if (selectedPlantOptions.length > 0) {
+      // One centered seed tray replaces the old split/edge-mounted plant banks.
+      // Its bounds grow with the selected loadout, while the top HUD remains clear.
+      const trayWidth = selectedPlantOptions.length * packetGap + 24;
+      this.seedPacketTray = this.add.graphics().setPosition(560, SEED_PACKET_ROW_Y).setDepth(43);
+      this.seedPacketTray.fillStyle(0x3f2818, 0.94);
+      this.seedPacketTray.fillRoundedRect(-trayWidth / 2, -56, trayWidth, 112, 22);
+      this.seedPacketTray.lineStyle(5, 0x9b6a31, 0.98);
+      this.seedPacketTray.strokeRoundedRect(-trayWidth / 2, -56, trayWidth, 112, 22);
+      this.seedPacketTray.lineStyle(2, 0xf3d28a, 0.94);
+      this.seedPacketTray.strokeRoundedRect(-trayWidth / 2 + 7, -49, trayWidth - 14, 98, 16);
+      this.seedPacketTray.fillStyle(0x1e5b39, 0.94);
+      this.seedPacketTray.fillRoundedRect(-trayWidth / 2 + 11, -45, trayWidth - 22, 90, 13);
+      this.seedPacketTray.lineStyle(1, 0xc3e6a1, 0.48);
+      this.seedPacketTray.strokeRoundedRect(-trayWidth / 2 + 11, -45, trayWidth - 22, 90, 13);
+
+      const packetStartX = 560 - ((selectedPlantOptions.length - 1) * packetGap) / 2;
+      selectedPlantOptions.forEach((plant, index) => {
+        this.plantCardsByType[plant.type] = this.createPlantCard(
+          packetStartX + index * packetGap,
+          plant.title,
+          String(plant.cost),
+          plant.type,
+          null,
+          plant.image,
+          SEED_PACKET_ROW_Y
+        );
+      });
+    }
 
     this.messageText = this.add.text(560, 574, "", {
       fontFamily: "Arial", fontSize: "18px", color: "#fffbe8", fontStyle: "bold",
