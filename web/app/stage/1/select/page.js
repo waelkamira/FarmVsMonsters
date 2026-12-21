@@ -284,7 +284,7 @@ export default function StageOneSeedSelectionPage() {
         <div className="stage-loadout-workspace">
         <section className="stage-loadout-plant-panel stage-loadout-compact-panel">
         <div className="stage-loadout-catalog-heading">
-          <div><strong>{ar ? "مجموعة النباتات" : "PLANT COLLECTION"}</strong><span>{ar ? "اضغط على بطاقة النبات لإضافته إلى التشكيلة" : "Press + to move a plant into your loadout"}</span><span className="stage-loadout-cost-legend"><b aria-hidden="true">🍄</b> {ar ? "تكلفة النبات بالفطر" : "Plant cost in mushrooms"}</span></div>
+          <div><strong>{ar ? "مجموعة النباتات" : "PLANT COLLECTION"}</strong><span>{ar ? "اضغط على بطاقة النبات لإضافته إلى التشكيلة" : "Select a plant card to add it to your loadout"}</span><span className="stage-loadout-cost-legend"><b aria-hidden="true">🍄</b> {ar ? "تكلفة النبات بالفطر" : "Plant cost in mushrooms"}</span></div>
           <span>{selectablePlantCount} {ar ? "متاحة للاختيار" : "AVAILABLE TO ADD"}</span>
         </div>
         <div className="stage-loadout-grid stage-loadout-grid-reference stage-loadout-catalog-scroll">
@@ -312,7 +312,7 @@ export default function StageOneSeedSelectionPage() {
                     ? <StudioAssetThumbnail asset={plant} src={plant.image} alt="" className="stage-loadout-atlas-first-frame" decorative thumbnailFit="contain" viewportWidth={90} viewportHeight={150} thumbnailPadding={2} />
                     : <SpriteThumbnail src={plant.image} rows={plant.rows || 1} columns={plant.columns || 1} frameCount={plant.frameCount} alt="" className="stage-loadout-atlas-first-frame" decorative fit="contain" viewportWidth={90} viewportHeight={150} fitPadding={2} />}
                 </span>
-                <span className="stage-loadout-card-cost" aria-label={ar ? `تكلفة الطاقة ${plant.cost}` : `Energy cost ${plant.cost}`}><strong>{plant.cost}</strong></span>
+                <span className="stage-loadout-card-cost" aria-label={ar ? `تكلفة النبات ${plant.cost} فطراً` : `Plant cost ${plant.cost} mushrooms`}><strong>{plant.cost}</strong></span>
               </button>
             );
           })}
