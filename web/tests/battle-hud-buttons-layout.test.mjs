@@ -55,6 +55,8 @@ test("battle information is aligned on one top row while plant cards remain inde
   assert.match(scene, /waveText = this\\.add\\.text\\(890, barY \\+ 8/);
   assert.match(scene, /this\\.hudLabelTexts = counters\\.map/);
   assert.match(scene, /"صحة المزرعة"/);
+  assert.match(scene, /battleInstructionHint = this\.add\.text/);
+  assert.match(scene, /اختر بطاقة نبتة/);
   assert.match(scene, /waveProgressMarker\?\.setX\(615 \+ trackWidth \* progress\)/);
   assert.match(scene, /plantCardsByType/);
 });
