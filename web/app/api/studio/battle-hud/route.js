@@ -39,11 +39,11 @@ async function readAll(){
  return {layouts,sha:meta.sha||null,headSha:ref?.object?.sha||null};
 }
 function imageData(value){
- if(typeof value!=="string")return null;
- const match=value.match(/^data:image\/(png|jpeg|jpg|webp|gif);base64,([A-Za-z0-9+/=\r\n]+)$/i);
+ if(typeof value!=="string"||value.length>12_000_000)return null;
+ const match=value.match(/^data:image\/(png|jpeg|jpg|webp|gif|svg\+xml);base64,([A-Za-z0-9+/=\r\n]+)$/i);
  if(!match)return null;
  const type=match[1].toLowerCase();
- return {mime:"image/"+(type==="jpg"?"jpeg":type),extension:type==="jpeg"||type==="jpg"?"jpg":type,content:match[2].replace(/\s/g,"")};
+ return {mime:"image/"+(type==="jpg"?"jpeg":type),extension:type==="jpeg"||type==="jpg"?"jpg":type==="svg+xml"?"svg":type,content:match[2].replace(/\s/g,"")};
 }
 function safeAssetPath(value){
  return typeof value==="string"&&value.startsWith("/assets/")&&!value.includes("..")&&!value.startsWith("//");
