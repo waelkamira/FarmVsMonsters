@@ -1549,7 +1549,7 @@ export default class BattleScene extends Scene {
       );
       const remaining = nextReadyAt - (Number(state?.timeMs) || 0);
       const incoming = entity.alive !== false && (
-        state?.phase === "attack" || (remaining > 0 && remaining <= 900)
+        state?.phase === "attacking" || (remaining > 0 && remaining <= 900)
       );
       warning.setVisible(incoming);
       if (incoming) warning.setScale(remaining > 0 && remaining <= 350 ? 1.18 : 1);
