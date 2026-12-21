@@ -223,9 +223,9 @@ export default function StageOneSeedSelectionPage() {
       className="stage-loadout-shell stage-loadout-reference"
       dir={ar ? "rtl" : "ltr"}
     >
-      <div className="stage-loadout-backdrop world-battlefield-showcase" aria-hidden="true">
-        <img className="stage-loadout-backdrop-image world-battlefield-image" src="/assets/items/ui/background.jpeg" alt="" />
-        <div className="stage-loadout-backdrop-atmosphere world-battlefield-atmosphere" />
+      <div className="stage-loadout-backdrop" aria-hidden="true">
+        <img className="stage-loadout-backdrop-image" src="/assets/items/ui/background.jpeg" alt="" />
+        <div className="stage-loadout-backdrop-atmosphere" />
         <div className="battlefield-ground-glow" />
       </div>
       <header className="stage-loadout-topbar">
