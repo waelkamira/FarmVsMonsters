@@ -1507,6 +1507,19 @@ export default class BattleScene extends Scene {
       stroke: "#173f2b", strokeThickness: 3, resolution: 2,
       shadow: { offsetX: 0, offsetY: 3, color: "#102d1c", blur: 7, fill: true }
     }).setOrigin(0.5, 1).setDepth(52);
+    const instructionLocale = window.localStorage.getItem("farmVsMonsters.language") || "ar";
+    this.battleInstructionHint = this.add.text(
+      560,
+      646,
+      instructionLocale === "ar"
+        ? "١ اختر بطاقة نبتة  •  ٢ اختر خلية فارغة  •  ٣ اجمع الطاقة  •  ٤ احمِ المزرعة"
+        : "1 Choose a plant  •  2 Select an empty cell  •  3 Collect energy  •  4 Defend the farm",
+      {
+        fontFamily: "Arial", fontSize: "12px", color: "#f5ffe8", fontStyle: "bold",
+        backgroundColor: "rgba(25,70,38,0.82)", padding: { x: 16, y: 7 },
+        stroke: "#173f2b", strokeThickness: 2, resolution: 2, align: "center"
+      }
+    ).setOrigin(0.5).setDepth(52);
   }
 
   attachEntityHealthBar(entity, kind) {
