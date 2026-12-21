@@ -47,7 +47,7 @@ const translations = {
   "A Monster 01 has joined the raid: quick, but easier to bring down.": "انضم الوحش 01 إلى الهجوم: سريع لكنه أسهل في الهزيمة.",
   "A Monster 01 is approaching: slow, heavily plated, and tough to stop.": "الوحش 01 يقترب: بطيء ومدرع بشدة ويصعب إيقافه.",
   "Mushroom chosen. Select an empty soil plot to produce energy.": "اخترت الفطر. حدد مساحة ترابية فارغة لإنتاج الطاقة.",
-  "BATTLE PAUSED": "المعركة متوقفة مؤقتاً", "RESUME": "متابعة", "RESTART": "إعادة البدء", "SETTINGS": "الإعدادات", "MAIN MENU": "القائمة الرئيسية",
+  "BATTLE PAUSED": "المعركة متوقفة مؤقتاً", "RESUME": "متابعة", "RESTART": "إعادة البدء", "SETTINGS": "الإعدادات", "MAIN MENU": "القائمة الرئيسية", "BACK TO STAGE": "العودة إلى المرحلة",
   "Energy Mushroom planted! It will produce collectible energy.": "تمت زراعة فطر الطاقة! سينتج طاقة قابلة للجمع.",
   "Plant uprooted. Its full energy cost was refunded; choose any empty soil cell to replant.": "تم اقتلاع النبتة وإعادة كامل تكلفتها من الطاقة. اختر خلية ترابية فارغة لإعادة الزراعة.",
   "Club hit!": "ضربة بالهراوة!", "No monster is close enough for the club.": "لا يوجد وحش قريب بما يكفي لضربه بالهراوة.",

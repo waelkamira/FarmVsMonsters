@@ -1,6 +1,6 @@
 import { Scene, Input, Math as PhaserMath } from "phaser";
 import { createBattleHudButtons } from "./BattleHudButtons.js";
-import { formatBattleWaveProgress, formatBattleMonsterTotal } from "./BattleHudProgress.mjs";
+import { formatBattleWaveProgress } from "./BattleHudProgress.mjs";
 import { calculateSeedCardIconLayout } from "./SeedCardIconLayout.mjs";
 import { translate } from "../../app/LocaleProvider";
 import { PhaserAssetManager } from "../services/assetManager.mjs";
@@ -105,7 +105,7 @@ const CELL_H = GRID_HEIGHT / LANES;
 const REFERENCE_CELL_SIZE = 160;
 const CHARACTER_CELL_OCCUPANCY = 0.72;
 // Keep seed packets clear of the top HUD while moving them slightly upward.
-const SEED_PACKET_ROW_Y = 102;
+const SEED_PACKET_ROW_Y = 112;
 // Reversible visual rarity palette for the current monster 01 archetypes.
 // White is the baseline; stronger archetypes receive progressively richer tints.
 const MONSTER_TIER_TINTS = { standard: 0xffffff };
@@ -549,6 +549,7 @@ export default class BattleScene extends Scene {
           const target = this.testArenaTarget;
           monster.alive = true;
           monster.hp = Math.max(1, Number(monster.maxHp) || Number(monster.hp) || 1);
+          this.refreshEntityHealthBar(monster);
           if (target?.view?.active) {
             const targetPoint = this.gridCellCenter(target.col, monster.row);
             const targetLanePoint = this.worldToLane(targetPoint);
@@ -1258,7 +1259,7 @@ export default class BattleScene extends Scene {
         this.plantingGrid.fillPoints(polygon, true);
       }
     }
-    this.plantingGrid.lineStyle(1.35, 0x315d25, 0.34);
+    this.plantingGrid.lineStyle(2.1, 0x24451f, 0.72);
     for (let row = 0; row <= LANES; row += 1) {
       for (let col = 0; col < COLUMNS; col += 1) {
         const start = GRID_NODES[row][col];
@@ -1354,22 +1355,24 @@ export default class BattleScene extends Scene {
     this.energyBank.add([energyFrame, energyIcon, this.energyValueText]);
 
     const counters = [
-      { x: 170, icon: "🪙", textX: 214, width: 88 },
-      { x: 266, icon: "", textX: 300, width: 88, texture: "hud-health-icon" },
-      { x: 362, icon: "🌱", textX: 406, width: 88 },
-      { x: 458, icon: "👾", textX: 506, width: 96 },
+      { x: 170, width: 88 },
+      { x: 266, width: 88 },
+      { x: 362, width: 88 },
+      { x: 458, width: 96 },
     ];
-    this.hudValueTexts = counters.map((counter) => {
+    this.hudLabelTexts = counters.map((counter) => {
       glass(counter.x + counter.width / 2, counter.width);
-      if (counter.texture && this.textures.exists(counter.texture)) {
-        this.add.image(counter.x + 20, barY, counter.texture)
-          .setDisplaySize(20, 20).setDepth(44);
-      }
-      return this.add.text(counter.textX, barY, (counter.icon ? counter.icon + " " : "") + "0", {
-        fontFamily: "Arial", fontSize: "12px", color: "#f4fff1", fontStyle: "bold",
-        stroke: "#17442d", strokeThickness: 2, resolution: 2
-      }).setOrigin(counter.texture ? 0 : 0.5, 0.5).setDepth(44);
+      return this.add.text(counter.x + counter.width / 2, barY - 9, "", {
+        fontFamily: "Arial", fontSize: "8px", color: "#e5f6df", fontStyle: "bold",
+        stroke: "#17442d", strokeThickness: 1.5, resolution: 2, align: "center"
+      }).setOrigin(0.5).setDepth(44);
     });
+    this.hudValueTexts = counters.map((counter) =>
+      this.add.text(counter.x + counter.width / 2, barY + 9, "0", {
+        fontFamily: "Arial", fontSize: "12px", color: "#fff4c8", fontStyle: "bold",
+        stroke: "#17442d", strokeThickness: 2, resolution: 2, align: "center"
+      }).setOrigin(0.5).setDepth(44)
+    );
 
     this.waveProgressFrame = this.add.image(680, barY, "hud-wave-frame")
       .setDisplaySize(170, 38).setDepth(42);
@@ -1387,8 +1390,12 @@ export default class BattleScene extends Scene {
     this.waveIcon = this.add.image(845, barY, "hud-wave-icon")
       .setDisplaySize(26, 26).setDepth(44);
     this.waveBadge = this.add.image(890, barY, "hud-wave-badge")
-      .setDisplaySize(42, 36).setDepth(43);
-    this.waveText = this.add.text(890, barY, "1/5", {
+      .setDisplaySize(58, 38).setDepth(43);
+    this.waveNumberLabel = this.add.text(890, barY - 8, "", {
+      fontFamily: "Arial", fontSize: "8px", color: "#fff4c8", fontStyle: "bold",
+      stroke: "#17442d", strokeThickness: 1.5, resolution: 2, align: "center"
+    }).setOrigin(0.5).setDepth(45);
+    this.waveText = this.add.text(890, barY + 8, "1/5", {
       fontFamily: "Arial", fontSize: "12px", color: "#fff4c8", fontStyle: "bold",
       stroke: "#17442d", strokeThickness: 2, resolution: 2, align: "center"
     }).setOrigin(0.5).setDepth(45);
@@ -1481,7 +1488,7 @@ export default class BattleScene extends Scene {
     }
     this.plantCardsByType = {};
     const packetStartX = 164;
-    const packetGap = selectedTypes.length > 5 ? 78 : 90;
+    const packetGap = selectedTypes.length > 5 ? 88 : 96;
     plantOptions.filter((plant) => selectedTypes.includes(plant.type)).forEach((plant, index) => {
       this.plantCardsByType[plant.type] = this.createPlantCard(
         packetStartX + index * packetGap,
@@ -1495,11 +1502,72 @@ export default class BattleScene extends Scene {
     });
 
     this.messageText = this.add.text(560, 574, "", {
-      fontFamily: "Arial", fontSize: "15px", color: "#ffffff", fontStyle: "bold",
-      backgroundColor: "rgba(255,255,255,0.18)", padding: { x: 18, y: 8 }, align: "center",
-      stroke: "#24466b", strokeThickness: 3, resolution: 2,
-      shadow: { offsetX: 0, offsetY: 2, color: "#17314f", blur: 5, fill: true }
-    }).setOrigin(0.5, 1).setDepth(42);
+      fontFamily: "Arial", fontSize: "18px", color: "#fffbe8", fontStyle: "bold",
+      backgroundColor: "rgba(28,78,42,0.88)", padding: { x: 22, y: 11 }, align: "center",
+      wordWrap: { width: 620, useAdvancedWrap: true },
+      stroke: "#173f2b", strokeThickness: 3, resolution: 2,
+      shadow: { offsetX: 0, offsetY: 3, color: "#102d1c", blur: 7, fill: true }
+    }).setOrigin(0.5, 1).setDepth(52);
+    const instructionLocale = window.localStorage.getItem("farmVsMonsters.language") || "ar";
+    this.battleInstructionHint = this.add.text(
+      560,
+      646,
+      instructionLocale === "ar"
+        ? "١ اختر بطاقة نبتة  •  ٢ اختر خلية فارغة  •  ٣ اجمع الطاقة  •  ٤ احمِ المزرعة"
+        : "1 Choose a plant  •  2 Select an empty cell  •  3 Collect energy  •  4 Defend the farm",
+      {
+        fontFamily: "Arial", fontSize: "12px", color: "#f5ffe8", fontStyle: "bold",
+        backgroundColor: "rgba(25,70,38,0.82)", padding: { x: 16, y: 7 },
+        stroke: "#173f2b", strokeThickness: 2, resolution: 2, align: "center"
+      }
+    ).setOrigin(0.5).setDepth(52);
+  }
+
+  attachEntityHealthBar(entity, kind) {
+    if (!entity?.view?.active || entity.healthBar) return;
+    const bounds = entity.view.getBounds?.();
+    const width = kind === "monster" ? 52 : 46;
+    const height = 7;
+    const offsetY = -Math.max(34, Number(bounds?.height) * 0.86 || 0) - 10;
+    const bar = this.add.container(0, offsetY).setDepth(100);
+    const background = this.add.rectangle(0, 0, width, height, 0x18251a, 0.92)
+      .setStrokeStyle(1, 0xf4f0d4, 0.9);
+    const fill = this.add.rectangle(-width / 2 + 1, 0, width - 2, 4, 0x78df69, 1)
+      .setOrigin(0, 0.5);
+    const warning = kind === "monster"
+      ? this.add.text(0, -13, "!", {
+          fontFamily: "Arial", fontSize: "16px", color: "#fff2a6", fontStyle: "bold",
+          stroke: "#7b2018", strokeThickness: 4, resolution: 2
+        }).setOrigin(0.5).setVisible(false)
+      : null;
+    bar.add(warning ? [background, fill, warning] : [background, fill]);
+    entity.view.add(bar);
+    entity.healthBar = { bar, fill, warning, width, kind };
+    this.refreshEntityHealthBar(entity);
+  }
+
+  refreshEntityHealthBar(entity) {
+    const healthBar = entity?.healthBar;
+    if (!healthBar?.bar?.active || !entity?.view?.active) return;
+    const maxHp = Math.max(1, Number(entity.maxHp) || Number(entity.hp) || 1);
+    const ratio = PhaserMath.Clamp((Number(entity.hp) || 0) / maxHp, 0, 1);
+    healthBar.fill.setDisplaySize(Math.max(0, (healthBar.width - 2) * ratio), 4);
+    healthBar.fill.setFillStyle(ratio > 0.55 ? 0x78df69 : ratio > 0.25 ? 0xf2c84b : 0xe85a4f, 1);
+    const warning = healthBar.warning;
+    if (warning) {
+      const state = entity.unifiedCombatState;
+      const readyAt = Object.values(state?.attackReadyAt || {}).filter(Number.isFinite);
+      const nextReadyAt = Math.max(
+        Number(state?.globalReadyAt) || 0,
+        readyAt.length ? Math.min(...readyAt) : 0
+      );
+      const remaining = nextReadyAt - (Number(state?.timeMs) || 0);
+      const incoming = entity.alive !== false && (
+        state?.phase === "attacking" || (remaining > 0 && remaining <= 900)
+      );
+      warning.setVisible(incoming);
+      if (incoming) warning.setScale(remaining > 0 && remaining <= 350 ? 1.18 : 1);
+    }
   }
 
   measureSeedCardIconBounds(texture, frame) {
@@ -1554,11 +1622,11 @@ export default class BattleScene extends Scene {
     // Plant cards keep their existing glass surface and contents; only the outer frame artwork is removed.
     // Frosted gradient layer is inserted between frame art and interactive/content sprites.
     const cardGlass = this.add.graphics();
-    cardGlass.fillStyle(0x9fe0a2, 0.28); cardGlass.fillRoundedRect(-34, -37, 68, 74, 9);
-    cardGlass.fillStyle(0xffffff, 0.24); cardGlass.fillRoundedRect(-32, -35, 64, 30, 7);
-    cardGlass.fillStyle(0x286b43, 0.12); cardGlass.fillRoundedRect(-32, -2, 64, 36, 7);
-    cardGlass.lineStyle(1.25, 0xffffff, 0.9); cardGlass.strokeRoundedRect(-34, -37, 68, 74, 9);
-    cardGlass.lineStyle(1, 0x286b43, 0.3); cardGlass.strokeRoundedRect(-31, -34, 62, 68, 7);
+    cardGlass.fillStyle(0x9fe0a2, 0.28); cardGlass.fillRoundedRect(-41, -43, 82, 86, 10);
+    cardGlass.fillStyle(0xffffff, 0.24); cardGlass.fillRoundedRect(-39, -41, 78, 35, 8);
+    cardGlass.fillStyle(0x286b43, 0.12); cardGlass.fillRoundedRect(-39, -4, 78, 43, 8);
+    cardGlass.lineStyle(1.5, 0xffffff, 0.9); cardGlass.strokeRoundedRect(-41, -43, 82, 86, 10);
+    cardGlass.lineStyle(1, 0x286b43, 0.3); cardGlass.strokeRoundedRect(-38, -40, 76, 80, 8);
     let icon;
     if (imageKey && this.textures.exists(imageKey)) {
       const studioPlant = this.studioPlantsByType?.[type];
@@ -1594,19 +1662,19 @@ export default class BattleScene extends Scene {
     // imported Atlas frames and makes the cost easy to scan across the row.
     const costBadge = this.add.graphics();
     costBadge.fillStyle(0x173f2b, 0.94);
-    costBadge.fillRoundedRect(-23, 35, 46, 19, 9);
+    costBadge.fillRoundedRect(-27, 42, 54, 21, 10);
     costBadge.lineStyle(1, 0xffe6a1, 0.95);
-    costBadge.strokeRoundedRect(-23, 35, 46, 19, 9);
+    costBadge.strokeRoundedRect(-27, 42, 54, 21, 10);
     costBadge.lineStyle(1, 0xffffff, 0.28);
-    costBadge.strokeRoundedRect(-21, 37, 42, 15, 7);
-    const cost = this.add.text(0, 44.5, locked ? "🔒" : "🍄 " + costLabel, {
-      fontFamily: "Arial", fontSize: "11px", color: "#fff7d6", fontStyle: "bold",
+    costBadge.strokeRoundedRect(-25, 44, 50, 17, 8);
+    const cost = this.add.text(0, 52.5, locked ? "🔒" : "🍄 " + costLabel, {
+      fontFamily: "Arial", fontSize: "12px", color: "#fff7d6", fontStyle: "bold",
       stroke: "#173f2b", strokeThickness: 2, resolution: 2, align: "center"
     }).setOrigin(0.5);
-    const cooldownOverlay = this.add.rectangle(0, -1, 64, 72, 0x1a160f, 0.72).setVisible(false);
-    const cooldownLabel = this.add.text(0, -1, "", { fontFamily: "Arial", fontSize: "20px", color: "#fff4d6", fontStyle: "bold", stroke: "#382312", strokeThickness: 4, resolution: 2 }).setOrigin(0.5).setVisible(false);
+    const cooldownOverlay = this.add.rectangle(0, -1, 78, 84, 0x1a160f, 0.72).setVisible(false);
+    const cooldownLabel = this.add.text(0, -1, "", { fontFamily: "Arial", fontSize: "22px", color: "#fff4d6", fontStyle: "bold", stroke: "#382312", strokeThickness: 4, resolution: 2 }).setOrigin(0.5).setVisible(false);
     card.setData("cooldownOverlay", cooldownOverlay); card.setData("cooldownLabel", cooldownLabel);
-    const panel = this.add.rectangle(0, 0, 80, 92, 0xffffff, 0).setInteractive({ useHandCursor: true });
+    const panel = this.add.rectangle(0, 0, 84, 108, 0xffffff, 0).setInteractive({ useHandCursor: true });
     panel.setData("cooldownOverlay", cooldownOverlay); panel.setData("cooldownLabel", cooldownLabel);
     card.add([cardGlass, panel, icon, costBadge, cost, cooldownOverlay, cooldownLabel]);
     if (locked) card.setAlpha(0.78);
@@ -2123,6 +2191,7 @@ export default class BattleScene extends Scene {
     };
     this.studioTestPlant = plant;
     this.plants = (this.plants || []).filter((entry) => !entry.studioTestTarget);
+    this.attachEntityHealthBar(plant, "plant");
     this.plants.push(plant);
     this.updatePlantIdleMotion(plant, 0);
     this.recordStudioTestEvent("spawn", "plant", { played: Boolean(view.active) });
@@ -3338,6 +3407,7 @@ export default class BattleScene extends Scene {
     const plant = {
       ...placement.plant,
       x, y,
+      maxHp: Math.max(1, Number(config.hp) || Number(placement.plant.hp) || 1),
       cooldown: 0,
       productionTimer: studioProfile.mode === "energy" ? config.productionInterval : undefined,
       productionCount: 0,
@@ -3350,6 +3420,7 @@ export default class BattleScene extends Scene {
       plant.idleBaseScaleY = plant.view.scaleY || 1;
       plant.idlePhaseMs = ((col * 137) + (row * 223)) % Math.max(1, idleProfile.durationMs);
     }
+    this.attachEntityHealthBar(plant, "plant");
     this.plants.push(plant);
     this.playPlantingArrivalEffect(x, y, row, plant.view);
     this.startEntityEffects(plant, this.effectIdsForPlantType(type), plant.view, 1);
@@ -4322,6 +4393,7 @@ export default class BattleScene extends Scene {
     if (!monster) return;
     monster.alive = true;
     monster.hp = Math.max(1, Number(monster.maxHp) || Number(monster.hp) || 1);
+    this.refreshEntityHealthBar(monster);
     monster.activeStatusEffects = {};
     monster.pvzStatusFx?.clear?.();
     if (monster.hitFlashTimer) { monster.hitFlashTimer.remove(false); monster.hitFlashTimer = null; }
@@ -4374,6 +4446,7 @@ export default class BattleScene extends Scene {
           this.incomingMonsterDamageMultiplier(monster, binding.ignoreArmor === true);
         const instantDamage = this.isStudioPlaytest ? Math.min(statusDamage, Math.max(0, monster.hp - 1)) : statusDamage;
         monster.hp = applyHitPointsDamage(monster.hp, instantDamage).hp;
+        this.refreshEntityHealthBar(monster);
         if (instantDamage > 0 && monster.hp > 0) monster.unifiedIncomingHit = true;
         if (monster.hp <= 0) { this.damageMonsterIfNeeded(monster); return; }
       }
@@ -4511,6 +4584,7 @@ export default class BattleScene extends Scene {
     if (damage > 0 && monster.alive) {
       const appliedDamage = this.isStudioPlaytest ? Math.min(damage, Math.max(0, monster.hp - 1)) : damage;
       monster.hp = applyHitPointsDamage(monster.hp, appliedDamage).hp;
+      this.refreshEntityHealthBar(monster);
       if (monster.hp > 0 && appliedDamage > 0) monster.unifiedIncomingHit = true;
       if (monster.hp <= 0) this.damageMonsterIfNeeded(monster);
     }
@@ -5369,6 +5443,7 @@ export default class BattleScene extends Scene {
       knockedPlants: new Set(),
       voiceCooldown: PhaserMath.Between(4200, 8500)
     };
+    this.attachEntityHealthBar(monsterRecord, "monster");
     if (studioCutoutRig) {
       studioCutoutRig.onComplete((stateId) => {
         if (!monsterRecord?.alive || stateId === "death") return;
@@ -5972,6 +6047,7 @@ export default class BattleScene extends Scene {
             : 1;
           const damage = Math.max(0, Math.round(event.damage * attackMultiplier * stageDamageMultiplier * targetDamageMultiplier));
           plant.hp = applyHitPointsDamage(plant.hp, damage).hp;
+          this.refreshEntityHealthBar(plant);
           const targetPoint = this.effectPoint(plant.view);
           this.playEffects(this.effectIdsForMonster(monster), "hit", targetPoint, { facing: isCharmed ? 1 : -1 });
           if (event.effects?.length) this.playEffects(event.effects, "hit", targetPoint);
@@ -6250,6 +6326,7 @@ export default class BattleScene extends Scene {
         }
       }
       this.updateUnifiedCombatMonster(monster, delta, statusModifiers);
+      this.refreshEntityHealthBar(monster);
       if (this.gameOver) return;
     }
     this.monsters = this.monsters.filter((m) => m.alive);
@@ -6490,6 +6567,7 @@ export default class BattleScene extends Scene {
         if (targetIsAlive) {
           const impactedTarget = shot.target;
           impactedTarget.hp = applyHitPointsDamage(impactedTarget.hp, shot.damage).hp;
+          this.refreshEntityHealthBar(impactedTarget);
           if (impactedTarget.hp > 0) this.playAtlasCharacterAudio(impactedTarget.studioPlant, "hurt", impactedTarget);
           if (!shot.independent || shot.monster?.alive) this.emitMonsterEvent(shot.monster, "projectile-impact", { target: impactedTarget, point: { x: point.x, y: point.y } });
           this.effectDirector?.playAssigned(shot.effects, "hit", { x: point.x, y: point.y, view: impactedTarget.view });
@@ -6927,6 +7005,7 @@ export default class BattleScene extends Scene {
       this.playEffects(this.effectIdsForMonster(monster), "damaged", effectPoint, { facing: -1 });
     }
     monster.hp = applyHitPointsDamage(monster.hp, amount).hp;
+    this.refreshEntityHealthBar(monster);
     if (monster.hp > 0) monster.unifiedIncomingHit = true;
     const authoredHurt = this.emitMonsterEvent(monster, "hurt");
     if (!authoredHurt.hasSound) this.playMonsterHitSound();
@@ -7520,19 +7599,21 @@ export default class BattleScene extends Scene {
   }
 
   refreshHud() {
+    const locale = window.localStorage.getItem("farmVsMonsters.language") || "en";
+    const labels = locale === "ar"
+      ? ["العملات", "صحة المزرعة", "النباتات المزروعة", "الوحوش المهزومة"]
+      : ["COINS", "FARM HEALTH", "PLANTS", "DEFEATED"];
     const values = [
-      "🪙 " + this.coins,
+      String(this.coins),
       this.houseHealth + "%",
-      "🌱 " + this.livingPlantCount(),
-      formatBattleMonsterTotal(this.totalDefeatedMonsters, this.totalConfiguredMonsters, window.localStorage.getItem("farmVsMonsters.language") || "en"),
+      String(this.livingPlantCount()),
+      this.totalDefeatedMonsters + "/" + this.totalConfiguredMonsters,
     ];
     if (this.energyValueText) this.energyValueText.setText(String(this.energy));
-    if (this.hudValueTexts) {
-      this.hudValueTexts.forEach((text, index) => text.setText(values[index]));
-    }
-    if (this.waveText) {
-      this.waveText.setText(Math.min(this.wave, this.totalWaves) + "/" + this.totalWaves);
-    }
+    if (this.hudLabelTexts) this.hudLabelTexts.forEach((text, index) => text.setText(labels[index]));
+    if (this.hudValueTexts) this.hudValueTexts.forEach((text, index) => text.setText(values[index]));
+    if (this.waveNumberLabel) this.waveNumberLabel.setText(locale === "ar" ? "الموجة" : "WAVE");
+    if (this.waveText) this.waveText.setText(Math.min(this.wave, this.totalWaves) + "/" + this.totalWaves);
     if (this.waveProgressFill && this.waveProgressTrack) {
       // Progress reflects defeated enemies, not merely how many have spawned.
       const defeated = Math.min(this.waveDefeatedMonsters || 0, this.waveSize);
@@ -7543,6 +7624,7 @@ export default class BattleScene extends Scene {
       this.waveProgressMarker?.setX(615 + trackWidth * progress);
       this.waveProgressLabel?.setText(formatBattleWaveProgress(this.wave, defeated, this.waveSize, window.localStorage.getItem("farmVsMonsters.language") || "en"));
     }
+    for (const entity of [...(this.plants || []), ...(this.monsters || [])]) this.refreshEntityHealthBar(entity);
     for (const [type, panel] of Object.entries(this.plantCardsByType || {})) {
       const remaining = this.getSeedPacketCooldownRemaining(type);
       const overlay = panel.getData("cooldownOverlay");
