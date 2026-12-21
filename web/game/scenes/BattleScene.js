@@ -1258,7 +1258,7 @@ export default class BattleScene extends Scene {
         this.plantingGrid.fillPoints(polygon, true);
       }
     }
-    this.plantingGrid.lineStyle(1.35, 0x315d25, 0.34);
+    this.plantingGrid.lineStyle(2.1, 0x24451f, 0.72);
     for (let row = 0; row <= LANES; row += 1) {
       for (let col = 0; col < COLUMNS; col += 1) {
         const start = GRID_NODES[row][col];
@@ -1354,22 +1354,24 @@ export default class BattleScene extends Scene {
     this.energyBank.add([energyFrame, energyIcon, this.energyValueText]);
 
     const counters = [
-      { x: 170, icon: "🪙", textX: 214, width: 88 },
-      { x: 266, icon: "", textX: 300, width: 88, texture: "hud-health-icon" },
-      { x: 362, icon: "🌱", textX: 406, width: 88 },
-      { x: 458, icon: "👾", textX: 506, width: 96 },
+      { x: 170, width: 88 },
+      { x: 266, width: 88 },
+      { x: 362, width: 88 },
+      { x: 458, width: 96 },
     ];
-    this.hudValueTexts = counters.map((counter) => {
+    this.hudLabelTexts = counters.map((counter) => {
       glass(counter.x + counter.width / 2, counter.width);
-      if (counter.texture && this.textures.exists(counter.texture)) {
-        this.add.image(counter.x + 20, barY, counter.texture)
-          .setDisplaySize(20, 20).setDepth(44);
-      }
-      return this.add.text(counter.textX, barY, (counter.icon ? counter.icon + " " : "") + "0", {
-        fontFamily: "Arial", fontSize: "12px", color: "#f4fff1", fontStyle: "bold",
-        stroke: "#17442d", strokeThickness: 2, resolution: 2
-      }).setOrigin(counter.texture ? 0 : 0.5, 0.5).setDepth(44);
+      return this.add.text(counter.x + counter.width / 2, barY - 9, "", {
+        fontFamily: "Arial", fontSize: "8px", color: "#e5f6df", fontStyle: "bold",
+        stroke: "#17442d", strokeThickness: 1.5, resolution: 2, align: "center"
+      }).setOrigin(0.5).setDepth(44);
     });
+    this.hudValueTexts = counters.map((counter) =>
+      this.add.text(counter.x + counter.width / 2, barY + 9, "0", {
+        fontFamily: "Arial", fontSize: "12px", color: "#fff4c8", fontStyle: "bold",
+        stroke: "#17442d", strokeThickness: 2, resolution: 2, align: "center"
+      }).setOrigin(0.5).setDepth(44)
+    );
 
     this.waveProgressFrame = this.add.image(680, barY, "hud-wave-frame")
       .setDisplaySize(170, 38).setDepth(42);
@@ -1387,8 +1389,12 @@ export default class BattleScene extends Scene {
     this.waveIcon = this.add.image(845, barY, "hud-wave-icon")
       .setDisplaySize(26, 26).setDepth(44);
     this.waveBadge = this.add.image(890, barY, "hud-wave-badge")
-      .setDisplaySize(42, 36).setDepth(43);
-    this.waveText = this.add.text(890, barY, "1/5", {
+      .setDisplaySize(58, 38).setDepth(43);
+    this.waveNumberLabel = this.add.text(890, barY - 8, "", {
+      fontFamily: "Arial", fontSize: "8px", color: "#fff4c8", fontStyle: "bold",
+      stroke: "#17442d", strokeThickness: 1.5, resolution: 2, align: "center"
+    }).setOrigin(0.5).setDepth(45);
+    this.waveText = this.add.text(890, barY + 8, "1/5", {
       fontFamily: "Arial", fontSize: "12px", color: "#fff4c8", fontStyle: "bold",
       stroke: "#17442d", strokeThickness: 2, resolution: 2, align: "center"
     }).setOrigin(0.5).setDepth(45);
@@ -7520,19 +7526,21 @@ export default class BattleScene extends Scene {
   }
 
   refreshHud() {
+    const locale = window.localStorage.getItem("farmVsMonsters.language") || "en";
+    const labels = locale === "ar"
+      ? ["العملات", "صحة المزرعة", "النباتات المزروعة", "الوحوش المهزومة"]
+      : ["COINS", "FARM HEALTH", "PLANTS", "DEFEATED"];
     const values = [
-      "🪙 " + this.coins,
+      String(this.coins),
       this.houseHealth + "%",
-      "🌱 " + this.livingPlantCount(),
-      formatBattleMonsterTotal(this.totalDefeatedMonsters, this.totalConfiguredMonsters, window.localStorage.getItem("farmVsMonsters.language") || "en"),
+      String(this.livingPlantCount()),
+      this.totalDefeatedMonsters + "/" + this.totalConfiguredMonsters,
     ];
     if (this.energyValueText) this.energyValueText.setText(String(this.energy));
-    if (this.hudValueTexts) {
-      this.hudValueTexts.forEach((text, index) => text.setText(values[index]));
-    }
-    if (this.waveText) {
-      this.waveText.setText(Math.min(this.wave, this.totalWaves) + "/" + this.totalWaves);
-    }
+    if (this.hudLabelTexts) this.hudLabelTexts.forEach((text, index) => text.setText(labels[index]));
+    if (this.hudValueTexts) this.hudValueTexts.forEach((text, index) => text.setText(values[index]));
+    if (this.waveNumberLabel) this.waveNumberLabel.setText(locale === "ar" ? "الموجة" : "WAVE");
+    if (this.waveText) this.waveText.setText(Math.min(this.wave, this.totalWaves) + "/" + this.totalWaves);
     if (this.waveProgressFill && this.waveProgressTrack) {
       // Progress reflects defeated enemies, not merely how many have spawned.
       const defeated = Math.min(this.waveDefeatedMonsters || 0, this.waveSize);
