@@ -8,3 +8,12 @@
 .bh-object.bh-preview-mode{border-color:transparent!important;background:transparent!important;box-shadow:none!important;cursor:default!important}
 .bh-object.bh-preview-mode .bh-guide-label{display:none}
 .bh-canvas:has(.bh-preview-mode) .bh-object{outline:none}
+
+/* Use the production farmer idle sheet in the editor instead of an emoji stand-in. */
+.bh-object .bh-farmer-preview{display:block;width:100%;height:100%;min-height:0;background-image:url("/assets/characters/farmer/farmer-idle.png");background-repeat:no-repeat;background-size:200% 200%;background-position:0 0;object-fit:contain}
+.bh-object:has(.bh-farmer-preview){padding:0;background:transparent;border-color:transparent;overflow:visible}
+.bh-object.selected:has(.bh-farmer-preview){border-color:#fff26c}
+.bh-object .bh-plant-card-art{display:flex;align-items:center;justify-content:center;flex:1;width:100%;min-height:0;border:2px solid #d5bd79;border-radius:8px;background:linear-gradient(145deg,#8ecb58,#38783d 65%,#245337);font-size:clamp(22px,3vw,48px);text-shadow:0 2px 3px #1c3218}
+.bh-object .bh-plant-card-cost{display:block;flex:none;min-width:42px;padding:1px 8px;border:1px solid #c6a85b;border-radius:12px;background:#1e4a35;color:#fff4c4;font-size:11px;text-align:center;line-height:1.4}
+.bh-object:has(.bh-plant-card-art){padding:5px;background:#17452ddd;border:3px solid #a8c85b;border-radius:12px;gap:3px}
+.bh-object:has(.bh-plant-card-art) small{font-weight:700;color:#fff8dc}
