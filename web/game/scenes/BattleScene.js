@@ -162,10 +162,10 @@ export default class BattleScene extends Scene {
     this.load.image("hud-speed-button", "/assets/items/ui/Round wooden speed button with fast-forward symbol.png");
     this.load.image("hud-health-icon", "/assets/items/ui/Cute farm-house health icon.png");
     this.load.image("hud-decorations", "/assets/items/ui/Decorative fantasy leaves, mushrooms and golden ornaments as one grouped asset.png");
-    this.load.image("battle-hud-loadout", "/assets/battle-hud/loadout-dock.webp");
-    this.load.image("battle-hud-card-ready", "/assets/battle-hud/plant-card-ready.webp");
-    this.load.image("battle-hud-card-selected", "/assets/battle-hud/plant-card-selected.webp");
-    this.load.image("battle-hud-card-locked", "/assets/battle-hud/plant-card-locked.webp");
+    this.load.image("battle-hud-loadout", "/assets/battle-hud/loadout-dock.svg");
+    this.load.image("battle-hud-card-ready", "/assets/battle-hud/plant-card-ready.svg");
+    this.load.image("battle-hud-card-selected", "/assets/battle-hud/plant-card-selected.svg");
+    this.load.image("battle-hud-card-locked", "/assets/battle-hud/plant-card-locked.svg");
     this.load.spritesheet("gold-coin", "/assets/items/currency/gold-coin.png", { frameWidth: 170, frameHeight: 170 });
     // Farmer sheets are queued after the stage roster is loaded so a stage can
     // replace the default farmer with its selected Studio farmer asset.
