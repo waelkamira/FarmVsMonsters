@@ -217,7 +217,7 @@
 
 /* Reuse the exact image layer used by the home screen, not a CSS-only gradient approximation. */
 .stage-loadout-shell{position:relative;isolation:isolate;background:transparent!important}
-.stage-loadout-backdrop{position:fixed;z-index:-1;inset:0;overflow:hidden;pointer-events:none;background:#6dbd48}
-.stage-loadout-shell .stage-loadout-backdrop{left:0;right:0;width:100vw;max-width:none;height:100vh;height:100svh}
-.stage-loadout-backdrop-image{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover;object-position:center center;filter:saturate(1.12) brightness(1.04)}
-.stage-loadout-backdrop-atmosphere{position:absolute;inset:0;background:linear-gradient(180deg,rgba(31,135,190,.08),rgba(19,90,125,.02) 38%,rgba(13,76,46,.12) 75%,rgba(13,70,42,.3)),linear-gradient(90deg,rgba(10,45,62,.12),transparent 32%,transparent 72%,rgba(10,45,62,.1))}
+/* Dedicated, sharp copy of the home-screen battlefield backdrop. Keep it out of the home page stacking context. */
+.stage-loadout-backdrop{position:fixed;z-index:-1;inset:0;width:100vw;height:100vh;height:100svh;max-width:none;overflow:hidden;pointer-events:none;isolation:isolate;background:#6dbd48}
+.stage-loadout-backdrop-image{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover;object-position:center center;filter:saturate(1.18) contrast(1.03) brightness(.9)}
+.stage-loadout-backdrop-atmosphere{position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,rgba(13,48,35,.18),rgba(11,44,34,.05) 45%,rgba(16,47,38,.42)),linear-gradient(0deg,rgba(20,73,35,.55),transparent 55%)}
