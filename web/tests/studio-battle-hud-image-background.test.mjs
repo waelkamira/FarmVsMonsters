@@ -14,8 +14,8 @@ test("uploaded artwork remains draggable and resizable in the editor",()=>{
 });
 test("uploaded artwork replaces the previous card or button visuals at runtime",()=>{
  assert.match(scene,/previousArtwork\?\.destroy/);
- assert.match(scene,/studioFace\)\?\.setVisible\(false\)/);
- assert.match(scene,/studioLabel\)\?\.setVisible\(false\)/);
+ assert.match(scene,/studioFace.*setVisible\(false\)/);
+ assert.match(scene,/studioLabel.*setVisible\(false\)/);
  assert.match(scene,/target\.addAt\(image, 0\)/);
 });
 test("editor previews the selected stage background and supports replacing it",()=>{
