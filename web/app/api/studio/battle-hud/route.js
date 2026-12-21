@@ -47,6 +47,17 @@ function imageData(value){
 function safeAssetPath(value){
  return typeof value==="string"&&value.startsWith("/assets/")&&!value.includes("..")&&!value.startsWith("//");
 }
+function storedAssetPath(value){
+ if(safeAssetPath(value))return value;
+ if(typeof value==="string"&&value.startsWith("/api/studio/assets?preview=")){
+  try{const parsed=new URL(value,"http://studio.local");const candidate=parsed.searchParams.get("preview");return safeAssetPath(candidate)?candidate:null;}catch{return null;}
+ }
+ return null;
+}
+function previewAssetPath(value){return safeAssetPath(value)?"/api/studio/assets?preview="+encodeURIComponent(value):value;}
+function exposeLayoutAssets(layout){
+ return {...layout,background:previewAssetPath(layout.background),elements:(Array.isArray(layout.elements)?layout.elements:[]).map(item=>({...item,asset:previewAssetPath(item.asset)}))};
+}
 async function writeGitTree(currentSha,layouts,files){
  const refPath="/git/ref/heads/"+branch();
  const ref=await github(refPath);
@@ -71,7 +82,8 @@ export async function GET(req){
  if(!stage)return NextResponse.json({error:"رقم المرحلة غير صالح."},{status:400});
  try{
   const state=await readAll();
-  return NextResponse.json({layout:state.layouts[String(stage)]||{version:1,stage,canvas:{width:1120,height:700},elements:[]},sha:state.sha},{headers:{"Cache-Control":"no-store"}});
+  const layout=state.layouts[String(stage)]||{version:1,stage,canvas:{width:1120,height:700},elements:[]};
+  return NextResponse.json({layout:exposeLayoutAssets(layout),sha:state.sha},{headers:{"Cache-Control":"no-store"}});
  }catch(error){return NextResponse.json({error:error.message||"تعذر قراءة تصميم شاشة المعركة."},{status:503});}
 }
 export async function PUT(req){
@@ -82,7 +94,8 @@ export async function PUT(req){
   const files=[];
   const normalized={...layout,stage,version:1};
   const background=imageData(normalized.background);
-  if(normalized.background!==undefined&&normalized.background!==""&&!background&&!safeAssetPath(normalized.background))return NextResponse.json({error:"صورة خلفية المرحلة غير صالحة."},{status:400});
+  if(normalized.background!==undefined&&normalized.background!==""&&!background&&!storedAssetPath(normalized.background))return NextResponse.json({error:"صورة خلفية المرحلة غير صالحة."},{status:400});
+  if(!background&&normalized.background)normalized.background=storedAssetPath(normalized.background);
   if(background){
    const digest=createHash("sha256").update(Buffer.from(background.content,"base64")).digest("hex").slice(0,16);
    const path="web/public/assets/studio/battle-hud/stage-"+stage+"/background-"+digest+"."+background.extension;
@@ -99,8 +112,8 @@ export async function PUT(req){
     files.push({path,content:asset.content,encoding:"base64"});
     return {...item,asset:"/assets/studio/battle-hud/stage-"+stage+"/elements/"+index+"-"+suffix+"."+asset.extension};
    }
-   if(item.asset&&!safeAssetPath(item.asset))throw new Error("مسار صورة العنصر غير صالح.");
-   return item;
+   if(item.asset&&!storedAssetPath(item.asset))throw new Error("مسار صورة العنصر غير صالح.");
+   return item.asset?{...item,asset:storedAssetPath(item.asset)}:item;
   });
   const current=await readAll();
   if((body.sha||null)!==current.sha)return NextResponse.json({error:"تغير التصميم على فرع Studio. أعد تحميله قبل الحفظ."},{status:409});
