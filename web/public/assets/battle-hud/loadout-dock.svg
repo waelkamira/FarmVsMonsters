@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="140" viewBox="0 0 600 140">
+<defs>
+ <linearGradient id="wood" x2="0" y2="1"><stop stop-color="#b98a43"/><stop offset=".45" stop-color="#68401f"/><stop offset="1" stop-color="#392514"/></linearGradient>
+ <linearGradient id="leaf" x2="0" y2="1"><stop stop-color="#a8e64f"/><stop offset="1" stop-color="#276c2e"/></linearGradient>
+ <linearGradient id="inner" x2="0" y2="1"><stop stop-color="#245b37"/><stop offset="1" stop-color="#102f24"/></linearGradient>
+</defs>
+<rect x="14" y="12" width="572" height="116" rx="35" fill="#17291a" opacity=".28"/>
+<rect x="8" y="6" width="584" height="120" rx="34" fill="url(#wood)" stroke="#d7b76a" stroke-width="7"/>
+<rect x="19" y="16" width="562" height="100" rx="27" fill="#4a2d18" stroke="#382313" stroke-width="3"/>
+<rect x="27" y="22" width="546" height="88" rx="22" fill="url(#inner)" stroke="#a9d76b" stroke-width="3"/>
+<path d="M22 43 C4 22 5 8 26 15 C17 1 36 0 42 21 C57 4 72 16 54 34 M578 43 C596 22 595 8 574 15 C583 1 564 0 558 21 C543 4 528 16 546 34" fill="none" stroke="url(#leaf)" stroke-width="8" stroke-linecap="round"/>
+<path d="M40 104 C18 128 8 113 22 94 C4 98 4 77 25 76 M560 104 C582 128 592 113 578 94 C596 98 596 77 575 76" fill="none" stroke="#6eaf39" stroke-width="7" stroke-linecap="round"/>
+<g fill="none" stroke="#d2e99b" stroke-width="2" opacity=".6"><path d="M48 30 Q300 12 552 30"/><path d="M48 111 Q300 128 552 111"/></g>
+</svg>
