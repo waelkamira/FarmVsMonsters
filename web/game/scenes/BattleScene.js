@@ -113,7 +113,7 @@ async function applyStudioBattleHudLayout(scene) {
     const payload = await response.json();
     const elements = Array.isArray(payload.layout?.elements) ? payload.layout.elements : [];
     const direct = {
-      "energy": [scene.energyBank],
+      "energy": [scene.energyBank],\n      "score": [scene.hudLabelTexts?.[0], scene.hudValueTexts?.[0]],\n      "health": [scene.hudLabelTexts?.[1], scene.hudValueTexts?.[1]],\n      "stage-progress": [scene.hudLabelTexts?.[2], scene.hudValueTexts?.[2]],
       "wave": [scene.waveProgressFrame, scene.waveProgressTrack, scene.waveProgressFill, scene.waveProgressMarker, scene.waveProgressLabel],
       "monster-count": [scene.waveIcon, scene.waveBadge, scene.waveNumberLabel, scene.waveText],
       "plant-tray": [scene.seedPacketTray],
