@@ -286,7 +286,7 @@ export default function StageOneSeedSelectionPage() {
                 onClick={() => addPlant(plant)}
                 disabled={!unlocked || selectedPlants.length >= selectionLimit}
                 aria-label={ar ? "إضافة " + plant.ar + " إلى التشكيلة" : "Add " + plant.name + " to loadout"}
-                title={unlocked ? (ar ? "إضافة إلى التشكيلة" : "Add to loadout") : (ar ? "مقفولة في هذه المرحلة" : "Locked in this stage")}
+                title={!unlocked ? (ar ? "مقفولة في هذه المرحلة" : "Locked in this stage") : selectedPlants.length >= selectionLimit ? (ar ? "اكتمل عدد الخانات المتاحة" : "All available slots are filled") : (ar ? "إضافة إلى التشكيلة" : "Add to loadout")}
               >
                 <span className="stage-loadout-check">{!unlocked ? "🔒" : "+"}</span>
                 <span
