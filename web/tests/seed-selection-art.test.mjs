@@ -142,7 +142,7 @@ test("Stage 1 selector is rebuilt as an isolated game loadout screen without scr
   assert.doesNotMatch(page, /seed-select-/);
   assert.match(theme, /\.stage-loadout-shell\s*\{[^}]*min-height:100svh;[^}]*height:auto;[^}]*overflow:visible/s);
   assert.match(theme, /\.stage-loadout-workspace\{[^}]*overflow:visible/);
-  assert.match(theme, /\.stage-loadout-grid\{[^}]*overflow:visible/);
+  assert.match(theme, /\.stage-loadout-grid,.stage-loadout-enemy-grid\{[^}]*overflow:visible/);
   assert.doesNotMatch(theme, /overflow:\s*scroll/);
   assert.match(theme, /\.stage-loadout-tray-slots\{[^}]*direction:ltr/);
 });
