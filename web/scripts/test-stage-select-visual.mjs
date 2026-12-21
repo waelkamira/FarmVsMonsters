@@ -112,6 +112,8 @@ try {
       assert.match(await page.locator(".stage-loadout-status strong").innerText(), /1\s*\/\s*6/, "adding from the collection fills one loadout slot");
       assert.equal(await page.locator(".stage-loadout-card").count(), 9, "a selected plant is removed from the collection to avoid duplicate display");
       assert.equal(await page.locator(".stage-loadout-tray-card.has-plant").count(), 1, "selected plant appears in the loadout as a full-size card");
+      const selectedCounterBackground = await page.locator(".stage-loadout-tray-card.has-plant .stage-loadout-currency-counter").evaluate((node) => getComputedStyle(node).backgroundImage);
+      assert.ok(selectedCounterBackground.includes("Mushroom") && selectedCounterBackground.includes("currency"), "selected loadout card retains the mushroom currency frame");
       assert.match(await page.locator(".stage-loadout-catalog-heading > span").innerText(), /9/, "remaining collection count decreases with the selected roster");
       const selectedSlot = await page.locator(".stage-loadout-tray-card.has-plant").first().boundingBox();
       const emptySlot = await page.locator(".stage-loadout-tray-card.is-empty").first().boundingBox();
