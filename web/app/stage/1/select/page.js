@@ -268,7 +268,7 @@ export default function StageOneSeedSelectionPage() {
                       ? <StudioAssetThumbnail asset={plant} src={plant.image} alt="" decorative thumbnailFit="contain" viewportWidth={90} viewportHeight={150} thumbnailPadding={2} />
                       : <SpriteThumbnail src={plant.image} rows={plant.rows || 1} columns={plant.columns || 1} frameCount={plant.frameCount} alt="" decorative fit="contain" viewportWidth={90} viewportHeight={150} fitPadding={2} />}
                   </span>
-                  <span className="stage-loadout-card-cost stage-loadout-currency-counter" aria-label={ar ? `تكلفة الزراعة ${plant.cost} فطراً` : `Planting cost ${plant.cost} mushrooms`}><strong>{plant.cost}</strong></span>
+                  <span className="stage-loadout-card-cost stage-loadout-currency-counter" aria-label={ar ? `تكلفة النبات ${plant.cost} فطراً` : `Plant cost ${plant.cost} mushrooms`}><strong>{plant.cost}</strong></span>
                   <button type="button" className="stage-loadout-tray-remove" onClick={() => removePlant(plant)} aria-label={ar ? "إزالة النبتة من التشكيلة" : "Remove plant from loadout"}>×</button>
                 </article>
               ) : (
