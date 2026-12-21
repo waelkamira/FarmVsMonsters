@@ -117,7 +117,7 @@ async function applyStudioBattleHudLayout(scene) {
       "wave": [scene.waveProgressFrame, scene.waveProgressTrack, scene.waveProgressFill, scene.waveProgressMarker, scene.waveProgressLabel],
       "monster-count": [scene.waveIcon, scene.waveBadge, scene.waveNumberLabel, scene.waveText],
       "plant-tray": [scene.seedPacketTray],
-      "instruction": [scene.battleInstructionHint],
+      "instruction": [scene.battleInstructionHint],\n      "message": [scene.messageText],\n      "battlefield": [scene.farmBackground],\n      "farmer": [scene.caveman],
       "pause": [scene.battleMenuControl],
       "menu": [scene.battleMenuControl],
       "audio": [scene.audioButton]
@@ -134,7 +134,7 @@ async function applyStudioBattleHudLayout(scene) {
         target.setVisible(element.visible !== false);
         target.setAlpha(Number.isFinite(element.opacity) ? element.opacity : 1);
         target.setRotation((Number(element.rotation) || 0) * Math.PI / 180);
-        if (element.id === "plant-tray" && typeof target.setDisplaySize === "function") target.setDisplaySize(element.width, element.height);
+        if (["plant-tray", "battlefield"].includes(element.id) && typeof target.setDisplaySize === "function") target.setDisplaySize(element.width, element.height);\n        if (element.id === "farmer" && typeof target.setScale === "function") { const bounds = target.getBounds?.(); if (bounds?.width > 0 && bounds?.height > 0) target.setScale(element.width / bounds.width, element.height / bounds.height); }
         if (/^plant-card-/.test(element.id) && typeof target.setScale === "function") target.setScale(element.width / 82, element.height / 100);
         if (element.asset?.startsWith("data:image/") && target.setTexture) {
           const key = "studio-battle-hud-" + scene.stageNumber + "-" + element.id;
