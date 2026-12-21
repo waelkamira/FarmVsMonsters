@@ -3,8 +3,8 @@ export function formatBattleWaveProgress(wave, defeated, waveSize, locale = "en"
   const safeSize = Math.max(0, Math.floor(Number(waveSize) || 0));
   const safeDefeated = Math.min(safeSize, Math.max(0, Math.floor(Number(defeated) || 0)));
   return locale === "ar"
-    ? "الموجة " + safeWave + " · المهزومون " + safeDefeated + " من " + safeSize
-    : "WAVE " + safeWave + " · DEFEATED " + safeDefeated + "/" + safeSize;
+    ? "المهزومون " + safeDefeated + "/" + safeSize
+    : "DEFEATED " + safeDefeated + "/" + safeSize;
 }
 
 export function formatBattleMonsterTotal(defeated, total, locale = "en") {
