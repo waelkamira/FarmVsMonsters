@@ -87,14 +87,25 @@ try {
       assert.equal(await page.locator(".stage-loadout-enemy-card").count(), 4, "all stage enemy cards must render");
       assert.equal(await page.locator("html").getAttribute("dir"), locale === "ar" ? "rtl" : "ltr");
 
-      const firstCard = page.locator(".stage-loadout-card").first();
-      assert.equal(await firstCard.getAttribute("aria-pressed"), "true", "authored unlocked roster entries should seed the loadout");
-      await firstCard.click();
-      assert.equal(await firstCard.getAttribute("aria-pressed"), "false", "clicking a selected plant removes it");
-      assert.match(await page.locator(".stage-loadout-status strong").innerText(), /5\s*\/\s*6/);
-      await firstCard.click();
-      assert.equal(await firstCard.getAttribute("aria-pressed"), "true", "clicking again restores the plant");
-      assert.match(await page.locator(".stage-loadout-status strong").innerText(), /6\s*\/\s*6/);
+      assert.match(await page.locator(".stage-loadout-status strong").innerText(), /0\s*\/\s*6/, "new loadout starts empty and shows the six-packet capacity");
+      assert.equal(await page.locator(".stage-loadout-tray-slot").count(), 6, "six empty slots are shown when at least six plants are available");
+      await page.screenshot({ path: new URL("stage-select-" + viewport.width + "x" + viewport.height + "-" + locale + ".png", outputDirectory).pathname, fullPage: false });
+
+      await page.locator(".stage-loadout-card").first().click();
+      assert.match(await page.locator(".stage-loadout-status strong").innerText(), /1\s*\/\s*6/, "adding from the collection fills one loadout slot");
+      assert.equal(await page.locator(".stage-loadout-card").count(), 9, "a selected plant is removed from the collection to avoid duplicate display");
+      await page.locator(".stage-loadout-tray-remove").first().click();
+      assert.match(await page.locator(".stage-loadout-status strong").innerText(), /0\s*\/\s*6/, "removing from the loadout returns the plant to the collection");
+      assert.equal(await page.locator(".stage-loadout-card").count(), 10, "removed plant returns to the collection");
+
+      for (let index = 0; index < 6; index += 1) {
+        await page.locator(".stage-loadout-card").first().click();
+      }
+      assert.match(await page.locator(".stage-loadout-status strong").innerText(), /6\s*\/\s*6/, "loadout cannot exceed six plants");
+      assert.equal(await page.locator(".stage-loadout-card").count(), 4, "only unselected plants remain in the collection");
+      assert.equal(await page.locator(".stage-loadout-card").first().isDisabled(), true, "remaining plants are disabled when the six-slot limit is reached");
+      await page.locator(".stage-loadout-tray-remove").first().click();
+      assert.match(await page.locator(".stage-loadout-status strong").innerText(), /5\s*\/\s*6/, "removing a plant frees one slot");
       await page.mouse.move(5, 5);
 
       const geometry = await page.evaluate(() => {
@@ -140,6 +151,41 @@ try {
       assert.ok(geometry.shell.top >= 0 && geometry.shell.bottom <= viewport.height + 1, "screen shell exceeds viewport: " + JSON.stringify(geometry));
       await page.close();
     }
+  }
+
+  // A stage with only four unlocked plants must expose four slots, not a misleading six.
+  {
+    const page = await browser.newPage({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 1 });
+    const limitedPlants = plants.slice(0, 4);
+    const limitedSettings = {
+      stages: { "1": {
+        plants: limitedPlants.map((plant) => ({ id: plant.id, visible: true, enabled: true, unlocked: true })),
+        monsters: monsters.map((monster, index) => ({ id: monster.id, wave: index + 1, enabled: true }))
+      }},
+      monsterAssets: monsters
+    };
+    await page.addInitScript(() => { if (window.location.origin !== "null") window.localStorage.setItem("farmVsMonsters.language", "ar"); });
+    await page.route("**/assets/studio-plant-catalog.json", (route) =>
+      route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ plants: limitedPlants }) }));
+    await page.route("**/assets/studio-monster-catalog.json", (route) =>
+      route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ monsters }) }));
+    await page.route(/\/api\/studio\/assets\?catalog=testing(?:&|$)/, (route) =>
+      route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ assets: [] }) }));
+    await page.route("**/api/studio/stage-encounters", (route) =>
+      route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(limitedSettings) }));
+    await page.route("**/api/studio/session", (route) =>
+      route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ authenticated: true }) }));
+    await page.goto("http://127.0.0.1:3000/stage/1/select?stage=1&studioPlaytest=1", { waitUntil: "networkidle" });
+    await page.locator(".stage-loadout-card").first().waitFor({ state: "visible" });
+    assert.match(await page.locator(".stage-loadout-status strong").innerText(), /0\s*\/\s*4/, "four unlocked plants must produce a four-slot counter");
+    assert.equal(await page.locator(".stage-loadout-tray-slot").count(), 4, "only four placeholders should be rendered");
+    await page.screenshot({ path: new URL("stage-select-four-plants-1920x1080-ar.png", outputDirectory).pathname, fullPage: false });
+    for (let index = 0; index < 4; index += 1) {
+      await page.locator(".stage-loadout-card").first().click();
+    }
+    assert.match(await page.locator(".stage-loadout-status strong").innerText(), /4\s*\/\s*4/, "four available plants fill the complete stage loadout");
+    assert.equal(await page.locator(".stage-loadout-card").count(), 0, "all four selected plants leave the collection");
+    await page.close();
   }
 } finally {
   await browser.close();

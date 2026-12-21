@@ -125,8 +125,10 @@ test("Studio facing toggle is previewed, persisted, published, and applied by Ph
 });
 
 test("campaign plant unlocks are respected and the active loadout remains capped at six",()=>{
-  assert.match(selector,/nextPlants\.map\(\(plant\) => plant\.id\)/);
-  assert.match(selector,/MAX_SEEDS = 6/);
+  assert.match(selector,/visibleStageEntries\.filter\(entry => entry\.unlocked !== false\)\.map\(entry => entry\.id\)/);
+  assert.match(selector,/const selectablePlantCount = useMemo/);
+  assert.match(selector,/MAX_SEED_PACKETS/);
+  assert.match(selector,/Math\.min\(MAX_SEED_PACKETS, selectablePlantCount\)/);
   assert.doesNotMatch(battleScene,/PLAYTEST_ALL_PLANTS|ALL_PLAYTEST_PLANT_IDS/);
   assert.match(battleScene,/normalizeSeedLoadout\(preferredLoadout/);
 });
@@ -231,12 +233,12 @@ test("projectile trajectory preview supports a full 0–500 speed range and a sl
   assert.match(projectileEditor,/الصفر يوقف القذيفة/);
 });
 
-test("published Studio plants are included in the default six-slot loadout",()=>{
-  assert.match(selector,/defaultStudioPlants = studioPlants\.map/);
-  assert.match(selector,/const availableIds = new Set\(nextPlants\.map\(\(plant\) => plant\.id\)\)/);
-  assert.match(selector,/defaultStudioPlants\.filter\(\(id\) => availableIds\.has\(id\)\)/);
-  assert.match(selector,/defaultStudioPlants\.filter\(\(id\) => availableIds\.has\(id\)\)/);
-  assert.match(selector,/MAX_SEEDS = 6/);
+test("published Studio plants are available in the stage collection without being auto-selected",()=>{
+  assert.match(selector,/const nextPlants = useStageRoster/);
+  assert.match(selector,/setPlantCatalog\(nextPlants\)/);
+  assert.match(selector,/setSelected\(\[\.\.\.new Set\(validSaved\)\]\.slice\(0, MAX_SEED_PACKETS\)\)/);
+  assert.doesNotMatch(selector,/authoredDefaults/);
+  assert.match(selector,/const remainingPlants = useMemo/);
 });
 
 test("Studio hides the game animation settings editor while retaining the default Phaser animation profile",()=>{
