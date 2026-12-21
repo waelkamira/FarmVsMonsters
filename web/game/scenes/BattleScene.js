@@ -113,7 +113,7 @@ async function applyStudioBattleHudLayout(scene) {
     const payload = await response.json();
     const elements = Array.isArray(payload.layout?.elements) ? payload.layout.elements : [];
     const backgroundAsset = payload.layout?.background;
-    if (typeof backgroundAsset === "string" && backgroundAsset.startsWith("data:image/") && backgroundAsset.includes(";base64,")) {
+    if (typeof backgroundAsset === "string" && ((backgroundAsset.startsWith("data:image/") && backgroundAsset.includes(";base64,")) || (backgroundAsset.startsWith("/assets/") && !backgroundAsset.includes("..")))) {
       const backgroundKey = "studio-battle-hud-background-" + scene.stageNumber;
       const applyBackground = () => {
         if (!scene.sys?.isActive() || !scene.farmBackground?.active || !scene.textures.exists(backgroundKey)) return false;
