@@ -24,6 +24,19 @@ test("sprite-sheet card viewport crops the first frame from Studio artwork", () 
   assert.match(styles, /\.seed-select-art\.is-sprite-sheet img\s*\{[^}]*width:300%;[^}]*height:300%;[^}]*object-position:0 0;/s);
 });
 
+test("plant and monster selector cards use the canonical 100x200 portrait with mushroom currency frame", () => {
+  const stageStyles = readFileSync(new URL("../app/stage/1/select/selection-screen.css", import.meta.url), "utf8");
+  const gamePageSource = readFileSync(new URL("../app/game/page.js", import.meta.url), "utf8");
+  assert.match(stageStyles, /\.stage-loadout-card\s*\{[^}]*width:100px!important;[^}]*height:200px!important/s);
+  assert.match(stageStyles, /\.stage-loadout-enemy-card\s*\{[^}]*width:100px!important;[^}]*height:200px!important/s);
+  assert.match(stageStyles, /Mushroom currency counter frame\.png/);
+  assert.match(selectionPage, /stage-loadout-currency-counter is-unpriced/);
+  assert.match(selectionPage, /viewportWidth=\{90\} viewportHeight=\{150\}/);
+  assert.match(gamePageSource, /\.seed-packet-grid-reference \.seed-choice-card-reference\s*\{[^}]*width:100px!important;[^}]*height:200px!important/s);
+  assert.match(gamePageSource, /Mushroom currency counter frame\.png/);
+  assert.match(gamePageSource, /<span className="seed-choice-cost"><strong>\{plant\.cost\}<\/strong><\/span>/);
+});
+
 test("one-frame Studio assets render as complete images without sprite-sheet cropping", () => {
   assert.match(selectionPage, /spriteSheet: Boolean\(plant\.spriteSheet\)/);
   assert.match(selectionPage, /frameCount: Number\(plant\.frameCount\)/);
