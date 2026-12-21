@@ -22,9 +22,12 @@ async function github(path,options={},allow404=false){
 }
 async function readAll(){
  if(!process.env.STUDIO_GITHUB_TOKEN)throw new Error("STUDIO_GITHUB_TOKEN is required to persist battle HUD layouts.");
- const path="/contents/"+FILE+"?ref="+encodeURIComponent(branch());
+ const ref=await github("/git/ref/heads/"+branch());
+ const headSha=ref?.object?.sha;
+ if(!headSha)throw new Error("تعذر تحديد آخر نسخة من فرع Studio.");
+ const path="/contents/"+FILE+"?ref="+encodeURIComponent(headSha);
  const meta=await github(path,{},true);
- if(!meta)return {layouts:{},sha:null};
+ if(!meta)return {layouts:{},sha:null,headSha};
  let encoded=typeof meta.content==="string"?meta.content.trim():"";
  if(!encoded){
   if(!meta.sha)throw new Error("GitHub returned an empty layout file without a blob SHA.");
@@ -35,8 +38,7 @@ async function readAll(){
  let layouts;
  try{layouts=JSON.parse(Buffer.from(encoded,"base64").toString("utf8"));}catch{throw new Error("ملف تصميم شاشة المعركة على فرع Studio ليس JSON صالحاً.");}
  if(!layouts||typeof layouts!=="object"||Array.isArray(layouts))throw new Error("بنية ملف تصميم شاشة المعركة غير صالحة.");
- const ref=await github("/git/ref/heads/"+branch());
- return {layouts,sha:meta.sha||null,headSha:ref?.object?.sha||null};
+ return {layouts,sha:meta.sha||null,headSha};
 }
 function imageData(value){
  if(typeof value!=="string"||value.length>12_000_000)return null;
