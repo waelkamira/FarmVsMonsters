@@ -34,7 +34,7 @@ test("BattleScene loads and places the transparent HUD artwork",async()=>{
   assert.match(scene,/const packetX = 77/);
   assert.match(scene,/const packetStartY = 292/);
   assert.match(scene,/const packetGap = 69/);
-  assert.match(scene,/card\.setScale\(0\.72\)/);
-  assert.match(scene,/portrait\.setDisplaySize\(43, 48\)/);
-  assert.match(scene,/battleInstructionHint = this\.add\.text\([\s\S]*?606/);
+  assert.match(scene,/card\.setScale\(0\.8\)/);
+  assert.match(scene,/portrait\.setDisplaySize\(56, 64\)/);
+  assert.match(scene,/battleInstructionHint = this\.add\.text\([\s\S]*?646/);
 });
