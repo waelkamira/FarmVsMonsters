@@ -1708,7 +1708,7 @@ export default class BattleScene extends Scene {
         plantCard.setAlpha(selected ? 1 : 0.92);
         const frame = plantCard.getData("frameArtwork");
         const frameKey = selected ? "battle-hud-card-selected" : "battle-hud-card-ready";
-        if (frame?.active && this.textures.exists(frameKey)) frame.setTexture(frameKey);
+        if (frame?.active && typeof frame.setTexture === "function" && this.textures.exists(frameKey)) frame.setTexture(frameKey);
       });
       this.setMessage((this.studioPlantsByType?.[type]?.name || "Plant") + " selected."); this.refreshHud();
     });
