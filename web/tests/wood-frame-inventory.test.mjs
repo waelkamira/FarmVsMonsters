@@ -54,7 +54,7 @@ test("inventory is a read-only collection view and does not invent item purchase
 
 test("battle plant cards render without outer frame artwork while retaining glass, icon, cost, and interaction", () => {
   assert.doesNotMatch(scene, /seed-card-frame|cardArtworkKey|seedFrame/);
-  assert.match(scene, /card\\.add\\(\\[cardGlass, panel, icon, costBadge, cost, cooldownOverlay, cooldownLabel\\]\\)/);
+  assert.match(scene, /card\.add\(\[cardGlass, panel, icon, costBadge, cost, cooldownOverlay, cooldownLabel\]\)/);
   assert.match(scene, /cardGlass\.fillRoundedRect/);
   assert.match(scene, /panel\.setData\("cooldownOverlay"/);
   assert.match(scene, /panel\.on\("pointerdown"/);
