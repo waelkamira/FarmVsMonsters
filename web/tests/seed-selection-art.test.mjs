@@ -27,8 +27,8 @@ test("sprite-sheet card viewport crops the first frame from Studio artwork", () 
 test("plant and monster selector cards use the canonical 100x200 portrait with mushroom currency frame", () => {
   const stageStyles = readFileSync(new URL("../app/stage/1/select/selection-screen.css", import.meta.url), "utf8");
   const gamePageSource = readFileSync(new URL("../app/game/page.js", import.meta.url), "utf8");
-  assert.match(stageStyles, /\.stage-loadout-card\s*\{[^}]*width:100px!important;[^}]*height:200px!important/s);
-  assert.match(stageStyles, /\.stage-loadout-enemy-card\s*\{[^}]*width:100px!important;[^}]*height:200px!important/s);
+  assert.ok(stageStyles.includes(".stage-loadout-card{width:100px!important;min-width:100px!important;max-width:100px!important;height:200px!important;"), "plant cards must be exactly 100x200");
+  assert.ok(stageStyles.includes(".stage-loadout-enemy-card{position:relative;width:100px!important;min-width:100px!important;max-width:100px!important;height:200px!important;"), "monster cards must be exactly 100x200");
   assert.match(stageStyles, /Mushroom currency counter frame\.png/);
   assert.match(selectionPage, /stage-loadout-currency-counter is-unpriced/);
   assert.match(selectionPage, /viewportWidth=\{90\} viewportHeight=\{150\}/);
