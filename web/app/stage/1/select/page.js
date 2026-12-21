@@ -195,7 +195,11 @@ export default function StageOneSeedSelectionPage() {
       setNotice(ar ? `يمكنك تجهيز ${selectionLimit} نباتات متاحة فقط في هذه المرحلة.` : `This stage has only ${selectionLimit} available plant slots.`);
       return;
     }
-    setSelected((current) => deriveStagePlantSelection({ plants: plantCatalog, unlockedIds, selectedIds: current, maxSelections: MAX_SEED_PACKETS }).selectedIds.concat(plant.id));
+    setSelected((current) => {
+      const currentState = deriveStagePlantSelection({ plants: plantCatalog, unlockedIds, selectedIds: current, maxSelections: MAX_SEED_PACKETS });
+      if (currentState.selectedIds.includes(plant.id) || currentState.selectedIds.length >= currentState.selectionLimit) return currentState.selectedIds;
+      return [...currentState.selectedIds, plant.id];
+    });
   }
 
   function removePlant(plant) {
