@@ -113,48 +113,58 @@ async function applyStudioBattleHudLayout(scene) {
     const payload = await response.json();
     const elements = Array.isArray(payload.layout?.elements) ? payload.layout.elements : [];
     const direct = {
-      "energy": [scene.energyBank],
-      "score": [scene.hudLabelTexts?.[0], scene.hudValueTexts?.[0]],
-      "health": [scene.hudLabelTexts?.[1], scene.hudValueTexts?.[1]],
-      "stage-progress": [scene.hudLabelTexts?.[2], scene.hudValueTexts?.[2]],
-      "wave": [scene.waveProgressFrame, scene.waveProgressTrack, scene.waveProgressFill, scene.waveProgressMarker, scene.waveProgressLabel],
+      energy: [scene.energyBank], score: [scene.hudLabelTexts?.[0], scene.hudValueTexts?.[0]],
+      health: [scene.hudLabelTexts?.[1], scene.hudValueTexts?.[1]], "stage-progress": [scene.hudLabelTexts?.[2], scene.hudValueTexts?.[2]],
+      wave: [scene.waveProgressFrame, scene.waveProgressTrack, scene.waveProgressFill, scene.waveProgressMarker, scene.waveProgressLabel],
       "monster-count": [scene.waveIcon, scene.waveBadge, scene.waveNumberLabel, scene.waveText],
-      "plant-tray": [scene.seedPacketTray],
-      "instruction": [scene.battleInstructionHint],
-      "message": [scene.messageText],
-      "battlefield": [scene.farmBackground],
-      "farmer": [scene.caveman],
-      "pause": [scene.battleMenuControl],
-      "menu": [scene.battleMenuControl],
-      "audio": [scene.audioButton]
+      "plant-tray": [scene.seedPacketTray], instruction: [scene.battleInstructionHint], message: [scene.messageText],
+      battlefield: [scene.farmBackground], farmer: [scene.caveman], menu: [scene.battleMenuControl], audio: [scene.audioButton]
     };
     const plantCards = Object.values(scene.plantCardsByType || {});
-    elements.forEach((element) => {
-      const targets = direct[element.id] || (/^plant-card-/.test(element.id) ? [plantCards[Number(element.id.split("-").pop()) - 1]] : []);
-      if (!targets.length) return;
-      targets.forEach((target, index) => {
-        if (!target?.active) return;
-        const x = Number(element.x), y = Number(element.y);
-        if (!Number.isFinite(x) || !Number.isFinite(y)) return;
-        target.setPosition(x, y);
-        target.setVisible(element.visible !== false);
-        target.setAlpha(Number.isFinite(element.opacity) ? element.opacity : 1);
-        target.setRotation((Number(element.rotation) || 0) * Math.PI / 180);
-        if (["plant-tray", "battlefield"].includes(element.id) && typeof target.setDisplaySize === "function") target.setDisplaySize(element.width, element.height);
-        if (element.id === "farmer" && typeof target.setScale === "function") { const bounds = target.getBounds?.(); if (bounds?.width > 0 && bounds?.height > 0) target.setScale(element.width / bounds.width, element.height / bounds.height); }
-        if (/^plant-card-/.test(element.id) && typeof target.setScale === "function") target.setScale(element.width / 82, element.height / 100);
-        if (element.asset?.startsWith("data:image/") && target.setTexture) {
-          const key = "studio-battle-hud-" + scene.stageNumber + "-" + element.id;
-          if (!scene.textures.exists(key)) scene.textures.addBase64(key, element.asset);
-          target.setTexture(key);
+    const invoke = {
+      pause: () => scene.pauseGame?.(), settings: () => scene.openSettingsMenu?.(), speed: () => scene.toggleBattleSpeed?.(),
+      audio: () => scene.openAudioMenu?.(), journal: () => scene.toggleCollectionMenu?.(), inventory: () => scene.openInventory?.(),
+      plants: () => scene.openCollectionMenuTab?.("plants"), phases: () => scene.openCollectionMenuTab?.("phases"), monsters: () => scene.openCollectionMenuTab?.("monsters")
+    };
+    for (const element of elements) {
+      let target = direct[element.id]?.find(item => item?.active);
+      if (!target && /^plant-card-/.test(element.id)) target = plantCards[Number(element.id.split("-").pop()) - 1];
+      if (element.id.startsWith("custom-button-")) {
+        target = scene[element.id];
+        if (!target?.active) {
+          target = scene.add.container(element.x, element.y).setDepth(90);
+          const face = scene.add.rectangle(0, 0, element.width, element.height, 0x24583b, 0.94).setStrokeStyle(2, 0xe7d28c, 1);
+          const label = scene.add.text(0, 0, element.label || "زر جديد", { fontFamily: "Arial", fontSize: "14px", color: "#fff5d5", align: "center", wordWrap: { width: element.width - 12 } }).setOrigin(0.5);
+          target.add([face, label]);
+          target.setData("studioFace", face).setData("studioLabel", label);
+          scene[element.id] = target;
         }
-      });
-    });
-  } catch (error) {
-    console.warn("Studio battle HUD layout could not be applied.", error);
-  }
+      }
+      if (!target?.active) continue;
+      target.setPosition(element.x, element.y).setVisible(element.visible !== false).setAlpha(Number.isFinite(element.opacity) ? element.opacity : 1).setRotation((Number(element.rotation) || 0) * Math.PI / 180).setDepth(50 + (Number(element.z) || 0));
+      const bounds = target.getBounds?.();
+      if (target.setDisplaySize && ["plant-tray", "battlefield"].includes(element.id)) target.setDisplaySize(element.width, element.height);
+      else if (target.setScale && bounds?.width > 0 && bounds?.height > 0) target.setScale(target.scaleX * element.width / bounds.width, target.scaleY * element.height / bounds.height);
+      if (element.id.startsWith("custom-button-")) {
+        target.getData("studioFace")?.setSize(element.width, element.height).setInteractive({ useHandCursor: true }).removeAllListeners("pointerdown").on("pointerdown", () => invoke[element.action]?.());
+        target.getData("studioLabel")?.setText(element.label || "زر جديد").setWordWrapWidth(Math.max(20, element.width - 12));
+      }
+      if (element.asset?.startsWith("data:image/")) {
+        const key = "studio-battle-hud-" + scene.stageNumber + "-" + element.id;
+        const applyTexture = () => {
+          if (!scene.textures.exists(key)) return;
+          if (target.type === "Container") {
+            target.getData("studioArtwork")?.destroy?.();
+            const image = scene.add.image(0, 0, key).setDisplaySize(element.width, element.height);
+            target.addAt(image, 0).setData("studioArtwork", image);
+          } else if (target.setTexture) target.setTexture(key).setDisplaySize(element.width, element.height);
+        };
+        if (scene.textures.exists(key)) applyTexture();
+        else { scene.textures.once("add", texture => { if (texture.key === key) applyTexture(); }); scene.textures.addBase64(key, element.asset); }
+      }
+    }
+  } catch (error) { console.warn("Studio battle HUD layout could not be applied.", error); }
 }
-
 // Reversible visual rarity palette for the current monster 01 archetypes.
 // White is the baseline; stronger archetypes receive progressively richer tints.
 const MONSTER_TIER_TINTS = { standard: 0xffffff };
