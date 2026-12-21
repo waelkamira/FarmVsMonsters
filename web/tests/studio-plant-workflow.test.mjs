@@ -126,9 +126,12 @@ test("Studio facing toggle is previewed, persisted, published, and applied by Ph
 
 test("campaign plant unlocks are respected and the active loadout remains capped at six",()=>{
   assert.match(selector,/visibleStageEntries\.filter\(entry => entry\.unlocked !== false\)\.map\(entry => entry\.id\)/);
-  assert.match(selector,/const selectablePlantCount = useMemo/);
+  assert.match(selector,/deriveStagePlantSelection/);
+  assert.match(selector,/const selectionLimit = selectionState\.selectionLimit/);
   assert.match(selector,/MAX_SEED_PACKETS/);
-  assert.match(selector,/Math\.min\(MAX_SEED_PACKETS, selectablePlantCount\)/);
+  const selectionRules = read("../game/rules/stagePlantSelection.mjs");
+  assert.match(selectionRules,/unlockedPlants\.length/);
+  assert.match(selectionRules,/Math\.min\(6, Number\(maxSelections\) \|\| 0, unlockedPlants\.length\)/);
   assert.doesNotMatch(battleScene,/PLAYTEST_ALL_PLANTS|ALL_PLAYTEST_PLANT_IDS/);
   assert.match(battleScene,/normalizeSeedLoadout\(preferredLoadout/);
 });
@@ -238,7 +241,8 @@ test("published Studio plants are available in the stage collection without bein
   assert.match(selector,/setPlantCatalog\(nextPlants\)/);
   assert.match(selector,/setSelected\(\[\.\.\.new Set\(validSaved\)\]\.slice\(0, MAX_SEED_PACKETS\)\)/);
   assert.doesNotMatch(selector,/authoredDefaults/);
-  assert.match(selector,/const remainingPlants = useMemo/);
+  assert.match(selector,/const remainingPlants = selectionState\.remainingPlants/);
+  assert.match(selector,/const selectedPlants = selectionState\.selectedPlants/);
 });
 
 test("Studio hides the game animation settings editor while retaining the default Phaser animation profile",()=>{

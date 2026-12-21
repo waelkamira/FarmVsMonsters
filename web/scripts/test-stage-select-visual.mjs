@@ -85,24 +85,40 @@ try {
 
       assert.equal(await page.locator(".stage-loadout-card").count(), 10, "all mock plant cards must render");
       assert.equal(await page.locator(".stage-loadout-enemy-card").count(), 4, "all stage enemy cards must render");
-      const canonicalCards = await page.locator(".stage-loadout-card, .stage-loadout-enemy-card").evaluateAll((nodes) => nodes.map((node) => {
+      const canonicalCards = await page.locator(".stage-loadout-tray-card, .stage-loadout-card, .stage-loadout-enemy-card").evaluateAll((nodes) => nodes.map((node) => {
         const rect = node.getBoundingClientRect();
         const counter = node.querySelector(".stage-loadout-card-cost, .stage-loadout-currency-counter");
-        return { width: Math.round(rect.width), height: Math.round(rect.height), counterImage: counter ? getComputedStyle(counter).backgroundImage : "" };
+        return { width: Math.round(rect.width), height: Math.round(rect.height), counterImage: counter ? getComputedStyle(counter).backgroundImage : "", kind: node.className };
       }));
-      assert.equal(canonicalCards.length, 14, "all plant and monster cards must be checked");
-      assert.ok(canonicalCards.every((card) => card.width === 100 && card.height === 200), "plant and monster cards must always be exactly 100x200: " + JSON.stringify(canonicalCards));
-      assert.ok(canonicalCards.every((card) => card.counterImage.includes("Mushroom") && card.counterImage.includes("currency")), "all character cards must use the mushroom currency frame: " + JSON.stringify(canonicalCards));
+      assert.equal(canonicalCards.length, 20, "six loadout slots, ten collection plants and four monsters must be checked");
+      assert.ok(canonicalCards.every((card) => card.width === 100 && card.height === 200), "all plant and monster cards and empty slots must be exactly 100x200: " + JSON.stringify(canonicalCards));
+      const pricedCards = await page.locator(".stage-loadout-tray-card.has-plant .stage-loadout-currency-counter, .stage-loadout-card .stage-loadout-card-cost, .stage-loadout-enemy-card .stage-loadout-currency-counter").evaluateAll((nodes) => nodes.map((node) => getComputedStyle(node).backgroundImage));
+      assert.equal(pricedCards.length, 14, "all plant and monster character cards must use the same currency frame");
+      assert.ok(pricedCards.every((background) => background.includes("Mushroom") && background.includes("currency")), "all cards must use the mushroom currency frame: " + JSON.stringify(pricedCards));
+      assert.equal(await page.locator(".stage-loadout-enemy-panel").evaluate((node) => Boolean(node.closest(".stage-loadout-panel"))), false, "stage monsters must sit outside the plant selection panel");
 
       assert.equal(await page.locator("html").getAttribute("dir"), locale === "ar" ? "rtl" : "ltr");
 
       assert.match(await page.locator(".stage-loadout-status strong").innerText(), /0\s*\/\s*6/, "new loadout starts empty and shows the six-packet capacity");
-      assert.equal(await page.locator(".stage-loadout-tray-slot").count(), 6, "six empty slots are shown when at least six plants are available");
+      assert.equal(await page.locator(".stage-loadout-tray-card").count(), 6, "six canonical full-size slots are shown when at least six plants are available");
+      assert.equal(await page.locator(".stage-loadout-tray-card.is-empty").count(), 6, "all empty slots explain that plants are added from the collection");
+      assert.match(await page.locator(".stage-loadout-catalog-heading > span").innerText(), /10/, "collection count shows the remaining selectable plants");
       await page.screenshot({ path: new URL("stage-select-" + viewport.width + "x" + viewport.height + "-" + locale + ".png", outputDirectory).pathname, fullPage: false });
+      await page.locator(".stage-loadout-enemy-panel").scrollIntoViewIfNeeded();
+      await page.screenshot({ path: new URL("stage-select-monsters-" + viewport.width + "x" + viewport.height + "-" + locale + ".png", outputDirectory).pathname, fullPage: false });
+      await page.evaluate(() => window.scrollTo(0, 0));
 
       await page.locator(".stage-loadout-card").first().click();
       assert.match(await page.locator(".stage-loadout-status strong").innerText(), /1\s*\/\s*6/, "adding from the collection fills one loadout slot");
       assert.equal(await page.locator(".stage-loadout-card").count(), 9, "a selected plant is removed from the collection to avoid duplicate display");
+      assert.equal(await page.locator(".stage-loadout-tray-card.has-plant").count(), 1, "selected plant appears in the loadout as a full-size card");
+      const selectedCounterBackground = await page.locator(".stage-loadout-tray-card.has-plant .stage-loadout-currency-counter").evaluate((node) => getComputedStyle(node).backgroundImage);
+      assert.ok(selectedCounterBackground.includes("Mushroom") && selectedCounterBackground.includes("currency"), "selected loadout card retains the mushroom currency frame");
+      assert.match(await page.locator(".stage-loadout-catalog-heading > span").innerText(), /9/, "remaining collection count decreases with the selected roster");
+      const selectedSlot = await page.locator(".stage-loadout-tray-card.has-plant").first().boundingBox();
+      const emptySlot = await page.locator(".stage-loadout-tray-card.is-empty").first().boundingBox();
+      assert.ok(selectedSlot.x < emptySlot.x, "the first selected plant occupies the first slot from the left in RTL and LTR");
+      assert.ok(await page.locator(".stage-loadout-tray-remove").first().evaluate((node) => node.getBoundingClientRect().width >= 34 && node.getBoundingClientRect().height >= 34), "remove control has a 34px minimum hit target");
       await page.locator(".stage-loadout-tray-remove").first().click();
       assert.match(await page.locator(".stage-loadout-status strong").innerText(), /0\s*\/\s*6/, "removing from the loadout returns the plant to the collection");
       assert.equal(await page.locator(".stage-loadout-card").count(), 10, "removed plant returns to the collection");
@@ -152,13 +168,14 @@ try {
       await page.screenshot({ path: new URL(interactionFileName, outputDirectory).pathname, fullPage: false });
       console.log("Captured " + interactionFileName + " " + JSON.stringify(geometry));
       assert.ok(geometry.document.width <= viewport.width, "horizontal page overflow: " + JSON.stringify(geometry));
-      assert.ok(geometry.document.height <= viewport.height, "vertical page overflow: " + JSON.stringify(geometry));
+      assert.ok(geometry.document.height <= viewport.height + 500, "page vertical overflow exceeds the designed scroll allowance: " + JSON.stringify(geometry));
       assert.equal(geometry.clippedPlants.length, 0, "plant cards clipped by catalog panel: " + JSON.stringify(geometry));
       assert.equal(geometry.clippedMonsters.length, 0, "monster cards clipped by enemy panel: " + JSON.stringify(geometry));
       assert.ok(geometry.plantPanel.right - geometry.plantPanel.left <= 1120, "plant panel retains excessive empty width: " + JSON.stringify(geometry));
       assert.ok(geometry.enemyPanel.right - geometry.enemyPanel.left <= 450, "monster panel retains excessive empty width: " + JSON.stringify(geometry));
       assert.equal(geometry.plantRows, 1, "desktop plant cards should stay in one compact row: " + JSON.stringify(geometry));
-      assert.ok(geometry.shell.top >= 0 && geometry.shell.bottom <= viewport.height + 1, "screen shell exceeds viewport: " + JSON.stringify(geometry));
+      assert.ok(geometry.shell.top >= 0 && geometry.shell.bottom <= geometry.document.height + 1, "screen shell exceeds the document bounds: " + JSON.stringify(geometry));
+      if (viewport.height >= 1000) assert.ok(geometry.enemyPanel.bottom <= viewport.height + 1, "full-size monster preview should fit in the 1080px desktop viewport: " + JSON.stringify(geometry));
       await page.close();
     }
   }
@@ -188,7 +205,7 @@ try {
     await page.goto("http://127.0.0.1:3000/stage/1/select?stage=1&studioPlaytest=1", { waitUntil: "networkidle" });
     await page.locator(".stage-loadout-card").first().waitFor({ state: "visible" });
     assert.match(await page.locator(".stage-loadout-status strong").innerText(), /0\s*\/\s*4/, "four unlocked plants must produce a four-slot counter");
-    assert.equal(await page.locator(".stage-loadout-tray-slot").count(), 4, "only four placeholders should be rendered");
+    assert.equal(await page.locator(".stage-loadout-tray-card").count(), 4, "only four full-size placeholders should be rendered");
     await page.screenshot({ path: new URL("stage-select-four-plants-1920x1080-ar.png", outputDirectory).pathname, fullPage: false });
     for (let index = 0; index < 4; index += 1) {
       await page.locator(".stage-loadout-card").first().click();

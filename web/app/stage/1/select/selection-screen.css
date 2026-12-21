@@ -271,3 +271,330 @@ html body .stage-loadout-shell :is([class*="card"],[class*="panel"],[class*="loa
   background-image:url("/assets/items/ui/Mushroom currency counter frame.png")!important;
   background-color:transparent!important;
 }
+
+
+/* Stage loadout consistency pass: same portrait card in collection, tray and enemy preview. */
+.stage-loadout-shell{
+  width:100%;
+  height:auto;
+  min-height:100svh;
+  overflow:visible;
+  align-items:center;
+  gap:6px;
+  padding:8px clamp(10px,2vw,28px) 4px;
+}
+.stage-loadout-topbar{flex:0 0 auto}
+.stage-loadout-panel{
+  width:min(1220px,100%);
+  max-height:none;
+  height:auto;
+  min-height:0;
+  margin:0 auto;
+  overflow:visible;
+  gap:9px;
+  padding:12px;
+}
+.stage-loadout-tray{padding:9px 10px}
+.stage-loadout-tray-slots{
+  display:grid;
+  grid-template-columns:repeat(var(--stage-loadout-slots,6),100px);
+  justify-content:start;
+  align-items:start;
+  gap:8px;
+  direction:ltr;
+  overflow:visible;
+  padding:2px 2px 6px;
+}
+.stage-loadout-tray-card{
+  position:relative;
+  box-sizing:border-box;
+  width:100px;
+  min-width:100px;
+  max-width:100px;
+  height:200px;
+  min-height:200px;
+  max-height:200px;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:flex-start;
+  overflow:hidden;
+  border:1px solid #b7e95d;
+  border-radius:12px;
+  background:linear-gradient(145deg,#315c34,#183d28);
+  color:#fff4ce;
+  box-shadow:inset 0 1px #ffffff33,0 4px 0 #173b25;
+}
+.stage-loadout-tray-card .stage-loadout-art{
+  flex:0 0 150px!important;
+  width:90px!important;
+  height:150px!important;
+  min-width:90px!important;
+  min-height:150px!important;
+  max-width:90px!important;
+  max-height:150px!important;
+  margin:2px auto 0;
+}
+.stage-loadout-tray-card .stage-loadout-art img,
+.stage-loadout-tray-card .stage-loadout-art canvas,
+.stage-loadout-tray-card .stage-loadout-art .studio-atlas-first-frame{
+  width:90px!important;
+  height:150px!important;
+  max-width:90px!important;
+  max-height:150px!important;
+  object-fit:contain!important;
+}
+.stage-loadout-tray-card .stage-loadout-currency-counter,
+.stage-loadout-tray-card .stage-loadout-card-cost{
+  position:absolute;
+  inset-inline:0;
+  inset-block-end:0;
+  box-sizing:border-box;
+  width:100%;
+  height:39px;
+  padding:0 12px 1px 42px;
+  display:flex;
+  align-items:center;
+  justify-content:flex-end;
+  border:0;
+  border-radius:0 0 10px 10px;
+  background:url("/assets/items/ui/Mushroom currency counter frame.png") center / 100% 100% no-repeat!important;
+  background-color:transparent!important;
+  color:#fff5cb;
+  font-size:15px;
+  font-weight:1000;
+  line-height:1;
+  text-shadow:0 1px 2px #4b2b0d;
+  direction:ltr;
+}
+.stage-loadout-tray-remove{
+  z-index:2;
+  inset-block-start:5px;
+  inset-inline-end:5px;
+  width:34px;
+  height:34px;
+  min-width:34px;
+  min-height:34px;
+  display:grid;
+  place-items:center;
+  border:2px solid #fff8;
+  border-radius:50%;
+  background:#b9362d;
+  color:#fff;
+  font-size:24px;
+  line-height:1;
+  box-shadow:0 2px 5px #071a0b88;
+  cursor:pointer;
+}
+.stage-loadout-tray-remove:hover{filter:brightness(1.15)}
+.stage-loadout-tray-card.is-empty{
+  align-items:center;
+  justify-content:center;
+  gap:10px;
+  border:2px dashed #b9e65a;
+  background:linear-gradient(145deg,#ffffff16,#071c13a8);
+  color:#e7f8bd;
+}
+.stage-loadout-tray-card.is-empty strong{font-size:2.2rem;line-height:1}
+.stage-loadout-tray-card.is-empty small{
+  max-width:90px;
+  color:#e1f1c5;
+  font-size:.62rem;
+  font-weight:900;
+  line-height:1.35;
+  text-align:center;
+  white-space:normal;
+}
+.stage-loadout-workspace{overflow:visible;gap:10px}
+.stage-loadout-plant-panel{
+  width:min(1100px,100%);
+  min-height:0;
+  padding:9px;
+  overflow:visible;
+}
+.stage-loadout-catalog-heading{gap:12px;padding:2px 4px 6px}
+.stage-loadout-cost-legend{
+  display:flex;
+  align-items:center;
+  gap:5px;
+  color:#e2f0c9!important;
+  font-size:.65rem!important;
+  font-weight:900;
+}
+.stage-loadout-cost-legend b{font-size:1rem;color:#fff0a8}
+.stage-loadout-grid{
+  width:100%;
+  grid-template-columns:repeat(10,100px);
+  grid-auto-rows:200px;
+  justify-content:center;
+  align-items:start;
+  gap:8px;
+  overflow:visible;
+  padding:2px;
+}
+.stage-loadout-card{
+  width:100px!important;
+  min-width:100px!important;
+  max-width:100px!important;
+  height:200px!important;
+  min-height:200px!important;
+  max-height:200px!important;
+  padding:2px!important;
+  justify-content:flex-start;
+  cursor:pointer;
+}
+.stage-loadout-card .stage-loadout-art{
+  flex:0 0 150px!important;
+  width:90px!important;
+  height:150px!important;
+  min-width:90px!important;
+  min-height:150px!important;
+  max-width:90px!important;
+  max-height:150px!important;
+  margin:2px auto 0;
+}
+.stage-loadout-card .stage-loadout-art img,
+.stage-loadout-card .stage-loadout-art canvas,
+.stage-loadout-card .stage-loadout-art .studio-atlas-first-frame,
+.stage-loadout-card .stage-loadout-art .catalog-thumb-art{
+  width:90px!important;
+  height:150px!important;
+  max-width:90px!important;
+  max-height:150px!important;
+  object-fit:contain!important;
+}
+.stage-loadout-card .stage-loadout-check{
+  z-index:2;
+  inset-block-start:5px;
+  inset-inline-end:5px;
+  width:28px;
+  height:28px;
+  font-size:1rem;
+  border:2px solid #fff9;
+  box-shadow:0 2px 5px #071a0b88;
+}
+.stage-loadout-card-cost{
+  height:39px;
+  font-size:15px;
+  padding-inline-start:42px;
+  padding-inline-end:12px;
+}
+.stage-loadout-enemy-panel{
+  flex:0 0 auto;
+  width:min(440px,100%);
+  min-height:0;
+  align-self:center;
+  margin:0 auto;
+  padding:9px;
+  display:flex;
+  flex-direction:column;
+  gap:6px;
+  border:1px solid #a7cc72;
+  border-radius:17px;
+  background:radial-gradient(ellipse at 50% 0%,#4c86554d,transparent 72%),linear-gradient(155deg,#28563a,#173d2b 72%,#123323);
+  color:#f5f2ce;
+  box-shadow:inset 0 1px #ffffff38,0 7px 0 #123a2870,0 12px 24px #09281755;
+}
+.stage-loadout-enemy-heading{min-height:27px}
+.stage-loadout-enemy-heading strong{color:#fff2c4}
+.stage-loadout-enemy-heading span{color:#d8efad}
+.stage-loadout-enemy-grid{
+  flex:0 0 auto;
+  min-height:200px;
+  grid-template-columns:repeat(4,100px);
+  grid-auto-rows:200px;
+  align-content:start;
+  justify-content:center;
+  align-items:start;
+  gap:6px;
+  overflow:visible;
+}
+.stage-loadout-enemy-card{
+  position:relative;
+  box-sizing:border-box;
+  width:100px!important;
+  min-width:100px!important;
+  max-width:100px!important;
+  height:200px!important;
+  min-height:200px!important;
+  max-height:200px!important;
+  padding:2px!important;
+  display:flex;
+  flex-direction:column;
+  justify-content:flex-start;
+  overflow:hidden;
+  border:1px solid #8caf65;
+  border-radius:12px;
+  background:linear-gradient(145deg,#315c34,#183d28);
+  color:#fff4ce;
+}
+.stage-loadout-enemy-card .stage-loadout-enemy-art{
+  flex:0 0 150px!important;
+  width:90px!important;
+  height:150px!important;
+  min-width:90px!important;
+  min-height:150px!important;
+  max-width:90px!important;
+  max-height:150px!important;
+  margin:2px auto 0;
+}
+.stage-loadout-enemy-card .stage-loadout-enemy-art img,
+.stage-loadout-enemy-card .stage-loadout-enemy-art canvas,
+.stage-loadout-enemy-card .stage-loadout-enemy-art .studio-atlas-first-frame{
+  width:90px!important;
+  height:150px!important;
+  max-width:90px!important;
+  max-height:150px!important;
+  object-fit:contain!important;
+  object-position:center bottom!important;
+}
+.stage-loadout-enemy-card .stage-loadout-currency-counter{
+  position:absolute;
+  inset-inline:0;
+  inset-block-end:0;
+  box-sizing:border-box;
+  width:100%;
+  height:39px;
+  padding:0 12px 1px 42px;
+  display:flex;
+  align-items:center;
+  justify-content:flex-end;
+  border:0;
+  border-radius:0 0 10px 10px;
+  background:url("/assets/items/ui/Mushroom currency counter frame.png") center / 100% 100% no-repeat!important;
+  background-color:transparent!important;
+  color:#fff5cb;
+  font-size:15px;
+  font-weight:1000;
+  direction:ltr;
+}
+.stage-loadout-enemy-panel .stage-loadout-currency-counter.is-unpriced strong{opacity:.65}
+.stage-loadout-actions{margin-top:4px;padding-top:9px}
+.stage-loadout-start,.stage-loadout-secondary{min-height:44px}
+@media(max-width:1150px){
+  .stage-loadout-grid{grid-template-columns:repeat(5,100px)}
+}
+@media(max-width:620px){
+  .stage-loadout-shell{padding:8px 6px 16px;gap:8px}
+  .stage-loadout-panel{padding:8px;border-radius:16px}
+  .stage-loadout-tray-slots{grid-template-columns:repeat(3,100px);justify-content:center}
+  .stage-loadout-grid{grid-template-columns:repeat(auto-fit,100px);justify-content:center}
+  .stage-loadout-enemy-grid{grid-template-columns:repeat(auto-fit,100px)}
+  .stage-loadout-plant-panel,.stage-loadout-enemy-panel{width:100%;padding:7px}
+}
+
+
+/* The separated enemy preview no longer inherits the plant-panel counter override. */
+.stage-loadout-shell .stage-loadout-enemy-panel .stage-loadout-enemy-card .stage-loadout-currency-counter{
+  background:url("/assets/items/ui/Mushroom currency counter frame.png") center / 100% 100% no-repeat!important;
+  background-image:url("/assets/items/ui/Mushroom currency counter frame.png")!important;
+  background-color:transparent!important;
+}
+
+
+/* Keep the selected-plant counter frame above broad global card/span skins. */
+html body .stage-loadout-shell .stage-loadout-panel .stage-loadout-tray .stage-loadout-tray-card.has-plant > span.stage-loadout-currency-counter{
+  background:url("/assets/items/ui/Mushroom currency counter frame.png") center / 100% 100% no-repeat!important;
+  background-image:url("/assets/items/ui/Mushroom currency counter frame.png")!important;
+  background-color:transparent!important;
+}
