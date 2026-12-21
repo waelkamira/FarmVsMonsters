@@ -28,6 +28,7 @@ export async function PUT(req){
  try{
   const body=await req.json(),stage=stageOf(body.stage),layout=body.layout;
   if(!stage||!layout||!Array.isArray(layout.elements)||layout.elements.length>100)return NextResponse.json({error:"بيانات التصميم غير صالحة."},{status:400});
+  if(layout.background!==undefined&&layout.background!==""&&(typeof layout.background!=="string"||!layout.background.startsWith("data:image/")||layout.background.length>12_000_000))return NextResponse.json({error:"صورة خلفية المرحلة غير صالحة أو حجمها كبير."},{status:413});
   for(const item of layout.elements){
    if(!item||typeof item.id!=="string"||item.id.length>120||![item.x,item.y,item.width,item.height,item.rotation,item.z,item.opacity].every(Number.isFinite)||item.width<1||item.height<1||item.width>4000||item.height>4000||item.x<0||item.x>1120||item.y<0||item.y>700||item.opacity<0||item.opacity>1||typeof item.visible!=="boolean")return NextResponse.json({error:"يوجد عنصر بقيم موضع أو حجم غير صالحة."},{status:400});
    if(typeof item.asset==="string"&&item.asset.length>5_000_000)return NextResponse.json({error:"حجم الصورة المضمنة كبير جداً."},{status:413});
