@@ -432,8 +432,9 @@ export default function GamePage() {
         width:100%;height:39px;margin:0!important;padding:0 12px 1px 42px!important;
         display:flex!important;align-items:center;justify-content:flex-end;
         border:0!important;border-radius:0 0 10px 10px!important;
-        background-color:transparent!important;
+        background:url("/assets/items/ui/Mushroom currency counter frame.png") center / 100% 100% no-repeat!important;
         background-image:url("/assets/items/ui/Mushroom currency counter frame.png")!important;
+        background-color:transparent!important;
         background-position:center;background-repeat:no-repeat;background-size:100% 100%;
         color:#fff5cb!important;font-size:15px!important;font-weight:1000;line-height:1;
         text-shadow:0 1px 2px #4b2b0d;direction:ltr;
