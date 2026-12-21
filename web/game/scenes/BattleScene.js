@@ -1354,14 +1354,14 @@ export default class BattleScene extends Scene {
     };
     addHudArt("battle-hud-selected-plant", 82, 105, 142, 154);
     addHudArt("battle-hud-plant-list", 78, 455, 132, 350);
-    addHudArt("battle-hud-loadout", 560, 642, 600, 92);
+    addHudArt("battle-hud-loadout", 560, 630, 600, 92);
     addHudArt("battle-hud-wave", 680, 30, 340, 82);
     addHudArt("battle-hud-base", 392, 118, 270, 58);
     if (this.textures.exists("battle-hud-shovel")) {
-      this.battleHudArtwork.add(this.add.image(846, 635, "battle-hud-shovel").setDisplaySize(48, 68));
+      this.battleHudArtwork.add(this.add.image(846, 630, "battle-hud-shovel").setDisplaySize(48, 68));
     }
     if (this.textures.exists("battle-hud-magic")) {
-      this.battleHudArtwork.add(this.add.image(928, 630, "battle-hud-magic").setDisplaySize(48, 66));
+      this.battleHudArtwork.add(this.add.image(928, 625, "battle-hud-magic").setDisplaySize(48, 66));
     }
     // All battle information shares one aligned top row. Plant selection cards
     // are intentionally created separately and retain their existing layout.
@@ -1388,6 +1388,11 @@ export default class BattleScene extends Scene {
       stroke: "#17442d", strokeThickness: 2, resolution: 2
     }).setOrigin(0.5);
     this.energyBank.add([energyFrame, energyIcon, this.energyValueText]);
+    this.energyResourceLabel = this.add.text(82, 166,
+      window.localStorage.getItem("farmVsMonsters.language") === "ar" ? "أبواغ" : "SPORES", {
+        fontFamily: "Arial", fontSize: "13px", color: "#fff2a8", fontStyle: "bold",
+        stroke: "#17442d", strokeThickness: 3, resolution: 2
+      }).setOrigin(0.5).setDepth(46);
 
     const counters = [
       { x: 170, width: 88 },
