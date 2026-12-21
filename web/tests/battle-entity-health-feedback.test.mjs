@@ -13,7 +13,7 @@ test("spawned monsters receive a health bar and a pre-attack warning indicator",
   assert.match(scene, /this\.attachEntityHealthBar\(monsterRecord, "monster"\)/);
   assert.match(scene, /entity\.unifiedCombatState/);
   assert.match(scene, /remaining <= 900/);
-  assert.match(scene, /state\?\.phase === "attack"/);
+  assert.match(scene, /state\?\.phase === "attacking"/);
   assert.match(scene, /warning\.setVisible\(incoming\)/);
 });
 
