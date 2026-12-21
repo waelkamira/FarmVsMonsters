@@ -105,7 +105,7 @@ const CELL_H = GRID_HEIGHT / LANES;
 const REFERENCE_CELL_SIZE = 160;
 const CHARACTER_CELL_OCCUPANCY = 0.72;
 // Keep seed packets clear of the top HUD while moving them slightly upward.
-const SEED_PACKET_ROW_Y = 118;
+const SEED_PACKET_ROW_Y = 144;
 // Reversible visual rarity palette for the current monster 01 archetypes.
 // White is the baseline; stronger archetypes receive progressively richer tints.
 const MONSTER_TIER_TINTS = { standard: 0xffffff };
@@ -162,6 +162,10 @@ export default class BattleScene extends Scene {
     this.load.image("hud-speed-button", "/assets/items/ui/Round wooden speed button with fast-forward symbol.png");
     this.load.image("hud-health-icon", "/assets/items/ui/Cute farm-house health icon.png");
     this.load.image("hud-decorations", "/assets/items/ui/Decorative fantasy leaves, mushrooms and golden ornaments as one grouped asset.png");
+    this.load.image("battle-hud-loadout", "/assets/battle-hud/loadout-dock.webp");
+    this.load.image("battle-hud-card-ready", "/assets/battle-hud/plant-card-ready.webp");
+    this.load.image("battle-hud-card-selected", "/assets/battle-hud/plant-card-selected.webp");
+    this.load.image("battle-hud-card-locked", "/assets/battle-hud/plant-card-locked.webp");
     this.load.spritesheet("gold-coin", "/assets/items/currency/gold-coin.png", { frameWidth: 170, frameHeight: 170 });
     // Farmer sheets are queued after the stage roster is loaded so a stage can
     // replace the default farmer with its selected Studio farmer asset.
@@ -1492,23 +1496,14 @@ export default class BattleScene extends Scene {
     if (selectedPlantOptions.length > 0) {
       // One centered seed tray replaces the old split/edge-mounted plant banks.
       // Its bounds grow with the selected loadout, while the top HUD remains clear.
-      const trayWidth = selectedPlantOptions.length * packetGap + 24;
-      this.seedPacketTray = this.add.graphics().setPosition(560, SEED_PACKET_ROW_Y).setDepth(43);
-      this.seedPacketTray.fillStyle(0x3f2818, 0.94);
-      this.seedPacketTray.fillRoundedRect(-trayWidth / 2, -64, trayWidth, 128, 22);
-      this.seedPacketTray.lineStyle(5, 0x9b6a31, 0.98);
-      this.seedPacketTray.strokeRoundedRect(-trayWidth / 2, -64, trayWidth, 128, 22);
-      this.seedPacketTray.lineStyle(2, 0xf3d28a, 0.94);
-      this.seedPacketTray.strokeRoundedRect(-trayWidth / 2 + 7, -57, trayWidth - 14, 114, 16);
-      this.seedPacketTray.fillStyle(0x1e5b39, 0.94);
-      this.seedPacketTray.fillRoundedRect(-trayWidth / 2 + 11, -53, trayWidth - 22, 106, 13);
-      this.seedPacketTray.lineStyle(1, 0xc3e6a1, 0.48);
-      this.seedPacketTray.strokeRoundedRect(-trayWidth / 2 + 11, -53, trayWidth - 22, 106, 13);
-
-      const packetStartX = 560 - ((selectedPlantOptions.length - 1) * packetGap) / 2;
+      const fittedPacketGap = Math.min(packetGap, 440 / Math.max(1, selectedPlantOptions.length - 1));
+      const trayWidth = Math.max(500, (selectedPlantOptions.length - 1) * fittedPacketGap + 104);
+      this.seedPacketTray = this.add.image(560, SEED_PACKET_ROW_Y, "battle-hud-loadout")
+        .setDisplaySize(trayWidth, 132).setDepth(43);
+      const packetStartX = 560 - ((selectedPlantOptions.length - 1) * fittedPacketGap) / 2;
       selectedPlantOptions.forEach((plant, index) => {
         this.plantCardsByType[plant.type] = this.createPlantCard(
-          packetStartX + index * packetGap,
+          packetStartX + index * fittedPacketGap,
           plant.title,
           String(plant.cost),
           plant.type,
@@ -1637,14 +1632,19 @@ export default class BattleScene extends Scene {
 
   createPlantCard(x, title, costLabel, type, drawIcon, imageKey = null, y = 619, locked = false) {
     const card = this.add.container(x, y).setDepth(45);
-    // Plant cards keep their existing glass surface and contents; only the outer frame artwork is removed.
-    // Frosted gradient layer is inserted between frame art and interactive/content sprites.
-    const cardGlass = this.add.graphics();
-    cardGlass.fillStyle(0x9fe0a2, 0.28); cardGlass.fillRoundedRect(-41, -43, 82, 86, 10);
-    cardGlass.fillStyle(0xffffff, 0.24); cardGlass.fillRoundedRect(-39, -41, 78, 35, 8);
-    cardGlass.fillStyle(0x286b43, 0.12); cardGlass.fillRoundedRect(-39, -4, 78, 43, 8);
-    cardGlass.lineStyle(1.5, 0xffffff, 0.9); cardGlass.strokeRoundedRect(-41, -43, 82, 86, 10);
-    cardGlass.lineStyle(1, 0x286b43, 0.3); cardGlass.strokeRoundedRect(-38, -40, 76, 80, 8);
+    const cardFrameKey = locked ? "battle-hud-card-locked" : "battle-hud-card-ready";
+    let cardGlass;
+    if (this.textures.exists(cardFrameKey)) {
+      cardGlass = this.add.image(0, 0, cardFrameKey).setDisplaySize(82, 100);
+    } else {
+      cardGlass = this.add.graphics();
+      cardGlass.fillStyle(0x9fe0a2, 0.28); cardGlass.fillRoundedRect(-41, -43, 82, 86, 10);
+      cardGlass.fillStyle(0xffffff, 0.24); cardGlass.fillRoundedRect(-39, -41, 78, 35, 8);
+      cardGlass.fillStyle(0x286b43, 0.12); cardGlass.fillRoundedRect(-39, -4, 78, 43, 8);
+      cardGlass.lineStyle(1.5, 0xffffff, 0.9); cardGlass.strokeRoundedRect(-41, -43, 82, 86, 10);
+      cardGlass.lineStyle(1, 0x286b43, 0.3); cardGlass.strokeRoundedRect(-38, -40, 76, 80, 8);
+    }
+    card.setData("frameArtwork", cardGlass);
     let icon;
     if (imageKey && this.textures.exists(imageKey)) {
       const studioPlant = this.studioPlantsByType?.[type];
@@ -1703,7 +1703,13 @@ export default class BattleScene extends Scene {
       if (locked) { this.setMessage(title + " is coming soon. Its combat ability is not ready yet."); return; }
       if (this.getSeedPacketCooldownRemaining(type) > 0) { this.setMessage("This seed packet is recharging. Wait for it to recover."); return; }
       this.selectedPlant = type;
-      Object.entries(this.plantCardsByType || {}).forEach(([plantType, plantCard]) => plantCard.setAlpha(plantType === type ? 1 : 0.9));
+      Object.entries(this.plantCardsByType || {}).forEach(([plantType, plantCard]) => {
+        const selected = plantType === type;
+        plantCard.setAlpha(selected ? 1 : 0.92);
+        const frame = plantCard.getData("frameArtwork");
+        const frameKey = selected ? "battle-hud-card-selected" : "battle-hud-card-ready";
+        if (frame?.active && this.textures.exists(frameKey)) frame.setTexture(frameKey);
+      });
       this.setMessage((this.studioPlantsByType?.[type]?.name || "Plant") + " selected."); this.refreshHud();
     });
     return card;
