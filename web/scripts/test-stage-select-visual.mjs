@@ -74,6 +74,7 @@ try {
       await page.locator(".stage-loadout-card").first().waitFor({ state: "visible" });
       await page.locator(".stage-loadout-enemy-card").first().waitFor({ state: "visible" });
       await page.locator(".stage-loadout-backdrop-image").waitFor({ state: "visible" });
+      assert.ok(await page.locator(".stage-loadout-backdrop").evaluate((node) => node.getBoundingClientRect().width >= window.innerWidth - 1), "home backdrop must cover the complete viewport width");
       assert.equal(await page.locator(".stage-loadout-backdrop-image").evaluate((image) => image.complete && image.naturalWidth > 0), true, "home-screen background image must load successfully");
       await page.evaluate(() => document.fonts.ready.then(() => true));
       await page.waitForFunction((expected) => document.documentElement.dir === expected, locale === "ar" ? "rtl" : "ltr");
