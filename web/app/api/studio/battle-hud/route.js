@@ -36,8 +36,7 @@ export async function PUT(req){
   const current=await readAll();
   if((body.sha||null)!==current.sha)return NextResponse.json({error:"تغير التصميم على فرع Studio. أعد تحميله قبل الحفظ."},{status:409});
   const layouts={...current.layouts,[String(stage)]:{...layout,stage,version:1}};
-  const response=await fetch("https://api.github.com/repos/"+repo()+"/contents/"+FILE,{method:"PUT",headers:headers(),cache:"no-store",body:JSON.stringify({message:"studio: update battle HUD layout for stage "+stage,content:Buffer.from(JSON.stringify(layouts,null,2)+"
-","utf8").toString("base64"),...(current.sha?{sha:current.sha}:{}),branch:branch()})});
+  const response=await fetch("https://api.github.com/repos/"+repo()+"/contents/"+FILE,{method:"PUT",headers:headers(),cache:"no-store",body:JSON.stringify({message:"studio: update battle HUD layout for stage "+stage,content:Buffer.from(JSON.stringify(layouts,null,2)+"\\n","utf8").toString("base64"),...(current.sha?{sha:current.sha}:{}),branch:branch()})});
   if(response.status===409||response.status===422)return NextResponse.json({error:"تعارض في حفظ تصميم شاشة المعركة. أعد تحميل التصميم."},{status:409});
   if(!response.ok)return NextResponse.json({error:"فشل حفظ التصميم على فرع Studio ("+response.status+")."},{status:502});
   const result=await response.json();
