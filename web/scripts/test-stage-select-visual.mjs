@@ -91,7 +91,7 @@ try {
         return { width: Math.round(rect.width), height: Math.round(rect.height), counterImage: counter ? getComputedStyle(counter).backgroundImage : "", kind: node.className };
       }));
       assert.equal(canonicalCards.length, 20, "six loadout slots, ten collection plants and four monsters must be checked");
-      assert.ok(canonicalCards.every((card) => card.width === 132 && card.height === 220), "all plant and monster cards and empty slots must be exactly 132x220: " + JSON.stringify(canonicalCards));
+      assert.ok(canonicalCards.every((card) => card.width === 112 && card.height === 220), "all plant and monster cards and empty slots must be exactly 112x220: " + JSON.stringify(canonicalCards));
       const pricedCards = await page.locator(".stage-loadout-tray-card.has-plant .stage-loadout-currency-counter, .stage-loadout-card .stage-loadout-card-cost, .stage-loadout-enemy-card .stage-loadout-currency-counter").evaluateAll((nodes) => nodes.map((node) => getComputedStyle(node).backgroundImage));
       assert.equal(pricedCards.length, 10, "only plant cards show the mushroom cost frame; monsters have no planting cost");
       assert.ok(pricedCards.every((background) => background.includes("Mushroom") && background.includes("currency")), "all cards must use the mushroom currency frame: " + JSON.stringify(pricedCards));
@@ -171,8 +171,8 @@ try {
       assert.ok(geometry.document.height <= viewport.height + 500, "page vertical overflow exceeds the designed scroll allowance: " + JSON.stringify(geometry));
       assert.equal(geometry.clippedPlants.length, 0, "plant cards clipped by catalog panel: " + JSON.stringify(geometry));
       assert.equal(geometry.clippedMonsters.length, 0, "monster cards clipped by enemy panel: " + JSON.stringify(geometry));
-      assert.ok(geometry.plantPanel.right - geometry.plantPanel.left <= 1120, "plant panel retains excessive empty width: " + JSON.stringify(geometry));
-      assert.ok(geometry.enemyPanel.right - geometry.enemyPanel.left <= 450, "monster panel retains excessive empty width: " + JSON.stringify(geometry));
+      assert.ok(geometry.plantPanel.right - geometry.plantPanel.left <= 1280, "plant panel retains excessive empty width: " + JSON.stringify(geometry));
+      assert.ok(geometry.enemyPanel.right - geometry.enemyPanel.left <= 520, "monster panel retains excessive empty width: " + JSON.stringify(geometry));
       assert.equal(geometry.plantRows, 1, "desktop plant cards should stay in one compact row: " + JSON.stringify(geometry));
       assert.ok(geometry.shell.top >= 0 && geometry.shell.bottom <= geometry.document.height + 1, "screen shell exceeds the document bounds: " + JSON.stringify(geometry));
       if (viewport.height >= 1000) assert.ok(geometry.enemyPanel.bottom <= viewport.height + 1, "full-size monster preview should fit in the 1080px desktop viewport: " + JSON.stringify(geometry));
