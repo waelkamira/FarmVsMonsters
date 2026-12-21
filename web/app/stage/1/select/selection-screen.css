@@ -190,3 +190,27 @@
 
 /* Compact icon-only cards: artwork is the focus; cost and selection remain readable. */
 .stage-loadout-card-cost{position:absolute;inset-block-end:3px;inset-inline-start:50%;transform:translateX(-50%);padding:2px 6px;border:1px solid #fff1a366;border-radius:99px;background:#183c2b;color:#ffefad;font-size:.58rem;font-weight:950;white-space:nowrap;line-height:1.2}
+/* Match the farm-world backdrop used by the battlefield instead of the temporary green wash. */
+.stage-loadout-shell{
+  background-color:#6dbd48;
+  background-image:
+    linear-gradient(180deg,rgba(18,68,39,.08),rgba(10,55,34,.18)),
+    url("/assets/backgrounds/farm-battlefield.jpeg");
+  background-position:center center;
+  background-repeat:no-repeat;
+  background-size:cover;
+  background-attachment:fixed;
+}
+.stage-loadout-panel{
+  border:2px solid #e8d18a;
+  background:linear-gradient(145deg,rgba(255,248,218,.82),rgba(213,237,170,.78));
+  box-shadow:inset 0 0 0 2px rgba(255,255,255,.5),0 18px 48px rgba(16,54,27,.52);
+  -webkit-backdrop-filter:blur(3px);
+  backdrop-filter:blur(3px);
+}
+.stage-loadout-topbar{
+  filter:drop-shadow(0 3px 5px rgba(13,43,24,.48));
+}
+@media(max-width:700px){
+  .stage-loadout-shell{background-attachment:scroll}
+}
