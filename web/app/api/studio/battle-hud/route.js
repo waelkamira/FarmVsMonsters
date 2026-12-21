@@ -49,12 +49,12 @@ function safeAssetPath(value){
 }
 function storedAssetPath(value){
  if(safeAssetPath(value))return value;
- if(typeof value==="string"&&value.startsWith("/api/studio/assets?preview=")){
-  try{const parsed=new URL(value,"http://studio.local");const candidate=parsed.searchParams.get("preview");return safeAssetPath(candidate)?candidate:null;}catch{return null;}
+ if(typeof value==="string"&&value.startsWith("/api/studio/battle-hud?asset=")){
+  try{const parsed=new URL(value,"http://studio.local");const candidate=parsed.searchParams.get("asset");return safeAssetPath(candidate)&&candidate.startsWith("/assets/studio/battle-hud/")?candidate:null;}catch{return null;}
  }
  return null;
 }
-function previewAssetPath(value){return safeAssetPath(value)?"/api/studio/assets?preview="+encodeURIComponent(value):value;}
+function previewAssetPath(value){return safeAssetPath(value)&&value.startsWith("/assets/studio/battle-hud/")?"/api/studio/battle-hud?asset="+encodeURIComponent(value):value;}
 function exposeLayoutAssets(layout){
  return {...layout,background:previewAssetPath(layout.background),elements:(Array.isArray(layout.elements)?layout.elements:[]).map(item=>({...item,asset:previewAssetPath(item.asset)}))};
 }
@@ -78,7 +78,22 @@ async function writeGitTree(currentSha,layouts,files){
  return {sha:layoutBlob.sha,commitSha:commit.sha};
 }
 export async function GET(req){
- const stage=stageOf(new URL(req.url).searchParams.get("stage")||1);
+ const url=new URL(req.url);
+ const assetPath=url.searchParams.get("asset");
+ if(assetPath!==null){
+  if(!assetPath.startsWith("/assets/studio/battle-hud/")||assetPath.includes("..")||assetPath.startsWith("//"))return NextResponse.json({error:"مسار صورة شاشة المعركة غير صالح."},{status:400});
+  const extension=assetPath.slice(assetPath.lastIndexOf(".")+1).toLowerCase();
+  const contentType=({png:"image/png",jpg:"image/jpeg",jpeg:"image/jpeg",webp:"image/webp",gif:"image/gif"})[extension];
+  if(!contentType)return NextResponse.json({error:"نوع صورة شاشة المعركة غير مدعوم."},{status:415});
+  try{
+   if(!process.env.STUDIO_GITHUB_TOKEN)throw new Error("STUDIO_GITHUB_TOKEN is required.");
+   const response=await fetch(api("/contents/web/public"+assetPath+"?ref="+encodeURIComponent(branch())),{headers:{...headers(),Accept:"application/vnd.github.raw"},cache:"no-store"});
+   if(!response.ok)return NextResponse.json({error:"تعذر تحميل صورة شاشة المعركة ("+response.status+")."},{status:response.status===404?404:502});
+   const bytes=Buffer.from(await response.arrayBuffer());
+   return new NextResponse(bytes,{headers:{"Content-Type":contentType,"Cache-Control":"public, max-age=300","X-Content-Type-Options":"nosniff"}});
+  }catch(error){return NextResponse.json({error:error.message||"تعذر تحميل صورة شاشة المعركة."},{status:502});}
+ }
+ const stage=stageOf(url.searchParams.get("stage")||1);
  if(!stage)return NextResponse.json({error:"رقم المرحلة غير صالح."},{status:400});
  try{
   const state=await readAll();
