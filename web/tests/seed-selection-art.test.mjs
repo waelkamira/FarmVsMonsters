@@ -181,7 +181,11 @@ test("Stage 1 selector stacks selectable plants above a read-only monster previe
   const theme = readFileSync(new URL("../app/stage/1/select/selection-screen.css", import.meta.url), "utf8");
   assert.ok(page.indexOf('className="stage-loadout-plant-panel') < page.indexOf('className="stage-loadout-enemy-panel'));
   assert.ok(page.indexOf('className="stage-loadout-enemy-panel') > page.indexOf('className="stage-loadout-plant-panel'), "monster preview follows the plant collection");
-  assert.match(page, /<div className="stage-loadout-workspace">[\\s\\S]*stage-loadout-plant-panel[\\s\\S]*stage-loadout-enemy-panel[\\s\\S]*<\\/div>/);
+  const workspaceStart = page.indexOf('<div className="stage-loadout-workspace">');
+  const plantPanel = page.indexOf('className="stage-loadout-plant-panel');
+  const enemyPanel = page.indexOf('className="stage-loadout-enemy-panel');
+  const workspaceEnd = page.indexOf("</div>\\n\\n        <div className=\\"stage-loadout-loadout\\">");
+  assert.ok(workspaceStart < plantPanel && plantPanel < enemyPanel && enemyPanel < workspaceEnd, "both panels remain grouped in the main selection workspace");
   assert.match(page, /<article className="stage-loadout-enemy-card"/);
   assert.doesNotMatch(page, /stage-loadout-enemy-card[^>]*onClick|onClick=\{[^}]*toggleMonster/);
   assert.match(theme, /\.stage-loadout-workspace\{[^}]*display:flex;flex-direction:column/);
