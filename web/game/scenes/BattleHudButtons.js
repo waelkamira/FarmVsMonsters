@@ -39,13 +39,16 @@ export function layoutBattleHudButtons(scene) {
     const button = scene[definition.key];
     if (button?.active) button.setVisible(false).disableInteractive?.();
   }
-  if (scene.battleMenuControl?.active) {
-    scene.battleMenuControl.setPosition(BATTLE_HUD_BUTTON_X, 30).setDepth(82).setVisible(true);
+  // Three large controls match the reference artwork; original callbacks stay attached.
+  const visible = [["pauseControl",936],["speedControl",1005],["settingsControl",1074]];
+  for (const [key,x] of visible) {
+    const button = scene[key];
+    if (button?.active) button.setPosition(x,52).setDepth(82).setVisible(true);
   }
-  if (scene.audioMenu?.active) scene.audioMenu.setPosition(930, 350);
-  scene.audioMenuBounds = { left: 770, right: 1080, top: 190, bottom: 480 };
-  scene.audioButtonBounds = { left: 1020, right: 1100, top: 0, bottom: 70 };
-  return scene.battleMenuControl?.active ? ["battleMenuControl"] : [];
+  if (scene.audioMenu?.active) scene.audioMenu.setPosition(930,350);
+  scene.audioMenuBounds = { left:770,right:1080,top:190,bottom:480 };
+  scene.audioButtonBounds = { left:1020,right:1100,top:0,bottom:70 };
+  return visible.filter(([key])=>scene[key]?.active).map(([key])=>key);
 }
 
 function createBattleMenuControl() {
@@ -389,55 +392,47 @@ function createInventoryControl() {
   }
 
 function createPauseControl() {
-    const button = this.add.container(1028, 27).setDepth(52);
-    const glass = this.add.circle(0, 0, 20, 0x72c58a, 0.82).setStrokeStyle(1.5, 0xf2fff0, 0.92);
-    const artwork = this.textures.exists("hud-pause-button")
-      ? this.add.image(0, 0, "hud-pause-button").setDisplaySize(27, 27).setTint(0xf4fff2)
-      : this.add.text(0, 0, "Ⅱ", { fontFamily: "Arial", fontSize: "20px", color: "#f4fff2", fontStyle: "bold" }).setOrigin(0.5);
-    setTouchTarget(glass);
-    button.add([glass, artwork]);
-    glass.on("pointerover", () => button.setScale(1.07));
-    glass.on("pointerout", () => button.setScale(1));
-    glass.on("pointerdown", () => this.pauseGame());
-    this.pauseControl = button;
-  }
+    const button=this.add.container(936,52).setDepth(82);
+    const hit=this.add.circle(0,0,31,0x72c58a,0).setStrokeStyle(0);
+    const artwork=this.textures.exists("battle-hud-pause")
+      ? this.add.image(0,0,"battle-hud-pause").setDisplaySize(66,66)
+      : this.textures.exists("hud-pause-button")
+        ? this.add.image(0,0,"hud-pause-button").setDisplaySize(54,54)
+        : this.add.text(0,0,"Ⅱ",{fontFamily:"Arial",fontSize:"28px",color:"#f4fff2",fontStyle:"bold"}).setOrigin(0.5);
+    setTouchTarget(hit,68,68); button.add([artwork,hit]); hit.setDepth(1);
+    hit.on("pointerover",()=>button.setScale(1.06)); hit.on("pointerout",()=>button.setScale(1));
+    hit.on("pointerdown",()=>this.pauseGame()); this.pauseControl=button;
+}
 
 function createSettingsControl() {
-    const button = this.add.container(1064, 27).setDepth(52);
-    const glass = this.add.circle(0, 0, 20, 0x72c58a, 0.82).setStrokeStyle(1.5, 0xf2fff0, 0.92);
-    const artwork = this.textures.exists("hud-settings-button")
-      ? this.add.image(0, 0, "hud-settings-button").setDisplaySize(27, 27).setTint(0xf4fff2)
-      : this.add.text(0, 0, "⚙", { fontFamily: "Arial", fontSize: "20px", color: "#f4fff2", fontStyle: "bold" }).setOrigin(0.5);
-    setTouchTarget(glass);
-    button.add([glass, artwork]);
-    glass.on("pointerover", () => button.setScale(1.07));
-    glass.on("pointerout", () => button.setScale(1));
-    glass.on("pointerdown", () => this.openSettingsMenu());
-    this.settingsControl = button;
-  }
+    const button=this.add.container(1074,52).setDepth(82);
+    const hit=this.add.circle(0,0,31,0x72c58a,0).setStrokeStyle(0);
+    const artwork=this.textures.exists("battle-hud-settings")
+      ? this.add.image(0,0,"battle-hud-settings").setDisplaySize(66,66)
+      : this.textures.exists("hud-settings-button")
+        ? this.add.image(0,0,"hud-settings-button").setDisplaySize(54,54)
+        : this.add.text(0,0,"⚙",{fontFamily:"Arial",fontSize:"28px",color:"#f4fff2",fontStyle:"bold"}).setOrigin(0.5);
+    setTouchTarget(hit,68,68); button.add([artwork,hit]); hit.setDepth(1);
+    hit.on("pointerover",()=>button.setScale(1.06)); hit.on("pointerout",()=>button.setScale(1));
+    hit.on("pointerdown",()=>this.openSettingsMenu()); this.settingsControl=button;
+}
 
 function createSpeedControl() {
-    this.gameSpeed = 1;
-    const button = this.add.container(992, 27).setDepth(52);
-    const glass = this.add.circle(0, 0, 20, 0x72c58a, 0.82).setStrokeStyle(1.5, 0xf2fff0, 0.92);
-    const artwork = this.textures.exists("hud-speed-button")
-      ? this.add.image(0, 0, "hud-speed-button").setDisplaySize(27, 27).setTint(0xf4fff2)
-      : this.add.text(0, 0, "1×", { fontFamily: "Arial", fontSize: "13px", color: "#f4fff2", fontStyle: "bold" }).setOrigin(0.5);
-    const speedLabel = this.add.text(0, 21, "1×", {
-      fontFamily: "Arial", fontSize: "9px", color: "#fff4c8", fontStyle: "bold",
-      stroke: "#392719", strokeThickness: 2
-    }).setOrigin(0.5).setDepth(49);
-    setTouchTarget(artwork);
-    button.add([glass, artwork, speedLabel]);
-    this.speedLabel = speedLabel;
-    artwork.on("pointerover", () => button.setScale(1.07));
-    artwork.on("pointerout", () => button.setScale(1));
-    artwork.on("pointerdown", () => this.toggleBattleSpeed());
-    this.speedControl = button;
-    this.events.once("shutdown", () => {
-      if (this.game?.loop) this.game.loop.timeScale = 1;
-    });
-  }
+    this.gameSpeed=1;
+    const button=this.add.container(1005,52).setDepth(82);
+    const hit=this.add.circle(0,0,31,0x72c58a,0).setStrokeStyle(0);
+    const artwork=this.textures.exists("battle-hud-speed")
+      ? this.add.image(0,0,"battle-hud-speed").setDisplaySize(66,66)
+      : this.textures.exists("hud-speed-button")
+        ? this.add.image(0,0,"hud-speed-button").setDisplaySize(54,54)
+        : this.add.text(0,0,"»",{fontFamily:"Arial",fontSize:"28px",color:"#f4fff2",fontStyle:"bold"}).setOrigin(0.5);
+    const speedLabel=this.add.text(0,27,"1×",{fontFamily:"Arial",fontSize:"10px",color:"#fff4c8",fontStyle:"bold",stroke:"#392719",strokeThickness:2}).setOrigin(0.5).setDepth(83);
+    setTouchTarget(hit,68,68); button.add([artwork,hit,speedLabel]); hit.setDepth(1);
+    this.speedLabel=speedLabel;
+    hit.on("pointerover",()=>button.setScale(1.06)); hit.on("pointerout",()=>button.setScale(1));
+    hit.on("pointerdown",()=>this.toggleBattleSpeed()); this.speedControl=button;
+    this.events.once("shutdown",()=>{if(this.game?.loop)this.game.loop.timeScale=1;});
+}
 
 /**
  * Single entry point for creating and positioning the complete battle button set.
