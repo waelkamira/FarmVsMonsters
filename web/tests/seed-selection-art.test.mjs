@@ -86,11 +86,19 @@ test("Every plant thumbnail in the stage selector and package import uses a cent
 
 
 test("stage plant selection renders stable LTR counts and the configured stage monster artwork", () => {
-  assert.match(selectionPage, /<strong dir="ltr">\{selectedPlants\.length\} \/ \{MAX_SEEDS\}<\/strong>/);
-  assert.match(selectionPage, /<span dir="ltr">\{selectedPlants\.length\} \/ \{MAX_SEEDS\}<\/span>/);
+  assert.match(selectionPage, /<strong dir="ltr">\{selectedPlants\.length\} \/ \{selectionLimit\}<\/strong>/);
+  assert.match(selectionPage, /<span dir="ltr">\{selectedPlants\.length\} \/ \{selectionLimit\}<\/span>/);
   assert.match(selectionPage, /studio-monster-catalog\.json/);
   assert.match(selectionPage, /configuredStage\?\.monsters/);
   assert.match(selectionPage, /stage-loadout-enemy-card/);
+  assert.match(selectionPage, /const selectionLimit = Math\.min\(MAX_SEED_PACKETS, selectablePlantCount\)/);
+  assert.match(selectionPage, /const remainingPlants = useMemo\(\(\) => plantCatalog\.filter\(\(plant\) => !selected\.includes\(plant\.id\)\)/);
+  assert.match(selectionPage, /function addPlant\(plant\)/);
+  assert.match(selectionPage, /function removePlant\(plant\)/);
+  assert.match(selectionPage, /setSelected\(\[\.\.\.new Set\(validSaved\)\]\)/);
+  assert.doesNotMatch(selectionPage, /setSelected\(\[\.\.\.new Set\(\[\.\.\.authoredDefaults/);
+  assert.match(selectionPage, /تكلفة الطاقة عند زراعة النبتة/);
+  assert.match(selectionPage, />✦ \{plant\.cost\}</);
   assert.match(selectionPage, /monster-1-f6a634ee5961ae00bead443aea7ba9e6a4e0e16a5a929e89d24c304d38c32ecf\.png/);
   const theme = readFileSync(new URL("../app/stage/1/select/selection-screen.css", import.meta.url), "utf8");
   assert.match(theme, /\.stage-loadout-grid\s*\{[^}]*grid-template-columns:repeat\(10,88px\)/s);
