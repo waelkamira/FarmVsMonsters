@@ -40,6 +40,7 @@ export function layoutBattleHudButtons(scene) {
     if (button?.active) button.setVisible(false).disableInteractive?.();
   }
   // Three large controls match the reference artwork; original callbacks stay attached.
+  scene.battleMenuControl?.setVisible(false);
   const visible = [["pauseControl",936],["speedControl",1005],["settingsControl",1074]];
   for (const [key,x] of visible) {
     const button = scene[key];
@@ -395,7 +396,7 @@ function createPauseControl() {
     const button=this.add.container(936,52).setDepth(82);
     const hit=this.add.circle(0,0,31,0x72c58a,0).setStrokeStyle(0);
     const artwork=this.textures.exists("battle-hud-pause")
-      ? this.add.image(0,0,"battle-hud-pause").setDisplaySize(66,66)
+      ? this.add.image(0,0,"battle-hud-pause").setDisplaySize(72,66)
       : this.textures.exists("hud-pause-button")
         ? this.add.image(0,0,"hud-pause-button").setDisplaySize(54,54)
         : this.add.text(0,0,"Ⅱ",{fontFamily:"Arial",fontSize:"28px",color:"#f4fff2",fontStyle:"bold"}).setOrigin(0.5);
