@@ -8,7 +8,7 @@ test("wave progress explicitly identifies the current wave and its own defeated 
 });
 
 test("wave progress is localized for Arabic battle sessions", () => {
-  assert.equal(formatBattleWaveProgress(1, 4, 4, "ar"), "م1 · مهزوم 4/4");
+  assert.equal(formatBattleWaveProgress(1, 4, 4, "ar"), "الموجة 1 · مهزوم 4/4");
 });
 
 test("total monster counter remains distinct from current-wave progress", () => {
