@@ -1673,7 +1673,7 @@ export default class BattleScene extends Scene {
     const cooldownOverlay = this.add.rectangle(0, -1, 78, 84, 0x1a160f, 0.72).setVisible(false);
     const cooldownLabel = this.add.text(0, -1, "", { fontFamily: "Arial", fontSize: "22px", color: "#fff4d6", fontStyle: "bold", stroke: "#382312", strokeThickness: 4, resolution: 2 }).setOrigin(0.5).setVisible(false);
     card.setData("cooldownOverlay", cooldownOverlay); card.setData("cooldownLabel", cooldownLabel);
-    const panel = this.add.rectangle(0, 0, 96, 108, 0xffffff, 0).setInteractive({ useHandCursor: true });
+    const panel = this.add.rectangle(0, 0, 84, 108, 0xffffff, 0).setInteractive({ useHandCursor: true });
     panel.setData("cooldownOverlay", cooldownOverlay); panel.setData("cooldownLabel", cooldownLabel);
     card.add([cardGlass, panel, icon, costBadge, cost, cooldownOverlay, cooldownLabel]);
     if (locked) card.setAlpha(0.78);
