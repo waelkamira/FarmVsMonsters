@@ -113,17 +113,24 @@ async function applyStudioBattleHudLayout(scene) {
     const payload = await response.json();
     const elements = Array.isArray(payload.layout?.elements) ? payload.layout.elements : [];
     const backgroundAsset = payload.layout?.background;
-    if (typeof backgroundAsset === "string" && backgroundAsset.startsWith("data:image/")) {
+    if (typeof backgroundAsset === "string" && backgroundAsset.startsWith("data:image/") && backgroundAsset.includes(";base64,")) {
       const backgroundKey = "studio-battle-hud-background-" + scene.stageNumber;
       const applyBackground = () => {
-        if (scene.textures.exists(backgroundKey) && scene.farmBackground?.active) scene.farmBackground.setTexture(backgroundKey).setDisplaySize(1120, 597.33).setPosition(560, 340);
+        if (!scene.sys?.isActive() || !scene.farmBackground?.active || !scene.textures.exists(backgroundKey)) return false;
+        scene.farmBackground.setTexture(backgroundKey).setDisplaySize(1120, 597.33).setPosition(560, 340).setDepth(-5);
+        return true;
       };
-      if (scene.textures.exists(backgroundKey)) applyBackground();
-      else {
-        scene.textures.once("add", (addedKey, texture) => {
-          if ((texture?.key || addedKey) === backgroundKey) applyBackground();
-        });
-        scene.textures.addBase64(backgroundKey, backgroundAsset);
+      if (!scene.textures.exists(backgroundKey)) {
+        const image = new Image();
+        image.onload = () => {
+          if (!scene.sys?.isActive()) return;
+          if (!scene.textures.exists(backgroundKey)) scene.textures.addImage(backgroundKey, image);
+          applyBackground();
+        };
+        image.onerror = () => console.error("[BattleHUD] Failed to decode uploaded stage background", scene.stageNumber);
+        image.src = backgroundAsset;
+      } else {
+        applyBackground();
       }
     }
 
