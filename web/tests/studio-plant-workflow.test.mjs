@@ -125,7 +125,8 @@ test("Studio facing toggle is previewed, persisted, published, and applied by Ph
 });
 
 test("campaign plant unlocks are respected and the active loadout remains capped at six",()=>{
-  assert.match(selector,/nextPlants\.map\(\(plant\) => plant\.id\)/);
+  assert.match(selector,/visibleStageEntries\.filter\(entry => entry\.unlocked !== false\)\.map\(entry => entry\.id\)/);
+  assert.match(selector,/const selectablePlantCount = useMemo/);
   assert.match(selector,/MAX_SEED_PACKETS/);
   assert.match(selector,/Math\.min\(MAX_SEED_PACKETS, selectablePlantCount\)/);
   assert.doesNotMatch(battleScene,/PLAYTEST_ALL_PLANTS|ALL_PLAYTEST_PLANT_IDS/);
