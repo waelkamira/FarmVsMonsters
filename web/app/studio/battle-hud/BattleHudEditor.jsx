@@ -13,7 +13,7 @@ const CATALOG=[
  ["battlefield","مساحة المعركة","▦",560,390,850,410],["farmer","شخصية المزارع","🧑‍🌾",160,430,90,130]
 ].map(([id,label,icon,x,y,width,height])=>({id,label,icon,x,y,width,height,visible:true,opacity:1,rotation:0,z:10,asset:""}));
 const clone=v=>JSON.parse(JSON.stringify(v));
-function initial(){return {version:1,stage:1,canvas:{width:W,height:H},elements:CATALOG.map(x=>({...x}))};}
+function initial(){return {version:1,stage:1,canvas:{width:W,height:H},elements:CATALOG.filter(x=>x.id!=="custom-button").map(x=>({...x}))};}
 export default function BattleHudEditor(){
  const [stage,setStage]=useState(1),[doc,setDoc]=useState(initial),[selected,setSelected]=useState("plant-tray"),[zoom,setZoom]=useState(0.7),[busy,setBusy]=useState(false),[notice,setNotice]=useState(""),[tab,setTab]=useState("properties"),[sha,setSha]=useState(null);
  const canvasRef=useRef(null),drag=useRef(null),fileRefs=useRef({});
