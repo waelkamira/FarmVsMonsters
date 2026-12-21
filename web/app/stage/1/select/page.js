@@ -222,15 +222,11 @@ export default function StageOneSeedSelectionPage() {
     <main
       className="stage-loadout-shell stage-loadout-reference"
       dir={ar ? "rtl" : "ltr"}
-      style={{
-        backgroundColor: "#6dbd48",
-        backgroundImage: 'linear-gradient(180deg,rgba(18,68,39,.08),rgba(10,55,34,.18)), url("/assets/items/ui/background.jpeg")',
-        backgroundPosition: "center center",
-        backgroundRepeat: "no-repeat",
-        backgroundSize: "cover",
-        backgroundAttachment: "fixed"
-      }}
     >
+      <div className="stage-loadout-backdrop" aria-hidden="true">
+        <img className="stage-loadout-backdrop-image" src="/assets/items/ui/background.jpeg" alt="" />
+        <div className="stage-loadout-backdrop-atmosphere" />
+      </div>
       <header className="stage-loadout-topbar">
         <Link href="/stage/1" className="stage-loadout-back">{ar ? "← تفاصيل المرحلة" : "← Stage briefing"}</Link>
         <LanguageToggle />
