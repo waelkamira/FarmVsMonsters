@@ -24,13 +24,13 @@ test("sprite-sheet card viewport crops the first frame from Studio artwork", () 
   assert.match(styles, /\.seed-select-art\.is-sprite-sheet img\s*\{[^}]*width:300%;[^}]*height:300%;[^}]*object-position:0 0;/s);
 });
 
-test("plant and monster selector cards use the canonical 100x200 portrait with mushroom currency frame", () => {
+test("plant and monster selector cards use the canonical 112x220 portrait with mushroom currency frame", () => {
   const stageStyles = readFileSync(new URL("../app/stage/1/select/selection-screen.css", import.meta.url), "utf8");
   const gamePageSource = readFileSync(new URL("../app/game/page.js", import.meta.url), "utf8");
   assert.ok(stageStyles.includes(".stage-loadout-tray-card,.stage-loadout-card,.stage-loadout-enemy-card{position:relative;box-sizing:border-box;width:112px!important;min-width:112px!important;max-width:112px!important;height:220px!important;"), "plant, loadout and monster cards must share 112x220 dimensions");
   assert.ok(stageStyles.includes(".stage-loadout-enemy-card{cursor:default}"), "monster cards remain read-only");
   assert.match(stageStyles, /Mushroom currency counter frame\.png/);
-  assert.match(selectionPage, /stage-loadout-currency-counter is-unpriced/);
+  assert.match(selectionPage, /className="stage-loadout-card-cost stage-loadout-currency-counter"/);
   assert.match(selectionPage, /viewportWidth=\{90\} viewportHeight=\{150\}/);
   assert.match(gamePageSource, /\.seed-packet-grid-reference \.seed-choice-card-reference\s*\{[^}]*width:100px!important;[^}]*height:200px!important/s);
   assert.match(gamePageSource, /Mushroom currency counter frame\.png/);
@@ -157,8 +157,8 @@ test("Stage 1 game loadout screen uses a balanced two-panel layout and portrait 
   assert.doesNotMatch(page, /onClick=\{[^}]*toggleMonster|onClick=\{[^}]*selectMonster/);
   assert.match(theme, /width:100px!important;height:164px!important/);
   assert.match(theme, /object-fit:contain!important/);
-  assert.match(theme, /\.stage-loadout-grid\s*\{[^}]*grid-template-columns:repeat\(10,100px\)/s);
-  assert.match(theme, /@media\(max-width:1150px\)[\s\S]*\.stage-loadout-grid\s*\{grid-template-columns:repeat\(5,100px\)/s);
+  assert.match(theme, /\.stage-loadout-grid,.stage-loadout-enemy-grid\{[^}]*grid-template-columns:repeat\(auto-fill,112px\)/s);
+  assert.match(theme, /@media\(max-width:1150px\)[\s\S]*\.stage-loadout-grid,.stage-loadout-enemy-grid\{grid-template-columns:repeat\(auto-fill,112px\)/s);
 });
 
 test("Stage 1 plant and monster thumbnails use a true 3:5 portrait canvas", () => {
