@@ -17,7 +17,7 @@ test("battle HUD saves uploaded images as separate Git blobs and keeps JSON layo
  assert.match(route,/web\/public\/assets\/studio\/battle-hud\/stage-/);
  assert.match(route,/encoding:"base64"/);
  assert.match(route,/writeGitTree\(current\.sha,layouts,files\)/);
- assert.match(route,/safeAssetPath\(normalized\.background\)/);
+ assert.match(route,/storedAssetPath\(normalized\.background\)/);
 });
 
 test("battle HUD editor reports empty and non-JSON API responses without blindly parsing them",()=>{
