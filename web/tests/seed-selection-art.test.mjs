@@ -16,7 +16,7 @@ test("stage seed cards are generated only from Studio catalogs", () => {
   assert.match(selectionPage, /thumbnailFit="contain"/);
   assert.match(selectionPage, /image: plant\.path/);
   assert.doesNotMatch(selectionPage, /const PLANTS\s*=|STARTER_LOADOUT\s*=\s*\[/);
-  assert.doesNotMatch(selectionPage, /pineapple|hazelnut|mango|snow-thrower|mushroom|pumpkin/);
+  assert.doesNotMatch(selectionPage, /id:\\s*["\x27](?:pineapple|hazelnut|mango|snow-thrower|mushroom|pumpkin)["\x27]/i, "plant identities must come from the Studio catalog rather than hardcoded IDs");
 });
 
 test("sprite-sheet card viewport crops the first frame from Studio artwork", () => {
@@ -104,18 +104,20 @@ test("stage plant selection renders stable LTR counts and the configured stage m
   assert.match(selectionPage, /studio-monster-catalog\.json/);
   assert.match(selectionPage, /configuredStage\?\.monsters/);
   assert.match(selectionPage, /stage-loadout-enemy-card/);
-  assert.match(selectionPage, /const selectionLimit = Math\.min\(MAX_SEED_PACKETS, selectablePlantCount\)/);
-  assert.match(selectionPage, /const remainingPlants = useMemo\(\(\) => plantCatalog\.filter\(\(plant\) => !selected\.includes\(plant\.id\)\)/);
+  assert.match(selectionPage, /deriveStagePlantSelection/);
+  assert.match(selectionPage, /const selectionLimit = selectionState\.selectionLimit/);
+  assert.match(selectionPage, /const remainingPlants = selectionState\.remainingPlants/);
+  assert.match(selectionPage, /const selectedPlants = selectionState\.selectedPlants/);
   assert.match(selectionPage, /function addPlant\(plant\)/);
   assert.match(selectionPage, /function removePlant\(plant\)/);
   assert.match(selectionPage, /setSelected\(\[\.\.\.new Set\(validSaved\)\]\.slice\(0, MAX_SEED_PACKETS\)\)/);
   assert.doesNotMatch(selectionPage, /setSelected\(\[\.\.\.new Set\(\[\.\.\.authoredDefaults/);
-  assert.match(selectionPage, /تكلفة الطاقة عند زراعة النبتة/);
+  assert.match(selectionPage, /تكلفة الزراعة بالفطر/);
   assert.match(selectionPage, /stage-loadout-card-cost"[^>]*><strong>\{plant\.cost\}<\/strong>/);
   assert.match(selectionPage, /monster-1-f6a634ee5961ae00bead443aea7ba9e6a4e0e16a5a929e89d24c304d38c32ecf\.png/);
   const theme = readFileSync(new URL("../app/stage/1/select/selection-screen.css", import.meta.url), "utf8");
-  assert.match(theme, /\.stage-loadout-grid\s*\{[^}]*grid-template-columns:repeat\(10,88px\)/s);
-  assert.match(theme, /@media\(max-width:900px\)[\s\S]*\.stage-loadout-grid\s*\{grid-template-columns:repeat\(5,88px\)/s);
+  assert.match(theme, /\.stage-loadout-grid\s*\{[^}]*grid-template-columns:repeat\(10,100px\)/s);
+  assert.match(theme, /@media\(max-width:1150px\)[\s\S]*\.stage-loadout-grid\s*\{grid-template-columns:repeat\(5,100px\)/s);
   assert.match(readFileSync(new URL("../app/stage/1/select/selection-screen.css", import.meta.url), "utf8"), /\.stage-loadout-enemy-art img[^}]*object-fit:contain/s);
   assert.match(readFileSync(new URL("../app/stage/1/select/selection-screen.css", import.meta.url), "utf8"), /\.stage-loadout-status strong[^}]*unicode-bidi:isolate/);
 });
@@ -138,10 +140,11 @@ test("Stage 1 selector is rebuilt as an isolated game loadout screen without scr
   assert.match(page, /stage-loadout-enemy-panel/);
   assert.match(page, /stage-loadout-plant-panel/);
   assert.doesNotMatch(page, /seed-select-/);
-  assert.match(theme, /\.stage-loadout-shell\s*\{[^}]*height:100svh;[^}]*overflow:hidden/s);
-  assert.match(theme, /\.stage-loadout-workspace\s*\{[^}]*min-height:0;[^}]*overflow:hidden/s);
-  assert.match(theme, /\.stage-loadout-grid\s*\{[^}]*overflow:hidden/s);
-  assert.doesNotMatch(theme, /overflow-y:\s*auto|overflow-x:\s*auto|overflow:\s*scroll/);
+  assert.match(theme, /\.stage-loadout-shell\s*\{[^}]*height:auto;[^}]*min-height:100svh;[^}]*overflow:visible/s);
+  assert.match(theme, /\.stage-loadout-workspace\{[^}]*overflow:visible/);
+  assert.match(theme, /\.stage-loadout-grid\{[^}]*overflow:visible/);
+  assert.doesNotMatch(theme, /overflow:\s*scroll/);
+  assert.match(theme, /\.stage-loadout-tray-slots\{[^}]*direction:ltr/);
 });
 
 test("Stage 1 game loadout screen uses a balanced two-panel layout and portrait art", () => {
@@ -152,19 +155,17 @@ test("Stage 1 game loadout screen uses a balanced two-panel layout and portrait 
   assert.match(theme, /\.stage-loadout-workspace\{[^}]*display:flex;flex-direction:column/);
   assert.match(page, /Preview only — monsters cannot be selected|للمعاينة فقط — لا يمكن اختيار الوحوش/);
   assert.doesNotMatch(page, /onClick=\{[^}]*toggleMonster|onClick=\{[^}]*selectMonster/);
-  assert.match(theme, /width:60px!important;height:100px!important/);
+  assert.match(theme, /width:90px!important;\s*height:150px!important/);
   assert.match(theme, /object-fit:contain!important/);
-  assert.match(theme, /\.stage-loadout-grid\s*\{[^}]*grid-template-columns:repeat\(10,88px\)/s);
-  assert.match(theme, /@media\(max-width:900px\)[\s\S]*\.stage-loadout-grid\s*\{grid-template-columns:repeat\(5,88px\)/s);
+  assert.match(theme, /\.stage-loadout-grid\s*\{[^}]*grid-template-columns:repeat\(10,100px\)/s);
+  assert.match(theme, /@media\(max-width:1150px\)[\s\S]*\.stage-loadout-grid\s*\{grid-template-columns:repeat\(5,100px\)/s);
 });
 
 test("Stage 1 plant and monster thumbnails use a true 3:5 portrait canvas", () => {
   const page = readFileSync(new URL("../app/stage/1/select/page.js", import.meta.url), "utf8");
   const sprite = readFileSync(new URL("../app/components/SpriteThumbnail.jsx", import.meta.url), "utf8");
   const studio = readFileSync(new URL("../app/components/StudioAssetThumbnail.jsx", import.meta.url), "utf8");
-  assert.match(page, /viewportWidth=\{60\} viewportHeight=\{100\}/);
-  assert.equal((page.match(/viewportWidth=\x7b60\x7d viewportHeight=\x7b100\x7d/g) || []).length, 2);
-  assert.equal((page.match(/viewportWidth=\x7b90\x7d viewportHeight=\x7b150\x7d/g) || []).length, 4);
+  assert.equal((page.match(/viewportWidth=\x7b90\x7d viewportHeight=\x7b150\x7d/g) || []).length, 6, "collection, selected and monster cards all use the same portrait art viewport");
   assert.equal((page.match(/fitPadding=\x7b2\x7d/g) || []).length, 3);
   assert.equal((page.match(/thumbnailPadding=\x7b2\x7d/g) || []).length, 3);
   assert.match(sprite, /sizeWidth \* fitPadding \/ visibleWidth/);
@@ -182,6 +183,6 @@ test("Stage 1 selector stacks selectable plants above a read-only monster previe
   assert.match(page, /<article className="stage-loadout-enemy-card"/);
   assert.doesNotMatch(page, /stage-loadout-enemy-card[^>]*onClick|onClick=\{[^}]*toggleMonster/);
   assert.match(theme, /\.stage-loadout-workspace\{[^}]*display:flex;flex-direction:column/);
-  assert.match(theme, /\.stage-loadout-plant-panel\{[^}]*width:min\(990px,100%\)/);
-  assert.match(theme, /\.stage-loadout-enemy-panel\{[^}]*width:min\(388px,100%\)/);
+  assert.match(theme, /\.stage-loadout-plant-panel\{[^}]*width:min\(1100px,100%\)/);
+  assert.match(theme, /\.stage-loadout-enemy-panel\{[^}]*width:min\(440px,100%\)/);
 });
