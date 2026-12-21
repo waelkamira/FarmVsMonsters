@@ -36,7 +36,7 @@ test("seed icon zoom fills up to 97% of the full card without stretching", () =>
     bounds
   );
   assert.equal(SEED_CARD_WIDTH, 82);
-  assert.equal(SEED_CARD_HEIGHT, 88);
+  assert.equal(SEED_CARD_HEIGHT, 72);
   assert.equal(SEED_CARD_ICON_FILL, 0.97);
   assert.equal(layout.scale, (SEED_CARD_WIDTH * 0.97) / 200);
   assert.equal(layout.visibleWidth * layout.scale, SEED_CARD_WIDTH * 0.97);
