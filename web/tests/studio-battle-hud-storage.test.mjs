@@ -16,7 +16,9 @@ test("battle HUD saves uploaded images as separate Git blobs and keeps JSON layo
  assert.match(route,/imageData\(normalized\.background\)/);
  assert.match(route,/web\/public\/assets\/studio\/battle-hud\/stage-/);
  assert.match(route,/encoding:"base64"/);
- assert.match(route,/writeGitTree\(current\.sha,layouts,files\)/);
+ assert.match(route,/writeGitTree\(current\.headSha,layouts,files\)/);
+ assert.match(route,/searchParams\.get\("asset"\)/);
+ assert.match(route,/assets\/studio\/battle-hud\//);
  assert.match(route,/storedAssetPath\(normalized\.background\)/);
 });
 
