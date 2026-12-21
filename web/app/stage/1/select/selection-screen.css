@@ -243,7 +243,7 @@ html body .stage-loadout-shell :is([class*="card"],[class*="panel"],[class*="loa
 /* Canonical character-card spec: plants and monsters share a 100 × 200 portrait card. */
 .stage-loadout-panel{width:min(1200px,100%)}
 .stage-loadout-plant-panel{width:min(1100px,100%)}
-.stage-loadout-enemy-panel{width:min(430px,100%);flex-basis:235px;min-height:235px}
+.stage-loadout-enemy-panel{width:min(430px,100%);flex-basis:240px;min-height:240px}
 .stage-loadout-grid{grid-template-columns:repeat(10,100px);grid-auto-rows:200px;gap:5px}
 .stage-loadout-card{width:100px!important;min-width:100px!important;max-width:100px!important;height:200px!important;min-height:200px!important;max-height:200px!important;padding:2px!important;display:flex;flex-direction:column;justify-content:flex-start;border-radius:12px!important;overflow:hidden}
 .stage-loadout-card .stage-loadout-art{flex:0 0 150px!important;width:90px!important;height:150px!important;min-width:90px!important;min-height:150px!important;max-width:90px!important;max-height:150px!important;margin:2px auto 0}
@@ -260,6 +260,6 @@ html body .stage-loadout-shell :is([class*="card"],[class*="panel"],[class*="loa
 .stage-loadout-tray-art img,.stage-loadout-tray-art canvas,.stage-loadout-tray-art .studio-atlas-first-frame{width:30px!important;height:50px!important;max-width:30px!important;max-height:50px!important}
 .stage-loadout-tray-cost{display:inline-flex!important;align-items:center;gap:2px;font-size:.62rem}
 .stage-loadout-tray-empty small{display:none}
-@media(max-height:820px){.stage-loadout-panel{max-height:calc(100svh - 59px);gap:4px;padding:6px}.stage-loadout-tray{padding:3px 6px}.stage-loadout-tray-slot{height:58px!important}.stage-loadout-workspace{gap:4px}.stage-loadout-enemy-panel,.stage-loadout-plant-panel{padding:4px;gap:3px}.stage-loadout-enemy-heading,.stage-loadout-catalog-heading{min-height:18px}.stage-loadout-enemy-panel{flex-basis:235px;min-height:235px}.stage-loadout-actions{padding-top:3px}}
+@media(max-height:820px){.stage-loadout-panel{max-height:calc(100svh - 59px);gap:4px;padding:6px}.stage-loadout-tray{padding:3px 6px}.stage-loadout-tray-slot{height:58px!important}.stage-loadout-workspace{gap:4px}.stage-loadout-enemy-panel,.stage-loadout-plant-panel{padding:4px;gap:3px}.stage-loadout-enemy-heading,.stage-loadout-catalog-heading{min-height:18px}.stage-loadout-enemy-panel{flex-basis:240px;min-height:240px}.stage-loadout-actions{padding-top:3px}}
 @media(max-width:900px){.stage-loadout-grid{grid-template-columns:repeat(5,100px);grid-auto-rows:200px;overflow-y:auto}.stage-loadout-enemy-grid{grid-template-columns:repeat(4,100px);overflow-x:auto}}
 @media(max-width:620px){.stage-loadout-grid{grid-template-columns:repeat(auto-fit,100px);grid-auto-rows:200px;overflow-y:auto}.stage-loadout-enemy-grid{grid-template-columns:repeat(auto-fit,100px);overflow-x:auto}.stage-loadout-card,.stage-loadout-enemy-card{width:100px!important;height:200px!important;min-height:200px!important}.stage-loadout-enemy-panel{flex-basis:220px;min-height:220px}}
