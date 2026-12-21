@@ -1057,8 +1057,8 @@ export default class BattleScene extends Scene {
     if (this.studioTestType === "plant") this.createStudioTestPlant();
     this.createHud();
     createBattleHudButtons(this, translate);
-    applyStudioBattleHudLayout(this);
     this.createCaveman();
+    applyStudioBattleHudLayout(this);
     this.bindInput();
     this.events.once("shutdown", () => {
       this.audioSceneShuttingDown = true;
