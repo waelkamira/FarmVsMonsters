@@ -1509,6 +1509,45 @@ export default class BattleScene extends Scene {
     }).setOrigin(0.5, 1).setDepth(52);
   }
 
+  attachEntityHealthBar(entity, kind) {
+    if (!entity?.view?.active || entity.healthBar) return;
+    const bounds = entity.view.getBounds?.();
+    const width = kind === "monster" ? 52 : 46;
+    const height = 7;
+    const offsetY = -Math.max(34, Number(bounds?.height) * 0.86 || 0) - 10;
+    const bar = this.add.container(0, offsetY).setDepth(100);
+    const background = this.add.rectangle(0, 0, width, height, 0x18251a, 0.92)
+      .setStrokeStyle(1, 0xf4f0d4, 0.9);
+    const fill = this.add.rectangle(-width / 2 + 1, 0, width - 2, 4, 0x78df69, 1)
+      .setOrigin(0, 0.5);
+    const warning = kind === "monster"
+      ? this.add.text(0, -13, "!", {
+          fontFamily: "Arial", fontSize: "16px", color: "#fff2a6", fontStyle: "bold",
+          stroke: "#7b2018", strokeThickness: 4, resolution: 2
+        }).setOrigin(0.5).setVisible(false)
+      : null;
+    bar.add(warning ? [background, fill, warning] : [background, fill]);
+    entity.view.add(bar);
+    entity.healthBar = { bar, fill, warning, width, kind };
+    this.refreshEntityHealthBar(entity);
+  }
+
+  refreshEntityHealthBar(entity) {
+    const healthBar = entity?.healthBar;
+    if (!healthBar?.bar?.active || !entity?.view?.active) return;
+    const maxHp = Math.max(1, Number(entity.maxHp) || Number(entity.hp) || 1);
+    const ratio = PhaserMath.Clamp((Number(entity.hp) || 0) / maxHp, 0, 1);
+    healthBar.fill.setDisplaySize(Math.max(0, (healthBar.width - 2) * ratio), 4);
+    healthBar.fill.setFillStyle(ratio > 0.55 ? 0x78df69 : ratio > 0.25 ? 0xf2c84b : 0xe85a4f, 1);
+    const warning = healthBar.warning;
+    if (warning) {
+      const remaining = Number(entity.attackCooldown);
+      const incoming = entity.alive !== false && Number.isFinite(remaining) && remaining > 0 && remaining <= 900;
+      warning.setVisible(incoming);
+      if (incoming) warning.setScale(remaining <= 350 ? 1.18 : 1);
+    }
+  }
+
   measureSeedCardIconBounds(texture, frame) {
     const cacheKey = texture.key + ":" + frame.name;
     this.seedCardIconMetrics ||= new Map();
@@ -2130,6 +2169,7 @@ export default class BattleScene extends Scene {
     };
     this.studioTestPlant = plant;
     this.plants = (this.plants || []).filter((entry) => !entry.studioTestTarget);
+    this.attachEntityHealthBar(plant, "plant");
     this.plants.push(plant);
     this.updatePlantIdleMotion(plant, 0);
     this.recordStudioTestEvent("spawn", "plant", { played: Boolean(view.active) });
@@ -3345,6 +3385,7 @@ export default class BattleScene extends Scene {
     const plant = {
       ...placement.plant,
       x, y,
+      maxHp: Math.max(1, Number(config.hp) || Number(placement.plant.hp) || 1),
       cooldown: 0,
       productionTimer: studioProfile.mode === "energy" ? config.productionInterval : undefined,
       productionCount: 0,
@@ -5376,6 +5417,7 @@ export default class BattleScene extends Scene {
       knockedPlants: new Set(),
       voiceCooldown: PhaserMath.Between(4200, 8500)
     };
+    this.attachEntityHealthBar(monsterRecord, "monster");
     if (studioCutoutRig) {
       studioCutoutRig.onComplete((stateId) => {
         if (!monsterRecord?.alive || stateId === "death") return;
@@ -7552,6 +7594,7 @@ export default class BattleScene extends Scene {
       this.waveProgressMarker?.setX(615 + trackWidth * progress);
       this.waveProgressLabel?.setText(formatBattleWaveProgress(this.wave, defeated, this.waveSize, window.localStorage.getItem("farmVsMonsters.language") || "en"));
     }
+    for (const entity of [...(this.plants || []), ...(this.monsters || [])]) this.refreshEntityHealthBar(entity);
     for (const [type, panel] of Object.entries(this.plantCardsByType || {})) {
       const remaining = this.getSeedPacketCooldownRemaining(type);
       const overlay = panel.getData("cooldownOverlay");
