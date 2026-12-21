@@ -180,6 +180,7 @@ export default function StageOneSeedSelectionPage() {
   }, []);
 
   function addPlant(plant) {
+    if (plant.required && !studioPlaytest && !stagePlantsConfigured) return;
     if (!unlockedIds.includes(plant.id) || selected.includes(plant.id)) return;
     setNotice("");
     if (selected.length >= selectionLimit) {
