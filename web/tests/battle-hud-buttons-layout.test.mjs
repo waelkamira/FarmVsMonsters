@@ -51,7 +51,10 @@ test("battle information is aligned on one top row while plant cards remain inde
   assert.match(scene, /waveProgressTrack = this\.add\.rectangle\(680, barY, 130, 9/);
   assert.match(scene, /waveIcon = this\.add\.image\(845, barY, "hud-wave-icon"\)/);
   assert.match(scene, /waveBadge = this\.add\.image\(890, barY, "hud-wave-badge"\)/);
-  assert.match(scene, /waveText = this\.add\.text\(890, barY, "1\/5"/);
+  assert.match(scene, /waveNumberLabel = this\\.add\\.text\\(890, barY - 8/);
+  assert.match(scene, /waveText = this\\.add\\.text\\(890, barY \\+ 8/);
+  assert.match(scene, /this\\.hudLabelTexts = counters\\.map/);
+  assert.match(scene, /"صحة المزرعة"/);
   assert.match(scene, /waveProgressMarker\?\.setX\(615 \+ trackWidth \* progress\)/);
   assert.match(scene, /plantCardsByType/);
 });
