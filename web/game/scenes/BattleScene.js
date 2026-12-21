@@ -109,8 +109,17 @@ const SEED_PACKET_ROW_Y = 144;
 async function applyStudioBattleHudLayout(scene) {
   try {
     const response = await fetch("/api/studio/battle-hud?stage=" + scene.stageNumber, { cache: "no-store", credentials: "same-origin" });
-    if (!response.ok) return;
-    const payload = await response.json();
+    const raw = await response.text();
+    let payload = null;
+    try { payload = raw ? JSON.parse(raw) : null; }
+    catch {
+      console.warn("[BattleHUD] Layout API returned a non-JSON response", response.status);
+      return;
+    }
+    if (!response.ok || !payload || typeof payload !== "object") {
+      console.warn("[BattleHUD] Layout API could not load this stage", response.status, payload?.error || "Empty response");
+      return;
+    }
     const elements = Array.isArray(payload.layout?.elements) ? payload.layout.elements : [];
     const backgroundAsset = payload.layout?.background;
     if (typeof backgroundAsset === "string" && ((backgroundAsset.startsWith("data:image/") && backgroundAsset.includes(";base64,")) || ((backgroundAsset.startsWith("/assets/") || backgroundAsset.startsWith("/api/studio/assets?preview=") || backgroundAsset.startsWith("/api/studio/battle-hud?asset=")) && !backgroundAsset.includes("..")))) {
