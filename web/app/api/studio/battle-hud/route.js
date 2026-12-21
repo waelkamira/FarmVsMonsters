@@ -36,7 +36,7 @@ async function readAll(){
  }
  if(!encoded)throw new Error("GitHub returned an empty battle HUD layout blob.");
  let layouts;
- try{const decoded=Buffer.from(encoded,"base64").toString("utf8").replace(/\\\\n\\s*$/,"");layouts=JSON.parse(decoded);}catch{throw new Error("ملف تصميم شاشة المعركة على فرع Studio ليس JSON صالحاً.");}
+ try{const decoded=Buffer.from(encoded,"base64").toString("utf8").replace(/\\n\s*$/,"");layouts=JSON.parse(decoded);}catch{throw new Error("ملف تصميم شاشة المعركة على فرع Studio ليس JSON صالحاً.");}
  if(!layouts||typeof layouts!=="object"||Array.isArray(layouts))throw new Error("بنية ملف تصميم شاشة المعركة غير صالحة.");
  return {layouts,sha:meta.sha||null,headSha};
 }
