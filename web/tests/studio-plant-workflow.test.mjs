@@ -241,7 +241,8 @@ test("published Studio plants are available in the stage collection without bein
   assert.match(selector,/setPlantCatalog\(nextPlants\)/);
   assert.match(selector,/setSelected\(\[\.\.\.new Set\(validSaved\)\]\.slice\(0, MAX_SEED_PACKETS\)\)/);
   assert.doesNotMatch(selector,/authoredDefaults/);
-  assert.match(selector,/const remainingPlants = useMemo/);
+  assert.match(selector,/const remainingPlants = selectionState\.remainingPlants/);
+  assert.match(selector,/const selectedPlants = selectionState\.selectedPlants/);
 });
 
 test("Studio hides the game animation settings editor while retaining the default Phaser animation profile",()=>{
