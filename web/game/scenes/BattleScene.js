@@ -112,6 +112,21 @@ async function applyStudioBattleHudLayout(scene) {
     if (!response.ok) return;
     const payload = await response.json();
     const elements = Array.isArray(payload.layout?.elements) ? payload.layout.elements : [];
+    const backgroundAsset = payload.layout?.background;
+    if (typeof backgroundAsset === "string" && backgroundAsset.startsWith("data:image/") && scene.farmBackground?.active) {
+      const backgroundKey = "studio-battle-hud-background-" + scene.stageNumber;
+      const applyBackground = () => {
+        if (scene.textures.exists(backgroundKey)) scene.farmBackground.setTexture(backgroundKey).setDisplaySize(1120, 597.33).setPosition(560, 340);
+      };
+      if (scene.textures.exists(backgroundKey)) applyBackground();
+      else {
+        scene.textures.once("add", (addedKey, texture) => {
+          if ((texture?.key || addedKey) === backgroundKey) applyBackground();
+        });
+        scene.textures.addBase64(backgroundKey, backgroundAsset);
+      }
+    }
+
     const direct = {
       energy: [scene.energyBank], score: [scene.hudLabelTexts?.[0], scene.hudValueTexts?.[0]],
       health: [scene.hudLabelTexts?.[1], scene.hudValueTexts?.[1]], "stage-progress": [scene.hudLabelTexts?.[2], scene.hudValueTexts?.[2]],
@@ -174,10 +189,20 @@ async function applyStudioBattleHudLayout(scene) {
           if (target.type === "Container") {
             target.getData("studioArtwork")?.destroy?.();
             const custom = element.id.startsWith("custom-button-");
-            const oldFrame = custom ? target.getData("studioFace") : target.list?.find(child => ["Graphics", "Rectangle", "Image"].includes(child.type));
-            if (oldFrame && !custom) oldFrame.setVisible(false);
+            const previousArtwork = target.getData("studioArtwork");
+            previousArtwork?.destroy?.();
+            if (custom) {
+              target.getData("studioFace")?.setVisible(false);
+              target.getData("studioLabel")?.setVisible(false);
+            } else {
+              for (const child of [...(target.list || [])]) {
+                if (child === target.getData("studioHit") || child.type === "Zone") continue;
+                if (child.input) child.setAlpha(0);
+                else child.setVisible(false);
+              }
+            }
             const image = scene.add.image(0, 0, key).setDisplaySize(element.width, element.height);
-            target.addAt(image, custom ? 1 : 0);
+            target.addAt(image, 0);
             target.setData("studioArtwork", image);
           } else if (target.setTexture) target.setTexture(key).setDisplaySize(element.width, element.height);
         };
