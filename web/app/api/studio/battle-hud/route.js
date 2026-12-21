@@ -12,6 +12,7 @@ const repo=()=>process.env.STUDIO_GITHUB_REPOSITORY||"waelkamira/FarmVsMonsters"
 const api=(path)=>"https://api.github.com/repos/"+repo()+path;
 const headers=()=>({Authorization:"Bearer "+(process.env.STUDIO_GITHUB_TOKEN||""),Accept:"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28","Content-Type":"application/json"});
 async function github(path,options={},allow404=false){
+ const retryable=!options.method||options.method.toUpperCase()==="GET";
  let lastError=null;
  for(let attempt=0;attempt<3;attempt+=1){
   let response,raw="",data=null;
@@ -21,7 +22,7 @@ async function github(path,options={},allow404=false){
    try{data=raw?JSON.parse(raw):null;}catch{data=null;}
   }catch(error){
    lastError=error;
-   if(attempt===2)break;
+   if(!retryable||attempt===2)break;
    await new Promise(resolve=>setTimeout(resolve,250*(attempt+1)));
    continue;
   }
@@ -31,7 +32,7 @@ async function github(path,options={},allow404=false){
    return data;
   }
   const message=data?.message||"GitHub request failed ("+response.status+").";
-  if(![429,502,503,504].includes(response.status)||attempt===2)throw new Error(message);
+  if(!retryable||![429,502,503,504].includes(response.status)||attempt===2)throw new Error(message);
   lastError=new Error(message);
   const retryAfter=Number(response.headers.get("retry-after"));
   const delay=Number.isFinite(retryAfter)&&retryAfter>0?Math.min(1500,retryAfter*1000):250*(attempt+1);
