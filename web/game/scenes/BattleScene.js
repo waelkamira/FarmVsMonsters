@@ -1501,11 +1501,12 @@ export default class BattleScene extends Scene {
     });
 
     this.messageText = this.add.text(560, 574, "", {
-      fontFamily: "Arial", fontSize: "15px", color: "#ffffff", fontStyle: "bold",
-      backgroundColor: "rgba(255,255,255,0.18)", padding: { x: 18, y: 8 }, align: "center",
-      stroke: "#24466b", strokeThickness: 3, resolution: 2,
-      shadow: { offsetX: 0, offsetY: 2, color: "#17314f", blur: 5, fill: true }
-    }).setOrigin(0.5, 1).setDepth(42);
+      fontFamily: "Arial", fontSize: "18px", color: "#fffbe8", fontStyle: "bold",
+      backgroundColor: "rgba(28,78,42,0.88)", padding: { x: 22, y: 11 }, align: "center",
+      wordWrap: { width: 620, useAdvancedWrap: true },
+      stroke: "#173f2b", strokeThickness: 3, resolution: 2,
+      shadow: { offsetX: 0, offsetY: 3, color: "#102d1c", blur: 7, fill: true }
+    }).setOrigin(0.5, 1).setDepth(52);
   }
 
   measureSeedCardIconBounds(texture, frame) {
