@@ -113,10 +113,10 @@ async function applyStudioBattleHudLayout(scene) {
     const payload = await response.json();
     const elements = Array.isArray(payload.layout?.elements) ? payload.layout.elements : [];
     const backgroundAsset = payload.layout?.background;
-    if (typeof backgroundAsset === "string" && backgroundAsset.startsWith("data:image/") && scene.farmBackground?.active) {
+    if (typeof backgroundAsset === "string" && backgroundAsset.startsWith("data:image/")) {
       const backgroundKey = "studio-battle-hud-background-" + scene.stageNumber;
       const applyBackground = () => {
-        if (scene.textures.exists(backgroundKey)) scene.farmBackground.setTexture(backgroundKey).setDisplaySize(1120, 597.33).setPosition(560, 340);
+        if (scene.textures.exists(backgroundKey) && scene.farmBackground?.active) scene.farmBackground.setTexture(backgroundKey).setDisplaySize(1120, 597.33).setPosition(560, 340);
       };
       if (scene.textures.exists(backgroundKey)) applyBackground();
       else {
@@ -1147,6 +1147,9 @@ export default class BattleScene extends Scene {
     this.farmBackground = this.add.image(560, 340, backgroundKey)
       .setDisplaySize(1120, 597.33).setPosition(560, 340)
       .setDepth(-5);
+
+    const studioBackgroundKey = "studio-battle-hud-background-" + this.stageNumber;
+    if (this.textures.exists(studioBackgroundKey)) this.farmBackground.setTexture(studioBackgroundKey);
 
     // The uploaded artwork already contains the farmhouse and garden props.
     // Remove temporary vector labels so they do not float over the real art.
