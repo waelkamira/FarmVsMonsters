@@ -1,0 +1,32 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+const read=path=>readFileSync(new URL(path,import.meta.url),"utf8");
+const editor=read("../app/studio/battle-hud/BattleHudEditor.jsx");
+const css=read("../app/studio/battle-hud/battle-hud-editor.css");
+const api=read("../app/api/studio/battle-hud/route.js");
+const battle=read("../game/scenes/BattleScene.js");
+test("HUD editor supports direct drag, resize, custom buttons and actions",()=>{
+ assert.match(editor,/pointerDown\(ev,e,"resize"\)/);
+ assert.match(editor,/mode==="resize"/);
+ assert.match(editor,/custom-button/);
+ assert.match(editor,/وظيفة الزر/);
+ assert.match(editor,/accept="image\/\*"/);
+ assert.match(css,/\.bh-resize-handle/);
+});
+test("HUD API validates supported actions and preserves stage-scoped storage",()=>{
+ assert.match(api,/custom-button-/);
+ assert.match(api,/وظيفة الزر غير مدعومة/);
+ assert.match(api,/battleHudLayouts\.json/);
+ assert.match(api,/body\.sha/);
+ assert.match(api,/verifyStudioSession/);
+ assert.match(api,/JSON\.stringify\(layouts,null,2\)\+"\\n"/);
+});
+test("battle runtime applies layouts after creating the farmer and preserves grouped control offsets",()=>{
+ assert.ok(battle.indexOf("this.createCaveman();\n    applyStudioBattleHudLayout(this);")>=0);
+ assert.match(battle,/const centerX = targets\.reduce/);
+ assert.match(battle,/plantCardsByType/);
+ assert.match(battle,/studio-battle-hud-/);
+ assert.match(battle,/textures\.once\("add"/);
+ assert.match(battle,/invoke\[element\.action\]/);
+});
