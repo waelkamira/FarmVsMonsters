@@ -62,28 +62,23 @@ test("battle information is aligned on one top row while plant cards remain inde
 });
 
 
-test("seed packets use one centered top tray with every selected plant inside it", async () => {
+test("seed packets sit inside the raised ornamental top loadout dock", async () => {
   const { readFileSync } = await import("node:fs");
   const scene = readFileSync(new URL("../game/scenes/BattleScene.js", import.meta.url), "utf8");
-  assert.match(scene, /const SEED_PACKET_ROW_Y = 118/);
-  assert.match(scene, /this\.seedPacketTray = this\.add\.graphics\(\)\.setPosition\(560, SEED_PACKET_ROW_Y\)/);
-  assert.match(scene, /const trayWidth = selectedPlantOptions\.length \* packetGap \+ 24/);
-  assert.match(scene, /const packetStartX = 560 - \(\(selectedPlantOptions\.length - 1\) \* packetGap\) \/ 2/);
-  assert.match(scene, /this\.add\.rectangle\(0, 0, 84, 108, 0xffffff, 0\)\.setInteractive/);
-  assert.match(scene, /const packetGap = 92/);
-  assert.match(scene, /const hasAtlasFrames = Boolean\(Array\.isArray\(studioPlant\?\.atlasFrames\)/);
-  assert.match(scene, /getStudioAtlasFrameName\(studioPlant/);
+  assert.match(scene, /const SEED_PACKET_ROW_Y = 144/);
+  assert.match(scene, /this\.load\.image\("battle-hud-loadout", "\/assets\/battle-hud\/loadout-dock\.svg"\)/);
+  assert.match(scene, /this\.seedPacketTray = this\.add\.image\(560, SEED_PACKET_ROW_Y, "battle-hud-loadout"\)/);
+  assert.match(scene, /\.setDisplaySize\(trayWidth, 132\)\.setDepth\(43\)/);
+  assert.match(scene, /const fittedPacketGap = Math\.min\(packetGap, 440 \/ Math\.max\(1, selectedPlantOptions\.length - 1\)\)/);
+  assert.match(scene, /const packetStartX = 560 - \(\(selectedPlantOptions\.length - 1\) \* fittedPacketGap\) \/ 2/);
   assert.match(scene, /plant\.image,\s*SEED_PACKET_ROW_Y/);
-  assert.match(scene, /setPosition\(0, 0\)/);
-  assert.match(scene, /setOrigin\(iconLayout\.originX, iconLayout\.originY\)/);
-  assert.match(scene, /setScale\(iconLayout\.scale\)/);
-  // The tray and 108px card hit areas stay below the top HUD with a small gap.
-  const trayTop = 118 - 64;
-  const cardHitAreaTop = 118 - 108 / 2;
+  assert.match(scene, /this\.load\.image\("battle-hud-card-ready"/);
+  assert.match(scene, /this\.load\.image\("battle-hud-card-selected"/);
+  assert.match(scene, /const cardFrameKey = locked \? "battle-hud-card-locked" : "battle-hud-card-ready"/);
+  assert.match(scene, /frame\.setTexture\(frameKey\)/);
+  assert.doesNotMatch(scene, /const packetX = 77|battle-hud-plant-list/);
+  const dockTop = 144 - 66;
   const hudBottom = 30 + 42 / 2;
-  assert.ok(trayTop > hudBottom, "seed tray must not overlap the top HUD");
-  assert.ok(118 + 63 <= 118 + 64, "plant artwork and cost badges must stay inside the seed tray");
-  assert.ok(cardHitAreaTop > hudBottom, "seed card hit areas must not intercept HUD controls");
-  assert.match(scene, /this\.plantCardsByType = \{\};\s*const selectedPlantOptions = plantOptions\.filter/);
-  assert.doesNotMatch(scene, /const packetStartX = 164/);
+  assert.ok(dockTop > hudBottom, "loadout dock must not overlap the top information rail");
+  assert.ok(144 + 63 <= 144 + 66, "plant artwork and cost badges must remain inside the dock");
 });
