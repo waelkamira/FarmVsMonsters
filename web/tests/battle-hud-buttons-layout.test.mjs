@@ -66,7 +66,7 @@ test("seed packets sit inside the raised ornamental top loadout dock", async () 
   const { readFileSync } = await import("node:fs");
   const scene = readFileSync(new URL("../game/scenes/BattleScene.js", import.meta.url), "utf8");
   assert.match(scene, /const SEED_PACKET_ROW_Y = 144/);
-  assert.match(scene, /this\.load\.image\("battle-hud-loadout", "\/assets\/battle-hud\/loadout-dock\.webp"\)/);
+  assert.match(scene, /this\.load\.image\("battle-hud-loadout", "\/assets\/battle-hud\/loadout-dock\.svg"\)/);
   assert.match(scene, /this\.seedPacketTray = this\.add\.image\(560, SEED_PACKET_ROW_Y, "battle-hud-loadout"\)/);
   assert.match(scene, /\.setDisplaySize\(trayWidth, 132\)\.setDepth\(43\)/);
   assert.match(scene, /const fittedPacketGap = Math\.min\(packetGap, 440 \/ Math\.max\(1, selectedPlantOptions\.length - 1\)\)/);
