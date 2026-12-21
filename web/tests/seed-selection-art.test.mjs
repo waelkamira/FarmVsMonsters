@@ -179,7 +179,8 @@ test("Stage 1 plant and monster thumbnails use a true 3:5 portrait canvas", () =
 test("Stage 1 selector stacks selectable plants above a read-only monster preview at every breakpoint", () => {
   const page = readFileSync(new URL("../app/stage/1/select/page.js", import.meta.url), "utf8");
   const theme = readFileSync(new URL("../app/stage/1/select/selection-screen.css", import.meta.url), "utf8");
-  assert.ok(page.indexOf('<section className="stage-loadout-plant-panel"') < page.indexOf('<section className="stage-loadout-enemy-panel'));
+  assert.ok(page.indexOf('className="stage-loadout-plant-panel') < page.indexOf('className="stage-loadout-enemy-panel'));
+  assert.ok(page.indexOf('className="stage-loadout-enemy-panel') > page.indexOf("</footer>\\n      </section>"), "monster preview is a separate sibling after the plant-selection panel");
   assert.match(page, /<article className="stage-loadout-enemy-card"/);
   assert.doesNotMatch(page, /stage-loadout-enemy-card[^>]*onClick|onClick=\{[^}]*toggleMonster/);
   assert.match(theme, /\.stage-loadout-workspace\{[^}]*display:flex;flex-direction:column/);
