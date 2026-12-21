@@ -76,14 +76,15 @@ export default class PauseScene extends Scene {
   }
 
   drawPauseMenu() {
-    this.drawPanel("BATTLE PAUSED", 420);
-    this.addMenuButton(270, "RESUME", GLASS.green, () => this.resumeBattle());
-    this.addMenuButton(345, "RESTART", GLASS.blue, () => this.restartBattle());
-    this.addMenuButton(420, "SETTINGS", GLASS.violet, () => {
+    this.drawPanel("BATTLE PAUSED", 500);
+    this.addMenuButton(235, "RESUME", GLASS.green, () => this.resumeBattle());
+    this.addMenuButton(305, "RESTART", GLASS.blue, () => this.restartBattle());
+    this.addMenuButton(375, "BACK TO STAGE", GLASS.gold, () => this.returnToStage());
+    this.addMenuButton(445, "SETTINGS", GLASS.violet, () => {
       this.menuMode = "settings";
       this.drawCurrentMenu();
     });
-    this.addMenuButton(495, "MAIN MENU", GLASS.coral, () => {
+    this.addMenuButton(515, "MAIN MENU", GLASS.coral, () => {
       if (typeof window !== "undefined") window.location.assign("/");
     });
   }
@@ -164,6 +165,15 @@ export default class PauseScene extends Scene {
     this.scene.stop();
     this.scene.resume("BattleScene");
     battle.resumeFromPause();
+  }
+
+  returnToStage() {
+    const battle = this.scene.get("BattleScene");
+    const stageNumber = Math.max(1, Number(battle?.stageNumber) || 1);
+    const destination = new URL("/stage/" + stageNumber + "/select", window.location.origin);
+    destination.searchParams.set("stage", String(stageNumber));
+    if (this.isStudioPlaytest) destination.searchParams.set("studioPlaytest", "1");
+    window.location.assign(destination.toString());
   }
 
   restartBattle() {
