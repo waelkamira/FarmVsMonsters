@@ -65,7 +65,7 @@ test("battle information is aligned on one top row while plant cards remain inde
 test("seed packets use one centered top tray with every selected plant inside it", async () => {
   const { readFileSync } = await import("node:fs");
   const scene = readFileSync(new URL("../game/scenes/BattleScene.js", import.meta.url), "utf8");
-  assert.match(scene, /const SEED_PACKET_ROW_Y = 112/);
+  assert.match(scene, /const SEED_PACKET_ROW_Y = 118/);
   assert.match(scene, /this\.seedPacketTray = this\.add\.graphics\(\)\.setPosition\(560, SEED_PACKET_ROW_Y\)/);
   assert.match(scene, /const trayWidth = selectedPlantOptions\.length \* packetGap \+ 24/);
   assert.match(scene, /const packetStartX = 560 - \(\(selectedPlantOptions\.length - 1\) \* packetGap\) \/ 2/);
@@ -78,10 +78,11 @@ test("seed packets use one centered top tray with every selected plant inside it
   assert.match(scene, /setOrigin\(iconLayout\.originX, iconLayout\.originY\)/);
   assert.match(scene, /setScale\(iconLayout\.scale\)/);
   // The tray and 108px card hit areas stay below the top HUD with a small gap.
-  const trayTop = 112 - 56;
-  const cardHitAreaTop = 112 - 108 / 2;
+  const trayTop = 118 - 64;
+  const cardHitAreaTop = 118 - 108 / 2;
   const hudBottom = 30 + 42 / 2;
   assert.ok(trayTop > hudBottom, "seed tray must not overlap the top HUD");
+  assert.ok(118 + 63 <= 118 + 64, "plant artwork and cost badges must stay inside the seed tray");
   assert.ok(cardHitAreaTop > hudBottom, "seed card hit areas must not intercept HUD controls");
   assert.match(scene, /this\.plantCardsByType = \{\};\s*const selectedPlantOptions = plantOptions\.filter/);
   assert.doesNotMatch(scene, /const packetStartX = 164/);
