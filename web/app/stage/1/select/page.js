@@ -224,7 +224,7 @@ export default function StageOneSeedSelectionPage() {
       dir={ar ? "rtl" : "ltr"}
       style={{
         backgroundColor: "#6dbd48",
-        backgroundImage: 'linear-gradient(180deg,rgba(18,68,39,.08),rgba(10,55,34,.18)), url("/assets/backgrounds/farm-battlefield.jpeg")',
+        backgroundImage: 'linear-gradient(180deg,rgba(18,68,39,.08),rgba(10,55,34,.18)), url("/assets/items/ui/background.jpeg")',
         backgroundPosition: "center center",
         backgroundRepeat: "no-repeat",
         backgroundSize: "cover",
