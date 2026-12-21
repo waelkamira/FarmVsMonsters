@@ -127,36 +127,52 @@ async function applyStudioBattleHudLayout(scene) {
       plants: () => scene.openCollectionMenuTab?.("plants"), phases: () => scene.openCollectionMenuTab?.("phases"), monsters: () => scene.openCollectionMenuTab?.("monsters")
     };
     for (const element of elements) {
-      let target = direct[element.id]?.find(item => item?.active);
-      if (!target && /^plant-card-/.test(element.id)) target = plantCards[Number(element.id.split("-").pop()) - 1];
+      let targets = (direct[element.id] || []).filter(item => item?.active);
+      if (!targets.length && /^plant-card-/.test(element.id)) {
+        const card = plantCards[Number(element.id.split("-").pop()) - 1];
+        if (card?.active) targets = [card];
+      }
       if (element.id.startsWith("custom-button-")) {
-        target = scene[element.id];
-        if (!target?.active) {
-          target = scene.add.container(element.x, element.y).setDepth(90);
+        let button = scene[element.id];
+        if (!button?.active) {
+          button = scene.add.container(element.x, element.y).setDepth(90);
           const face = scene.add.rectangle(0, 0, element.width, element.height, 0x24583b, 0.94).setStrokeStyle(2, 0xe7d28c, 1);
           const label = scene.add.text(0, 0, element.label || "زر جديد", { fontFamily: "Arial", fontSize: "14px", color: "#fff5d5", align: "center", wordWrap: { width: element.width - 12 } }).setOrigin(0.5);
-          target.add([face, label]);
-          target.setData("studioFace", face).setData("studioLabel", label);
-          scene[element.id] = target;
+          button.add([face, label]);
+          button.setData("studioFace", face).setData("studioLabel", label);
+          scene[element.id] = button;
         }
+        targets = [button];
+        const face = button.getData("studioFace");
+        face?.setSize(element.width, element.height).setInteractive({ useHandCursor: true }).removeAllListeners("pointerdown").on("pointerdown", () => invoke[element.action]?.());
+        button.getData("studioLabel")?.setText(element.label || "زر جديد").setWordWrapWidth(Math.max(20, element.width - 12));
       }
-      if (!target?.active) continue;
-      target.setPosition(element.x, element.y).setVisible(element.visible !== false).setAlpha(Number.isFinite(element.opacity) ? element.opacity : 1).setRotation((Number(element.rotation) || 0) * Math.PI / 180).setDepth(50 + (Number(element.z) || 0));
-      const bounds = target.getBounds?.();
-      if (target.setDisplaySize && ["plant-tray", "battlefield"].includes(element.id)) target.setDisplaySize(element.width, element.height);
-      else if (target.setScale && bounds?.width > 0 && bounds?.height > 0) target.setScale(target.scaleX * element.width / bounds.width, target.scaleY * element.height / bounds.height);
-      if (element.id.startsWith("custom-button-")) {
-        target.getData("studioFace")?.setSize(element.width, element.height).setInteractive({ useHandCursor: true }).removeAllListeners("pointerdown").on("pointerdown", () => invoke[element.action]?.());
-        target.getData("studioLabel")?.setText(element.label || "زر جديد").setWordWrapWidth(Math.max(20, element.width - 12));
-      }
+      if (!targets.length) continue;
+      const centerX = targets.reduce((sum, item) => sum + item.x, 0) / targets.length;
+      const centerY = targets.reduce((sum, item) => sum + item.y, 0) / targets.length;
+      const bounds = targets.map(item => item.getBounds?.()).filter(Boolean);
+      const groupWidth = bounds.length ? Math.max(...bounds.map(b => b.right)) - Math.min(...bounds.map(b => b.left)) : element.width;
+      const groupHeight = bounds.length ? Math.max(...bounds.map(b => b.bottom)) - Math.min(...bounds.map(b => b.top)) : element.height;
+      const scaleX = groupWidth > 0 ? element.width / groupWidth : 1;
+      const scaleY = groupHeight > 0 ? element.height / groupHeight : 1;
+      targets.forEach(target => {
+        target.setPosition(element.x + (target.x - centerX), element.y + (target.y - centerY));
+        target.setVisible(element.visible !== false).setAlpha(Number.isFinite(element.opacity) ? element.opacity : 1);
+        target.setRotation((Number(element.rotation) || 0) * Math.PI / 180);
+        target.setDepth(50 + (Number(element.z) || 0));
+        if (target.setDisplaySize && ["plant-tray", "battlefield"].includes(element.id)) target.setDisplaySize(element.width, element.height);
+        else if (target.setScale && !element.id.startsWith("custom-button-")) target.setScale(target.scaleX * scaleX, target.scaleY * scaleY);
+      });
       if (element.asset?.startsWith("data:image/")) {
+        const target = targets[0];
         const key = "studio-battle-hud-" + scene.stageNumber + "-" + element.id;
         const applyTexture = () => {
           if (!scene.textures.exists(key)) return;
           if (target.type === "Container") {
             target.getData("studioArtwork")?.destroy?.();
             const image = scene.add.image(0, 0, key).setDisplaySize(element.width, element.height);
-            target.addAt(image, 0).setData("studioArtwork", image);
+            target.addAt(image, 0);
+            target.setData("studioArtwork", image);
           } else if (target.setTexture) target.setTexture(key).setDisplaySize(element.width, element.height);
         };
         if (scene.textures.exists(key)) applyTexture();
