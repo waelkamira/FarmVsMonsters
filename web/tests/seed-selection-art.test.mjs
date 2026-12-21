@@ -111,7 +111,7 @@ test("stage plant selection renders stable LTR counts and the configured stage m
   assert.match(selectionPage, /setSelected\(\[\.\.\.new Set\(validSaved\)\]\.slice\(0, MAX_SEED_PACKETS\)\)/);
   assert.doesNotMatch(selectionPage, /setSelected\(\[\.\.\.new Set\(\[\.\.\.authoredDefaults/);
   assert.match(selectionPage, /تكلفة الطاقة عند زراعة النبتة/);
-  assert.match(selectionPage, />✦ \{plant\.cost\}</);
+  assert.match(selectionPage, /stage-loadout-card-cost"[^>]*><strong>\{plant\.cost\}<\/strong>/);
   assert.match(selectionPage, /monster-1-f6a634ee5961ae00bead443aea7ba9e6a4e0e16a5a929e89d24c304d38c32ecf\.png/);
   const theme = readFileSync(new URL("../app/stage/1/select/selection-screen.css", import.meta.url), "utf8");
   assert.match(theme, /\.stage-loadout-grid\s*\{[^}]*grid-template-columns:repeat\(10,88px\)/s);
@@ -163,7 +163,8 @@ test("Stage 1 plant and monster thumbnails use a true 3:5 portrait canvas", () =
   const sprite = readFileSync(new URL("../app/components/SpriteThumbnail.jsx", import.meta.url), "utf8");
   const studio = readFileSync(new URL("../app/components/StudioAssetThumbnail.jsx", import.meta.url), "utf8");
   assert.match(page, /viewportWidth=\{60\} viewportHeight=\{100\}/);
-  assert.equal((page.match(/viewportWidth=\x7b60\x7d viewportHeight=\x7b100\x7d/g) || []).length, 6);
+  assert.equal((page.match(/viewportWidth=\x7b60\x7d viewportHeight=\x7b100\x7d/g) || []).length, 2);
+  assert.equal((page.match(/viewportWidth=\x7b90\x7d viewportHeight=\x7b150\x7d/g) || []).length, 4);
   assert.equal((page.match(/fitPadding=\x7b2\x7d/g) || []).length, 3);
   assert.equal((page.match(/thumbnailPadding=\x7b2\x7d/g) || []).length, 3);
   assert.match(sprite, /sizeWidth \* fitPadding \/ visibleWidth/);
