@@ -39,6 +39,8 @@ test("seed selection uses the unified lime glass visual system and clear primary
   assert.match(theme, /\.stage-loadout-backdrop\s*\{[^}]*z-index:\s*0/s);
   assert.match(theme, /\.stage-loadout-shell>:\s*not\(\.stage-loadout-backdrop\)\s*\{[^}]*z-index:\s*1/s);
   assert.doesNotMatch(theme, /(?:-webkit-)?backdrop-filter\s*:\s*blur\(/i, "selection screen must not blur the background image");
+  assert.match(theme, /html body \.stage-loadout-shell:is\(\[class\*="loadout"\]\)[\s\S]*?backdrop-filter:none!important/s, "selection screen must override global blur for every loadout surface");
+  assert.match(theme, /html body:has\(\.stage-loadout-shell\) \.language-toggle[\s\S]*?backdrop-filter:none!important/s, "language control must not blur the farm background");
   assert.doesNotMatch(selectionPage, /world-battlefield-showcase|world-battlefield-image|world-battlefield-atmosphere/);
   assert.match(theme, /\.stage-loadout-panel\{\s*border:1px solid rgba\(232,209,138,\.76\);\s*background:linear-gradient\(145deg,rgba\(17,73,42,\.12\),rgba\(12,59,37,\.2\)\)/);
   assert.match(theme, /\.stage-loadout-shell \.stage-loadout-panel \.stage-loadout-card\.is-selected\s*\{[^}]*background:linear-gradient\(145deg,#426d31,#234a2b\)!important/s);
