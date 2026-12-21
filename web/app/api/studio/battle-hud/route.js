@@ -35,7 +35,8 @@ async function readAll(){
  let layouts;
  try{layouts=JSON.parse(Buffer.from(encoded,"base64").toString("utf8"));}catch{throw new Error("ملف تصميم شاشة المعركة على فرع Studio ليس JSON صالحاً.");}
  if(!layouts||typeof layouts!=="object"||Array.isArray(layouts))throw new Error("بنية ملف تصميم شاشة المعركة غير صالحة.");
- return {layouts,sha:meta.sha||null};
+ const ref=await github("/git/ref/heads/"+branch());
+ return {layouts,sha:meta.sha||null,headSha:ref?.object?.sha||null};
 }
 function imageData(value){
  if(typeof value!=="string")return null;
@@ -58,11 +59,12 @@ function previewAssetPath(value){return safeAssetPath(value)&&value.startsWith("
 function exposeLayoutAssets(layout){
  return {...layout,background:previewAssetPath(layout.background),elements:(Array.isArray(layout.elements)?layout.elements:[]).map(item=>({...item,asset:previewAssetPath(item.asset)}))};
 }
-async function writeGitTree(currentSha,layouts,files){
+async function writeGitTree(expectedHeadSha,layouts,files){
  const refPath="/git/ref/heads/"+branch();
  const ref=await github(refPath);
  const parentSha=ref?.object?.sha;
  if(!parentSha)throw new Error("تعذر تحديد آخر نسخة من فرع Studio.");
+ if(expectedHeadSha&&parentSha!==expectedHeadSha){const conflict=new Error("تغير فرع Studio أثناء الحفظ. أعد تحميل تصميم شاشة المعركة ثم حاول مجدداً.");conflict.code="STUDIO_WRITE_CONFLICT";throw conflict;}
  const parent=await github("/git/commits/"+parentSha);
  const treeEntries=[];
  for(const file of files){
@@ -133,7 +135,7 @@ export async function PUT(req){
   const current=await readAll();
   if((body.sha||null)!==current.sha)return NextResponse.json({error:"تغير التصميم على فرع Studio. أعد تحميله قبل الحفظ."},{status:409});
   const layouts={...current.layouts,[String(stage)]:normalized};
-  const result=await writeGitTree(current.sha,layouts,files);
+  const result=await writeGitTree(current.headSha,layouts,files);
   return NextResponse.json({ok:true,stage,sha:result.sha,commitSha:result.commitSha});
- }catch(error){return NextResponse.json({error:error.message||"تعذر حفظ تصميم شاشة المعركة."},{status:503});}
+ }catch(error){return NextResponse.json({error:error.message||"تعذر حفظ تصميم شاشة المعركة."},{status:error.code==="STUDIO_WRITE_CONFLICT"?409:503});}
 }
