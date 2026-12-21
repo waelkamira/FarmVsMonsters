@@ -1126,3 +1126,11 @@ Final anti-tunneling check: replay now compares the claimed travelled distance w
 - This is a regression-coverage change only; production asset-manager code and gameplay behavior were not modified.
 - The prior teardown-timing repair is verified by GitHub Actions run 50441715032: the validate job completed successfully, including Phase 1 gameplay tests, lint, and production build. The new listener assertions require a fresh CI run.
 - No local npm execution or Chrome gameplay/audio test is claimed.
+
+
+## 2026-12-21 — Assert loader listener cleanup during active-batch teardown
+
+- Extended `asset-manager-destroy-during-load.test.mjs` to verify the teardown contract at both sides of Phaser batch completion.
+- Immediately after `destroy()`, the manager-wide observers are detached while the two batch-scoped `complete`/`loaderror` handlers remain until Phaser settles the in-flight batch.
+- After the completion event, the batch handlers must also be removed; the test additionally retains the existing rollback, zero-reference, and scene-detachment assertions.
+- Test-only change. The connected GitHub environment was used to update the development branch, but no local Node.js execution was available in this run; a fresh Web quality gate is required before this test is considered passing. No Chrome runtime verification is claimed.
