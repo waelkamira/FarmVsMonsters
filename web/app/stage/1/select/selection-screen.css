@@ -228,3 +228,14 @@ html body .stage-loadout-shell :is([class*="card"],[class*="panel"],[class*="loa
   -webkit-backdrop-filter:none!important;
   backdrop-filter:none!important;
 }
+
+/* Clear add/remove flow: match the number of slots to the plants actually unlocked in this stage. */
+.stage-loadout-tray-slots{grid-template-columns:repeat(var(--stage-loadout-slots,6),minmax(0,1fr))}
+.stage-loadout-tray-empty{width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;color:#d9f3a5}
+.stage-loadout-tray-empty strong{font-size:1.55rem;line-height:1}
+.stage-loadout-tray-empty small{font-size:.58rem;font-weight:850;white-space:nowrap;color:#d5e9b9}
+.stage-loadout-tray-none{grid-column:1/-1;margin:auto;padding:14px;color:#d5e9b9;font-size:.72rem;font-weight:850;text-align:center}
+.stage-loadout-cost-legend{display:flex;align-items:center;gap:4px;color:#765c24!important;font-size:.57rem!important;font-weight:900}
+.stage-loadout-cost-legend b{color:#a67b19;font-size:.9rem}
+.stage-loadout-card:disabled{cursor:not-allowed!important;opacity:.48;filter:grayscale(.5) brightness(.78)!important;transform:none!important}
+.stage-loadout-card:disabled .stage-loadout-check{opacity:.75}
