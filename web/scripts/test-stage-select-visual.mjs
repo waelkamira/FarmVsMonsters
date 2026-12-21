@@ -148,8 +148,9 @@ try {
         };
       });
       const fileName = "stage-select-" + viewport.width + "x" + viewport.height + "-" + locale + ".png";
-      await page.screenshot({ path: new URL(fileName, outputDirectory).pathname, fullPage: false });
-      console.log("Captured " + fileName + " " + JSON.stringify(geometry));
+      const interactionFileName = fileName.replace(".png", "-interaction.png");
+      await page.screenshot({ path: new URL(interactionFileName, outputDirectory).pathname, fullPage: false });
+      console.log("Captured " + interactionFileName + " " + JSON.stringify(geometry));
       assert.ok(geometry.document.width <= viewport.width, "horizontal page overflow: " + JSON.stringify(geometry));
       assert.ok(geometry.document.height <= viewport.height, "vertical page overflow: " + JSON.stringify(geometry));
       assert.equal(geometry.clippedPlants.length, 0, "plant cards clipped by catalog panel: " + JSON.stringify(geometry));
