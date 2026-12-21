@@ -45,6 +45,7 @@ test("Phaser applies stored background paths and binds HUD plant cards by plant 
 test("battle HUD retries transient GitHub read failures and rejects empty successful responses clearly",()=>{
  assert.match(route,/for\(let attempt=0;attempt<3;attempt\+=1\)/);
  assert.match(route,/\[429,502,503,504\]\.includes\(response\.status\)/);
+ assert.match(route,/const retryable=!options\.method\|\|options\.method\.toUpperCase\(\)==="GET"/);
  assert.match(route,/AbortSignal\.timeout\(12_000\)/);
  assert.match(route,/empty or invalid JSON response/);
 });
