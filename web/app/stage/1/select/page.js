@@ -271,7 +271,7 @@ export default function StageOneSeedSelectionPage() {
         <div className="stage-loadout-workspace">
         <section className="stage-loadout-plant-panel stage-loadout-compact-panel">
         <div className="stage-loadout-catalog-heading">
-          <div><strong>{ar ? "مجموعة النباتات" : "PLANT COLLECTION"}</strong><span>{ar ? "اضغط على + لنقل النبتة إلى تشكيلتك" : "Press + to move a plant into your loadout"}</span><span className="stage-loadout-cost-legend"><b aria-hidden="true">✦</b> {ar ? "تكلفة الطاقة عند زراعة النبتة" : "Energy cost to plant"}</span></div>
+          <div><strong>{ar ? "مجموعة النباتات" : "PLANT COLLECTION"}</strong><span>{ar ? "اضغط على + لنقل النبتة إلى تشكيلتك" : "Press + to move a plant into your loadout"}</span><span className="stage-loadout-cost-legend"><b aria-hidden="true">🍄</b> {ar ? "تكلفة الطاقة عند زراعة النبتة" : "Energy cost to plant"}</span></div>
           <span>{selectablePlantCount} {ar ? "متاحة" : "AVAILABLE"}</span>
         </div>
         <div className="stage-loadout-grid stage-loadout-grid-reference stage-loadout-catalog-scroll">
