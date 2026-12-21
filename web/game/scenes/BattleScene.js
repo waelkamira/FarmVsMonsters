@@ -1399,8 +1399,8 @@ export default class BattleScene extends Scene {
       { x: 362, width: 88 },
       { x: 458, width: 96 },
     ];
-    this.hudLabelTexts = counters.map((counter) => {
-      glass(counter.x + counter.width / 2, counter.width);
+    this.hudLabelTexts = counters.map((counter, index) => {
+      if (index !== 1) glass(counter.x + counter.width / 2, counter.width);
       return this.add.text(counter.x + counter.width / 2, barY - 9, "", {
         fontFamily: "Arial", fontSize: "8px", color: "#e5f6df", fontStyle: "bold",
         stroke: "#17442d", strokeThickness: 1.5, resolution: 2, align: "center"
@@ -1412,6 +1412,12 @@ export default class BattleScene extends Scene {
         stroke: "#17442d", strokeThickness: 2, resolution: 2, align: "center"
       }).setOrigin(0.5).setDepth(44)
     );
+    // The farm-health counter sits inside its dedicated fence-and-wood frame.
+    this.hudLabelTexts[1]?.setPosition(420, 108);
+    this.hudValueTexts[1]?.setPosition(420, 129);
+    if (this.textures.exists("hud-health-icon")) {
+      this.battleHudArtwork.add(this.add.image(300, 118, "hud-health-icon").setDisplaySize(36, 36).setDepth(45));
+    }
 
     this.waveProgressFrame = this.add.image(680, barY, "hud-wave-frame")
       .setDisplaySize(170, 38).setDepth(42);
