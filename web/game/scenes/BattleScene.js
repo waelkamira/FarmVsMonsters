@@ -104,8 +104,6 @@ const CELL_W = GRID_WIDTH / COLUMNS;
 const CELL_H = GRID_HEIGHT / LANES;
 const REFERENCE_CELL_SIZE = 160;
 const CHARACTER_CELL_OCCUPANCY = 0.72;
-// Keep seed packets clear of the top HUD while moving them slightly upward.
-const SEED_PACKET_ROW_Y = 112;
 // Reversible visual rarity palette for the current monster 01 archetypes.
 // White is the baseline; stronger archetypes receive progressively richer tints.
 const MONSTER_TIER_TINTS = { standard: 0xffffff };
@@ -1353,8 +1351,8 @@ export default class BattleScene extends Scene {
       return image;
     };
     addHudArt("battle-hud-selected-plant", 82, 105, 142, 154);
-    addHudArt("battle-hud-plant-list", 78, 455, 132, 350);
-    addHudArt("battle-hud-loadout", 560, 630, 600, 92);
+    addHudArt("battle-hud-plant-list", 78, 455, 150, 350);
+    addHudArt("battle-hud-loadout", 560, 615, 440, 130);
     addHudArt("battle-hud-wave", 680, 30, 340, 82);
     addHudArt("battle-hud-base", 392, 118, 270, 58);
     if (this.textures.exists("battle-hud-shovel")) {
