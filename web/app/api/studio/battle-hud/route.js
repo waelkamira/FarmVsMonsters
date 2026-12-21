@@ -1,4 +1,5 @@
 import {NextResponse} from "next/server";
+import {createHash} from "node:crypto";
 import {verifyStudioSession} from "../../../../game/studio/signedSession.mjs";
 export const runtime="nodejs";
 export const dynamic="force-dynamic";
@@ -10,18 +11,19 @@ const branch=()=>process.env.STUDIO_GITHUB_BRANCH||"studio/assets";
 const repo=()=>process.env.STUDIO_GITHUB_REPOSITORY||"waelkamira/FarmVsMonsters";
 const api=(path)=>"https://api.github.com/repos/"+repo()+path;
 const headers=()=>({Authorization:"Bearer "+(process.env.STUDIO_GITHUB_TOKEN||""),Accept:"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28","Content-Type":"application/json"});
-async function github(path,options={}){
+async function github(path,options={},allow404=false){
  const response=await fetch(api(path),{...options,headers:headers(),cache:"no-store"});
  const raw=await response.text();
  let data=null;
  try{data=raw?JSON.parse(raw):null;}catch{}
+ if(response.status===404&&allow404)return null;
  if(!response.ok)throw new Error(data?.message||"GitHub request failed ("+response.status+").");
  return data;
 }
 async function readAll(){
  if(!process.env.STUDIO_GITHUB_TOKEN)throw new Error("STUDIO_GITHUB_TOKEN is required to persist battle HUD layouts.");
  const path="/contents/"+FILE+"?ref="+encodeURIComponent(branch());
- const meta=await github(path);
+ const meta=await github(path,{},true);
  if(!meta)return {layouts:{},sha:null};
  let encoded=typeof meta.content==="string"?meta.content.trim():"";
  if(!encoded){
@@ -82,7 +84,8 @@ export async function PUT(req){
   const background=imageData(normalized.background);
   if(normalized.background!==undefined&&normalized.background!==""&&!background&&!safeAssetPath(normalized.background))return NextResponse.json({error:"صورة خلفية المرحلة غير صالحة."},{status:400});
   if(background){
-   const path="web/public/assets/studio/battle-hud/stage-"+stage+"/background-"+Buffer.from(background.content,"base64").toString("hex").slice(0,16)+"."+background.extension;
+   const digest=createHash("sha256").update(Buffer.from(background.content,"base64")).digest("hex").slice(0,16);
+   const path="web/public/assets/studio/battle-hud/stage-"+stage+"/background-"+digest+"."+background.extension;
    files.push({path,content:background.content,encoding:"base64"});
    normalized.background="/assets/studio/battle-hud/stage-"+stage+"/"+path.split("/").pop();
   }
@@ -91,7 +94,7 @@ export async function PUT(req){
    if(item.id.startsWith("custom-button-")&&!["pause","settings","speed","audio","journal","inventory","plants","phases","monsters"].includes(item.action))throw new Error("وظيفة الزر غير مدعومة.");
    const asset=imageData(item.asset);
    if(asset){
-    const suffix=Buffer.from(asset.content,"base64").toString("hex").slice(0,16);
+    const suffix=createHash("sha256").update(Buffer.from(asset.content,"base64")).digest("hex").slice(0,16);
     const path="web/public/assets/studio/battle-hud/stage-"+stage+"/elements/"+index+"-"+suffix+"."+asset.extension;
     files.push({path,content:asset.content,encoding:"base64"});
     return {...item,asset:"/assets/studio/battle-hud/stage-"+stage+"/elements/"+index+"-"+suffix+"."+asset.extension};
