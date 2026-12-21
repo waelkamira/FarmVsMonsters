@@ -219,7 +219,18 @@ export default function StageOneSeedSelectionPage() {
   }
 
   return (
-    <main className="stage-loadout-shell stage-loadout-reference" dir={ar ? "rtl" : "ltr"}>
+    <main
+      className="stage-loadout-shell stage-loadout-reference"
+      dir={ar ? "rtl" : "ltr"}
+      style={{
+        backgroundColor: "#6dbd48",
+        backgroundImage: 'linear-gradient(180deg,rgba(18,68,39,.08),rgba(10,55,34,.18)), url("/assets/backgrounds/farm-battlefield.jpeg")',
+        backgroundPosition: "center center",
+        backgroundRepeat: "no-repeat",
+        backgroundSize: "cover",
+        backgroundAttachment: "fixed"
+      }}
+    >
       <header className="stage-loadout-topbar">
         <Link href="/stage/1" className="stage-loadout-back">{ar ? "← تفاصيل المرحلة" : "← Stage briefing"}</Link>
         <LanguageToggle />
