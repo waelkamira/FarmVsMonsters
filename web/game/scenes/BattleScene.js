@@ -105,7 +105,7 @@ const CELL_H = GRID_HEIGHT / LANES;
 const REFERENCE_CELL_SIZE = 160;
 const CHARACTER_CELL_OCCUPANCY = 0.72;
 // Keep seed packets clear of the top HUD while moving them slightly upward.
-const SEED_PACKET_ROW_Y = 112;
+const SEED_PACKET_ROW_Y = 118;
 // Reversible visual rarity palette for the current monster 01 archetypes.
 // White is the baseline; stronger archetypes receive progressively richer tints.
 const MONSTER_TIER_TINTS = { standard: 0xffffff };
@@ -1495,15 +1495,15 @@ export default class BattleScene extends Scene {
       const trayWidth = selectedPlantOptions.length * packetGap + 24;
       this.seedPacketTray = this.add.graphics().setPosition(560, SEED_PACKET_ROW_Y).setDepth(43);
       this.seedPacketTray.fillStyle(0x3f2818, 0.94);
-      this.seedPacketTray.fillRoundedRect(-trayWidth / 2, -56, trayWidth, 112, 22);
+      this.seedPacketTray.fillRoundedRect(-trayWidth / 2, -64, trayWidth, 128, 22);
       this.seedPacketTray.lineStyle(5, 0x9b6a31, 0.98);
-      this.seedPacketTray.strokeRoundedRect(-trayWidth / 2, -56, trayWidth, 112, 22);
+      this.seedPacketTray.strokeRoundedRect(-trayWidth / 2, -64, trayWidth, 128, 22);
       this.seedPacketTray.lineStyle(2, 0xf3d28a, 0.94);
-      this.seedPacketTray.strokeRoundedRect(-trayWidth / 2 + 7, -49, trayWidth - 14, 98, 16);
+      this.seedPacketTray.strokeRoundedRect(-trayWidth / 2 + 7, -57, trayWidth - 14, 114, 16);
       this.seedPacketTray.fillStyle(0x1e5b39, 0.94);
-      this.seedPacketTray.fillRoundedRect(-trayWidth / 2 + 11, -45, trayWidth - 22, 90, 13);
+      this.seedPacketTray.fillRoundedRect(-trayWidth / 2 + 11, -53, trayWidth - 22, 106, 13);
       this.seedPacketTray.lineStyle(1, 0xc3e6a1, 0.48);
-      this.seedPacketTray.strokeRoundedRect(-trayWidth / 2 + 11, -45, trayWidth - 22, 90, 13);
+      this.seedPacketTray.strokeRoundedRect(-trayWidth / 2 + 11, -53, trayWidth - 22, 106, 13);
 
       const packetStartX = 560 - ((selectedPlantOptions.length - 1) * packetGap) / 2;
       selectedPlantOptions.forEach((plant, index) => {
