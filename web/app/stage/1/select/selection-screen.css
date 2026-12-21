@@ -53,7 +53,18 @@
 .stage-loadout-start:disabled{opacity:.45;filter:grayscale(.6);cursor:not-allowed}
 .stage-loadout-loadout{display:none!important}
 .stage-loadout-shell button:focus-visible,.stage-loadout-shell a:focus-visible{outline:3px solid #fff5a6;outline-offset:3px}
-html body .stage-loadout-shell,html body .stage-loadout-shell *,html body .language-toggle{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+/* Override the global glass skin with higher specificity on this custom battlefield screen. */
+html body .stage-loadout-shell:is([class*="loadout"]),
+body:not(:has(.studio-shell,.studio-workspace,.studio-page,.studio-frame,.fx-studio-workspace,.fx-studio-shell,.single-image-studio,.single-image-shell,.release-center-studio)) .stage-loadout-shell.stage-loadout-reference,
+body:not(:has(.studio-shell,.studio-workspace,.studio-page,.studio-frame,.fx-studio-workspace,.fx-studio-shell,.single-image-studio,.single-image-shell,.release-center-studio)) .stage-loadout-shell.stage-loadout-reference *{
+  -webkit-backdrop-filter:none!important;
+  backdrop-filter:none!important;
+}
+html body:has(.stage-loadout-shell) .language-toggle,
+body:not(:has(.studio-shell,.studio-workspace,.studio-page,.studio-frame,.fx-studio-workspace,.fx-studio-shell,.single-image-studio,.single-image-shell,.release-center-studio)) .stage-loadout-shell.stage-loadout-reference .language-toggle{
+  -webkit-backdrop-filter:none!important;
+  backdrop-filter:none!important;
+}
 @media(max-width:1150px){.stage-loadout-grid,.stage-loadout-enemy-grid{grid-template-columns:repeat(auto-fill,112px)}}
 @media(max-width:700px){.stage-loadout-shell{padding:7px 5px 16px;gap:7px}.stage-loadout-panel{padding:8px;border-radius:15px;gap:9px}.stage-loadout-tray-slots{grid-template-columns:repeat(auto-fit,112px);justify-content:center}.stage-loadout-grid,.stage-loadout-enemy-grid{grid-template-columns:repeat(auto-fit,112px);justify-content:center;gap:8px}.stage-loadout-plant-panel,.stage-loadout-enemy-panel{padding:8px}.stage-loadout-status{min-width:0;gap:7px;padding:6px 9px}.stage-loadout-meter{width:42px}.stage-loadout-actions{gap:6px}.stage-loadout-secondary,.stage-loadout-start{min-width:0;flex:1;padding:7px 9px;font-size:.72rem}}
 @media(prefers-reduced-motion:reduce){.stage-loadout-card,.stage-loadout-meter i{transition:none}}
