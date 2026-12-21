@@ -3419,6 +3419,7 @@ export default class BattleScene extends Scene {
       plant.idleBaseScaleY = plant.view.scaleY || 1;
       plant.idlePhaseMs = ((col * 137) + (row * 223)) % Math.max(1, idleProfile.durationMs);
     }
+    this.attachEntityHealthBar(plant, "plant");
     this.plants.push(plant);
     this.playPlantingArrivalEffect(x, y, row, plant.view);
     this.startEntityEffects(plant, this.effectIdsForPlantType(type), plant.view, 1);
