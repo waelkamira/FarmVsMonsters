@@ -25,7 +25,8 @@ test("battle HUD layouts are authenticated and versioned on the Studio source br
  assert.match(route,/STUDIO_GITHUB_TOKEN/);
  assert.match(route,/STUDIO_GITHUB_BRANCH/);
  assert.match(route,/body\.sha/);
- assert.match(route,/response\.status===409/);
+ assert.match(route,/STUDIO_WRITE_CONFLICT/);
+ assert.match(route,/status:error\.code===/);
  assert.match(route,/battleHudLayouts\.json/);
 });
 test("battle runtime applies stage-specific positions and card artwork",()=>{

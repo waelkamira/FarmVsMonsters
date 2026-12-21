@@ -10,7 +10,10 @@ test("uploaded stage background is decoded before being applied to the active ba
  assert.match(scene,/scene\.farmBackground\.setTexture\(backgroundKey\)/);
  assert.match(scene,/studio-battle-hud-background-" \+ scene\.stageNumber/);
 });
-test("battle HUD layout API persists the custom background with its stage layout",()=>{
- assert.match(route,/layouts\[String\(stage\)\]=\{\.\.\.layout,stage,version:1\}/);
- assert.match(route,/layout\.background\.startsWith\("data:image\/"\)/);
+test("battle HUD layout API stores uploaded backgrounds as separate assets and serves them to gameplay",()=>{
+ assert.match(route,/const background=imageData\(normalized\.background\)/);
+ assert.match(route,/normalized\.background="\/assets\/studio\/battle-hud\/stage-"/);
+ assert.match(route,/writeGitTree\(current\.headSha,layouts,files\)/);
+ assert.match(route,/searchParams\.get\("asset"\)/);
+ assert.match(route,/new NextResponse\(bytes/);
 });

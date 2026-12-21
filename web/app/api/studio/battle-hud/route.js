@@ -1,4 +1,5 @@
 import {NextResponse} from "next/server";
+import {createHash} from "node:crypto";
 import {verifyStudioSession} from "../../../../game/studio/signedSession.mjs";
 export const runtime="nodejs";
 export const dynamic="force-dynamic";
@@ -8,39 +9,135 @@ const authorized=req=>verifyStudioSession(process.env.STUDIO_SESSION_SECRET||"",
 const stageOf=value=>Number.isInteger(Number(value))&&Number(value)>=1&&Number(value)<=100?Number(value):0;
 const branch=()=>process.env.STUDIO_GITHUB_BRANCH||"studio/assets";
 const repo=()=>process.env.STUDIO_GITHUB_REPOSITORY||"waelkamira/FarmVsMonsters";
+const api=(path)=>"https://api.github.com/repos/"+repo()+path;
 const headers=()=>({Authorization:"Bearer "+(process.env.STUDIO_GITHUB_TOKEN||""),Accept:"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28","Content-Type":"application/json"});
+async function github(path,options={},allow404=false){
+ const response=await fetch(api(path),{...options,headers:headers(),cache:"no-store"});
+ const raw=await response.text();
+ let data=null;
+ try{data=raw?JSON.parse(raw):null;}catch{}
+ if(response.status===404&&allow404)return null;
+ if(!response.ok)throw new Error(data?.message||"GitHub request failed ("+response.status+").");
+ return data;
+}
 async function readAll(){
  if(!process.env.STUDIO_GITHUB_TOKEN)throw new Error("STUDIO_GITHUB_TOKEN is required to persist battle HUD layouts.");
- const response=await fetch("https://api.github.com/repos/"+repo()+"/contents/"+FILE+"?ref="+encodeURIComponent(branch()),{headers:headers(),cache:"no-store"});
- if(response.status===404)return {layouts:{},sha:null};
- if(!response.ok)throw new Error("GitHub layout read failed ("+response.status+").");
- const data=await response.json();
- return {layouts:JSON.parse(Buffer.from(data.content||"","base64").toString("utf8")),sha:data.sha};
+ const ref=await github("/git/ref/heads/"+branch());
+ const headSha=ref?.object?.sha;
+ if(!headSha)throw new Error("تعذر تحديد آخر نسخة من فرع Studio.");
+ const path="/contents/"+FILE+"?ref="+encodeURIComponent(headSha);
+ const meta=await github(path,{},true);
+ if(!meta)return {layouts:{},sha:null,headSha};
+ let encoded=typeof meta.content==="string"?meta.content.trim():"";
+ if(!encoded){
+  if(!meta.sha)throw new Error("GitHub returned an empty layout file without a blob SHA.");
+  const blob=await github("/git/blobs/"+meta.sha);
+  encoded=String(blob.content||"").replace(/\s/g,"");
+ }
+ if(!encoded)throw new Error("GitHub returned an empty battle HUD layout blob.");
+ let layouts;
+ try{const decoded=Buffer.from(encoded,"base64").toString("utf8").replace(/\\n\s*$/,"");layouts=JSON.parse(decoded);}catch{throw new Error("ملف تصميم شاشة المعركة على فرع Studio ليس JSON صالحاً.");}
+ if(!layouts||typeof layouts!=="object"||Array.isArray(layouts))throw new Error("بنية ملف تصميم شاشة المعركة غير صالحة.");
+ return {layouts,sha:meta.sha||null,headSha};
+}
+function imageData(value){
+ if(typeof value!=="string"||value.length>12_000_000)return null;
+ const match=value.match(/^data:image\/(png|jpeg|jpg|webp|gif|svg\+xml);base64,([A-Za-z0-9+/=\r\n]+)$/i);
+ if(!match)return null;
+ const type=match[1].toLowerCase();
+ return {mime:"image/"+(type==="jpg"?"jpeg":type),extension:type==="jpeg"||type==="jpg"?"jpg":type==="svg+xml"?"svg":type,content:match[2].replace(/\s/g,"")};
+}
+function safeAssetPath(value){
+ return typeof value==="string"&&value.startsWith("/assets/")&&!value.includes("..")&&!value.startsWith("//");
+}
+function storedAssetPath(value){
+ if(safeAssetPath(value))return value;
+ if(typeof value==="string"&&value.startsWith("/api/studio/battle-hud?asset=")){
+  try{const parsed=new URL(value,"http://studio.local");const candidate=parsed.searchParams.get("asset");return safeAssetPath(candidate)&&candidate.startsWith("/assets/studio/battle-hud/")?candidate:null;}catch{return null;}
+ }
+ return null;
+}
+function previewAssetPath(value){return safeAssetPath(value)&&value.startsWith("/assets/studio/battle-hud/")?"/api/studio/battle-hud?asset="+encodeURIComponent(value):value;}
+function exposeLayoutAssets(layout){
+ return {...layout,background:previewAssetPath(layout.background),elements:(Array.isArray(layout.elements)?layout.elements:[]).map(item=>({...item,asset:previewAssetPath(item.asset)}))};
+}
+async function writeGitTree(expectedHeadSha,layouts,files){
+ const refPath="/git/ref/heads/"+branch();
+ const ref=await github(refPath);
+ const parentSha=ref?.object?.sha;
+ if(!parentSha)throw new Error("تعذر تحديد آخر نسخة من فرع Studio.");
+ if(expectedHeadSha&&parentSha!==expectedHeadSha){const conflict=new Error("تغير فرع Studio أثناء الحفظ. أعد تحميل تصميم شاشة المعركة ثم حاول مجدداً.");conflict.code="STUDIO_WRITE_CONFLICT";throw conflict;}
+ const parent=await github("/git/commits/"+parentSha);
+ const treeEntries=[];
+ for(const file of files){
+  const blob=await github("/git/blobs",{method:"POST",body:JSON.stringify({content:file.content,encoding:file.encoding})});
+  treeEntries.push({path:file.path,mode:"100644",type:"blob",sha:blob.sha});
+ }
+ const json=JSON.stringify(layouts,null,2)+"\n";
+ const layoutBlob=await github("/git/blobs",{method:"POST",body:JSON.stringify({content:json,encoding:"utf-8"})});
+ treeEntries.push({path:FILE,mode:"100644",type:"blob",sha:layoutBlob.sha});
+ const tree=await github("/git/trees",{method:"POST",body:JSON.stringify({base_tree:parent.tree.sha,tree:treeEntries})});
+ const commit=await github("/git/commits",{method:"POST",body:JSON.stringify({message:"studio: save battle HUD stage layout and image assets",tree:tree.sha,parents:[parentSha]})});
+ await github("/git/refs/heads/"+branch(),{method:"PATCH",body:JSON.stringify({sha:commit.sha,force:false})});
+ return {sha:layoutBlob.sha,commitSha:commit.sha};
 }
 export async function GET(req){
- const stage=stageOf(new URL(req.url).searchParams.get("stage")||1);
+ const url=new URL(req.url);
+ const assetPath=url.searchParams.get("asset");
+ if(assetPath!==null){
+  if(!assetPath.startsWith("/assets/studio/battle-hud/")||assetPath.includes("..")||assetPath.includes("?")||assetPath.includes("#")||assetPath.startsWith("//"))return NextResponse.json({error:"مسار صورة شاشة المعركة غير صالح."},{status:400});
+  const extension=assetPath.slice(assetPath.lastIndexOf(".")+1).toLowerCase();
+  const contentType=({png:"image/png",jpg:"image/jpeg",jpeg:"image/jpeg",webp:"image/webp",gif:"image/gif",svg:"image/svg+xml"})[extension];
+  if(!contentType)return NextResponse.json({error:"نوع صورة شاشة المعركة غير مدعوم."},{status:415});
+  try{
+   if(!process.env.STUDIO_GITHUB_TOKEN)throw new Error("STUDIO_GITHUB_TOKEN is required.");
+   const response=await fetch(api("/contents/web/public"+assetPath+"?ref="+encodeURIComponent(branch())),{headers:{...headers(),Accept:"application/vnd.github.raw"},cache:"no-store"});
+   if(!response.ok)return NextResponse.json({error:"تعذر تحميل صورة شاشة المعركة ("+response.status+")."},{status:response.status===404?404:502});
+   const bytes=Buffer.from(await response.arrayBuffer());
+   return new NextResponse(bytes,{headers:{"Content-Type":contentType,"Cache-Control":"public, max-age=300","X-Content-Type-Options":"nosniff"}});
+  }catch(error){return NextResponse.json({error:error.message||"تعذر تحميل صورة شاشة المعركة."},{status:502});}
+ }
+ const stage=stageOf(url.searchParams.get("stage")||1);
  if(!stage)return NextResponse.json({error:"رقم المرحلة غير صالح."},{status:400});
- try{const state=await readAll();return NextResponse.json({layout:state.layouts[String(stage)]||{version:1,stage,canvas:{width:1120,height:700},elements:[]},sha:state.sha},{headers:{"Cache-Control":"no-store"}});}
- catch(error){return NextResponse.json({error:error.message||"تعذر قراءة تصميم شاشة المعركة."},{status:503});}
+ try{
+  const state=await readAll();
+  const layout=state.layouts[String(stage)]||{version:1,stage,canvas:{width:1120,height:700},elements:[]};
+  return NextResponse.json({layout:exposeLayoutAssets(layout),sha:state.sha},{headers:{"Cache-Control":"no-store"}});
+ }catch(error){return NextResponse.json({error:error.message||"تعذر قراءة تصميم شاشة المعركة."},{status:503});}
 }
 export async function PUT(req){
  if(!authorized(req))return NextResponse.json({error:"يلزم تسجيل الدخول إلى Studio."},{status:401});
  try{
   const body=await req.json(),stage=stageOf(body.stage),layout=body.layout;
   if(!stage||!layout||!Array.isArray(layout.elements)||layout.elements.length>100)return NextResponse.json({error:"بيانات التصميم غير صالحة."},{status:400});
-  if(layout.background!==undefined&&layout.background!==""&&(typeof layout.background!=="string"||!layout.background.startsWith("data:image/")||layout.background.length>12_000_000))return NextResponse.json({error:"صورة خلفية المرحلة غير صالحة أو حجمها كبير."},{status:413});
-  for(const item of layout.elements){
-   if(!item||typeof item.id!=="string"||item.id.length>120||![item.x,item.y,item.width,item.height,item.rotation,item.z,item.opacity].every(Number.isFinite)||item.width<1||item.height<1||item.width>4000||item.height>4000||item.x<0||item.x>1120||item.y<0||item.y>700||item.opacity<0||item.opacity>1||typeof item.visible!=="boolean")return NextResponse.json({error:"يوجد عنصر بقيم موضع أو حجم غير صالحة."},{status:400});
-   if(typeof item.asset==="string"&&item.asset.length>5_000_000)return NextResponse.json({error:"حجم الصورة المضمنة كبير جداً."},{status:413});
-   if(item.id.startsWith("custom-button-")&&!["pause","settings","speed","audio","journal","inventory","plants","phases","monsters"].includes(item.action))return NextResponse.json({error:"وظيفة الزر غير مدعومة."},{status:400});
+  const files=[];
+  const normalized={...layout,stage,version:1};
+  const background=imageData(normalized.background);
+  if(normalized.background!==undefined&&normalized.background!==""&&!background&&!storedAssetPath(normalized.background))return NextResponse.json({error:"صورة خلفية المرحلة غير صالحة."},{status:400});
+  if(!background&&normalized.background)normalized.background=storedAssetPath(normalized.background);
+  if(background){
+   const digest=createHash("sha256").update(Buffer.from(background.content,"base64")).digest("hex").slice(0,16);
+   const path="web/public/assets/studio/battle-hud/stage-"+stage+"/background-"+digest+"."+background.extension;
+   files.push({path,content:background.content,encoding:"base64"});
+   normalized.background="/assets/studio/battle-hud/stage-"+stage+"/"+path.split("/").pop();
   }
+  normalized.elements=normalized.elements.map((item,index)=>{
+   if(!item||typeof item.id!=="string"||item.id.length>120||![item.x,item.y,item.width,item.height,item.rotation,item.z,item.opacity].every(Number.isFinite)||item.width<1||item.height<1||item.width>4000||item.height>4000||item.x<0||item.x>1120||item.y<0||item.y>700||item.opacity<0||item.opacity>1||typeof item.visible!=="boolean")throw new Error("يوجد عنصر بقيم موضع أو حجم غير صالحة.");
+   if(item.id.startsWith("custom-button-")&&!["pause","settings","speed","audio","journal","inventory","plants","phases","monsters"].includes(item.action))throw new Error("وظيفة الزر غير مدعومة.");
+   const asset=imageData(item.asset);
+   if(asset){
+    const suffix=createHash("sha256").update(Buffer.from(asset.content,"base64")).digest("hex").slice(0,16);
+    const path="web/public/assets/studio/battle-hud/stage-"+stage+"/elements/"+index+"-"+suffix+"."+asset.extension;
+    files.push({path,content:asset.content,encoding:"base64"});
+    return {...item,asset:"/assets/studio/battle-hud/stage-"+stage+"/elements/"+index+"-"+suffix+"."+asset.extension};
+   }
+   if(item.asset&&!storedAssetPath(item.asset))throw new Error("مسار صورة العنصر غير صالح.");
+   return item.asset?{...item,asset:storedAssetPath(item.asset)}:item;
+  });
   const current=await readAll();
   if((body.sha||null)!==current.sha)return NextResponse.json({error:"تغير التصميم على فرع Studio. أعد تحميله قبل الحفظ."},{status:409});
-  const layouts={...current.layouts,[String(stage)]:{...layout,stage,version:1}};
-  const response=await fetch("https://api.github.com/repos/"+repo()+"/contents/"+FILE,{method:"PUT",headers:headers(),cache:"no-store",body:JSON.stringify({message:"studio: update battle HUD layout for stage "+stage,content:Buffer.from(JSON.stringify(layouts,null,2)+"\\n","utf8").toString("base64"),...(current.sha?{sha:current.sha}:{}),branch:branch()})});
-  if(response.status===409||response.status===422)return NextResponse.json({error:"تعارض في حفظ تصميم شاشة المعركة. أعد تحميل التصميم."},{status:409});
-  if(!response.ok)return NextResponse.json({error:"فشل حفظ التصميم على فرع Studio ("+response.status+")."},{status:502});
-  const result=await response.json();
-  return NextResponse.json({ok:true,stage,sha:result.content?.sha||null,commitSha:result.commit?.sha||null});
- }catch(error){return NextResponse.json({error:error.message||"تعذر حفظ تصميم شاشة المعركة."},{status:503});}
+  const layouts={...current.layouts,[String(stage)]:normalized};
+  const result=await writeGitTree(current.headSha,layouts,files);
+  return NextResponse.json({ok:true,stage,sha:result.sha,commitSha:result.commitSha});
+ }catch(error){return NextResponse.json({error:error.message||"تعذر حفظ تصميم شاشة المعركة."},{status:error.code==="STUDIO_WRITE_CONFLICT"?409:503});}
 }

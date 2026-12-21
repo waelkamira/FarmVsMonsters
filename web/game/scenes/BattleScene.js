@@ -113,7 +113,7 @@ async function applyStudioBattleHudLayout(scene) {
     const payload = await response.json();
     const elements = Array.isArray(payload.layout?.elements) ? payload.layout.elements : [];
     const backgroundAsset = payload.layout?.background;
-    if (typeof backgroundAsset === "string" && backgroundAsset.startsWith("data:image/") && backgroundAsset.includes(";base64,")) {
+    if (typeof backgroundAsset === "string" && ((backgroundAsset.startsWith("data:image/") && backgroundAsset.includes(";base64,")) || ((backgroundAsset.startsWith("/assets/") || backgroundAsset.startsWith("/api/studio/assets?preview=") || backgroundAsset.startsWith("/api/studio/battle-hud?asset=")) && !backgroundAsset.includes("..")))) {
       const backgroundKey = "studio-battle-hud-background-" + scene.stageNumber;
       const applyBackground = () => {
         if (!scene.sys?.isActive() || !scene.farmBackground?.active || !scene.textures.exists(backgroundKey)) return false;
@@ -151,7 +151,7 @@ async function applyStudioBattleHudLayout(scene) {
     for (const element of elements) {
       let targets = (direct[element.id] || []).filter(item => item?.active);
       if (!targets.length && /^plant-card-/.test(element.id)) {
-        const card = plantCards[Number(element.id.split("-").pop()) - 1];
+        const card = element.plantId ? scene.plantCardsByType?.[canonicalPlantId(element.plantId)] : plantCards[Number(element.id.split("-").pop()) - 1];
         if (card?.active) targets = [card];
       }
       if (element.id.startsWith("custom-button-")) {
@@ -188,7 +188,7 @@ async function applyStudioBattleHudLayout(scene) {
         if (target.setDisplaySize && ["plant-tray", "battlefield"].includes(element.id)) target.setDisplaySize(element.width, element.height);
         else if (target.setScale && !element.id.startsWith("custom-button-")) target.setScale(target.scaleX * scaleX, target.scaleY * scaleY);
       });
-      if (element.asset?.startsWith("data:image/")) {
+      if (typeof element.asset === "string" && (element.asset.startsWith("data:image/") || element.asset.startsWith("/assets/") || element.asset.startsWith("/api/studio/battle-hud?asset="))) {
         const target = targets[0];
         const key = "studio-battle-hud-" + scene.stageNumber + "-" + element.id;
         const applyTexture = () => {
@@ -214,7 +214,13 @@ async function applyStudioBattleHudLayout(scene) {
           } else if (target.setTexture) target.setTexture(key).setDisplaySize(element.width, element.height);
         };
         if (scene.textures.exists(key)) applyTexture();
-        else { scene.textures.once("add", (addedKey, texture) => { if ((texture?.key || addedKey) === key) applyTexture(); }); scene.textures.addBase64(key, element.asset); }
+        else if (element.asset.startsWith("data:image/")) { scene.textures.once("add", (addedKey, texture) => { if ((texture?.key || addedKey) === key) applyTexture(); }); scene.textures.addBase64(key, element.asset); }
+        else {
+          const image = new Image();
+          image.onload = () => { if (!scene.sys?.isActive()) return; if (!scene.textures.exists(key)) scene.textures.addImage(key, image); applyTexture(); };
+          image.onerror = () => console.error("[BattleHUD] Failed to load uploaded element image", scene.stageNumber, element.id);
+          image.src = element.asset;
+        }
       }
     }
   } catch (error) { console.warn("Studio battle HUD layout could not be applied.", error); }
