@@ -1375,10 +1375,10 @@ export default class BattleScene extends Scene {
       this.add.rectangle(x, barY - 12, width - 8, 14, 0xffffff, 0.07).setDepth(43);
     };
 
-    this.energyBank = this.add.container(82, barY).setDepth(44);
-    const energyFrame = this.add.rectangle(0, 0, 124, 42, 0x24583b, 0.78)
+    this.energyBank = this.add.container(82, 130).setDepth(44);
+    const energyFrame = this.add.rectangle(0, 0, 112, 38, 0x24583b, 0.78)
       .setStrokeStyle(1.4, 0xdaf4d6, 0.72);
-    const energyIcon = this.add.text(-35, 0, "⚡", {
+    const energyIcon = this.add.text(-31, 0, "🍄", {
       fontFamily: "Arial", fontSize: "21px", color: "#fff2a8", fontStyle: "bold"
     }).setOrigin(0.5);
     this.energyValueText = this.add.text(22, 0, String(this.energy), {
@@ -1391,6 +1391,7 @@ export default class BattleScene extends Scene {
         fontFamily: "Arial", fontSize: "13px", color: "#fff2a8", fontStyle: "bold",
         stroke: "#17442d", strokeThickness: 3, resolution: 2
       }).setOrigin(0.5).setDepth(46);
+    this.selectedPlantPreview = null;
 
     const counters = [
       { x: 170, width: 88 },
@@ -7681,6 +7682,22 @@ export default class BattleScene extends Scene {
       this.totalDefeatedMonsters + "/" + this.totalConfiguredMonsters,
     ];
     if (this.energyValueText) this.energyValueText.setText(String(this.energy));
+    const selectedPlant = this.selectedPlant ? this.studioPlantsByType?.[this.selectedPlant] : null;
+    if (selectedPlant?.textureKey && this.textures.exists(selectedPlant.textureKey)) {
+      const hasFrames = Boolean((Array.isArray(selectedPlant.atlasFrames) && selectedPlant.atlasFrames.length) ||
+        (selectedPlant.spriteSheet && selectedPlant.frameCount > 1));
+      const frameName = hasFrames
+        ? getStudioAtlasFrameName(selectedPlant, Number(selectedPlant.animationProfile?.idle?.startFrame ?? 0))
+        : undefined;
+      if (!this.selectedPlantPreview?.active) {
+        this.selectedPlantPreview = this.add.image(82, 75, selectedPlant.textureKey, frameName).setDepth(47);
+      } else {
+        this.selectedPlantPreview.setTexture(selectedPlant.textureKey, frameName);
+      }
+      this.selectedPlantPreview.setDisplaySize(78, 78).setVisible(true);
+    } else {
+      this.selectedPlantPreview?.setVisible(false);
+    }
     if (this.hudLabelTexts) this.hudLabelTexts.forEach((text, index) => text.setText(labels[index]));
     if (this.hudValueTexts) this.hudValueTexts.forEach((text, index) => text.setText(values[index]));
     if (this.waveNumberLabel) this.waveNumberLabel.setText(locale === "ar" ? "الموجة" : "WAVE");
