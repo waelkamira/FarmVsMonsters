@@ -280,8 +280,8 @@ html body .stage-loadout-shell :is([class*="card"],[class*="panel"],[class*="loa
   min-height:100svh;
   overflow:visible;
   align-items:center;
-  gap:12px;
-  padding:12px clamp(10px,2vw,28px) 20px;
+  gap:6px;
+  padding:8px clamp(10px,2vw,28px) 4px;
 }
 .stage-loadout-topbar{flex:0 0 auto}
 .stage-loadout-panel{
