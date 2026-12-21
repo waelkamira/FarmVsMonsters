@@ -176,7 +176,7 @@ async function applyStudioBattleHudLayout(scene) {
           } else if (target.setTexture) target.setTexture(key).setDisplaySize(element.width, element.height);
         };
         if (scene.textures.exists(key)) applyTexture();
-        else { scene.textures.once("add", texture => { if (texture.key === key) applyTexture(); }); scene.textures.addBase64(key, element.asset); }
+        else { scene.textures.once("add", (addedKey, texture) => { if ((texture?.key || addedKey) === key) applyTexture(); }); scene.textures.addBase64(key, element.asset); }
       }
     }
   } catch (error) { console.warn("Studio battle HUD layout could not be applied.", error); }
