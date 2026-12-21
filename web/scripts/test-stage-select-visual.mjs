@@ -110,6 +110,9 @@ try {
           clippedMonsters: [...enemyGrid.querySelectorAll(".stage-loadout-enemy-card")].filter((item) => outside(item, enemyGrid)).map((item) => ({ name: item.innerText, rect: rect(item) })),
           plantGrid: rect(plantGrid),
           enemyGrid: rect(enemyGrid),
+          plantPanel: rect(document.querySelector(".stage-loadout-plant-panel")),
+          enemyPanel: rect(document.querySelector(".stage-loadout-enemy-panel")),
+          plantRows: new Set([...plantGrid.querySelectorAll(".stage-loadout-card")].map((item) => Math.round(item.getBoundingClientRect().top))).size,
           firstPlantStyle: (() => {
             const item = plantGrid.querySelector(".stage-loadout-card");
             const style = getComputedStyle(item);
@@ -124,6 +127,9 @@ try {
       assert.ok(geometry.document.height <= viewport.height, "vertical page overflow: " + JSON.stringify(geometry));
       assert.equal(geometry.clippedPlants.length, 0, "plant cards clipped by catalog panel: " + JSON.stringify(geometry));
       assert.equal(geometry.clippedMonsters.length, 0, "monster cards clipped by enemy panel: " + JSON.stringify(geometry));
+      assert.ok(geometry.plantPanel.right - geometry.plantPanel.left <= 1000, "plant panel retains excessive empty width: " + JSON.stringify(geometry));
+      assert.ok(geometry.enemyPanel.right - geometry.enemyPanel.left <= 390, "monster panel retains excessive empty width: " + JSON.stringify(geometry));
+      assert.equal(geometry.plantRows, 1, "desktop plant cards should stay in one compact row: " + JSON.stringify(geometry));
       assert.ok(geometry.shell.top >= 0 && geometry.shell.bottom <= viewport.height + 1, "screen shell exceeds viewport: " + JSON.stringify(geometry));
       await page.close();
     }
