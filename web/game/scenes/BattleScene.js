@@ -549,7 +549,6 @@ export default class BattleScene extends Scene {
           const target = this.testArenaTarget;
           monster.alive = true;
           monster.hp = Math.max(1, Number(monster.maxHp) || Number(monster.hp) || 1);
-    this.refreshEntityHealthBar(monster);
           this.refreshEntityHealthBar(monster);
           if (target?.view?.active) {
             const targetPoint = this.gridCellCenter(target.col, monster.row);
@@ -4394,6 +4393,7 @@ export default class BattleScene extends Scene {
     if (!monster) return;
     monster.alive = true;
     monster.hp = Math.max(1, Number(monster.maxHp) || Number(monster.hp) || 1);
+    this.refreshEntityHealthBar(monster);
     monster.activeStatusEffects = {};
     monster.pvzStatusFx?.clear?.();
     if (monster.hitFlashTimer) { monster.hitFlashTimer.remove(false); monster.hitFlashTimer = null; }
