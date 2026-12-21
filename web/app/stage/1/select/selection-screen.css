@@ -1,7 +1,7 @@
 /* Stage loadout — one consistent, readable card system. */
 .stage-loadout-shell{--sl-ink:#17351f;box-sizing:border-box;position:relative;isolation:isolate;width:100%;min-height:100svh;height:auto;overflow:visible;display:flex;flex-direction:column;align-items:center;gap:10px;padding:8px clamp(10px,2vw,28px) 12px;color:#fff4ce;font-family:inherit}
 .stage-loadout-backdrop{position:fixed;z-index:0;inset:0;overflow:hidden;pointer-events:none;background:#6dbd48}
-.stage-loadout-backdrop-image{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center;filter:saturate(1.12) contrast(1.03) brightness(.88)}
+.stage-loadout-backdrop-image{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center;filter:saturate(1.18) contrast(1.03) brightness(.9)}
 .stage-loadout-backdrop-atmosphere{position:absolute;inset:0;background:linear-gradient(90deg,#0d302f30,#0b2c2210 45%,#102f262e),linear-gradient(0deg,#14492366,transparent 58%)}
 .stage-loadout-shell>:not(.stage-loadout-backdrop){position:relative;z-index:1}
 .stage-loadout-topbar{width:min(1260px,100%);height:34px;flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px}
@@ -35,7 +35,7 @@
 .stage-loadout-card-cost strong,.stage-loadout-currency-counter strong{font:inherit}
 .stage-loadout-tray-remove{position:absolute;z-index:2;inset-block-start:7px;inset-inline-end:7px;width:36px;height:36px;min-width:36px;min-height:36px;display:grid;place-items:center;border:2px solid #fff9;border-radius:50%;background:#b9362d;color:#fff;font-size:25px;line-height:1;box-shadow:0 2px 5px #071a0b88;cursor:pointer}
 .stage-loadout-tray-remove:hover{filter:brightness(1.15)}
- .stage-loadout-workspace{display:flex;flex-direction:column;gap:8px;min-width:0}
+ .stage-loadout-workspace{display:flex;flex-direction:column;gap:8px;min-width:0;overflow:visible}
 .stage-loadout-plant-panel{width:min(1280px,100%);align-self:flex-start;min-width:0;display:flex;flex-direction:column;gap:6px}.stage-loadout-enemy-panel{width:min(520px,100%);align-self:flex-start;min-width:0;display:flex;flex-direction:column;gap:6px}
 .stage-loadout-grid,.stage-loadout-enemy-grid{width:100%;display:grid;grid-template-columns:repeat(auto-fill,112px);grid-auto-rows:220px;justify-content:start;align-content:start;align-items:start;gap:10px;overflow:visible;padding:3px}.stage-loadout-plant-panel .stage-loadout-grid{gap:8px}
 .stage-loadout-card{cursor:pointer;transition:filter .14s,border-color .14s}
@@ -60,6 +60,14 @@ body:not(:has(.studio-shell,.studio-workspace,.studio-page,.studio-frame,.fx-stu
   -webkit-backdrop-filter:none!important;
   backdrop-filter:none!important;
 }
+
+/* Higher-specificity exception to the global glass selector on the custom loadout screen. */
+body:not(:has(.studio-shell,.studio-workspace,.studio-page,.studio-frame,.fx-studio-workspace,.fx-studio-shell,.single-image-studio,.single-image-shell,.release-center-studio)):has(.stage-loadout-shell) .stage-loadout-shell.stage-loadout-reference,
+body:not(:has(.studio-shell,.studio-workspace,.studio-page,.studio-frame,.fx-studio-workspace,.fx-studio-shell,.single-image-studio,.single-image-shell,.release-center-studio)):has(.stage-loadout-shell) .stage-loadout-shell.stage-loadout-reference *{
+  -webkit-backdrop-filter:none!important;
+  backdrop-filter:none!important;
+}
+
 html body:has(.stage-loadout-shell) .language-toggle,
 body:not(:has(.studio-shell,.studio-workspace,.studio-page,.studio-frame,.fx-studio-workspace,.fx-studio-shell,.single-image-studio,.single-image-shell,.release-center-studio)) .stage-loadout-shell.stage-loadout-reference .language-toggle{
   -webkit-backdrop-filter:none!important;
