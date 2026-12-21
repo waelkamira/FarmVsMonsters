@@ -1541,10 +1541,18 @@ export default class BattleScene extends Scene {
     healthBar.fill.setFillStyle(ratio > 0.55 ? 0x78df69 : ratio > 0.25 ? 0xf2c84b : 0xe85a4f, 1);
     const warning = healthBar.warning;
     if (warning) {
-      const remaining = Number(entity.attackCooldown);
-      const incoming = entity.alive !== false && Number.isFinite(remaining) && remaining > 0 && remaining <= 900;
+      const state = entity.unifiedCombatState;
+      const readyAt = Object.values(state?.attackReadyAt || {}).filter(Number.isFinite);
+      const nextReadyAt = Math.max(
+        Number(state?.globalReadyAt) || 0,
+        readyAt.length ? Math.min(...readyAt) : 0
+      );
+      const remaining = nextReadyAt - (Number(state?.timeMs) || 0);
+      const incoming = entity.alive !== false && (
+        state?.phase === "attack" || (remaining > 0 && remaining <= 900)
+      );
       warning.setVisible(incoming);
-      if (incoming) warning.setScale(remaining <= 350 ? 1.18 : 1);
+      if (incoming) warning.setScale(remaining > 0 && remaining <= 350 ? 1.18 : 1);
     }
   }
 
