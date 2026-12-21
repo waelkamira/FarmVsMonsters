@@ -1015,9 +1015,8 @@ export default class BattleScene extends Scene {
       this.stopBackgroundMusic();
     });
     this.refreshHud();
-    this.setMessage(this.farmBackground
-      ? "Choose a plant card, then click an empty soil cell. Pineapple, Hazelnut and Mango attack; Pumpkin blocks."
-      : "Temporary farm art active. Choose a plant card, then click an empty soil cell.");
+    // The persistent Arabic instruction strip below the seed dock is the onboarding hint.
+    // Do not also show a large English tutorial banner over the battlefield.
     this.showWaveAnnouncement(1);
   }
 
@@ -1351,24 +1350,39 @@ export default class BattleScene extends Scene {
       return image;
     };
     addHudArt("battle-hud-selected-plant", 82, 105, 142, 154);
-    addHudArt("battle-hud-plant-list", 78, 455, 150, 350);
-    addHudArt("battle-hud-loadout", 560, 615, 440, 130);
+    addHudArt("battle-hud-plant-list", 78, 455, 164, 370);
+    addHudArt("battle-hud-loadout", 560, 608, 500, 118);
     addHudArt("battle-hud-wave", 680, 30, 340, 82);
     addHudArt("battle-hud-base", 392, 118, 270, 58);
+    const addHudFallback = (x, y, width, height, fill, stroke, radius = 12) => {
+      const frame = this.add.graphics().setDepth(39);
+      frame.fillStyle(fill, 0.88);
+      frame.fillRoundedRect(x - width / 2, y - height / 2, width, height, radius);
+      frame.lineStyle(3, stroke, 0.94);
+      frame.strokeRoundedRect(x - width / 2, y - height / 2, width, height, radius);
+      frame.lineStyle(1, 0xf3e7ad, 0.52);
+      frame.strokeRoundedRect(x - width / 2 + 5, y - height / 2 + 5, width - 10, height - 10, Math.max(4, radius - 5));
+      return frame;
+    };
+    if (!this.textures.exists("battle-hud-selected-plant")) addHudFallback(82, 105, 142, 154, 0x236b3c, 0xc5e88a, 18);
+    if (!this.textures.exists("battle-hud-plant-list")) addHudFallback(78, 455, 164, 370, 0x694323, 0xd8b66c, 16);
+    if (!this.textures.exists("battle-hud-loadout")) {
+      addHudFallback(560, 608, 500, 118, 0x654222, 0xc9a45b, 22);
+      [408,478,548,618,688].forEach((x) => addHudFallback(x, 608, 62, 82, 0x245b35, 0x9edb69, 10));
+    }
     if (this.textures.exists("battle-hud-shovel")) {
-      this.battleHudArtwork.add(this.add.image(846, 630, "battle-hud-shovel").setDisplaySize(48, 68));
+      this.battleHudArtwork.add(this.add.image(846, 608, "battle-hud-shovel").setDisplaySize(48, 68));
     }
     if (this.textures.exists("battle-hud-magic")) {
-      this.battleHudArtwork.add(this.add.image(928, 625, "battle-hud-magic").setDisplaySize(48, 66));
+      this.battleHudArtwork.add(this.add.image(928, 608, "battle-hud-magic").setDisplaySize(48, 66));
     }
     // All battle information shares one aligned top row. Plant selection cards
     // are intentionally created separately and retain their existing layout.
     const barY = 30;
     // A single carved-wood/gold rail visually unifies the live counters without
     // replacing any of the real, independently updating HUD controls.
-    this.add.rectangle(560, barY, 1084, 52, 0x56351f, 0.82)
-      .setStrokeStyle(3, 0xe7c36e, 0.92).setDepth(40);
-    this.add.rectangle(560, barY - 19, 1068, 10, 0xffe6a1, 0.09).setDepth(41);
+    // Avoid the obsolete full-width wooden rail from the previous HUD.
+    // Individual live counters retain their own compact glass surfaces.
     const glass = (x, width) => {
       this.add.rectangle(x, barY, width, 42, 0x24583b, 0.78)
         .setStrokeStyle(1.4, 0xdaf4d6, 0.72).setDepth(42);
@@ -1547,7 +1561,7 @@ export default class BattleScene extends Scene {
         plant.image,
         packetStartY + index * packetGap
       );
-      card.setScale(0.72);
+      card.setScale(0.8);
       this.plantCardsByType[plant.type] = card;
     });
     // Show the selected loadout as compact portraits in the lower wooden dock.
@@ -1561,9 +1575,9 @@ export default class BattleScene extends Scene {
         ? getStudioAtlasFrameName(studioPlant, Number(studioPlant.animationProfile?.idle?.startFrame ?? 0))
         : undefined;
       const portrait = hasFrames
-        ? this.add.sprite(418 + index * 75, 642, plant.image, frameName)
-        : this.add.image(418 + index * 75, 642, plant.image);
-      portrait.setDisplaySize(43, 48).setDepth(48);
+        ? this.add.sprite(408 + index * 70, 608, plant.image, frameName)
+        : this.add.image(408 + index * 70, 608, plant.image);
+      portrait.setDisplaySize(56, 64).setDepth(48);
     });
 
     this.messageText = this.add.text(560, 574, "", {
@@ -1576,7 +1590,7 @@ export default class BattleScene extends Scene {
     const instructionLocale = window.localStorage.getItem("farmVsMonsters.language") || "ar";
     this.battleInstructionHint = this.add.text(
       560,
-      606,
+      646,
       instructionLocale === "ar"
         ? "١ اختر بطاقة نبتة  •  ٢ اختر خلية فارغة  •  ٣ اجمع الطاقة  •  ٤ احمِ المزرعة"
         : "1 Choose a plant  •  2 Select an empty cell  •  3 Collect energy  •  4 Defend the farm",
