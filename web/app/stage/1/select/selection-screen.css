@@ -263,3 +263,11 @@ html body .stage-loadout-shell :is([class*="card"],[class*="panel"],[class*="loa
 @media(max-height:820px){.stage-loadout-panel{max-height:calc(100svh - 59px);gap:4px;padding:6px}.stage-loadout-tray{padding:3px 6px}.stage-loadout-tray-slot{height:58px!important}.stage-loadout-workspace{gap:4px}.stage-loadout-enemy-panel,.stage-loadout-plant-panel{padding:4px;gap:3px}.stage-loadout-enemy-heading,.stage-loadout-catalog-heading{min-height:18px}.stage-loadout-enemy-panel{flex-basis:240px;min-height:240px}.stage-loadout-actions{padding-top:3px}}
 @media(max-width:900px){.stage-loadout-grid{grid-template-columns:repeat(5,100px);grid-auto-rows:200px;overflow:hidden}.stage-loadout-enemy-grid{grid-template-columns:repeat(4,100px);overflow:hidden}}
 @media(max-width:620px){.stage-loadout-grid{grid-template-columns:repeat(auto-fit,100px);grid-auto-rows:200px;overflow:hidden}.stage-loadout-enemy-grid{grid-template-columns:repeat(auto-fit,100px);overflow:hidden}.stage-loadout-card,.stage-loadout-enemy-card{width:100px!important;height:200px!important;min-height:200px!important}.stage-loadout-enemy-panel{flex-basis:220px;min-height:220px}}
+
+/* Keep the authored mushroom currency frame above all global button/span backgrounds. */
+.stage-loadout-shell .stage-loadout-panel .stage-loadout-card .stage-loadout-card-cost,
+.stage-loadout-shell .stage-loadout-panel .stage-loadout-enemy-card .stage-loadout-currency-counter{
+  background:url("/assets/items/ui/Mushroom currency counter frame.png") center / 100% 100% no-repeat!important;
+  background-image:url("/assets/items/ui/Mushroom currency counter frame.png")!important;
+  background-color:transparent!important;
+}
