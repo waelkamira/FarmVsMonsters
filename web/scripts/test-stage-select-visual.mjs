@@ -91,11 +91,11 @@ try {
         return { width: Math.round(rect.width), height: Math.round(rect.height), counterImage: counter ? getComputedStyle(counter).backgroundImage : "", kind: node.className };
       }));
       assert.equal(canonicalCards.length, 20, "six loadout slots, ten collection plants and four monsters must be checked");
-      assert.ok(canonicalCards.every((card) => card.width === 100 && card.height === 200), "all plant and monster cards and empty slots must be exactly 100x200: " + JSON.stringify(canonicalCards));
+      assert.ok(canonicalCards.every((card) => card.width === 132 && card.height === 220), "all plant and monster cards and empty slots must be exactly 132x220: " + JSON.stringify(canonicalCards));
       const pricedCards = await page.locator(".stage-loadout-tray-card.has-plant .stage-loadout-currency-counter, .stage-loadout-card .stage-loadout-card-cost, .stage-loadout-enemy-card .stage-loadout-currency-counter").evaluateAll((nodes) => nodes.map((node) => getComputedStyle(node).backgroundImage));
-      assert.equal(pricedCards.length, 14, "all plant and monster character cards must use the same currency frame");
+      assert.equal(pricedCards.length, 10, "only plant cards show the mushroom cost frame; monsters have no planting cost");
       assert.ok(pricedCards.every((background) => background.includes("Mushroom") && background.includes("currency")), "all cards must use the mushroom currency frame: " + JSON.stringify(pricedCards));
-      assert.equal(await page.locator(".stage-loadout-enemy-panel").evaluate((node) => Boolean(node.closest(".stage-loadout-panel"))), false, "stage monsters must sit outside the plant selection panel");
+      assert.equal(await page.locator(".stage-loadout-enemy-panel").evaluate((node) => Boolean(node.closest(".stage-loadout-panel"))), true, "stage monsters must be grouped inside the main selection panel");
 
       assert.equal(await page.locator("html").getAttribute("dir"), locale === "ar" ? "rtl" : "ltr");
 
