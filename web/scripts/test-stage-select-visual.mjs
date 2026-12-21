@@ -164,7 +164,7 @@ try {
       }},
       monsterAssets: monsters
     };
-    await page.addInitScript(() => window.localStorage.setItem("farmVsMonsters.language", "ar"));
+    await page.addInitScript(() => { if (window.location.origin !== "null") window.localStorage.setItem("farmVsMonsters.language", "ar"); });
     await page.route("**/assets/studio-plant-catalog.json", (route) =>
       route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ plants: limitedPlants }) }));
     await page.route("**/assets/studio-monster-catalog.json", (route) =>
@@ -179,6 +179,7 @@ try {
     await page.locator(".stage-loadout-card").first().waitFor({ state: "visible" });
     assert.match(await page.locator(".stage-loadout-status strong").innerText(), /0\s*\/\s*4/, "four unlocked plants must produce a four-slot counter");
     assert.equal(await page.locator(".stage-loadout-tray-slot").count(), 4, "only four placeholders should be rendered");
+    await page.screenshot({ path: new URL("stage-select-four-plants-1920x1080-ar.png", outputDirectory).pathname, fullPage: false });
     for (let index = 0; index < 4; index += 1) {
       await page.locator(".stage-loadout-card").first().click();
     }
