@@ -1,6 +1,6 @@
 export const SEED_CARD_ICON_FILL = 0.97;
 export const SEED_CARD_WIDTH = 82;
-export const SEED_CARD_HEIGHT = 88;
+export const SEED_CARD_HEIGHT = 72;
 
 /**
  * Fit the visible plant pixels into the seed-card artwork area without
