@@ -549,6 +549,8 @@ export default class BattleScene extends Scene {
           const target = this.testArenaTarget;
           monster.alive = true;
           monster.hp = Math.max(1, Number(monster.maxHp) || Number(monster.hp) || 1);
+    this.refreshEntityHealthBar(monster);
+          this.refreshEntityHealthBar(monster);
           if (target?.view?.active) {
             const targetPoint = this.gridCellCenter(target.col, monster.row);
             const targetLanePoint = this.worldToLane(targetPoint);
@@ -4444,6 +4446,7 @@ export default class BattleScene extends Scene {
           this.incomingMonsterDamageMultiplier(monster, binding.ignoreArmor === true);
         const instantDamage = this.isStudioPlaytest ? Math.min(statusDamage, Math.max(0, monster.hp - 1)) : statusDamage;
         monster.hp = applyHitPointsDamage(monster.hp, instantDamage).hp;
+        this.refreshEntityHealthBar(monster);
         if (instantDamage > 0 && monster.hp > 0) monster.unifiedIncomingHit = true;
         if (monster.hp <= 0) { this.damageMonsterIfNeeded(monster); return; }
       }
@@ -4581,6 +4584,7 @@ export default class BattleScene extends Scene {
     if (damage > 0 && monster.alive) {
       const appliedDamage = this.isStudioPlaytest ? Math.min(damage, Math.max(0, monster.hp - 1)) : damage;
       monster.hp = applyHitPointsDamage(monster.hp, appliedDamage).hp;
+      this.refreshEntityHealthBar(monster);
       if (monster.hp > 0 && appliedDamage > 0) monster.unifiedIncomingHit = true;
       if (monster.hp <= 0) this.damageMonsterIfNeeded(monster);
     }
@@ -6043,6 +6047,7 @@ export default class BattleScene extends Scene {
             : 1;
           const damage = Math.max(0, Math.round(event.damage * attackMultiplier * stageDamageMultiplier * targetDamageMultiplier));
           plant.hp = applyHitPointsDamage(plant.hp, damage).hp;
+          this.refreshEntityHealthBar(plant);
           const targetPoint = this.effectPoint(plant.view);
           this.playEffects(this.effectIdsForMonster(monster), "hit", targetPoint, { facing: isCharmed ? 1 : -1 });
           if (event.effects?.length) this.playEffects(event.effects, "hit", targetPoint);
@@ -6321,6 +6326,7 @@ export default class BattleScene extends Scene {
         }
       }
       this.updateUnifiedCombatMonster(monster, delta, statusModifiers);
+      this.refreshEntityHealthBar(monster);
       if (this.gameOver) return;
     }
     this.monsters = this.monsters.filter((m) => m.alive);
@@ -6561,6 +6567,7 @@ export default class BattleScene extends Scene {
         if (targetIsAlive) {
           const impactedTarget = shot.target;
           impactedTarget.hp = applyHitPointsDamage(impactedTarget.hp, shot.damage).hp;
+          this.refreshEntityHealthBar(impactedTarget);
           if (impactedTarget.hp > 0) this.playAtlasCharacterAudio(impactedTarget.studioPlant, "hurt", impactedTarget);
           if (!shot.independent || shot.monster?.alive) this.emitMonsterEvent(shot.monster, "projectile-impact", { target: impactedTarget, point: { x: point.x, y: point.y } });
           this.effectDirector?.playAssigned(shot.effects, "hit", { x: point.x, y: point.y, view: impactedTarget.view });
@@ -6998,6 +7005,7 @@ export default class BattleScene extends Scene {
       this.playEffects(this.effectIdsForMonster(monster), "damaged", effectPoint, { facing: -1 });
     }
     monster.hp = applyHitPointsDamage(monster.hp, amount).hp;
+    this.refreshEntityHealthBar(monster);
     if (monster.hp > 0) monster.unifiedIncomingHit = true;
     const authoredHurt = this.emitMonsterEvent(monster, "hurt");
     if (!authoredHurt.hasSound) this.playMonsterHitSound();
