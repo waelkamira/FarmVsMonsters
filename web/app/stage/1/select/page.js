@@ -9,6 +9,7 @@ import { useRouter } from "next/navigation";
 import { useLocale, LanguageToggle } from "../../../LocaleProvider";
 import { loadUnlockedPlantIds } from "../../../../game/rules/phaseOneRules.mjs";
 import { MAX_SEED_PACKETS } from "../../../../game/rules/seedLoadout.mjs";
+import { deriveStagePlantSelection } from "../../../../game/rules/stagePlantSelection.mjs";
 
 const BUILTIN_MONSTER_ART = {
   "monster-1": {
@@ -32,10 +33,17 @@ export default function StageOneSeedSelectionPage() {
   const [stageSettingsError, setStageSettingsError] = useState("");
   const [studioPlaytest, setStudioPlaytest] = useState(false);
   const [notice, setNotice] = useState("");
-  const selectedPlants = useMemo(() => selected.map((id) => plantCatalog.find((plant) => plant.id === id)).filter((plant) => plant && unlockedIds.includes(plant.id)), [plantCatalog, selected, unlockedIds]);
-  const selectablePlantCount = useMemo(() => plantCatalog.filter((plant) => unlockedIds.includes(plant.id)).length, [plantCatalog, unlockedIds]);
-  const selectionLimit = Math.min(MAX_SEED_PACKETS, selectablePlantCount);
-  const remainingPlants = useMemo(() => plantCatalog.filter((plant) => !selected.includes(plant.id)), [plantCatalog, selected]);
+  const selectionState = useMemo(() => deriveStagePlantSelection({
+    plants: plantCatalog,
+    unlockedIds,
+    selectedIds: selected,
+    maxSelections: MAX_SEED_PACKETS
+  }), [plantCatalog, unlockedIds, selected]);
+  const selectedPlants = selectionState.selectedPlants;
+  const selectedPlantIds = selectionState.selectedIds;
+  const selectablePlantCount = selectionState.availablePlants.length;
+  const selectionLimit = selectionState.selectionLimit;
+  const remainingPlants = selectionState.remainingPlants;
 
   useEffect(() => {
     let active = true;
@@ -181,18 +189,18 @@ export default function StageOneSeedSelectionPage() {
 
   function addPlant(plant) {
     if (plant.required && !studioPlaytest && !stagePlantsConfigured) return;
-    if (!unlockedIds.includes(plant.id) || selected.includes(plant.id)) return;
+    if (!unlockedIds.includes(plant.id) || selectedPlantIds.includes(plant.id)) return;
     setNotice("");
-    if (selected.length >= selectionLimit) {
+    if (selectedPlantIds.length >= selectionLimit) {
       setNotice(ar ? `يمكنك تجهيز ${selectionLimit} نباتات متاحة فقط في هذه المرحلة.` : `This stage has only ${selectionLimit} available plant slots.`);
       return;
     }
-    setSelected([...selected, plant.id]);
+    setSelected((current) => deriveStagePlantSelection({ plants: plantCatalog, unlockedIds, selectedIds: current, maxSelections: MAX_SEED_PACKETS }).selectedIds.concat(plant.id));
   }
 
   function removePlant(plant) {
     setNotice("");
-    setSelected(selected.filter((id) => id !== plant.id));
+    setSelected((current) => current.filter((id) => id !== plant.id));
   }
 
   function beginBattle() {
@@ -249,30 +257,32 @@ export default function StageOneSeedSelectionPage() {
           <div className="stage-loadout-tray-slots" style={{ "--stage-loadout-slots": Math.max(1, selectionLimit) }}>
             {selectionLimit > 0 ? Array.from({ length: selectionLimit }, (_, index) => {
               const plant = selectedPlants[index];
-              return (
-                <div className={"stage-loadout-tray-slot" + (plant ? " has-plant" : "")} key={plant?.id || "empty-" + index}>
-                  {plant ? (
-                    <>
-                      <span className="stage-loadout-tray-art stage-loadout-compact-art">
-                        {plant.atlasFormat && Array.isArray(plant.atlasFrames) && plant.atlasFrames.length > 0
-                          ? <StudioAssetThumbnail asset={plant} src={plant.image} alt="" decorative thumbnailFit="contain" viewportWidth={60} viewportHeight={100} thumbnailPadding={2} />
-                          : <SpriteThumbnail src={plant.image} rows={plant.rows || 1} columns={plant.columns || 1} frameCount={plant.frameCount} alt="" decorative fit="contain" viewportWidth={60} viewportHeight={100} fitPadding={2} />}
-                      </span>
-                      <span className="stage-loadout-tray-cost" aria-label={ar ? `تكلفة الطاقة ${plant.cost}` : `Energy cost ${plant.cost}`}>🍄 {plant.cost}</span>
-                      <button type="button" className="stage-loadout-tray-remove" onClick={() => removePlant(plant)} aria-label={ar ? "إزالة النبتة من التشكيلة" : "Remove plant from loadout"}>×</button>
-                    </>
-                  ) : <span className="stage-loadout-tray-empty"><strong aria-hidden="true">＋</strong><small>{ar ? "أضف من المجموعة" : "ADD FROM COLLECTION"}</small></span>}
+              return plant ? (
+                <article className="stage-loadout-tray-card has-plant" key={plant.id}>
+                  <span className="stage-loadout-art stage-loadout-compact-art">
+                    {plant.atlasFormat && Array.isArray(plant.atlasFrames) && plant.atlasFrames.length > 0
+                      ? <StudioAssetThumbnail asset={plant} src={plant.image} alt="" decorative thumbnailFit="contain" viewportWidth={90} viewportHeight={150} thumbnailPadding={2} />
+                      : <SpriteThumbnail src={plant.image} rows={plant.rows || 1} columns={plant.columns || 1} frameCount={plant.frameCount} alt="" decorative fit="contain" viewportWidth={90} viewportHeight={150} fitPadding={2} />}
+                  </span>
+                  <span className="stage-loadout-card-cost stage-loadout-currency-counter" aria-label={ar ? `تكلفة الزراعة ${plant.cost} فطراً` : `Planting cost ${plant.cost} mushrooms`}><strong>{plant.cost}</strong></span>
+                  <button type="button" className="stage-loadout-tray-remove" onClick={() => removePlant(plant)} aria-label={ar ? "إزالة النبتة من التشكيلة" : "Remove plant from loadout"}>×</button>
+                </article>
+              ) : (
+                <div className="stage-loadout-tray-card is-empty" key={"empty-" + index} aria-label={ar ? "خانة فارغة — أضف نبتة من المجموعة" : "Empty slot — add a plant from the collection"}>
+                  <strong aria-hidden="true">＋</strong>
+                  <small>{ar ? "أضف من المجموعة" : "ADD FROM COLLECTION"}</small>
                 </div>
               );
             }) : <p className="stage-loadout-tray-none">{ar ? "لا توجد نباتات مفتوحة لهذه المرحلة." : "No plants are unlocked for this stage."}</p>}
+          </div>
           </div>
         </section>
 
         <div className="stage-loadout-workspace">
         <section className="stage-loadout-plant-panel stage-loadout-compact-panel">
         <div className="stage-loadout-catalog-heading">
-          <div><strong>{ar ? "مجموعة النباتات" : "PLANT COLLECTION"}</strong><span>{ar ? "اضغط على + لنقل النبتة إلى تشكيلتك" : "Press + to move a plant into your loadout"}</span><span className="stage-loadout-cost-legend"><b aria-hidden="true">🍄</b> {ar ? "تكلفة الطاقة عند زراعة النبتة" : "Energy cost to plant"}</span></div>
-          <span>{selectablePlantCount} {ar ? "متاحة" : "AVAILABLE"}</span>
+          <div><strong>{ar ? "مجموعة النباتات" : "PLANT COLLECTION"}</strong><span>{ar ? "اضغط على + لنقل النبتة إلى تشكيلتك" : "Press + to move a plant into your loadout"}</span><span className="stage-loadout-cost-legend"><b aria-hidden="true">🍄</b> {ar ? "تكلفة الزراعة بالفطر" : "Planting cost in mushrooms"}</span></div>
+          <span>{selectablePlantCount} {ar ? "متاحة للاختيار" : "AVAILABLE TO ADD"}</span>
         </div>
         <div className="stage-loadout-grid stage-loadout-grid-reference stage-loadout-catalog-scroll">
           {remainingPlants.length === 0 && <p className="stage-loadout-empty">{!stageSettingsReady ? (ar ? "جارٍ تحميل النباتات…" : "Loading plants…") : plantCatalog.length === 0 ? (ar ? "لا توجد نباتات لهذه المرحلة." : "No plants are configured for this stage.") : (ar ? "أضفت جميع النباتات المتاحة إلى تشكيلتك." : "All available plants are already in your loadout.")}</p>}
@@ -305,7 +315,23 @@ export default function StageOneSeedSelectionPage() {
           })}
         </div>
         </section>
-        <section className="stage-loadout-enemy-panel stage-loadout-compact-panel" aria-label={ar ? "وحوش المرحلة" : "Stage monsters"}>
+
+
+        </div>
+
+        <div className="stage-loadout-loadout">
+          <strong>{ar ? "تشكيلتك" : "YOUR LOADOUT"}</strong>
+          <div>{selectedPlants.map((plant) => <span key={plant.id}>{ar ? plant.ar : plant.name}</span>)}</div>
+        </div>
+
+        {stageSettingsError && <p className="stage-loadout-notice" role="alert">{ar ? "تعذر تحميل إعدادات المرحلة من المصدر المعتمد: " : "Could not load the authoritative stage settings: "}{stageSettingsError}</p>}
+        {notice && <p className="stage-loadout-notice" role="alert">{notice}</p>}
+        <footer className="stage-loadout-actions stage-loadout-actions-reference">
+          <Link href="/stage/1" className="stage-loadout-secondary"><span aria-hidden="true">←</span>{ar ? "عودة" : "Back"}</Link>
+          <button type="button" className="stage-loadout-start" onClick={beginBattle} disabled={!stageSettingsReady || Boolean(stageSettingsError) || plantCatalog.length === 0 || selectedPlants.length === 0}><span>{ar ? "ابدأ المعركة" : "Start Battle"}</span><span aria-hidden="true">⚔</span></button>
+        </footer>
+      </section>
+      <section className="stage-loadout-enemy-panel stage-loadout-compact-panel" aria-label={ar ? "وحوش المرحلة" : "Stage monsters"}>
           <div className="stage-loadout-enemy-heading">
             <div>
               <strong>{ar ? "وحوش المرحلة" : "STAGE ENEMIES"}</strong>
@@ -330,21 +356,6 @@ export default function StageOneSeedSelectionPage() {
               ))}
           </div>
         </section>
-
-        </div>
-
-        <div className="stage-loadout-loadout">
-          <strong>{ar ? "تشكيلتك" : "YOUR LOADOUT"}</strong>
-          <div>{selectedPlants.map((plant) => <span key={plant.id}>{ar ? plant.ar : plant.name}</span>)}</div>
-        </div>
-
-        {stageSettingsError && <p className="stage-loadout-notice" role="alert">{ar ? "تعذر تحميل إعدادات المرحلة من المصدر المعتمد: " : "Could not load the authoritative stage settings: "}{stageSettingsError}</p>}
-        {notice && <p className="stage-loadout-notice" role="alert">{notice}</p>}
-        <footer className="stage-loadout-actions stage-loadout-actions-reference">
-          <Link href="/stage/1" className="stage-loadout-secondary"><span aria-hidden="true">←</span>{ar ? "عودة" : "Back"}</Link>
-          <button type="button" className="stage-loadout-start" onClick={beginBattle} disabled={!stageSettingsReady || Boolean(stageSettingsError) || plantCatalog.length === 0 || selectedPlants.length === 0}><span>{ar ? "ابدأ المعركة" : "Start Battle"}</span><span aria-hidden="true">⚔</span></button>
-        </footer>
-      </section>
     </main>
   );
 }
