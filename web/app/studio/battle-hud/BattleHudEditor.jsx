@@ -10,7 +10,7 @@ const CATALOG=[
  ["plant-tray","لوحة النباتات","🌿",560,150,520,132],["plant-card-1","بطاقة النبات 1","🌳",470,150,82,100],["plant-card-2","بطاقة النبات 2","🌋",560,150,82,100],["plant-card-3","بطاقة النبات 3","🎃",650,150,82,100],
  ["menu","زر القائمة","☰",1060,38,58,58],["audio","زر الصوت","♫",1100,38,58,58],
  ["message","رسالة الحالة","▤",560,575,650,70],["instruction","شريط الإرشادات","ⓘ",560,646,650,36],["custom-button","زر تفاعلي جديد","＋",820,640,110,54],
- ["battlefield","مساحة المعركة","▦",560,390,850,410],["farmer","شخصية المزارع","🧑‍🌾",160,430,90,130]
+ ["battlefield","مساحة المعركة","▦",560,390,850,410],["farmer","شخصية المزارع","🧑‍🌾",220,500,90,130]
 ].map(([id,label,icon,x,y,width,height])=>({id,label,icon,x,y,width,height,visible:true,opacity:1,rotation:0,z:10,asset:""}));
 const clone=v=>JSON.parse(JSON.stringify(v));
 function initial(){return {version:1,stage:1,canvas:{width:W,height:H},background:"",elements:CATALOG.filter(x=>x.id!=="custom-button").map(x=>({...x}))};}
@@ -40,7 +40,7 @@ export default function BattleHudEditor(){
   </aside>
   <section className="bh-stage"><div className="bh-stage-top"><b>معاينة المرحلة {stage}</b><span>1120 × 700 · اسحب العناصر بالماوس</span></div><div className="bh-viewport"><div className="bh-canvas" ref={canvasRef} style={{width:W*zoom,height:H*zoom}} onPointerMove={pointerMove} onPointerUp={pointerUp} onPointerCancel={pointerUp} onLostPointerCapture={pointerUp} onClick={()=>setSelected("")}>
    <div className="bh-backdrop" style={{backgroundImage:`url("${doc.background||stageBackground}")`}}/>{doc.elements.filter(e=>e.visible).map(e=><button key={e.id} className={"bh-object "+(e.id==="battlefield"?"bh-battlefield-guide ":"")+(selected===e.id&&!previewMode?"selected":"")+(previewMode?" bh-preview-mode":"")} style={{left:e.x*zoom,top:e.y*zoom,width:e.width*zoom,height:e.height*zoom,opacity:e.opacity,transform:"translate(-50%,-50%) rotate("+e.rotation+"deg)",zIndex:e.z}} onPointerDown={ev=>{if(!previewMode)pointerDown(ev,e);}} onClick={ev=>{ev.stopPropagation();if(!previewMode)setSelected(e.id);}} title={previewMode?"":e.label}>
-    {e.id==="battlefield"?(!previewMode&&<span className="bh-guide-label">مساحة المعركة · حدود إرشادية فقط</span>):e.asset?<img src={e.asset} alt="" draggable="false" />:<><span>{e.icon}</span><small>{e.label}</small></>}{selected===e.id&&!previewMode&&<i className="bh-resize-handle" onPointerDown={ev=>pointerDown(ev,e,"resize")} title="تغيير الحجم بالماوس"/>}
+    {e.id==="battlefield"?(!previewMode&&<span className="bh-guide-label">مساحة المعركة · حدود إرشادية فقط</span>):e.asset?<img src={e.asset} alt="" draggable="false" />:e.id==="farmer"?<span className="bh-farmer-preview" aria-label="معاينة شخصية المزارع"/>:e.id.startsWith("plant-card-")?<><span className="bh-plant-card-art">{e.icon}</span><small>{e.label}</small><span className="bh-plant-card-cost">☀ 60</span></>:<><span>{e.icon}</span><small>{e.label}</small></>}{selected===e.id&&!previewMode&&<i className="bh-resize-handle" onPointerDown={ev=>pointerDown(ev,e,"resize")} title="تغيير الحجم بالماوس"/>}
    </button>)}</div></div></section></div>
  </main>;
 }
