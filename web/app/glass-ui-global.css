@@ -10,10 +10,10 @@
   --fvm-glass-green:#bdf59b;
 }
 /* Do not style any Studio route, including nested Studio tools. */
-body:not(:has(.studio-shell,.studio-workspace,.studio-page,.studio-frame,.fx-studio-workspace,.fx-studio-shell,.single-image-studio,.single-image-shell,.release-center-studio)){
+body:not(:has(.studio-shell,.studio-workspace,.studio-page,.studio-frame,.fx-studio-workspace,.fx-studio-shell,.single-image-studio,.single-image-shell,.release-center-studio,.stage-loadout-shell)){
   color:var(--fvm-glass-text);
 }
-body:not(:has(.studio-shell,.studio-workspace,.studio-page,.studio-frame,.fx-studio-workspace,.fx-studio-shell,.single-image-studio,.single-image-shell,.release-center-studio))
+body:not(:has(.studio-shell,.studio-workspace,.studio-page,.studio-frame,.fx-studio-workspace,.fx-studio-shell,.single-image-studio,.single-image-shell,.release-center-studio,.stage-loadout-shell))
 :is(.info-shell,.game-shell,.campaign-map-shell,.codex-settings-shell,.codex-inventory-page,.codex-bestiary-page,.plant-v2,.monster-codex){
   color:var(--fvm-glass-text)!important;
   background:
@@ -24,7 +24,7 @@ body:not(:has(.studio-shell,.studio-workspace,.studio-page,.studio-frame,.fx-stu
 }
 /* Main logo/home composition: retain the illustrated battlefield and make its
    content surfaces match the translucent glass plate behind the logo. */
-body:not(:has(.studio-shell,.studio-workspace,.studio-page,.studio-frame,.fx-studio-workspace,.fx-studio-shell,.single-image-studio,.single-image-shell,.release-center-studio))
+body:not(:has(.studio-shell,.studio-workspace,.studio-page,.studio-frame,.fx-studio-workspace,.fx-studio-shell,.single-image-studio,.single-image-shell,.release-center-studio,.stage-loadout-shell))
 :is(.codex-home-story,.codex-board,.codex-settings-board,.codex-home-topbar,.codex-home-footer,.codex-home-center,.info-card,.campaign-map-topbar,.campaign-map-heading,.campaign-map-footer,.campaign-map-legend,.campaign-world-card,.campaign-world-main,.stage-tile,.stage-intro-card,.stage-two-intro-card,.stage-story,.stage-briefing,.stage-two-briefing,.stage-cast-thumb,.stage-intro-thumb,.seed-selection-shell,.seed-selection-status,.account-signed-in,.account-feedback,.account-security,.account-status,.account-signin-notice,.guest-play-panel,.collection-wallet,.collection-summary,.collection-card,.catalog-thumb,.game-header,.game-panel,.game-status,.plant-v2-counter,.plant-v2-toolbar,.plant-v2-card,.monster-codex-hero,.monster-codex-card,.monster-codex-panel){
   border:1px solid var(--fvm-glass-border)!important;
   border-radius:22px!important;
@@ -34,7 +34,7 @@ body:not(:has(.studio-shell,.studio-workspace,.studio-page,.studio-frame,.fx-stu
   box-shadow:var(--fvm-glass-shadow)!important;
 }
 /* Nested information blocks and cards should read as separate glass layers. */
-body:not(:has(.studio-shell,.studio-workspace,.studio-page,.studio-frame,.fx-studio-workspace,.fx-studio-shell,.single-image-studio,.single-image-shell,.release-center-studio))
+body:not(:has(.studio-shell,.studio-workspace,.studio-page,.studio-frame,.fx-studio-workspace,.fx-studio-shell,.single-image-studio,.single-image-shell,.release-center-studio,.stage-loadout-shell))
 :is(.stage-briefing>div,.stage-two-briefing>div,.stage-story,.stage-two-story,.campaign-world-copy,.campaign-map-stats,.account-form,.account-form fieldset,.settings-row,.codex-volume-row,.plant-v2-counter,.monster-codex-total,.monster-codex-heading,.collection-meta,.collection-status,.game-status){
   border-color:rgba(255,255,255,.3)!important;
   background:rgba(255,255,255,.105)!important;
@@ -43,7 +43,7 @@ body:not(:has(.studio-shell,.studio-workspace,.studio-page,.studio-frame,.fx-stu
   color:var(--fvm-glass-text)!important;
 }
 /* All player-facing controls use the same glass language and consistent shape. */
-body:not(:has(.studio-shell,.studio-workspace,.studio-page,.studio-frame,.fx-studio-workspace,.fx-studio-shell,.single-image-studio,.single-image-shell,.release-center-studio))
+body:not(:has(.studio-shell,.studio-workspace,.studio-page,.studio-frame,.fx-studio-workspace,.fx-studio-shell,.single-image-studio,.single-image-shell,.release-center-studio,.stage-loadout-shell))
 :is(.primary-link,.secondary-link,.info-nav a,.campaign-map-back,.campaign-map-secondary,.campaign-mission-node,.codex-destination-card,.codex-utility-card,.codex-settings-links a,.seed-choice-card,.seed-select-card,.account-submit,.account-tabs button,.game-retry-button,.language-toggle,.plant-v2-back,.plant-v2-filter,.monster-codex-back,button[ type="button" ],button[type="submit"],[role="button"]){
   border:1px solid rgba(255,255,255,.58)!important;
   border-radius:16px!important;
@@ -54,11 +54,11 @@ body:not(:has(.studio-shell,.studio-workspace,.studio-page,.studio-frame,.fx-stu
   backdrop-filter:blur(14px) saturate(145%)!important;
   box-shadow:0 9px 24px rgba(8,38,21,.18),inset 0 1px rgba(255,255,255,.48)!important;
 }
-body:not(:has(.studio-shell,.studio-workspace,.studio-page,.studio-frame,.fx-studio-workspace,.fx-studio-shell,.single-image-studio,.single-image-shell,.release-center-studio))
+body:not(:has(.studio-shell,.studio-workspace,.studio-page,.studio-frame,.fx-studio-workspace,.fx-studio-shell,.single-image-studio,.single-image-shell,.release-center-studio,.stage-loadout-shell))
 :is(.primary-link,.account-submit,.game-retry-button,.codex-adventure-button):hover{
   filter:brightness(1.12)!important;transform:translateY(-2px);
 }
-body:not(:has(.studio-shell,.studio-workspace,.studio-page,.studio-frame,.fx-studio-workspace,.fx-studio-shell,.single-image-studio,.single-image-shell,.release-center-studio))
+body:not(:has(.studio-shell,.studio-workspace,.studio-page,.studio-frame,.fx-studio-workspace,.fx-studio-shell,.single-image-studio,.single-image-shell,.release-center-studio,.stage-loadout-shell))
 :is(input:not([type="checkbox"]):not([type="radio"]),select,textarea){
   border:1px solid rgba(255,255,255,.58)!important;
   border-radius:13px!important;
@@ -68,9 +68,9 @@ body:not(:has(.studio-shell,.studio-workspace,.studio-page,.studio-frame,.fx-stu
   backdrop-filter:blur(12px)!important;
   box-shadow:inset 0 1px rgba(255,255,255,.18)!important;
 }
-body:not(:has(.studio-shell,.studio-workspace,.studio-page,.studio-frame,.fx-studio-workspace,.fx-studio-shell,.single-image-studio,.single-image-shell,.release-center-studio))
+body:not(:has(.studio-shell,.studio-workspace,.studio-page,.studio-frame,.fx-studio-workspace,.fx-studio-shell,.single-image-studio,.single-image-shell,.release-center-studio,.stage-loadout-shell))
 :is(input,textarea)::placeholder{color:rgba(246,255,242,.68)!important}
-body:not(:has(.studio-shell,.studio-workspace,.studio-page,.studio-frame,.fx-studio-workspace,.fx-studio-shell,.single-image-studio,.single-image-shell,.release-center-studio))
+body:not(:has(.studio-shell,.studio-workspace,.studio-page,.studio-frame,.fx-studio-workspace,.fx-studio-shell,.single-image-studio,.single-image-shell,.release-center-studio,.stage-loadout-shell))
 :is([role="dialog"],dialog,.modal,.modal-content,.popover,.dropdown-menu,.toast,.notification-panel){
   border:1px solid rgba(255,255,255,.52)!important;
   border-radius:20px!important;
@@ -80,45 +80,45 @@ body:not(:has(.studio-shell,.studio-workspace,.studio-page,.studio-frame,.fx-stu
   backdrop-filter:blur(20px) saturate(155%)!important;
   box-shadow:0 20px 55px rgba(5,30,16,.3),inset 0 1px rgba(255,255,255,.42)!important;
 }
-body:not(:has(.studio-shell,.studio-workspace,.studio-page,.studio-frame,.fx-studio-workspace,.fx-studio-shell,.single-image-studio,.single-image-shell,.release-center-studio))
+body:not(:has(.studio-shell,.studio-workspace,.studio-page,.studio-frame,.fx-studio-workspace,.fx-studio-shell,.single-image-studio,.single-image-shell,.release-center-studio,.stage-loadout-shell))
 :is(.info-card h1,.info-card h2,.codex-home-story h1,.campaign-map-heading h1,.stage-intro-card h1,.plant-v2-intro h1,.monster-codex-heading h1){
   color:#f7fff3!important;text-shadow:0 2px 14px rgba(8,39,20,.25)!important;
 }
-body:not(:has(.studio-shell,.studio-workspace,.studio-page,.studio-frame,.fx-studio-workspace,.fx-studio-shell,.single-image-studio,.single-image-shell,.release-center-studio))
+body:not(:has(.studio-shell,.studio-workspace,.studio-page,.studio-frame,.fx-studio-workspace,.fx-studio-shell,.single-image-studio,.single-image-shell,.release-center-studio,.stage-loadout-shell))
 :is(.info-card p,.info-card li,.stage-story,.campaign-world-copy,.account-form label,.plant-v2-intro-copy>p,.monster-codex-heading p){
   color:var(--fvm-glass-muted)!important;
 }
-body:not(:has(.studio-shell,.studio-workspace,.studio-page,.studio-frame,.fx-studio-workspace,.fx-studio-shell,.single-image-studio,.single-image-shell,.release-center-studio))
+body:not(:has(.studio-shell,.studio-workspace,.studio-page,.studio-frame,.fx-studio-workspace,.fx-studio-shell,.single-image-studio,.single-image-shell,.release-center-studio,.stage-loadout-shell))
 :is(a,button){-webkit-tap-highlight-color:transparent;transition:transform .18s ease,filter .18s ease,background .18s ease}
-body:not(:has(.studio-shell,.studio-workspace,.studio-page,.studio-frame,.fx-studio-workspace,.fx-studio-shell,.single-image-studio,.single-image-shell,.release-center-studio))
+body:not(:has(.studio-shell,.studio-workspace,.studio-page,.studio-frame,.fx-studio-workspace,.fx-studio-shell,.single-image-studio,.single-image-shell,.release-center-studio,.stage-loadout-shell))
 :is(a,button):focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{
   outline:2px solid rgba(222,255,196,.95)!important;outline-offset:3px!important;
 }
 @media(max-width:700px){
-  body:not(:has(.studio-shell,.studio-workspace,.studio-page,.studio-frame,.fx-studio-workspace,.fx-studio-shell,.single-image-studio,.single-image-shell,.release-center-studio))
+  body:not(:has(.studio-shell,.studio-workspace,.studio-page,.studio-frame,.fx-studio-workspace,.fx-studio-shell,.single-image-studio,.single-image-shell,.release-center-studio,.stage-loadout-shell))
   :is(.info-card,.codex-home-story,.seed-selection-shell,.collection-card,.campaign-world-card){border-radius:17px!important}
 }
 @media(prefers-reduced-motion:reduce){
-  body:not(:has(.studio-shell,.studio-workspace,.studio-page,.studio-frame,.fx-studio-workspace,.fx-studio-shell,.single-image-studio,.single-image-shell,.release-center-studio)) *,
-  body:not(:has(.studio-shell,.studio-workspace,.studio-page,.studio-frame,.fx-studio-workspace,.fx-studio-shell,.single-image-studio,.single-image-shell,.release-center-studio)) *::before,
-  body:not(:has(.studio-shell,.studio-workspace,.studio-page,.studio-frame,.fx-studio-workspace,.fx-studio-shell,.single-image-studio,.single-image-shell,.release-center-studio)) *::after{transition:none!important;animation:none!important}
+  body:not(:has(.studio-shell,.studio-workspace,.studio-page,.studio-frame,.fx-studio-workspace,.fx-studio-shell,.single-image-studio,.single-image-shell,.release-center-studio,.stage-loadout-shell)) *,
+  body:not(:has(.studio-shell,.studio-workspace,.studio-page,.studio-frame,.fx-studio-workspace,.fx-studio-shell,.single-image-studio,.single-image-shell,.release-center-studio,.stage-loadout-shell)) *::before,
+  body:not(:has(.studio-shell,.studio-workspace,.studio-page,.studio-frame,.fx-studio-workspace,.fx-studio-shell,.single-image-studio,.single-image-shell,.release-center-studio,.stage-loadout-shell)) *::after{transition:none!important;animation:none!important}
 }
 
 
 /* Coverage pass: include less-common player page shells and component naming conventions. */
-body:not(:has(.studio-shell,.studio-workspace,.studio-page,.studio-frame,.fx-studio-workspace,.fx-studio-shell,.single-image-studio,.single-image-shell,.release-center-studio))
+body:not(:has(.studio-shell,.studio-workspace,.studio-page,.studio-frame,.fx-studio-workspace,.fx-studio-shell,.single-image-studio,.single-image-shell,.release-center-studio,.stage-loadout-shell))
 :is(.seed-select-shell,.monster-codex,.collection-shell,.inventory-shell,.codex-page-shell,.campaign-shell){
   color:var(--fvm-glass-text)!important;
   background:radial-gradient(ellipse at 12% 4%,rgba(211,250,151,.55),transparent 35%),radial-gradient(ellipse at 88% 90%,rgba(67,177,111,.4),transparent 40%),linear-gradient(135deg,#83c95d 0%,#398d52 52%,#1d5938 100%)!important;
   background-attachment:fixed!important;
 }
-body:not(:has(.studio-shell,.studio-workspace,.studio-page,.studio-frame,.fx-studio-workspace,.fx-studio-shell,.single-image-studio,.single-image-shell,.release-center-studio))
+body:not(:has(.studio-shell,.studio-workspace,.studio-page,.studio-frame,.fx-studio-workspace,.fx-studio-shell,.single-image-studio,.single-image-shell,.release-center-studio,.stage-loadout-shell))
 :is([class*="card"],[class*="panel"],[class*="briefing"],[class*="notice"],[class*="loadout"],[class*="board"],[class*="summary"],[class*="entry"],[class*="tile"],[class*="toolbar"],[class*="dialog"],[class*="modal"],[class*="popup"],[class*="popover"],[class*="dropdown"],[class*="window"]){
   border-color:rgba(255,255,255,.42)!important;background:linear-gradient(145deg,rgba(255,255,255,.23),rgba(226,255,231,.085))!important;
   -webkit-backdrop-filter:blur(16px) saturate(145%)!important;backdrop-filter:blur(16px) saturate(145%)!important;
   box-shadow:0 12px 32px rgba(8,35,19,.2),inset 0 1px rgba(255,255,255,.32)!important;
 }
-body:not(:has(.studio-shell,.studio-workspace,.studio-page,.studio-frame,.fx-studio-workspace,.fx-studio-shell,.single-image-studio,.single-image-shell,.release-center-studio))
+body:not(:has(.studio-shell,.studio-workspace,.studio-page,.studio-frame,.fx-studio-workspace,.fx-studio-shell,.single-image-studio,.single-image-shell,.release-center-studio,.stage-loadout-shell))
 :is(.seed-select-back,.seed-select-secondary,.seed-select-start,.seed-start-button,.monster-codex-back,.campaign-mission-node,.seed-choice-card,.seed-select-card,.monster-entry,.codex-destination-card,.codex-utility-card){
   border:1px solid rgba(255,255,255,.52)!important;border-radius:16px!important;background:linear-gradient(145deg,rgba(255,255,255,.25),rgba(230,255,232,.1))!important;
   color:#f7fff3!important;-webkit-backdrop-filter:blur(14px) saturate(145%)!important;backdrop-filter:blur(14px) saturate(145%)!important;
@@ -128,7 +128,7 @@ body:not(:has(.studio-shell,.studio-workspace,.studio-page,.studio-frame,.fx-stu
 
 /* Homepage exception: the full-screen logo/button wrapper is a layout layer,
    not a glass card. Keep the battlefield crisp and the START artwork stationary. */
-body:not(:has(.studio-shell,.studio-workspace,.studio-page,.studio-frame,.fx-studio-workspace,.fx-studio-shell,.single-image-studio,.single-image-shell,.release-center-studio)) .codex-home-minimal > .codex-home-center{
+body:not(:has(.studio-shell,.studio-workspace,.studio-page,.studio-frame,.fx-studio-workspace,.fx-studio-shell,.single-image-studio,.single-image-shell,.release-center-studio,.stage-loadout-shell)) .codex-home-minimal > .codex-home-center{
   border:0!important;
   border-radius:0!important;
   background:transparent!important;
@@ -136,7 +136,7 @@ body:not(:has(.studio-shell,.studio-workspace,.studio-page,.studio-frame,.fx-stu
   -webkit-backdrop-filter:none!important;
   backdrop-filter:none!important;
 }
-body:not(:has(.studio-shell,.studio-workspace,.studio-page,.studio-frame,.fx-studio-workspace,.fx-studio-shell,.single-image-studio,.single-image-shell,.release-center-studio)) .codex-home-minimal .farm-game-logo-center{
+body:not(:has(.studio-shell,.studio-workspace,.studio-page,.studio-frame,.fx-studio-workspace,.fx-studio-shell,.single-image-studio,.single-image-shell,.release-center-studio,.stage-loadout-shell)) .codex-home-minimal .farm-game-logo-center{
   border:0!important;
   border-radius:0!important;
   background:transparent!important;
@@ -144,7 +144,7 @@ body:not(:has(.studio-shell,.studio-workspace,.studio-page,.studio-frame,.fx-stu
   -webkit-backdrop-filter:none!important;
   backdrop-filter:none!important;
 }
-body:not(:has(.studio-shell,.studio-workspace,.studio-page,.studio-frame,.fx-studio-workspace,.fx-studio-shell,.single-image-studio,.single-image-shell,.release-center-studio)) .codex-home-minimal .codex-start-image-button{
+body:not(:has(.studio-shell,.studio-workspace,.studio-page,.studio-frame,.fx-studio-workspace,.fx-studio-shell,.single-image-studio,.single-image-shell,.release-center-studio,.stage-loadout-shell)) .codex-home-minimal .codex-start-image-button{
   border:0!important;
   border-radius:0!important;
   background:transparent!important;
@@ -152,7 +152,7 @@ body:not(:has(.studio-shell,.studio-workspace,.studio-page,.studio-frame,.fx-stu
   -webkit-backdrop-filter:none!important;
   backdrop-filter:none!important;
 }
-body:not(:has(.studio-shell,.studio-workspace,.studio-page,.studio-frame,.fx-studio-workspace,.fx-studio-shell,.single-image-studio,.single-image-shell,.release-center-studio)) .codex-home-minimal .codex-play-only:hover,
-body:not(:has(.studio-shell,.studio-workspace,.studio-page,.studio-frame,.fx-studio-workspace,.fx-studio-shell,.single-image-studio,.single-image-shell,.release-center-studio)) .codex-home-minimal .codex-play-only:active{
+body:not(:has(.studio-shell,.studio-workspace,.studio-page,.studio-frame,.fx-studio-workspace,.fx-studio-shell,.single-image-studio,.single-image-shell,.release-center-studio,.stage-loadout-shell)) .codex-home-minimal .codex-play-only:hover,
+body:not(:has(.studio-shell,.studio-workspace,.studio-page,.studio-frame,.fx-studio-workspace,.fx-studio-shell,.single-image-studio,.single-image-shell,.release-center-studio,.stage-loadout-shell)) .codex-home-minimal .codex-play-only:active{
   transform:translateX(-50%)!important;
 }

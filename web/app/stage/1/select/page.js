@@ -248,7 +248,7 @@ export default function StageOneSeedSelectionPage() {
           : "Choose the plants you want to take into battle."}</p>
 
         <div className="stage-loadout-status stage-loadout-status-reference">
-          <span>{ar ? "النباتات المختارة" : "SELECTED PLANTS"}</span>
+          <span>{ar ? "في التشكيلة" : "IN LOADOUT"}</span>
           <strong dir="ltr">{selectedPlants.length} / {selectionLimit}</strong>
           <div className="stage-loadout-meter"><i style={{ width: (selectionLimit > 0 ? selectedPlants.length / selectionLimit * 100 : 0) + "%" }} /></div>
         </div>
@@ -268,7 +268,7 @@ export default function StageOneSeedSelectionPage() {
                       ? <StudioAssetThumbnail asset={plant} src={plant.image} alt="" decorative thumbnailFit="contain" viewportWidth={90} viewportHeight={150} thumbnailPadding={2} />
                       : <SpriteThumbnail src={plant.image} rows={plant.rows || 1} columns={plant.columns || 1} frameCount={plant.frameCount} alt="" decorative fit="contain" viewportWidth={90} viewportHeight={150} fitPadding={2} />}
                   </span>
-                  <span className="stage-loadout-card-cost stage-loadout-currency-counter" aria-label={ar ? `تكلفة الزراعة ${plant.cost} فطراً` : `Planting cost ${plant.cost} mushrooms`}><strong>{plant.cost}</strong></span>
+                  <span className="stage-loadout-card-cost stage-loadout-currency-counter" aria-label={ar ? `تكلفة النبات ${plant.cost} فطراً` : `Plant cost ${plant.cost} mushrooms`}><strong>{plant.cost}</strong></span>
                   <button type="button" className="stage-loadout-tray-remove" onClick={() => removePlant(plant)} aria-label={ar ? "إزالة النبتة من التشكيلة" : "Remove plant from loadout"}>×</button>
                 </article>
               ) : (
@@ -284,7 +284,7 @@ export default function StageOneSeedSelectionPage() {
         <div className="stage-loadout-workspace">
         <section className="stage-loadout-plant-panel stage-loadout-compact-panel">
         <div className="stage-loadout-catalog-heading">
-          <div><strong>{ar ? "مجموعة النباتات" : "PLANT COLLECTION"}</strong><span>{ar ? "اضغط على + لنقل النبتة إلى تشكيلتك" : "Press + to move a plant into your loadout"}</span><span className="stage-loadout-cost-legend"><b aria-hidden="true">🍄</b> {ar ? "تكلفة الزراعة بالفطر" : "Planting cost in mushrooms"}</span></div>
+          <div><strong>{ar ? "مجموعة النباتات" : "PLANT COLLECTION"}</strong><span>{ar ? "اضغط على بطاقة النبات لإضافته إلى التشكيلة" : "Select a plant card to add it to your loadout"}</span><span className="stage-loadout-cost-legend"><b aria-hidden="true">🍄</b> {ar ? "تكلفة النبات بالفطر" : "Plant cost in mushrooms"}</span></div>
           <span>{selectablePlantCount} {ar ? "متاحة للاختيار" : "AVAILABLE TO ADD"}</span>
         </div>
         <div className="stage-loadout-grid stage-loadout-grid-reference stage-loadout-catalog-scroll">
@@ -312,7 +312,7 @@ export default function StageOneSeedSelectionPage() {
                     ? <StudioAssetThumbnail asset={plant} src={plant.image} alt="" className="stage-loadout-atlas-first-frame" decorative thumbnailFit="contain" viewportWidth={90} viewportHeight={150} thumbnailPadding={2} />
                     : <SpriteThumbnail src={plant.image} rows={plant.rows || 1} columns={plant.columns || 1} frameCount={plant.frameCount} alt="" className="stage-loadout-atlas-first-frame" decorative fit="contain" viewportWidth={90} viewportHeight={150} fitPadding={2} />}
                 </span>
-                <span className="stage-loadout-card-cost" aria-label={ar ? `تكلفة الطاقة ${plant.cost}` : `Energy cost ${plant.cost}`}><strong>{plant.cost}</strong></span>
+                <span className="stage-loadout-card-cost" aria-label={ar ? `تكلفة النبات ${plant.cost} فطراً` : `Plant cost ${plant.cost} mushrooms`}><strong>{plant.cost}</strong></span>
               </button>
             );
           })}
@@ -320,25 +320,11 @@ export default function StageOneSeedSelectionPage() {
         </section>
 
 
-        </div>
-
-        <div className="stage-loadout-loadout">
-          <strong>{ar ? "تشكيلتك" : "YOUR LOADOUT"}</strong>
-          <div>{selectedPlants.map((plant) => <span key={plant.id}>{ar ? plant.ar : plant.name}</span>)}</div>
-        </div>
-
-        {stageSettingsError && <p className="stage-loadout-notice" role="alert">{ar ? "تعذر تحميل إعدادات المرحلة من المصدر المعتمد: " : "Could not load the authoritative stage settings: "}{stageSettingsError}</p>}
-        {notice && <p className="stage-loadout-notice" role="alert">{notice}</p>}
-        <footer className="stage-loadout-actions stage-loadout-actions-reference">
-          <Link href="/stage/1" className="stage-loadout-secondary"><span aria-hidden="true">←</span>{ar ? "عودة" : "Back"}</Link>
-          <button type="button" className="stage-loadout-start" onClick={beginBattle} disabled={!stageSettingsReady || Boolean(stageSettingsError) || plantCatalog.length === 0 || selectedPlants.length === 0}><span>{ar ? "ابدأ المعركة" : "Start Battle"}</span><span aria-hidden="true">⚔</span></button>
-        </footer>
-      </section>
-      <section className="stage-loadout-enemy-panel stage-loadout-compact-panel" aria-label={ar ? "وحوش المرحلة" : "Stage monsters"}>
+        <section className="stage-loadout-enemy-panel stage-loadout-compact-panel" aria-label={ar ? "وحوش المرحلة" : "Stage monsters"}>
           <div className="stage-loadout-enemy-heading">
             <div>
               <strong>{ar ? "وحوش المرحلة" : "STAGE ENEMIES"}</strong>
-              <span>{ar ? "للمعاينة فقط — لا يمكن اختيار الوحوش" : "Preview only — monsters cannot be selected"}</span>
+              <span>{ar ? "معاينة وحوش المرحلة — لا تدخل ضمن عداد النباتات" : "Preview only — monsters cannot be selected"}</span>
             </div>
             <span>{stageMonsters.length} {ar ? "نوع" : "TYPES"}</span>
           </div>
@@ -354,11 +340,25 @@ export default function StageOneSeedSelectionPage() {
                         : <SpriteThumbnail src={monster.image} rows={monster.rows || 1} columns={monster.columns || 1} frameCount={monster.frameCount} alt={ar ? monster.nameAr : monster.name} decorative fit="contain" viewportWidth={90} viewportHeight={150} fitPadding={2} />
                       : <span className="stage-loadout-enemy-missing" aria-hidden="true">?</span>}
                   </span>
-                  <span className="stage-loadout-currency-counter is-unpriced" aria-label={ar ? "الوحوش لا تملك تكلفة زراعة" : "Monsters have no planting cost"}><strong>—</strong></span>
+                  <span className="stage-loadout-enemy-waves-label">{ar ? `الموجات: ${monster.waves.join("، ")}` : `Waves: ${monster.waves.join(", ")}`}</span>
                 </article>
               ))}
           </div>
         </section>
+        </div>
+
+        <div className="stage-loadout-loadout">
+          <strong>{ar ? "تشكيلتك" : "YOUR LOADOUT"}</strong>
+          <div>{selectedPlants.map((plant) => <span key={plant.id}>{ar ? plant.ar : plant.name}</span>)}</div>
+        </div>
+
+        {stageSettingsError && <p className="stage-loadout-notice" role="alert">{ar ? "تعذر تحميل إعدادات المرحلة من المصدر المعتمد: " : "Could not load the authoritative stage settings: "}{stageSettingsError}</p>}
+        {notice && <p className="stage-loadout-notice" role="alert">{notice}</p>}
+        <footer className="stage-loadout-actions stage-loadout-actions-reference">
+          <Link href="/stage/1" className="stage-loadout-secondary"><span aria-hidden="true">←</span>{ar ? "عودة" : "Back"}</Link>
+          <button type="button" className="stage-loadout-start" onClick={beginBattle} disabled={!stageSettingsReady || Boolean(stageSettingsError) || plantCatalog.length === 0 || selectedPlants.length === 0}><span>{ar ? "ابدأ المعركة" : "Start Battle"}</span><span aria-hidden="true">⚔</span></button>
+        </footer>
+      </section>
     </main>
   );
 }
