@@ -34,7 +34,9 @@ test("one-frame Studio assets render as complete images without sprite-sheet cro
 test("seed selection uses the unified lime glass visual system and clear primary/secondary actions", () => {
   const theme = readFileSync(new URL("../app/stage/1/select/selection-screen.css", import.meta.url), "utf8");
   assert.match(theme, /\.stage-loadout-backdrop-image\s*\{[^}]*object-fit:\s*cover/s);
-  assert.match(selectionPage, /className="stage-loadout-backdrop-image world-battlefield-image" src="\/assets\/items\/ui\/background\.jpeg"/);
+  assert.match(selectionPage, /className="stage-loadout-backdrop-image" src="\\/assets\\/items\\/ui\\/background\\.jpeg"/);
+  assert.match(theme, /filter:\s*saturate\(1\.18\) contrast\(1\.03\) brightness\(\.9\)/);
+  assert.doesNotMatch(selectionPage, /world-battlefield-showcase|world-battlefield-image|world-battlefield-atmosphere/);
   assert.match(theme, /\.stage-loadout-panel\{\s*border:1px solid rgba\(232,209,138,\.76\);\s*background:linear-gradient\(145deg,rgba\(17,73,42,\.12\),rgba\(12,59,37,\.2\)\)/);
   assert.match(theme, /\.stage-loadout-shell \.stage-loadout-panel \.stage-loadout-card\.is-selected\s*\{[^}]*background:linear-gradient\(145deg,#426d31,#234a2b\)!important/s);
   assert.match(theme, /\.stage-loadout-shell \.stage-loadout-panel \.stage-loadout-plant-panel[\s\S]*background:[\s\S]*#28563a/);
