@@ -12,13 +12,32 @@ const repo=()=>process.env.STUDIO_GITHUB_REPOSITORY||"waelkamira/FarmVsMonsters"
 const api=(path)=>"https://api.github.com/repos/"+repo()+path;
 const headers=()=>({Authorization:"Bearer "+(process.env.STUDIO_GITHUB_TOKEN||""),Accept:"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28","Content-Type":"application/json"});
 async function github(path,options={},allow404=false){
- const response=await fetch(api(path),{...options,headers:headers(),cache:"no-store"});
- const raw=await response.text();
- let data=null;
- try{data=raw?JSON.parse(raw):null;}catch{}
- if(response.status===404&&allow404)return null;
- if(!response.ok)throw new Error(data?.message||"GitHub request failed ("+response.status+").");
- return data;
+ let lastError=null;
+ for(let attempt=0;attempt<3;attempt+=1){
+  let response,raw="",data=null;
+  try{
+   response=await fetch(api(path),{...options,headers:headers(),cache:"no-store",signal:AbortSignal.timeout(12_000)});
+   raw=await response.text();
+   try{data=raw?JSON.parse(raw):null;}catch{data=null;}
+  }catch(error){
+   lastError=error;
+   if(attempt===2)break;
+   await new Promise(resolve=>setTimeout(resolve,250*(attempt+1)));
+   continue;
+  }
+  if(response.status===404&&allow404)return null;
+  if(response.ok){
+   if(data===null)throw new Error("GitHub returned an empty or invalid JSON response for "+path+".");
+   return data;
+  }
+  const message=data?.message||"GitHub request failed ("+response.status+").";
+  if(![429,502,503,504].includes(response.status)||attempt===2)throw new Error(message);
+  lastError=new Error(message);
+  const retryAfter=Number(response.headers.get("retry-after"));
+  const delay=Number.isFinite(retryAfter)&&retryAfter>0?Math.min(1500,retryAfter*1000):250*(attempt+1);
+  await new Promise(resolve=>setTimeout(resolve,delay));
+ }
+ throw new Error("تعذر الاتصال بـ GitHub لقراءة تصميم شاشة المعركة بعد عدة محاولات: "+(lastError?.message||"انتهت مهلة الاتصال."));
 }
 async function readAll(){
  if(!process.env.STUDIO_GITHUB_TOKEN)throw new Error("STUDIO_GITHUB_TOKEN is required to persist battle HUD layouts.");
