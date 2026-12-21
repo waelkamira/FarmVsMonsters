@@ -219,7 +219,15 @@ export default function StageOneSeedSelectionPage() {
   }
 
   return (
-    <main className="stage-loadout-shell stage-loadout-reference" dir={ar ? "rtl" : "ltr"}>
+    <main
+      className="stage-loadout-shell stage-loadout-reference"
+      dir={ar ? "rtl" : "ltr"}
+    >
+      <div className="stage-loadout-backdrop" aria-hidden="true">
+        <img className="stage-loadout-backdrop-image" src="/assets/items/ui/background.jpeg" alt="" />
+        <div className="stage-loadout-backdrop-atmosphere" />
+        <div className="battlefield-ground-glow" />
+      </div>
       <header className="stage-loadout-topbar">
         <Link href="/stage/1" className="stage-loadout-back">{ar ? "← تفاصيل المرحلة" : "← Stage briefing"}</Link>
         <LanguageToggle />

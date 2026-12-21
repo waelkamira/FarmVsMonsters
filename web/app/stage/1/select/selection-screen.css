@@ -190,3 +190,35 @@
 
 /* Compact icon-only cards: artwork is the focus; cost and selection remain readable. */
 .stage-loadout-card-cost{position:absolute;inset-block-end:3px;inset-inline-start:50%;transform:translateX(-50%);padding:2px 6px;border:1px solid #fff1a366;border-radius:99px;background:#183c2b;color:#ffefad;font-size:.58rem;font-weight:950;white-space:nowrap;line-height:1.2}
+/* Match the farm-world backdrop used by the battlefield instead of the temporary green wash. */
+.stage-loadout-shell{
+  background-color:#6dbd48;
+  background-image:
+    linear-gradient(180deg,rgba(18,68,39,.08),rgba(10,55,34,.18)),
+    url("/assets/items/ui/background.jpeg");
+  background-position:center center;
+  background-repeat:no-repeat;
+  background-size:cover;
+  background-attachment:fixed;
+}
+.stage-loadout-panel{
+  border:1px solid rgba(232,209,138,.76);
+  background:linear-gradient(145deg,rgba(17,73,42,.12),rgba(12,59,37,.2));
+  box-shadow:0 12px 30px rgba(16,54,27,.24);
+  -webkit-backdrop-filter:blur(1px);
+  backdrop-filter:blur(1px);
+}
+.stage-loadout-topbar{
+  filter:drop-shadow(0 3px 5px rgba(13,43,24,.48));
+}
+@media(max-width:700px){
+  .stage-loadout-shell{background-attachment:scroll}
+}
+
+/* Reuse the exact image layer used by the home screen, not a CSS-only gradient approximation. */
+.stage-loadout-shell{position:relative;isolation:isolate;background:transparent!important}
+/* Dedicated, sharp copy of the home-screen battlefield backdrop. Keep it out of the home page stacking context. */
+.stage-loadout-backdrop{position:fixed;z-index:0;inset:0;width:100vw;height:100vh;height:100svh;max-width:none;overflow:hidden;pointer-events:none;isolation:isolate;background:#6dbd48}
+.stage-loadout-shell>:not(.stage-loadout-backdrop){position:relative;z-index:1}
+.stage-loadout-backdrop-image{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover;object-position:center center;filter:saturate(1.18) contrast(1.03) brightness(.9)}
+.stage-loadout-backdrop-atmosphere{position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,rgba(13,48,35,.18),rgba(11,44,34,.05) 45%,rgba(16,47,38,.42)),linear-gradient(0deg,rgba(20,73,35,.55),transparent 55%)}
