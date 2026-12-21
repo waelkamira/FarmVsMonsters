@@ -138,13 +138,16 @@ async function applyStudioBattleHudLayout(scene) {
           button = scene.add.container(element.x, element.y).setDepth(90);
           const face = scene.add.rectangle(0, 0, element.width, element.height, 0x24583b, 0.94).setStrokeStyle(2, 0xe7d28c, 1);
           const label = scene.add.text(0, 0, element.label || "زر جديد", { fontFamily: "Arial", fontSize: "14px", color: "#fff5d5", align: "center", wordWrap: { width: element.width - 12 } }).setOrigin(0.5);
-          button.add([face, label]);
-          button.setData("studioFace", face).setData("studioLabel", label);
+          const hit = scene.add.zone(0, 0, element.width, element.height).setSize(element.width, element.height).setInteractive({ useHandCursor: true });
+          button.add([face, label, hit]);
+          button.setData("studioFace", face).setData("studioLabel", label).setData("studioHit", hit);
           scene[element.id] = button;
         }
         targets = [button];
         const face = button.getData("studioFace");
-        face?.setSize(element.width, element.height).setInteractive({ useHandCursor: true }).removeAllListeners("pointerdown").on("pointerdown", () => invoke[element.action]?.());
+        face?.setSize(element.width, element.height);
+        const hit = button.getData("studioHit");
+        hit?.removeAllListeners("pointerdown").removeInteractive().setSize(element.width, element.height).setInteractive({ useHandCursor: true }).on("pointerdown", () => invoke[element.action]?.());
         button.getData("studioLabel")?.setText(element.label || "زر جديد").setWordWrapWidth(Math.max(20, element.width - 12));
       }
       if (!targets.length) continue;
@@ -170,8 +173,11 @@ async function applyStudioBattleHudLayout(scene) {
           if (!scene.textures.exists(key)) return;
           if (target.type === "Container") {
             target.getData("studioArtwork")?.destroy?.();
+            const custom = element.id.startsWith("custom-button-");
+            const oldFrame = custom ? target.getData("studioFace") : target.list?.find(child => ["Graphics", "Rectangle", "Image"].includes(child.type));
+            if (oldFrame && !custom) oldFrame.setVisible(false);
             const image = scene.add.image(0, 0, key).setDisplaySize(element.width, element.height);
-            target.addAt(image, 0);
+            target.addAt(image, custom ? 1 : 0);
             target.setData("studioArtwork", image);
           } else if (target.setTexture) target.setTexture(key).setDisplaySize(element.width, element.height);
         };
