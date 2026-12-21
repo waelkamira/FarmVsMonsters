@@ -36,8 +36,8 @@
 .stage-loadout-tray-remove{position:absolute;z-index:2;inset-block-start:7px;inset-inline-end:7px;width:36px;height:36px;min-width:36px;min-height:36px;display:grid;place-items:center;border:2px solid #fff9;border-radius:50%;background:#b9362d;color:#fff;font-size:25px;line-height:1;box-shadow:0 2px 5px #071a0b88;cursor:pointer}
 .stage-loadout-tray-remove:hover{filter:brightness(1.15)}
 .stage-loadout-workspace{display:flex;flex-direction:column;gap:12px;min-width:0}
-.stage-loadout-plant-panel,.stage-loadout-enemy-panel{width:min(520px,100%);align-self:flex-start;min-width:0;display:flex;flex-direction:column;gap:6px}
-.stage-loadout-grid,.stage-loadout-enemy-grid{width:100%;display:grid;grid-template-columns:repeat(auto-fill,112px);grid-auto-rows:220px;justify-content:start;align-content:start;align-items:start;gap:10px;overflow:visible;padding:3px}
+.stage-loadout-plant-panel{width:min(1280px,100%);align-self:flex-start;min-width:0;display:flex;flex-direction:column;gap:6px}.stage-loadout-enemy-panel{width:min(520px,100%);align-self:flex-start;min-width:0;display:flex;flex-direction:column;gap:6px}
+.stage-loadout-grid,.stage-loadout-enemy-grid{width:100%;display:grid;grid-template-columns:repeat(auto-fill,112px);grid-auto-rows:220px;justify-content:start;align-content:start;align-items:start;gap:10px;overflow:visible;padding:3px}.stage-loadout-plant-panel .stage-loadout-grid{gap:8px}
 .stage-loadout-card{cursor:pointer;transition:filter .14s,border-color .14s}
 .stage-loadout-card:hover:not(:disabled){filter:brightness(1.15)}
 .stage-loadout-card:disabled{cursor:not-allowed!important;opacity:.5;filter:grayscale(.55)!important}
