@@ -278,8 +278,7 @@ html body .stage-loadout-shell :is([class*="card"],[class*="panel"],[class*="loa
   width:100%;
   height:auto;
   min-height:100svh;
-  overflow-x:hidden;
-  overflow-y:auto;
+  overflow:visible;
   align-items:center;
   gap:12px;
   padding:12px clamp(10px,2vw,28px) 20px;
@@ -303,7 +302,7 @@ html body .stage-loadout-shell :is([class*="card"],[class*="panel"],[class*="loa
   align-items:start;
   gap:8px;
   direction:ltr;
-  overflow-x:auto;
+  overflow:visible;
   padding:2px 2px 6px;
 }
 .stage-loadout-tray-card{
@@ -578,7 +577,7 @@ html body .stage-loadout-shell :is([class*="card"],[class*="panel"],[class*="loa
 @media(max-width:620px){
   .stage-loadout-shell{padding:8px 6px 16px;gap:8px}
   .stage-loadout-panel{padding:8px;border-radius:16px}
-  .stage-loadout-tray-slots{grid-template-columns:repeat(var(--stage-loadout-slots,6),100px)}
+  .stage-loadout-tray-slots{grid-template-columns:repeat(3,100px);justify-content:center}
   .stage-loadout-grid{grid-template-columns:repeat(auto-fit,100px);justify-content:center}
   .stage-loadout-enemy-grid{grid-template-columns:repeat(auto-fit,100px)}
   .stage-loadout-plant-panel,.stage-loadout-enemy-panel{width:100%;padding:7px}
