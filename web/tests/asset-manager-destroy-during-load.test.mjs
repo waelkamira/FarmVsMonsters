@@ -37,6 +37,10 @@ test("destroy during an active audio batch rolls back loaded files before detach
 
   manager.destroy();
   // Phaser may finish the already-started batch after the scene requests teardown.
+  // The batch handlers must stay attached until completion, while manager observers
+  // are detached immediately by destroy().
+  assert.equal(loader.listenerCount("complete"), 1);
+  assert.equal(loader.listenerCount("loaderror"), 1);
   for (const file of queued) audioKeys.add(file.key);
   loader.emit("complete");
 
@@ -46,5 +50,7 @@ test("destroy during an active audio batch rolls back loaded files before detach
   assert.equal(audioCache.exists("defeat"), false);
   assert.equal(manager.getStats().activeGroups.length, 0);
   assert.equal(manager.getStats().referencedAssets, 0);
+  assert.equal(loader.listenerCount("complete"), 0);
+  assert.equal(loader.listenerCount("loaderror"), 0);
   assert.equal(manager.scene, null);
 });
