@@ -23,5 +23,5 @@ test("total counter label is localized for Arabic battle sessions", () => {
 test("counter formatters clamp invalid and out-of-range values", () => {
   assert.equal(formatBattleWaveProgress(0, 99, 4), "W1 · DEFEATED 4/4");
   assert.equal(formatBattleMonsterTotal(-2, 20), "MONSTERS DEFEATED 0/20");
-  assert.equal(formatBattleMonsterTotal(25, 20), "👾 TOTAL 20/20");
+  assert.equal(formatBattleMonsterTotal(25, 20), "MONSTERS DEFEATED 20/20");
 });
