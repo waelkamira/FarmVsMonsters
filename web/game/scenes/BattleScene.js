@@ -113,11 +113,17 @@ async function applyStudioBattleHudLayout(scene) {
     const payload = await response.json();
     const elements = Array.isArray(payload.layout?.elements) ? payload.layout.elements : [];
     const direct = {
-      "energy": [scene.energyBank],\n      "score": [scene.hudLabelTexts?.[0], scene.hudValueTexts?.[0]],\n      "health": [scene.hudLabelTexts?.[1], scene.hudValueTexts?.[1]],\n      "stage-progress": [scene.hudLabelTexts?.[2], scene.hudValueTexts?.[2]],
+      "energy": [scene.energyBank],
+      "score": [scene.hudLabelTexts?.[0], scene.hudValueTexts?.[0]],
+      "health": [scene.hudLabelTexts?.[1], scene.hudValueTexts?.[1]],
+      "stage-progress": [scene.hudLabelTexts?.[2], scene.hudValueTexts?.[2]],
       "wave": [scene.waveProgressFrame, scene.waveProgressTrack, scene.waveProgressFill, scene.waveProgressMarker, scene.waveProgressLabel],
       "monster-count": [scene.waveIcon, scene.waveBadge, scene.waveNumberLabel, scene.waveText],
       "plant-tray": [scene.seedPacketTray],
-      "instruction": [scene.battleInstructionHint],\n      "message": [scene.messageText],\n      "battlefield": [scene.farmBackground],\n      "farmer": [scene.caveman],
+      "instruction": [scene.battleInstructionHint],
+      "message": [scene.messageText],
+      "battlefield": [scene.farmBackground],
+      "farmer": [scene.caveman],
       "pause": [scene.battleMenuControl],
       "menu": [scene.battleMenuControl],
       "audio": [scene.audioButton]
@@ -134,7 +140,8 @@ async function applyStudioBattleHudLayout(scene) {
         target.setVisible(element.visible !== false);
         target.setAlpha(Number.isFinite(element.opacity) ? element.opacity : 1);
         target.setRotation((Number(element.rotation) || 0) * Math.PI / 180);
-        if (["plant-tray", "battlefield"].includes(element.id) && typeof target.setDisplaySize === "function") target.setDisplaySize(element.width, element.height);\n        if (element.id === "farmer" && typeof target.setScale === "function") { const bounds = target.getBounds?.(); if (bounds?.width > 0 && bounds?.height > 0) target.setScale(element.width / bounds.width, element.height / bounds.height); }
+        if (["plant-tray", "battlefield"].includes(element.id) && typeof target.setDisplaySize === "function") target.setDisplaySize(element.width, element.height);
+        if (element.id === "farmer" && typeof target.setScale === "function") { const bounds = target.getBounds?.(); if (bounds?.width > 0 && bounds?.height > 0) target.setScale(element.width / bounds.width, element.height / bounds.height); }
         if (/^plant-card-/.test(element.id) && typeof target.setScale === "function") target.setScale(element.width / 82, element.height / 100);
         if (element.asset?.startsWith("data:image/") && target.setTexture) {
           const key = "studio-battle-hud-" + scene.stageNumber + "-" + element.id;
@@ -1039,7 +1046,8 @@ export default class BattleScene extends Scene {
     this.drawPlantingGrid();
     if (this.studioTestType === "plant") this.createStudioTestPlant();
     this.createHud();
-    createBattleHudButtons(this, translate);\n    applyStudioBattleHudLayout(this);
+    createBattleHudButtons(this, translate);
+    applyStudioBattleHudLayout(this);
     this.createCaveman();
     this.bindInput();
     this.events.once("shutdown", () => {
