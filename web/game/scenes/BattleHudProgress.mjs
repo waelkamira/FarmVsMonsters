@@ -3,7 +3,7 @@ export function formatBattleWaveProgress(wave, defeated, waveSize, locale = "en"
   const safeSize = Math.max(0, Math.floor(Number(waveSize) || 0));
   const safeDefeated = Math.min(safeSize, Math.max(0, Math.floor(Number(defeated) || 0)));
   return locale === "ar"
-    ? "م" + safeWave + " · مهزوم " + safeDefeated + "/" + safeSize
+    ? "الموجة " + safeWave + " · مهزوم " + safeDefeated + "/" + safeSize
     : "W" + safeWave + " · DEFEATED " + safeDefeated + "/" + safeSize;
 }
 
