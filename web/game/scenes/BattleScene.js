@@ -105,7 +105,7 @@ const CELL_H = GRID_HEIGHT / LANES;
 const REFERENCE_CELL_SIZE = 160;
 const CHARACTER_CELL_OCCUPANCY = 0.72;
 // Keep seed packets clear of the top HUD while moving them slightly upward.
-const SEED_PACKET_ROW_Y = 102;
+const SEED_PACKET_ROW_Y = 112;
 // Reversible visual rarity palette for the current monster 01 archetypes.
 // White is the baseline; stronger archetypes receive progressively richer tints.
 const MONSTER_TIER_TINTS = { standard: 0xffffff };
@@ -1487,7 +1487,7 @@ export default class BattleScene extends Scene {
     }
     this.plantCardsByType = {};
     const packetStartX = 164;
-    const packetGap = selectedTypes.length > 5 ? 78 : 90;
+    const packetGap = selectedTypes.length > 5 ? 88 : 96;
     plantOptions.filter((plant) => selectedTypes.includes(plant.type)).forEach((plant, index) => {
       this.plantCardsByType[plant.type] = this.createPlantCard(
         packetStartX + index * packetGap,
@@ -1560,11 +1560,11 @@ export default class BattleScene extends Scene {
     // Plant cards keep their existing glass surface and contents; only the outer frame artwork is removed.
     // Frosted gradient layer is inserted between frame art and interactive/content sprites.
     const cardGlass = this.add.graphics();
-    cardGlass.fillStyle(0x9fe0a2, 0.28); cardGlass.fillRoundedRect(-34, -37, 68, 74, 9);
-    cardGlass.fillStyle(0xffffff, 0.24); cardGlass.fillRoundedRect(-32, -35, 64, 30, 7);
-    cardGlass.fillStyle(0x286b43, 0.12); cardGlass.fillRoundedRect(-32, -2, 64, 36, 7);
-    cardGlass.lineStyle(1.25, 0xffffff, 0.9); cardGlass.strokeRoundedRect(-34, -37, 68, 74, 9);
-    cardGlass.lineStyle(1, 0x286b43, 0.3); cardGlass.strokeRoundedRect(-31, -34, 62, 68, 7);
+    cardGlass.fillStyle(0x9fe0a2, 0.28); cardGlass.fillRoundedRect(-41, -43, 82, 86, 10);
+    cardGlass.fillStyle(0xffffff, 0.24); cardGlass.fillRoundedRect(-39, -41, 78, 35, 8);
+    cardGlass.fillStyle(0x286b43, 0.12); cardGlass.fillRoundedRect(-39, -4, 78, 43, 8);
+    cardGlass.lineStyle(1.5, 0xffffff, 0.9); cardGlass.strokeRoundedRect(-41, -43, 82, 86, 10);
+    cardGlass.lineStyle(1, 0x286b43, 0.3); cardGlass.strokeRoundedRect(-38, -40, 76, 80, 8);
     let icon;
     if (imageKey && this.textures.exists(imageKey)) {
       const studioPlant = this.studioPlantsByType?.[type];
@@ -1600,19 +1600,19 @@ export default class BattleScene extends Scene {
     // imported Atlas frames and makes the cost easy to scan across the row.
     const costBadge = this.add.graphics();
     costBadge.fillStyle(0x173f2b, 0.94);
-    costBadge.fillRoundedRect(-23, 35, 46, 19, 9);
+    costBadge.fillRoundedRect(-27, 42, 54, 21, 10);
     costBadge.lineStyle(1, 0xffe6a1, 0.95);
-    costBadge.strokeRoundedRect(-23, 35, 46, 19, 9);
+    costBadge.strokeRoundedRect(-27, 42, 54, 21, 10);
     costBadge.lineStyle(1, 0xffffff, 0.28);
-    costBadge.strokeRoundedRect(-21, 37, 42, 15, 7);
-    const cost = this.add.text(0, 44.5, locked ? "🔒" : "🍄 " + costLabel, {
-      fontFamily: "Arial", fontSize: "11px", color: "#fff7d6", fontStyle: "bold",
+    costBadge.strokeRoundedRect(-25, 44, 50, 17, 8);
+    const cost = this.add.text(0, 52.5, locked ? "🔒" : "🍄 " + costLabel, {
+      fontFamily: "Arial", fontSize: "12px", color: "#fff7d6", fontStyle: "bold",
       stroke: "#173f2b", strokeThickness: 2, resolution: 2, align: "center"
     }).setOrigin(0.5);
-    const cooldownOverlay = this.add.rectangle(0, -1, 64, 72, 0x1a160f, 0.72).setVisible(false);
-    const cooldownLabel = this.add.text(0, -1, "", { fontFamily: "Arial", fontSize: "20px", color: "#fff4d6", fontStyle: "bold", stroke: "#382312", strokeThickness: 4, resolution: 2 }).setOrigin(0.5).setVisible(false);
+    const cooldownOverlay = this.add.rectangle(0, -1, 78, 84, 0x1a160f, 0.72).setVisible(false);
+    const cooldownLabel = this.add.text(0, -1, "", { fontFamily: "Arial", fontSize: "22px", color: "#fff4d6", fontStyle: "bold", stroke: "#382312", strokeThickness: 4, resolution: 2 }).setOrigin(0.5).setVisible(false);
     card.setData("cooldownOverlay", cooldownOverlay); card.setData("cooldownLabel", cooldownLabel);
-    const panel = this.add.rectangle(0, 0, 80, 92, 0xffffff, 0).setInteractive({ useHandCursor: true });
+    const panel = this.add.rectangle(0, 0, 96, 108, 0xffffff, 0).setInteractive({ useHandCursor: true });
     panel.setData("cooldownOverlay", cooldownOverlay); panel.setData("cooldownLabel", cooldownLabel);
     card.add([cardGlass, panel, icon, costBadge, cost, cooldownOverlay, cooldownLabel]);
     if (locked) card.setAlpha(0.78);
