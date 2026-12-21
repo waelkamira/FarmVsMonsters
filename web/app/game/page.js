@@ -285,7 +285,7 @@ export default function GamePage() {
                   ? <StudioAssetThumbnail asset={plant} src={plant.image} alt="" className="seed-choice-art-media" decorative thumbnailFit="contain" />
                   : <SpriteThumbnail src={plant.image} rows={plant.rows || 1} columns={plant.columns || 1} frameCount={plant.frameCount || 1} alt="" className="seed-choice-art-media" decorative fit="contain" />}
               </span>
-              <span className="seed-choice-cost">🍄 {plant.cost}</span>
+              <span className="seed-choice-cost"><strong>{plant.cost}</strong></span>
             </button>;
           })}
         </div>
@@ -412,6 +412,35 @@ export default function GamePage() {
       .seed-selected-slot-art{width:42px!important;height:42px!important}
       .seed-selected-slot-art img,.seed-selected-slot-art .seed-choice-art-media{width:100%;height:100%;object-fit:contain}
       @media(max-width:600px){.seed-choice-card-reference .seed-choice-art{width:66px!important;height:66px!important;min-height:66px!important}.seed-choice-card-reference{padding:6px 4px!important}.seed-selected-slot-art{width:34px!important;height:34px!important}}
+
+      /* The same canonical 100 × 200 portrait card and mushroom currency frame used by the stage roster. */
+      .seed-packet-grid-reference{grid-template-columns:repeat(auto-fit,100px)!important;justify-content:center;gap:12px!important}
+      .seed-packet-grid-reference .seed-choice-card-reference{
+        box-sizing:border-box;width:100px!important;min-width:100px!important;max-width:100px!important;
+        height:200px!important;min-height:200px!important;max-height:200px!important;
+        padding:2px!important;gap:0!important;justify-content:flex-start!important;overflow:hidden!important;
+      }
+      .seed-packet-grid-reference .seed-choice-card-reference .seed-choice-art{
+        flex:0 0 150px!important;width:90px!important;height:150px!important;min-height:150px!important;
+        margin:2px auto 0;display:grid;place-items:center;overflow:hidden;
+      }
+      .seed-packet-grid-reference .seed-choice-card-reference .seed-choice-art-media{
+        width:90px!important;height:150px!important;max-width:90px!important;max-height:150px!important;object-fit:contain!important;
+      }
+      .seed-packet-grid-reference .seed-choice-card-reference .seed-choice-cost{
+        box-sizing:border-box;position:absolute;inset-inline:0;inset-block-end:0;
+        width:100%;height:39px;margin:0!important;padding:0 12px 1px 42px!important;
+        display:flex!important;align-items:center;justify-content:flex-end;
+        border:0!important;border-radius:0 0 10px 10px!important;
+        background:url("/assets/items/ui/Mushroom currency counter frame.png") center / 100% 100% no-repeat!important;
+        background-image:url("/assets/items/ui/Mushroom currency counter frame.png")!important;
+        background-color:transparent!important;
+        background-position:center;background-repeat:no-repeat;background-size:100% 100%;
+        color:#fff5cb!important;font-size:15px!important;font-weight:1000;line-height:1;
+        text-shadow:0 1px 2px #4b2b0d;direction:ltr;
+      }
+      .seed-packet-grid-reference .seed-choice-card-reference .seed-choice-cost strong{font:inherit}
+      .seed-packet-grid-reference .seed-choice-card-reference .seed-choice-check{z-index:2}
     `}</style>
   </main>;
 }

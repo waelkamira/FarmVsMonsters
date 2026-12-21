@@ -24,6 +24,19 @@ test("sprite-sheet card viewport crops the first frame from Studio artwork", () 
   assert.match(styles, /\.seed-select-art\.is-sprite-sheet img\s*\{[^}]*width:300%;[^}]*height:300%;[^}]*object-position:0 0;/s);
 });
 
+test("plant and monster selector cards use the canonical 100x200 portrait with mushroom currency frame", () => {
+  const stageStyles = readFileSync(new URL("../app/stage/1/select/selection-screen.css", import.meta.url), "utf8");
+  const gamePageSource = readFileSync(new URL("../app/game/page.js", import.meta.url), "utf8");
+  assert.ok(stageStyles.includes(".stage-loadout-card{width:100px!important;min-width:100px!important;max-width:100px!important;height:200px!important;"), "plant cards must be exactly 100x200");
+  assert.ok(stageStyles.includes(".stage-loadout-enemy-card{position:relative;width:100px!important;min-width:100px!important;max-width:100px!important;height:200px!important;"), "monster cards must be exactly 100x200");
+  assert.match(stageStyles, /Mushroom currency counter frame\.png/);
+  assert.match(selectionPage, /stage-loadout-currency-counter is-unpriced/);
+  assert.match(selectionPage, /viewportWidth=\{90\} viewportHeight=\{150\}/);
+  assert.match(gamePageSource, /\.seed-packet-grid-reference \.seed-choice-card-reference\s*\{[^}]*width:100px!important;[^}]*height:200px!important/s);
+  assert.match(gamePageSource, /Mushroom currency counter frame\.png/);
+  assert.match(gamePageSource, /<span className="seed-choice-cost"><strong>\{plant\.cost\}<\/strong><\/span>/);
+});
+
 test("one-frame Studio assets render as complete images without sprite-sheet cropping", () => {
   assert.match(selectionPage, /spriteSheet: Boolean\(plant\.spriteSheet\)/);
   assert.match(selectionPage, /frameCount: Number\(plant\.frameCount\)/);
@@ -98,7 +111,7 @@ test("stage plant selection renders stable LTR counts and the configured stage m
   assert.match(selectionPage, /setSelected\(\[\.\.\.new Set\(validSaved\)\]\.slice\(0, MAX_SEED_PACKETS\)\)/);
   assert.doesNotMatch(selectionPage, /setSelected\(\[\.\.\.new Set\(\[\.\.\.authoredDefaults/);
   assert.match(selectionPage, /تكلفة الطاقة عند زراعة النبتة/);
-  assert.match(selectionPage, />✦ \{plant\.cost\}</);
+  assert.match(selectionPage, /stage-loadout-card-cost"[^>]*><strong>\{plant\.cost\}<\/strong>/);
   assert.match(selectionPage, /monster-1-f6a634ee5961ae00bead443aea7ba9e6a4e0e16a5a929e89d24c304d38c32ecf\.png/);
   const theme = readFileSync(new URL("../app/stage/1/select/selection-screen.css", import.meta.url), "utf8");
   assert.match(theme, /\.stage-loadout-grid\s*\{[^}]*grid-template-columns:repeat\(10,88px\)/s);
@@ -150,7 +163,8 @@ test("Stage 1 plant and monster thumbnails use a true 3:5 portrait canvas", () =
   const sprite = readFileSync(new URL("../app/components/SpriteThumbnail.jsx", import.meta.url), "utf8");
   const studio = readFileSync(new URL("../app/components/StudioAssetThumbnail.jsx", import.meta.url), "utf8");
   assert.match(page, /viewportWidth=\{60\} viewportHeight=\{100\}/);
-  assert.equal((page.match(/viewportWidth=\x7b60\x7d viewportHeight=\x7b100\x7d/g) || []).length, 6);
+  assert.equal((page.match(/viewportWidth=\x7b60\x7d viewportHeight=\x7b100\x7d/g) || []).length, 2);
+  assert.equal((page.match(/viewportWidth=\x7b90\x7d viewportHeight=\x7b150\x7d/g) || []).length, 4);
   assert.equal((page.match(/fitPadding=\x7b2\x7d/g) || []).length, 3);
   assert.equal((page.match(/thumbnailPadding=\x7b2\x7d/g) || []).length, 3);
   assert.match(sprite, /sizeWidth \* fitPadding \/ visibleWidth/);
