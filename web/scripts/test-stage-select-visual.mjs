@@ -76,7 +76,7 @@ try {
       await page.locator(".stage-loadout-backdrop-image").waitFor({ state: "visible" });
       assert.ok(await page.locator(".stage-loadout-backdrop").evaluate((node) => node.getBoundingClientRect().width >= window.innerWidth - 1), "home backdrop must cover the complete viewport width");
       assert.doesNotMatch(await page.locator(".stage-loadout-backdrop-image").evaluate((image) => getComputedStyle(image).filter), /blur\(/, "home background must remain sharp");
-      const blurredSurfaces = await page.locator(".stage-loadout-shell, .stage-loadout-shell *").evaluateAll((nodes) => nodes.filter((node) => getComputedStyle(node).backdropFilter !== "none").map((node) => `${node.tagName.toLowerCase()}.${String(node.className || "").toString().replace(/\s+/g, ".")}`));
+      const blurredSurfaces = await page.locator(".stage-loadout-shell, .stage-loadout-shell *, .language-toggle").evaluateAll((nodes) => nodes.filter((node) => getComputedStyle(node).backdropFilter !== "none").map((node) => `${node.tagName.toLowerCase()}.${String(node.className || "").toString().replace(/\s+/g, ".")}`));
       assert.deepEqual(blurredSurfaces, [], "no selection screen surface may blur the farm background");
       assert.equal(await page.locator(".stage-loadout-backdrop").evaluate((node) => getComputedStyle(node).zIndex), "0", "background must render above the shell background layer");
       assert.equal(await page.locator(".stage-loadout-backdrop-image").evaluate((image) => image.complete && image.naturalWidth > 0), true, "home-screen background image must load successfully");
