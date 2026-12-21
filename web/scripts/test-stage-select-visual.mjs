@@ -73,6 +73,8 @@ try {
       await page.goto("http://127.0.0.1:3000/stage/1/select?stage=1&studioPlaytest=1", { waitUntil: "networkidle" });
       await page.locator(".stage-loadout-card").first().waitFor({ state: "visible" });
       await page.locator(".stage-loadout-enemy-card").first().waitFor({ state: "visible" });
+      await page.locator(".stage-loadout-backdrop-image").waitFor({ state: "visible" });
+      assert.equal(await page.locator(".stage-loadout-backdrop-image").evaluate((image) => image.complete && image.naturalWidth > 0), true, "home-screen background image must load successfully");
       await page.evaluate(() => document.fonts.ready.then(() => true));
       await page.waitForFunction((expected) => document.documentElement.dir === expected, locale === "ar" ? "rtl" : "ltr");
 
