@@ -8,7 +8,7 @@ const editor=read("app/studio/battle-hud/BattleHudEditor.jsx");
 const battle=read("game/scenes/BattleScene.js");
 
 test("battle HUD reads large layout blobs when the Contents API omits inline content",()=>{
- assert.match(route,/if\(!encoded\)[\s\S]*?github\("\/git\/blobs\/"+meta\.sha\)/);
+ assert.match(route,/if\(!encoded\)[\s\S]*?github\("\/git\/blobs\/"\+meta\.sha\)/);
  assert.match(route,/Buffer\.from\(encoded,"base64"\)\.toString\("utf8"\)/);
  assert.match(route,/replace\(\/\\\\n/);
 });
