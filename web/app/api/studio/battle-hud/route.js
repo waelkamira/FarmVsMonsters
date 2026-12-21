@@ -30,12 +30,14 @@ export async function PUT(req){
   if(!stage||!layout||!Array.isArray(layout.elements)||layout.elements.length>100)return NextResponse.json({error:"بيانات التصميم غير صالحة."},{status:400});
   for(const item of layout.elements){
    if(!item||typeof item.id!=="string"||item.id.length>120||![item.x,item.y,item.width,item.height,item.rotation,item.z,item.opacity].every(Number.isFinite)||item.width<1||item.height<1||item.width>4000||item.height>4000||item.x<0||item.x>1120||item.y<0||item.y>700||item.opacity<0||item.opacity>1||typeof item.visible!=="boolean")return NextResponse.json({error:"يوجد عنصر بقيم موضع أو حجم غير صالحة."},{status:400});
-   if(typeof item.asset==="string"&&item.asset.length>5_000_000)return NextResponse.json({error:"حجم الصورة المضمنة كبير جداً."},{status:413});\n   if(item.id.startsWith("custom-button-")&&!["pause","settings","speed","audio","journal","inventory","plants","phases","monsters"].includes(item.action))return NextResponse.json({error:"وظيفة الزر غير مدعومة."},{status:400});
+   if(typeof item.asset==="string"&&item.asset.length>5_000_000)return NextResponse.json({error:"حجم الصورة المضمنة كبير جداً."},{status:413});
+   if(item.id.startsWith("custom-button-")&&!["pause","settings","speed","audio","journal","inventory","plants","phases","monsters"].includes(item.action))return NextResponse.json({error:"وظيفة الزر غير مدعومة."},{status:400});
   }
   const current=await readAll();
   if((body.sha||null)!==current.sha)return NextResponse.json({error:"تغير التصميم على فرع Studio. أعد تحميله قبل الحفظ."},{status:409});
   const layouts={...current.layouts,[String(stage)]:{...layout,stage,version:1}};
-  const response=await fetch("https://api.github.com/repos/"+repo()+"/contents/"+FILE,{method:"PUT",headers:headers(),cache:"no-store",body:JSON.stringify({message:"studio: update battle HUD layout for stage "+stage,content:Buffer.from(JSON.stringify(layouts,null,2)+"\n","utf8").toString("base64"),...(current.sha?{sha:current.sha}:{}),branch:branch()})});
+  const response=await fetch("https://api.github.com/repos/"+repo()+"/contents/"+FILE,{method:"PUT",headers:headers(),cache:"no-store",body:JSON.stringify({message:"studio: update battle HUD layout for stage "+stage,content:Buffer.from(JSON.stringify(layouts,null,2)+"
+","utf8").toString("base64"),...(current.sha?{sha:current.sha}:{}),branch:branch()})});
   if(response.status===409||response.status===422)return NextResponse.json({error:"تعارض في حفظ تصميم شاشة المعركة. أعد تحميل التصميم."},{status:409});
   if(!response.ok)return NextResponse.json({error:"فشل حفظ التصميم على فرع Studio ("+response.status+")."},{status:502});
   const result=await response.json();
