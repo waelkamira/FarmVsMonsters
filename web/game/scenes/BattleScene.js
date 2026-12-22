@@ -1,4 +1,5 @@
 import { Scene, Input, Math as PhaserMath } from "phaser";
+import { loadBattleHudDraft } from "../studio/battleHudDraftStore.mjs";
 import { createBattleHudButtons } from "./BattleHudButtons.js";
 import { formatBattleWaveProgress } from "./BattleHudProgress.mjs";
 import { calculateSeedCardIconLayout } from "./SeedCardIconLayout.mjs";
@@ -108,25 +109,40 @@ const CHARACTER_CELL_OCCUPANCY = 0.72;
 const SEED_PACKET_ROW_Y = 144;
 async function applyStudioBattleHudLayout(scene) {
   try {
-    const response = await fetch("/api/studio/battle-hud?stage=" + scene.stageNumber, { cache: "no-store", credentials: "same-origin" });
-    const raw = await response.text();
     let payload = null;
-    try { payload = raw ? JSON.parse(raw) : null; }
-    catch {
-      console.warn("[BattleHUD] Layout API returned a non-JSON response", response.status);
-      return;
+    try {
+      const response = await fetch("/api/studio/battle-hud?stage=" + scene.stageNumber, { cache: "no-store", credentials: "same-origin" });
+      const raw = await response.text();
+      try { payload = raw ? JSON.parse(raw) : null; }
+      catch {
+        console.warn("[BattleHUD] Layout API returned a non-JSON response", response.status);
+      }
+      if (!response.ok || !payload || typeof payload !== "object") {
+        console.warn("[BattleHUD] Layout API could not load this stage", response.status, payload?.error || "Empty response");
+        payload = null;
+      }
+    } catch (error) {
+      console.warn("[BattleHUD] Layout API request failed; checking the local Studio preview draft", error);
     }
-    if (!response.ok || !payload || typeof payload !== "object") {
-      console.warn("[BattleHUD] Layout API could not load this stage", response.status, payload?.error || "Empty response");
-      return;
+    let activeLayout = payload?.layout || {};
+    const studioPreview = new URLSearchParams(window.location.search).get("studioHudPreview") === "1";
+    if (studioPreview) {
+      try {
+        const draft = await loadBattleHudDraft();
+        const stageKey = String(scene.stageNumber);
+        const changedStages = Array.isArray(draft?.changedStages) ? draft.changedStages.map(String) : Object.keys(draft?.layouts || {});
+        if (changedStages.includes(stageKey) && draft?.layouts?.[stageKey]) activeLayout = draft.layouts[stageKey];
+      } catch (error) {
+        console.warn("[BattleHUD] Could not read the local Studio preview draft", error);
+      }
     }
-    const elements = Array.isArray(payload.layout?.elements) ? payload.layout.elements : [];
-    const backgroundAsset = payload.layout?.background;
+    const elements = Array.isArray(activeLayout.elements) ? activeLayout.elements : [];
+    const backgroundAsset = activeLayout.background;
     if (typeof backgroundAsset === "string" && ((backgroundAsset.startsWith("data:image/") && backgroundAsset.includes(";base64,")) || ((backgroundAsset.startsWith("/assets/") || backgroundAsset.startsWith("/api/studio/assets?preview=") || backgroundAsset.startsWith("/api/studio/battle-hud?asset=")) && !backgroundAsset.includes("..")))) {
       const backgroundKey = "studio-battle-hud-background-" + scene.stageNumber;
       const applyBackground = () => {
         if (!scene.sys?.isActive() || !scene.farmBackground?.active || !scene.textures.exists(backgroundKey)) return false;
-        scene.farmBackground.setTexture(backgroundKey).setDisplaySize(1120, 597.33).setPosition(560, 340).setDepth(-5);
+        scene.farmBackground.setTexture(backgroundKey).setDisplaySize(1120, 700).setPosition(560, 350).setDepth(-5);
         return true;
       };
       if (!scene.textures.exists(backgroundKey)) {
@@ -192,7 +208,7 @@ async function applyStudioBattleHudLayout(scene) {
       wave: [scene.waveProgressFrame, scene.waveProgressTrack, scene.waveProgressFill, scene.waveProgressMarker, scene.waveProgressLabel],
       "monster-count": [scene.waveIcon, scene.waveBadge, scene.waveNumberLabel, scene.waveText],
       "plant-tray": [scene.seedPacketTray], instruction: [scene.battleInstructionHint], message: [scene.messageText],
-      battlefield: [scene.farmBackground], farmer: [scene.caveman], menu: [scene.battleMenuControl], audio: [scene.audioButton]
+      farmer: [scene.caveman], menu: [scene.battleMenuControl], audio: [scene.audioButton]
     };
     const plantCards = Object.values(scene.plantCardsByType || {});
     const invoke = {
