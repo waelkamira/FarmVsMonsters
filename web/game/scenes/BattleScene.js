@@ -406,7 +406,18 @@ async function applyStudioBattleHudLayout(scene, overrideLayout = null) {
     if (new URLSearchParams(window.location.search).get("studioHudEditor") === "1" && window.parent !== window) {
       window.parent.postMessage({ type: "farm-studio-battle-hud-bindings", stage: scene.stageNumber, elements: boundElements, missing: missingElements }, window.location.origin);
     }
-  } catch (error) { console.warn("Studio battle HUD layout could not be applied.", error); }
+  } catch (error) {
+    const message = error?.message || String(error);
+    console.warn("Studio battle HUD layout could not be applied.", error);
+    if (new URLSearchParams(window.location.search).get("studioHudEditor") === "1" && window.parent !== window) {
+      window.parent.postMessage({
+        type: "farm-studio-battle-scene-error",
+        stage: scene.stageNumber,
+        phase: "hud-layout",
+        message: message.slice(0, 240)
+      }, window.location.origin);
+    }
+  }
 }
 // Reversible visual rarity palette for the current monster 01 archetypes.
 // White is the baseline; stronger archetypes receive progressively richer tints.
