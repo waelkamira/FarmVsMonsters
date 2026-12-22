@@ -95,7 +95,6 @@ try {
   await page.route("**/assets/studio-monster-catalog.json", (route) =>
     route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(publishedMonsters) }));
 
-  await page.goto("http://127.0.0.1:3000/", { waitUntil: "domcontentloaded" });
   const html = `<!doctype html>
 <html lang="ar" dir="rtl">
 <head><meta charset="utf-8"><style>html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101b14}iframe{display:block;width:1120px;height:680px;border:0;margin:0 auto}</style></head>
@@ -115,7 +114,13 @@ try {
 </script>
 <iframe id="battle" src="/game?stage=1&studioHudPreview=1&studioHudEditor=1" title="Live Phaser Battle HUD Stage 1"></iframe>
 </body></html>`;
-  await page.setContent(html, { waitUntil: "domcontentloaded" });
+  const harnessUrl = "http://127.0.0.1:3000/__battle-hud-live-preview";
+  await page.route(harnessUrl, (route) => route.fulfill({
+    status: 200,
+    contentType: "text/html; charset=utf-8",
+    body: html
+  }));
+  await page.goto(harnessUrl, { waitUntil: "domcontentloaded" });
   const frame = page.frameLocator("#battle");
   const canvas = frame.locator("canvas");
   try {
