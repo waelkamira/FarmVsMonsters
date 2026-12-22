@@ -60,6 +60,8 @@ jobs:
         run: npm run build
 
       - name: Start production server for stage selector visual regression
+        env:
+          STUDIO_ALLOWED_IPS: 127.0.0.1
         run: |
           npm start -- --hostname 127.0.0.1 > /tmp/fvm-next.log 2>&1 &
           echo $! > /tmp/fvm-next.pid
@@ -74,6 +76,17 @@ jobs:
 
       - name: Capture Stage 1 selector at desktop resolutions
         run: node scripts/test-stage-select-visual.mjs
+
+      - name: Capture and verify the live Phaser Battle HUD preview
+        run: node scripts/test-battle-hud-live-preview.mjs
+
+      - name: Upload live Battle HUD screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: battle-hud-live-phaser-preview
+          path: web/artifacts/battle-hud/*.png
+          if-no-files-found: warn
 
       - name: Upload Stage 1 selector screenshots
         if: always()

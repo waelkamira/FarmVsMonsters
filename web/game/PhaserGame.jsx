@@ -75,6 +75,23 @@ export default function PhaserGame({ studioHudEditorPreview = false } = {}) {
       setErrorMessage("");
       setStatus("ready");
     };
+    const forwardRuntimeError = (phase, message) => {
+      if (new URLSearchParams(window.location.search).get("studioHudPreview") !== "1" || window.parent === window) return;
+      window.parent.postMessage({
+        type: "farm-studio-battle-scene-error",
+        stage: Number(new URLSearchParams(window.location.search).get("stage")) || 1,
+        phase,
+        message: String(message || "Unknown browser runtime error").slice(0, 240)
+      }, window.location.origin);
+    };
+    const handleWindowError = (event) => {
+      forwardRuntimeError("window-error", event.message || event.error?.message || "Uncaught browser error");
+    };
+    const handleUnhandledRejection = (event) => {
+      forwardRuntimeError("unhandled-rejection", event.reason?.message || event.reason || "Unhandled promise rejection");
+    };
+    window.addEventListener("error", handleWindowError);
+    window.addEventListener("unhandledrejection", handleUnhandledRejection);
     window.addEventListener("farm-battle-scene-error", handleBattleSceneError);
     window.addEventListener("farm-battle-scene-ready", handleBattleSceneReady);
 
@@ -110,8 +127,12 @@ export default function PhaserGame({ studioHudEditorPreview = false } = {}) {
 
         sceneStartupTimer = window.setTimeout(() => {
           if (cancelled) return;
-          setErrorMessage("Phaser initialized, but BattleScene did not finish create() within 20 seconds. Check browser console and failed network requests.");
+          const message = "Phaser initialized, but BattleScene did not finish create() within 20 seconds. Check browser console and failed network requests.";
+          setErrorMessage(message);
           setStatus("error");
+          if (new URLSearchParams(window.location.search).get("studioHudPreview") === "1" && window.parent !== window) {
+            window.parent.postMessage({ type: "farm-studio-battle-scene-error", stage: Number(new URLSearchParams(window.location.search).get("stage")) || 1, phase: "startup-timeout", message }, window.location.origin);
+          }
         }, 20000);
       } catch (error) {
         showError(error);
@@ -120,6 +141,8 @@ export default function PhaserGame({ studioHudEditorPreview = false } = {}) {
 
     return () => {
       cancelled = true;
+      window.removeEventListener("error", handleWindowError);
+      window.removeEventListener("unhandledrejection", handleUnhandledRejection);
       window.removeEventListener("farm-battle-scene-error", handleBattleSceneError);
       window.removeEventListener("farm-battle-scene-ready", handleBattleSceneReady);
       if (sceneStartupTimer) window.clearTimeout(sceneStartupTimer);

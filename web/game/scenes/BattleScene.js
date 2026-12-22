@@ -156,6 +156,15 @@ async function applyStudioBattleHudLayout(scene, overrideLayout = null) {
     if (applyVersion !== scene.studioHudLayoutApplyVersion) return;
     const elements = Array.isArray(activeLayout.elements) ? activeLayout.elements : [];
     const backgroundAsset = activeLayout.background;
+    const reportStudioHudError = (phase, message) => {
+      if (!studioPreview || new URLSearchParams(window.location.search).get("studioHudEditor") !== "1" || window.parent === window) return;
+      window.parent.postMessage({
+        type: "farm-studio-battle-scene-error",
+        stage: scene.stageNumber,
+        phase,
+        message: String(message || "Unknown HUD asset error").slice(0, 240)
+      }, window.location.origin);
+    };
     if (typeof backgroundAsset === "string" && ((backgroundAsset.startsWith("data:image/") && backgroundAsset.includes(";base64,")) || ((backgroundAsset.startsWith("/assets/") || backgroundAsset.startsWith("/api/studio/assets?preview=") || backgroundAsset.startsWith("/api/studio/battle-hud?asset=")) && !backgroundAsset.includes("..")))) {
       if (scene.studioHudBackgroundSource !== backgroundAsset) {
         scene.studioHudBackgroundVersion = (scene.studioHudBackgroundVersion || 0) + 1;
@@ -178,24 +187,19 @@ async function applyStudioBattleHudLayout(scene, overrideLayout = null) {
             : await fetch(backgroundAsset, { cache: "no-store", credentials: "same-origin" });
           if (assetResponse && !assetResponse.ok) {
             const responseText = (await assetResponse.text()).slice(0, 240);
-            console.error(
-              "[BattleHUD] Stage background request failed: " +
-              "stage=" + scene.stageNumber +
-              " url=" + backgroundAsset +
-              " status=" + assetResponse.status +
-              " statusText=" + (assetResponse.statusText || "unknown") +
-              " contentType=" + (assetResponse.headers.get("content-type") || "missing") +
-              " response=" + (responseText || "<empty response body>")
-            );
+            const message = "Stage background request failed: HTTP " + assetResponse.status + " " +
+              (assetResponse.statusText || "unknown") + "; content-type=" +
+              (assetResponse.headers.get("content-type") || "missing") + "; response=" +
+              (responseText || "<empty response body>");
+            console.error("[BattleHUD] " + message, { stage: scene.stageNumber, url: backgroundAsset });
+            reportStudioHudError("stage-background-http", message);
           } else {
             const blob = assetResponse ? await assetResponse.blob() : null;
             const contentType = blob?.type || backgroundAsset.slice(5, backgroundAsset.indexOf(";"));
             if (blob && (!contentType.startsWith("image/") || blob.size === 0)) {
-              console.error("[BattleHUD] Stage background response is not a usable image", {
-                stage: scene.stageNumber,
-                contentType,
-                bytes: blob.size
-              });
+              const message = "Stage background response is not a usable image (" + contentType + ", " + blob.size + " bytes).";
+              console.error("[BattleHUD] " + message, { stage: scene.stageNumber });
+              reportStudioHudError("stage-background-response", message);
             } else {
               const image = new Image();
               const objectUrl = blob ? URL.createObjectURL(blob) : backgroundAsset;
@@ -207,21 +211,21 @@ async function applyStudioBattleHudLayout(scene, overrideLayout = null) {
               };
               image.onerror = () => {
                 if (blob) URL.revokeObjectURL(objectUrl);
-                console.error("[BattleHUD] Browser could not decode stage background image", {
+                const message = "Browser could not decode stage background image (" + contentType + ").";
+                console.error("[BattleHUD] " + message, {
                   stage: scene.stageNumber,
-                  contentType,
                   bytes: blob?.size ?? null,
                   source: blob ? "fetched-blob" : "data-url"
                 });
+                reportStudioHudError("stage-background-decode", message);
               };
               image.src = objectUrl;
             }
           }
         } catch (error) {
-          console.error("[BattleHUD] Stage background loading failed", {
-            stage: scene.stageNumber,
-            message: error?.message || String(error)
-          });
+          const message = "Stage background loading failed: " + (error?.message || String(error));
+          console.error("[BattleHUD] " + message, { stage: scene.stageNumber });
+          reportStudioHudError("stage-background-fetch", message);
         }
       } else {
         applyBackground();
@@ -236,14 +240,19 @@ async function applyStudioBattleHudLayout(scene, overrideLayout = null) {
 
     if (applyVersion !== scene.studioHudLayoutApplyVersion) return;
     const direct = {
-      energy: [scene.energyBank], score: [scene.hudLabelTexts?.[0], scene.hudValueTexts?.[0]],
-      health: [scene.hudLabelTexts?.[1], scene.hudValueTexts?.[1]], "stage-progress": [scene.hudLabelTexts?.[2], scene.hudValueTexts?.[2]],
+      energy: [scene.energyBank],
+      score: [scene.hudCounterFrames?.[0], scene.hudCounterHighlights?.[0], scene.hudLabelTexts?.[0], scene.hudValueTexts?.[0]],
+      health: [scene.hudCounterFrames?.[1], scene.hudCounterHighlights?.[1], scene.hudLabelTexts?.[1], scene.hudValueTexts?.[1]],
+      "stage-progress": [scene.hudCounterFrames?.[2], scene.hudCounterHighlights?.[2], scene.hudLabelTexts?.[2], scene.hudValueTexts?.[2]],
+      defeated: [scene.hudCounterFrames?.[3], scene.hudCounterHighlights?.[3], scene.hudLabelTexts?.[3], scene.hudValueTexts?.[3]],
       wave: [scene.waveProgressFrame, scene.waveProgressTrack, scene.waveProgressFill, scene.waveProgressMarker, scene.waveProgressLabel],
       "monster-count": [scene.waveIcon, scene.waveBadge, scene.waveNumberLabel, scene.waveText],
       "plant-tray": [scene.seedPacketTray], instruction: [scene.battleInstructionHint], message: [scene.messageText],
       farmer: [scene.caveman], menu: [scene.battleMenuControl], audio: []
     };
     const plantCards = Object.values(scene.plantCardsByType || {});
+    const boundElements = [];
+    const missingElements = [];
     const invoke = {
       pause: () => scene.pauseGame?.(), settings: () => scene.openSettingsMenu?.(), speed: () => scene.toggleBattleSpeed?.(),
       audio: () => scene.openAudioMenu?.(), journal: () => scene.toggleCollectionMenu?.(), inventory: () => scene.openInventory?.(),
@@ -255,19 +264,17 @@ async function applyStudioBattleHudLayout(scene, overrideLayout = null) {
         const card = element.plantId ? scene.plantCardsByType?.[canonicalPlantId(element.plantId)] : plantCards[Number(element.id.split("-").pop()) - 1];
         if (card?.active) targets = [card];
       }
-      if (element.id.startsWith("custom-image-")) {
+      if (element.id === "custom-image" || element.id.startsWith("custom-image-")) {
+        if (typeof element.asset !== "string" || !element.asset) {
+          missingElements.push({ id: element.id, reason: "Custom image has no uploaded artwork; no placeholder is rendered." });
+          continue;
+        }
         let imageElement = scene[element.id];
         if (!imageElement?.active) {
-          imageElement = scene.add.container(element.x, element.y).setDepth(90);
-          const face = scene.add.rectangle(0, 0, element.width, element.height, 0x1e5036, 0.72)
-            .setStrokeStyle(2, 0xe7d28c, 0.9);
-          const label = scene.add.text(0, 0, "صورة مخصصة", {
-            fontFamily: "Arial", fontSize: "13px", color: "#fff5d5", align: "center",
-            wordWrap: { width: Math.max(20, element.width - 12) }
-          }).setOrigin(0.5);
+          imageElement = scene.add.container(element.x, element.y).setDepth(90).setSize(element.width, element.height);
           const hit = scene.add.zone(0, 0, element.width, element.height).setSize(element.width, element.height);
-          imageElement.add([face, label, hit]);
-          imageElement.setData("studioFace", face).setData("studioLabel", label).setData("studioHit", hit);
+          imageElement.add(hit);
+          imageElement.setData("studioHit", hit);
           scene[element.id] = imageElement;
         }
         targets = [imageElement];
@@ -290,7 +297,10 @@ async function applyStudioBattleHudLayout(scene, overrideLayout = null) {
         hit?.removeAllListeners("pointerdown").removeInteractive().setSize(element.width, element.height).setInteractive({ useHandCursor: true }).on("pointerdown", () => invoke[element.action]?.());
         button.getData("studioLabel")?.setText(element.label || "زر جديد").setWordWrapWidth(Math.max(20, element.width - 12));
       }
-      if (!targets.length) continue;
+      if (!targets.length) {
+        missingElements.push({ id: element.id, reason: "No live Phaser object matched this HUD element." });
+        continue;
+      }
       const baselines = scene.studioHudElementBaselines || (scene.studioHudElementBaselines = {});
       let baseline = baselines[element.id];
       if (!baseline || baseline.targets.length !== targets.length) {
@@ -308,10 +318,8 @@ async function applyStudioBattleHudLayout(scene, overrideLayout = null) {
       const scaleX = baseline.width > 0 ? element.width / baseline.width : 1;
       const scaleY = baseline.height > 0 ? element.height / baseline.height : 1;
       targets.forEach((target, targetIndex) => {
-        if (element.id.startsWith("custom-image-")) {
-          target.setScale(1);
-          target.getData("studioFace")?.setSize(element.width, element.height);
-          target.getData("studioLabel")?.setWordWrapWidth(Math.max(20, element.width - 12));
+        if (element.id === "custom-image" || element.id.startsWith("custom-image-")) {
+          target.setScale(1).setSize(element.width, element.height);
           target.getData("studioHit")?.setSize(element.width, element.height);
         }
         const originalPosition = baseline.targets[targetIndex];
@@ -332,11 +340,12 @@ async function applyStudioBattleHudLayout(scene, overrideLayout = null) {
           }
         }
         target.setPosition(element.x + (originalPosition.x - baseline.centerX), element.y + (originalPosition.y - baseline.centerY));
-        target.setVisible(element.visible !== false).setAlpha(Number.isFinite(element.opacity) ? element.opacity : 1);
+        const emptyEditorStatusMessage = scene.isStudioHudEditorPreview && element.id === "message" && !String(target.text || "").trim();
+        target.setVisible(element.visible !== false && !emptyEditorStatusMessage).setAlpha(Number.isFinite(element.opacity) ? element.opacity : 1);
         target.setRotation((Number(element.rotation) || 0) * Math.PI / 180);
         target.setDepth(50 + (Number(element.z) || 0));
         if (target.setDisplaySize && ["plant-tray", "battlefield"].includes(element.id)) target.setDisplaySize(element.width, element.height);
-        else if (target.setScale && !element.id.startsWith("custom-button-") && !element.id.startsWith("custom-image-")) {
+        else if (target.setScale && !element.id.startsWith("custom-button-") && element.id !== "custom-image" && !element.id.startsWith("custom-image-")) {
           target.setScale(originalPosition.scaleX * scaleX, originalPosition.scaleY * scaleY);
         }
       });
@@ -358,6 +367,16 @@ async function applyStudioBattleHudLayout(scene, overrideLayout = null) {
             if (custom) {
               target.getData("studioFace")?.setVisible(false);
               target.getData("studioLabel")?.setVisible(false);
+            } else if (element.id.startsWith("plant-card-")) {
+              const plantArtwork = target.getData("plantArtwork");
+              plantArtwork?.setVisible(false);
+              // Keep artwork dimensions in the card's original local space;
+              // the card container scale below applies the editor resize once.
+              const image = scene.add.image(0, 0, key).setDisplaySize(72, 70);
+              const artworkIndex = plantArtwork ? target.list.indexOf(plantArtwork) + 1 : 1;
+              target.addAt(image, Math.max(0, artworkIndex));
+              target.setData("studioArtwork", image);
+              return;
             } else {
               for (const child of [...(target.list || [])]) {
                 if (child === target.getData("studioHit") || child.type === "Zone") continue;
@@ -375,12 +394,74 @@ async function applyStudioBattleHudLayout(scene, overrideLayout = null) {
         else {
           const image = new Image();
           image.onload = () => { if (!scene.sys?.isActive()) return; if (!scene.textures.exists(key)) scene.textures.addImage(key, image); applyTexture(); };
-          image.onerror = () => console.error("[BattleHUD] Failed to load uploaded element image", scene.stageNumber, element.id);
+          image.onerror = () => {
+            const message = "Uploaded HUD image failed to load for element " + element.id + " in stage " + scene.stageNumber + ".";
+            console.error("[BattleHUD] " + message);
+            if (new URLSearchParams(window.location.search).get("studioHudEditor") === "1" && window.parent !== window) {
+              window.parent.postMessage({
+                type: "farm-studio-battle-scene-error",
+                stage: scene.stageNumber,
+                phase: "asset-load",
+                message
+              }, window.location.origin);
+            }
+          };
           image.src = element.asset;
         }
       }
+      const targetBounds = targets.map(target => target.getBounds?.()).filter(Boolean);
+      if (targetBounds.length) {
+        const left = Math.min(...targetBounds.map(bounds => bounds.left));
+        const top = Math.min(...targetBounds.map(bounds => bounds.top));
+        const right = Math.max(...targetBounds.map(bounds => bounds.right));
+        const bottom = Math.max(...targetBounds.map(bounds => bounds.bottom));
+        const primaryTarget = targets[0];
+        const liveValues = {
+          energy: scene.energyValueText?.text,
+          score: scene.hudValueTexts?.[0]?.text,
+          health: scene.hudValueTexts?.[1]?.text,
+          "stage-progress": scene.hudValueTexts?.[2]?.text,
+          defeated: scene.hudValueTexts?.[3]?.text,
+          wave: scene.waveProgressLabel?.text,
+          "monster-count": scene.waveText?.text
+        };
+        const plantArtwork = primaryTarget?.getData?.("plantArtwork");
+        boundElements.push({
+          id: element.id,
+          x: (left + right) / 2,
+          y: (top + bottom) / 2,
+          width: right - left,
+          height: bottom - top,
+          targetCount: targets.length,
+          targetTypes: targets.map(target => target.type || target.constructor?.name || "PhaserObject"),
+          liveValue: liveValues[element.id] == null ? "" : String(liveValues[element.id]),
+          plantId: element.plantId || "",
+          plantName: primaryTarget?.getData?.("plantName")?.text || "",
+          plantCost: primaryTarget?.getData?.("plantCost")?.text || "",
+          plantTextureKey: plantArtwork?.texture?.key || "",
+          plantArtworkVisible: Boolean(plantArtwork?.visible)
+        });
+      } else {
+        missingElements.push({ id: element.id, reason: "The live Phaser object has no measurable bounds." });
+      }
     }
-  } catch (error) { console.warn("Studio battle HUD layout could not be applied.", error); }
+    scene.studioHudElementBindings = boundElements;
+    scene.studioHudElementBindingIssues = missingElements;
+    if (new URLSearchParams(window.location.search).get("studioHudEditor") === "1" && window.parent !== window) {
+      window.parent.postMessage({ type: "farm-studio-battle-hud-bindings", stage: scene.stageNumber, elements: boundElements, missing: missingElements }, window.location.origin);
+    }
+  } catch (error) {
+    const message = error?.message || String(error);
+    console.warn("Studio battle HUD layout could not be applied.", error);
+    if (new URLSearchParams(window.location.search).get("studioHudEditor") === "1" && window.parent !== window) {
+      window.parent.postMessage({
+        type: "farm-studio-battle-scene-error",
+        stage: scene.stageNumber,
+        phase: "hud-layout",
+        message: message.slice(0, 240)
+      }, window.location.origin);
+    }
+  }
 }
 // Reversible visual rarity palette for the current monster 01 archetypes.
 // White is the baseline; stronger archetypes receive progressively richer tints.
@@ -437,7 +518,6 @@ export default class BattleScene extends Scene {
     this.load.image("hud-settings-button", "/assets/items/ui/Round wooden settings button with golden gear.png");
     this.load.image("hud-speed-button", "/assets/items/ui/Round wooden speed button with fast-forward symbol.png");
     this.load.image("hud-health-icon", "/assets/items/ui/Cute farm-house health icon.png");
-    this.load.image("hud-decorations", "/assets/items/ui/Decorative fantasy leaves, mushrooms and golden ornaments as one grouped asset.png");
     this.load.image("battle-hud-loadout", "/assets/battle-hud/loadout-dock.svg");
     this.load.image("battle-hud-card-ready", "/assets/battle-hud/plant-card-ready.svg");
     this.load.image("battle-hud-card-selected", "/assets/battle-hud/plant-card-selected.svg");
@@ -987,6 +1067,25 @@ export default class BattleScene extends Scene {
       return definitions.length > 0 && registered === definitions.length;
     };
     this.studioPlantsByType = Object.fromEntries(this.studioPlants.map((plant) => [plant.runtimeType || canonicalPlantId(plant.id), plant]));
+    const missingStagePlantAssets = this.stagePlantEntries.filter((entry) => {
+      const studioPlant = this.studioPlantsByType[canonicalPlantId(entry.id)];
+      return !studioPlant || !this.textures.exists(studioPlant.textureKey);
+    });
+    if (missingStagePlantAssets.length) {
+      const missingIds = missingStagePlantAssets.map((entry) => entry.id).join(", ");
+      console.error("[BattleHUD] Stage plants are missing loaded Studio textures", {
+        stage: this.stageNumber,
+        plantIds: missingStagePlantAssets.map((entry) => entry.id)
+      });
+      if (this.isStudioHudEditorPreview && window.parent !== window) {
+        window.parent.postMessage({
+          type: "farm-studio-battle-scene-error",
+          stage: this.stageNumber,
+          phase: "plant-assets",
+          message: "Stage " + this.stageNumber + " plant textures did not load: " + missingIds
+        }, window.location.origin);
+      }
+    }
     this.stagePlantEntries = this.stagePlantEntries.filter((entry) => {
       const studioPlant = this.studioPlantsByType[canonicalPlantId(entry.id)];
       return Boolean(studioPlant && this.textures.exists(studioPlant.textureKey));
@@ -1285,10 +1384,15 @@ export default class BattleScene extends Scene {
       this.stopBackgroundMusic();
     });
     this.refreshHud();
-    this.setMessage(this.farmBackground
-      ? "Choose a plant card, then click an empty soil cell. Pineapple, Hazelnut and Mango attack; Pumpkin blocks."
-      : "Temporary farm art active. Choose a plant card, then click an empty soil cell.");
-    this.showWaveAnnouncement(1);
+    if (this.isStudioHudEditorPreview) {
+      this.messageText?.setText("");
+      this.waveBanner?.setVisible(false);
+    } else {
+      this.setMessage(this.farmBackground
+        ? "Choose a plant card, then click an empty soil cell. Pineapple, Hazelnut and Mango attack; Pumpkin blocks."
+        : "Temporary farm art active. Choose a plant card, then click an empty soil cell.");
+      this.showWaveAnnouncement(1);
+    }
   }
 
   drawField() {
@@ -1621,9 +1725,10 @@ export default class BattleScene extends Scene {
     const barY = 30;
     // Live counters keep their individual green-glass frames; no enclosing brown rail.
     const glass = (x, width) => {
-      this.add.rectangle(x, barY, width, 42, 0x24583b, 0.78)
+      const frame = this.add.rectangle(x, barY, width, 42, 0x24583b, 0.78)
         .setStrokeStyle(1.4, 0xdaf4d6, 0.72).setDepth(42);
-      this.add.rectangle(x, barY - 12, width - 8, 14, 0xffffff, 0.07).setDepth(43);
+      const highlight = this.add.rectangle(x, barY - 12, width - 8, 14, 0xffffff, 0.07).setDepth(43);
+      return { frame, highlight };
     };
 
     this.energyBank = this.add.container(82, barY).setDepth(44);
@@ -1644,8 +1749,12 @@ export default class BattleScene extends Scene {
       { x: 362, width: 88 },
       { x: 458, width: 96 },
     ];
+    this.hudCounterFrames = [];
+    this.hudCounterHighlights = [];
     this.hudLabelTexts = counters.map((counter) => {
-      glass(counter.x + counter.width / 2, counter.width);
+      const frame = glass(counter.x + counter.width / 2, counter.width);
+      this.hudCounterFrames.push(frame.frame);
+      this.hudCounterHighlights.push(frame.highlight);
       return this.add.text(counter.x + counter.width / 2, barY - 9, "", {
         fontFamily: "Arial", fontSize: "8px", color: "#e5f6df", fontStyle: "bold",
         stroke: "#17442d", strokeThickness: 1.5, resolution: 2, align: "center"
@@ -1997,6 +2106,7 @@ export default class BattleScene extends Scene {
       stroke: "#173f2b", strokeThickness: 1, resolution: 2, align: "center", fixedWidth: 74
     }).setOrigin(0.5);
     card.add([cardGlass, panel, icon, costBadge, cost, plantName, cooldownOverlay, cooldownLabel]);
+    card.setData("plantArtwork", icon).setData("plantName", plantName).setData("plantCost", cost);
     if (locked) card.setAlpha(0.78);
     panel.on("pointerover", () => { card.setScale(1.04); });
     panel.on("pointerout", () => { card.setScale(1); });
