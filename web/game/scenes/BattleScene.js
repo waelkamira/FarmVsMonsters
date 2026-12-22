@@ -163,8 +163,10 @@ async function applyStudioBattleHudLayout(scene, overrideLayout = null) {
     const backgroundAsset = activeLayout.background;
     if (typeof backgroundAsset === "string" && ((backgroundAsset.startsWith("data:image/") && backgroundAsset.includes(";base64,")) || ((backgroundAsset.startsWith("/assets/") || backgroundAsset.startsWith("/api/studio/assets?preview=") || backgroundAsset.startsWith("/api/studio/battle-hud?asset=")) && !backgroundAsset.includes("..")))) {
       const backgroundKey = getStudioBattleHudBackgroundKey(scene.stageNumber, backgroundAsset);
+      scene.studioHudBackgroundSource = backgroundAsset;
       const applyBackground = () => {
-        if (!scene.sys?.isActive() || !scene.farmBackground?.active || !scene.textures.exists(backgroundKey)) return false;
+        if (!scene.sys?.isActive() || !scene.farmBackground?.active ||
+            scene.studioHudBackgroundSource !== backgroundAsset || !scene.textures.exists(backgroundKey)) return false;
         scene.farmBackground.setTexture(backgroundKey).setDisplaySize(1120, 680).setPosition(560, 340).setDepth(-5);
         return true;
       };
@@ -227,6 +229,7 @@ async function applyStudioBattleHudLayout(scene, overrideLayout = null) {
         applyBackground();
       }
     } else if (scene.farmBackground?.active) {
+      scene.studioHudBackgroundSource = "";
       const baseKey = scene.baseFarmBackgroundTexture || "farm-battlefield";
       if (scene.textures.exists(baseKey)) {
         scene.farmBackground.setTexture(baseKey).setDisplaySize(1120, 597.33).setPosition(560, 340).setDepth(-5);
@@ -280,23 +283,49 @@ async function applyStudioBattleHudLayout(scene, overrideLayout = null) {
       const scaleX = groupWidth > 0 ? element.width / groupWidth : 1;
       const scaleY = groupHeight > 0 ? element.height / groupHeight : 1;
       targets.forEach(target => {
+        if (!target.getData("studioOriginalLayoutScale")) {
+          target.setData("studioOriginalLayoutScale", { x: target.scaleX, y: target.scaleY });
+        }
+        if (!element.asset) {
+          const originalArtwork = target.getData("studioOriginalArtworkState");
+          if (originalArtwork) {
+            target.getData("studioArtwork")?.destroy?.();
+            target.setData("studioArtwork", null).setData("studioArtworkSource", "");
+            if (Array.isArray(originalArtwork.children)) {
+              originalArtwork.children.forEach(({ child, visible, alpha }) => {
+                if (child?.active) child.setVisible(visible).setAlpha(alpha);
+              });
+            } else if (originalArtwork.textureKey && target.setTexture) {
+              target.setTexture(originalArtwork.textureKey, originalArtwork.frame);
+            }
+            target.setData("studioOriginalArtworkState", null);
+          }
+        }
         target.setPosition(element.x + (target.x - centerX), element.y + (target.y - centerY));
         target.setVisible(element.visible !== false).setAlpha(Number.isFinite(element.opacity) ? element.opacity : 1);
         target.setRotation((Number(element.rotation) || 0) * Math.PI / 180);
         target.setDepth(50 + (Number(element.z) || 0));
         if (target.setDisplaySize && ["plant-tray", "battlefield"].includes(element.id)) target.setDisplaySize(element.width, element.height);
-        else if (target.setScale && !element.id.startsWith("custom-button-")) target.setScale(target.scaleX * scaleX, target.scaleY * scaleY);
+        else if (target.setScale && !element.id.startsWith("custom-button-")) {
+          const originalScale = target.getData("studioOriginalLayoutScale");
+          target.setScale(originalScale.x * scaleX, originalScale.y * scaleY);
+        }
       });
       if (typeof element.asset === "string" && (element.asset.startsWith("data:image/") || element.asset.startsWith("/assets/") || element.asset.startsWith("/api/studio/battle-hud?asset="))) {
         const target = targets[0];
         const key = "studio-battle-hud-" + scene.stageNumber + "-" + element.id;
+        target.setData("studioArtworkSource", element.asset);
+        if (!target.getData("studioOriginalArtworkState")) {
+          const originalArtwork = target.type === "Container"
+            ? { children: (target.list || []).map(child => ({ child, visible: child.visible, alpha: child.alpha })) }
+            : { textureKey: target.texture?.key, frame: target.frame?.name };
+          target.setData("studioOriginalArtworkState", originalArtwork);
+        }
         const applyTexture = () => {
-          if (!scene.textures.exists(key)) return;
+          if (target.getData("studioArtworkSource") !== element.asset || !scene.textures.exists(key)) return;
           if (target.type === "Container") {
             target.getData("studioArtwork")?.destroy?.();
             const custom = element.id.startsWith("custom-button-");
-            const previousArtwork = target.getData("studioArtwork");
-            previousArtwork?.destroy?.();
             if (custom) {
               target.getData("studioFace")?.setVisible(false);
               target.getData("studioLabel")?.setVisible(false);
@@ -596,7 +625,8 @@ export default class BattleScene extends Scene {
     this.load.json("studio-published-monster-catalog", "/assets/studio-monster-catalog.json");
     // Draft catalogs are private Studio data. Public gameplay must not request
     // these endpoints: production intentionally exposes only published assets.
-    const studioDraftPreview = new URLSearchParams(window.location.search).get("studioPlaytest") === "1" || process.env.NODE_ENV !== "production";
+    const studioQuery = new URLSearchParams(window.location.search);
+    const studioDraftPreview = studioQuery.get("studioPlaytest") === "1" || studioQuery.get("studioHudPreview") === "1" || process.env.NODE_ENV !== "production";
     if (studioDraftPreview) {
       this.load.json("studio-test-catalog", "/api/studio/assets?catalog=testing");
       this.load.json("studio-test-monster-catalog", "/api/studio/assets?catalog=testing-monsters");
