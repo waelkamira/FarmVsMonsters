@@ -197,8 +197,10 @@ export async function POST(req){
  try{
   const body=await req.json();
   if(body.operation!=="sync-local-draft"||!body.layouts||typeof body.layouts!=="object"||Array.isArray(body.layouts))return NextResponse.json({error:"بيانات مزامنة المسودة غير صالحة."},{status:400});
-  if(!/^[a-f0-9]{40}$/i.test(String(body.headSha||"")))return NextResponse.json({error:"لا توجد نسخة مصدر موثوقة للمقارنة. أعد تحميل التصميم من Studio."},{status:409});
-  const layouts={},files=[];
+  if(body.headSha&&!/^[a-f0-9]{40}$/i.test(String(body.headSha)))return NextResponse.json({error:"نسخة المصدر المحلية غير صالحة."},{status:400});
+  const current=await readAll();
+  if(body.headSha&&current.headSha!==body.headSha)return NextResponse.json({error:"تغير فرع Studio بعد حفظ المسودة. أعد تحميل التصميم ثم احفظه مجدداً قبل المزامنة."},{status:409});
+  const layouts={...current.layouts},files=[];
   for(const [key,value] of Object.entries(body.layouts)){
    const stage=stageOf(key);
    if(!stage||!value||!Array.isArray(value.elements)||value.elements.length>100)return NextResponse.json({error:"تخطيط إحدى المراحل غير صالح: "+key},{status:400});
@@ -226,8 +228,8 @@ export async function POST(req){
    });
    layouts[String(stage)]=layout;
   }
-  if(!Object.keys(layouts).length)return NextResponse.json({error:"المسودة المحلية فارغة."},{status:400});
-  const result=await writeGitTree(body.headSha,layouts,files);
+  if(!Object.keys(body.layouts).length)return NextResponse.json({error:"المسودة المحلية فارغة."},{status:400});
+  const result=await writeGitTree(current.headSha,layouts,files);
   return NextResponse.json({ok:true,storage:"studio-source",published:false,headSha:result.commitSha,layouts,syncedStages:Object.keys(layouts).length,syncedFiles:files.length});
  }catch(error){return NextResponse.json({error:error.message||"تعذرت مزامنة المسودة المحلية."},{status:error.code==="STUDIO_WRITE_CONFLICT"?409:503});}
 }
