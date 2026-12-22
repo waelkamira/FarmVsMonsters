@@ -107,14 +107,6 @@ const REFERENCE_CELL_SIZE = 160;
 const CHARACTER_CELL_OCCUPANCY = 0.72;
 // Keep seed packets clear of the top HUD while moving them slightly upward.
 const SEED_PACKET_ROW_Y = 144;
-function getStudioBattleHudBackgroundKey(stage, source) {
-  let hash = 2166136261;
-  for (let index = 0; index < source.length; index += 1) {
-    hash = Math.imul(hash ^ source.charCodeAt(index), 16777619);
-  }
-  return "studio-battle-hud-background-" + stage + "-" + (hash >>> 0).toString(36);
-}
-
 async function applyStudioBattleHudLayout(scene, overrideLayout = null) {
   try {
     const applyVersion = (scene.studioHudLayoutApplyVersion || 0) + 1;
@@ -165,8 +157,11 @@ async function applyStudioBattleHudLayout(scene, overrideLayout = null) {
     const elements = Array.isArray(activeLayout.elements) ? activeLayout.elements : [];
     const backgroundAsset = activeLayout.background;
     if (typeof backgroundAsset === "string" && ((backgroundAsset.startsWith("data:image/") && backgroundAsset.includes(";base64,")) || ((backgroundAsset.startsWith("/assets/") || backgroundAsset.startsWith("/api/studio/assets?preview=") || backgroundAsset.startsWith("/api/studio/battle-hud?asset=")) && !backgroundAsset.includes("..")))) {
-      const backgroundKey = getStudioBattleHudBackgroundKey(scene.stageNumber, backgroundAsset);
-      scene.studioHudBackgroundSource = backgroundAsset;
+      if (scene.studioHudBackgroundSource !== backgroundAsset) {
+        scene.studioHudBackgroundVersion = (scene.studioHudBackgroundVersion || 0) + 1;
+        scene.studioHudBackgroundSource = backgroundAsset;
+      }
+      const backgroundKey = "studio-battle-hud-background-" + scene.stageNumber + "-" + scene.studioHudBackgroundVersion;
       const applyBackground = () => {
         if (!scene.sys?.isActive() || !scene.farmBackground?.active ||
             scene.studioHudBackgroundSource !== backgroundAsset || !scene.textures.exists(backgroundKey)) return false;
