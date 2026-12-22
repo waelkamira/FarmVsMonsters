@@ -41,7 +41,7 @@ test("HUD editor and runtime support independently movable uploaded custom image
  assert.match(editor,/\["custom-image","صورة مخصصة"/);
  assert.match(editor,/upload\(current\.id,e\.target\.files\?\.\[0\]\)/);
  assert.match(battle,/element\.id\.startsWith\("custom-image-"\)/);
- assert.match(battle,/imageElement\s*=\s*scene\.add\.container\(element\.x,element\.y\)/);
+ assert.match(battle,/imageElement\s*=\s*scene\.add\.container\(element\.x,\s*element\.y\)/);
  assert.match(battle,/target\.getData\("studioArtworkSource"\)/);
- assert.match(battle,/target\.addAt\(image,0\)/);
+ assert.match(battle,/target\.addAt\(image,\s*0\)/);
 });
