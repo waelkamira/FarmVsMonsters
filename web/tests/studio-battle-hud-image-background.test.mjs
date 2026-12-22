@@ -24,6 +24,8 @@ test("editor previews the selected stage background and supports replacing it",(
  assert.match(editor,/uploadBackground/);
  assert.match(editor,/farm-studio-battle-hud-layout/);
  assert.match(scene,/activeLayout\.background/);
- assert.match(scene,/setTexture\(backgroundKey\)/);\n assert.match(scene,/studioHudBackgroundVersion/);\n assert.match(scene,/baseFarmBackgroundTexture/);
+ assert.match(scene,/setTexture\(backgroundKey\)/);
+ assert.match(scene,/studioHudBackgroundVersion/);
+ assert.match(scene,/baseFarmBackgroundTexture/);
  assert.match(api,/layout\.background/);
 });
