@@ -6,29 +6,36 @@ import { loadBattleHudDraft, saveBattleHudDraft } from "../../../game/studio/bat
 
 const W=1120,H=680;
 const CATALOG=[
- ["energy","عداد الطاقة","⚡",150,36,160,52],["score","النقاط","✦",240,36,100,52],["health","صحة المزرعة","♥",350,36,110,52],
- ["wave","مؤشر الموجة","🏁",600,38,190,48],["monster-count","عداد الوحوش","👾",820,38,100,48],["stage-progress","تقدم المرحلة","◉",930,38,100,48],
- ["plant-tray","لوحة النباتات","🌿",560,150,520,132],
- ["menu","زر الإعدادات والصوت","⚙",1060,38,58,58],
+ ["energy","الطاقة","⚡",82,30,124,42],
+ ["score","العملات","✦",214,30,88,42],
+ ["health","صحة المزرعة","♥",310,30,88,42],
+ ["stage-progress","النباتات المزروعة","🌱",406,30,88,42],
+ ["defeated","الوحوش المهزومة","☠",506,30,96,42],
+ ["wave","مؤشر تقدم الموجة","🏁",680,30,170,38],
+ ["monster-count","عداد الموجة","👾",875,30,87,38],
+ ["plant-tray","لوحة بطاقات النباتات","🌿",560,144,500,132],
+ ["menu","الإعدادات والصوت","⚙",1060,30,42,42],
  ["custom-image","صورة مخصصة","▧",560,350,120,100],
- ["message","رسالة الحالة","▤",560,575,650,70],["instruction","شريط الإرشادات","ⓘ",560,646,650,36],["custom-button","زر تفاعلي جديد","＋",820,640,110,54],
-["farmer","شخصية المزارع","🧑‍🌾",220,500,90,130]
+ ["message","رسالة الحالة","▤",560,575,650,70],
+ ["instruction","إرشادات المعركة","ⓘ",560,646,650,36],
+ ["custom-button","زر تفاعلي جديد","＋",820,640,110,54],
+ ["farmer","شخصية المزارع","🧑‍🌾",220,500,90,130]
 ].map(([id,label,icon,x,y,width,height])=>({id,label,icon,x,y,width,height,visible:true,opacity:1,rotation:0,z:10,asset:""}));
 const clone=v=>JSON.parse(JSON.stringify(v));
 const isLegacyStandaloneAudio=id=>id==="audio"||id.startsWith("audio-");
 const plantElementId=id=>"plant-card-"+String(id).replace(/[^a-zA-Z0-9_-]/g,"-");
 function buildPlantCardElements(plants,existing=[]){
  const previous=existing.filter(item=>item.id.startsWith("plant-card-"));
- const gap=Math.min(90,440/Math.max(1,plants.length-1));
+ const gap=Math.min(92,440/Math.max(1,plants.length-1));
  return plants.map((plant,index)=>{
   const old=previous.find(item=>item.plantId===plant.id)||previous.find(item=>!item.plantId&&item.id==="plant-card-"+(index+1));
-  return {...old,id:plantElementId(plant.id),plantId:plant.id,label:plant.name,icon:"🌱",x:old?.x??560+(index-(plants.length-1)/2)*gap,y:old?.y??150,width:old?.width??82,height:old?.height??100,visible:old?.visible??true,opacity:old?.opacity??1,rotation:old?.rotation??0,z:old?.z??10,asset:old?.asset||""};
+  return {...old,id:plantElementId(plant.id),plantId:plant.id,label:plant.name,icon:"🌱",x:old?.x??560+(index-(plants.length-1)/2)*gap,y:old?.y??144,width:old?.width??84,height:old?.height??108,visible:old?.visible??true,opacity:old?.opacity??1,rotation:old?.rotation??0,z:old?.z??10,asset:old?.asset||""};
  });
 }
 async function readJsonResponse(response,fallback){const raw=await response.text();let value;try{value=raw?JSON.parse(raw):null;}catch{throw new Error(fallback+" (HTTP "+response.status+"): "+raw.slice(0,180));}if(!response.ok)throw new Error(value?.error||fallback+" (HTTP "+response.status+")");if(!value)throw new Error(fallback+" (HTTP "+response.status+"): استجابة فارغة");return value;}
-function initial(){return {version:1,stage:1,canvas:{width:W,height:H},background:"",elements:CATALOG.filter(x=>x.id!=="custom-button").map(x=>({...x}))};}
+function initial(){return {version:1,stage:1,canvas:{width:W,height:H},background:"",elements:CATALOG.filter(x=>!["custom-button","custom-image"].includes(x.id)).map(x=>({...x}))};}
 export default function BattleHudEditor(){
- const [stage,setStage]=useState(1),[doc,setDoc]=useState(initial),[plantCards,setPlantCards]=useState([]),[selected,setSelected]=useState("plant-tray"),[zoom,setZoom]=useState(0.7),[busy,setBusy]=useState(false),[notice,setNotice]=useState(""),[tab,setTab]=useState("properties"),[headSha,setHeadSha]=useState(null),[allLayouts,setAllLayouts]=useState({}),[ready,setReady]=useState(false),[previewMode,setPreviewMode]=useState(false),[battleFrameReady,setBattleFrameReady]=useState(false),[battleFrameError,setBattleFrameError]=useState(""),[battleFrameAttempt,setBattleFrameAttempt]=useState(0);
+ const [stage,setStage]=useState(1),[doc,setDoc]=useState(initial),[plantCards,setPlantCards]=useState([]),[selected,setSelected]=useState("plant-tray"),[zoom,setZoom]=useState(0.7),[busy,setBusy]=useState(false),[notice,setNotice]=useState(""),[tab,setTab]=useState("properties"),[headSha,setHeadSha]=useState(null),[allLayouts,setAllLayouts]=useState({}),[ready,setReady]=useState(false),[previewMode,setPreviewMode]=useState(false),[battleFrameReady,setBattleFrameReady]=useState(false),[battleFrameError,setBattleFrameError]=useState(""),[battleFrameAttempt,setBattleFrameAttempt]=useState(0),[battleFrameBindings,setBattleFrameBindings]=useState([]),[battleFrameMissing,setBattleFrameMissing]=useState([]);
  const canvasRef=useRef(null),iframeRef=useRef(null),drag=useRef(null),fileRefs=useRef({}),nextElementId=useRef(0);
  const current=doc.elements.find(e=>e.id===selected)||null;
  const update=useCallback((id,patch)=>setDoc(d=>({...d,elements:d.elements.map(e=>e.id===id?{...e,...patch}:e)})),[]);
@@ -54,7 +61,7 @@ export default function BattleHudEditor(){
     try{assetsPayload=await readJsonResponse(responses[2].value,"تعذر تحميل مكتبة النباتات");}
     catch(error){assetWarning=assetWarning||error.message;}
    }else assetWarning=assetWarning||"تعذر تحميل مكتبة النباتات.";
-   const stageDataAvailable=responses[1].status==="fulfilled"&&Boolean(stagePayload.stages?.[String(n)]);const stagePlants=(stagePayload.stages?.[String(n)]?.plants||[]).filter(item=>item.visible!==false&&item.enabled!==false);
+   const stageDataAvailable=responses[1].status==="fulfilled"&&Boolean(stagePayload.stages?.[String(n)]);const stagePlants=(stagePayload.stages?.[String(n)]?.plants||[]).filter(item=>item.visible!==false&&item.enabled!==false&&item.unlocked!==false);
    const assetsById=new Map((assetsPayload.assets||[]).filter(item=>item.type==="plant"&&item.status!=="archived").map(item=>[String(item.id).toLowerCase(),item]));
    const plants=stagePlants.map(entry=>assetsById.get(String(entry.id).toLowerCase())).filter(Boolean).map(asset=>({id:asset.id,name:asset.name||asset.id,cost:Number(asset.combat?.energyCost)||0,image:asset.previewUrl||asset.path||"",status:asset.status}));
    if(plants.length!==stagePlants.length&&!assetWarning)assetWarning="بعض نباتات المرحلة لا تتوفر أصولها في مكتبة Studio.";
@@ -62,8 +69,11 @@ export default function BattleHudEditor(){
    const remoteLayout=layoutPayload?.layout;
    const draftChangedStages=Array.isArray(draft?.changedStages)?draft.changedStages:Object.keys(draft?.layouts||{});const draftLayout=draft?.layouts?.[String(n)];
    const sourceLayout=layoutPayload?(draftChangedStages.includes(String(n))?(draftLayout||remoteLayout):remoteLayout):(draftLayout||remoteLayout);
-   const rawLayout=sourceLayout?.elements?.length||sourceLayout?.background?{...initial(),...sourceLayout}:{...initial(),stage:n};
-   const elements=stageDataAvailable?[...(rawLayout.elements||[]).filter(item=>!item.id.startsWith("plant-card-")),...buildPlantCardElements(plants,rawLayout.elements||[])]:[...(rawLayout.elements||[])];
+   const hasSavedLayout=Boolean(sourceLayout?.elements?.length||sourceLayout?.background);
+   const rawLayout=hasSavedLayout?{...initial(),...sourceLayout}:{...initial(),stage:n};
+   const stageTrayGap=Math.min(92,440/Math.max(1,plants.length-1));
+   const stageTrayWidth=Math.max(500,Math.max(0,plants.length-1)*stageTrayGap+104);
+   const elements=stageDataAvailable?[...(rawLayout.elements||[]).filter(item=>!item.id.startsWith("plant-card-")),...buildPlantCardElements(plants,rawLayout.elements||[])].map(item=>!hasSavedLayout&&item.id==="plant-tray"?{...item,width:stageTrayWidth}:item):[...(rawLayout.elements||[])];
    const layout={...rawLayout,elements:elements.filter(item=>item.id!=="battlefield"&&!isLegacyStandaloneAudio(item.id))};
    setDoc({...layout,stage:n,background:layout.background||""});
    setHeadSha(layoutPayload?.headSha||draft?.headSha||null);
@@ -85,11 +95,17 @@ export default function BattleHudEditor(){
   },25000);
   const handleBattleFrameMessage=event=>{
    if(event.origin!==window.location.origin||event.source!==iframeRef.current?.contentWindow)return;
+   if(event.data?.type==="farm-studio-battle-hud-bindings"&&Number(event.data.stage)===stage){
+    setBattleFrameBindings(Array.isArray(event.data.elements)?event.data.elements:[]);
+    setBattleFrameMissing(Array.isArray(event.data.missing)?event.data.missing:[]);
+   }
    if(event.data?.type==="farm-studio-battle-scene-ready"&&Number(event.data.stage)===stage){
+    window.clearTimeout(timeout);
     setBattleFrameError("");
     setBattleFrameReady(true);
    }
    if(event.data?.type==="farm-studio-battle-scene-error"&&Number(event.data.stage)===stage){
+    window.clearTimeout(timeout);
     setBattleFrameReady(false);
     setBattleFrameError("تعذر تشغيل معاينة Phaser ("+(event.data.phase||"runtime")+"): "+(event.data.message||"خطأ غير محدد"));
    }
@@ -101,7 +117,8 @@ export default function BattleHudEditor(){
   if(!battleFrameReady)return;
   iframeRef.current?.contentWindow?.postMessage({type:"farm-studio-battle-hud-layout",stage,layout:{...doc,stage}},window.location.origin);
  },[battleFrameReady,doc,stage]);
- const pointerDown=(e,item,mode="move")=>{e.preventDefault();e.stopPropagation();setSelected(item.id);drag.current={id:item.id,mode,x:e.clientX,y:e.clientY,originX:item.x,originY:item.y,originWidth:item.width,originHeight:item.height,scale:canvasRef.current.clientWidth/W};e.currentTarget.setPointerCapture?.(e.pointerId);};
+ const boundElementById=new Map(battleFrameBindings.map(item=>[item.id,item]));
+  const pointerDown=(e,item,mode="move")=>{e.preventDefault();e.stopPropagation();setSelected(item.id);drag.current={id:item.id,mode,x:e.clientX,y:e.clientY,originX:item.x,originY:item.y,originWidth:item.width,originHeight:item.height,scale:canvasRef.current.clientWidth/W};e.currentTarget.setPointerCapture?.(e.pointerId);};
  const pointerMove=e=>{if(!drag.current)return;const d=drag.current,dx=(e.clientX-d.x)/d.scale,dy=(e.clientY-d.y)/d.scale;if(d.mode==="resize")update(d.id,{width:Math.round(Math.max(24,d.originWidth+dx)),height:Math.round(Math.max(24,d.originHeight+dy))});else update(d.id,{x:Math.round(Math.max(0,Math.min(W,d.originX+dx))),y:Math.round(Math.max(0,Math.min(H,d.originY+dy)))});};
  const pointerUp=()=>{drag.current=null;};
  const add=(base)=>{let id;do{nextElementId.current+=1;id=base.id+"-"+nextElementId.current;}while(doc.elements.some(item=>item.id===id));const copy={...base,id,label:base.label+" (جديد)",x:W/2,y:H/2,action:base.id==="custom-button"?"pause":undefined};setDoc(d=>({...d,elements:[...d.elements,copy]}));setSelected(copy.id);};
@@ -114,15 +131,15 @@ export default function BattleHudEditor(){
  const reset=()=>{if(confirm("إعادة عناصر هذه المرحلة إلى التخطيط الافتراضي؟"))setDoc({...initial(),stage,elements:[...initial().elements,...buildPlantCardElements(plantCards)]});};
  return <main className="bh-editor" dir="rtl">
   <header className="bh-head"><div><small>FARM VS MONSTERS · STUDIO</small><h1>محرر شاشة المعركة</h1><p>صمّم كل عناصر HUD لكل مرحلة بالسحب والإفلات، وارفع الرسومات والأزرار الخاصة بك.</p></div><div className="bh-actions"><Link href="/studio">العودة إلى Studio</Link><Link href="/studio/release">مركز الإصدار</Link><button onClick={save} disabled={busy||!previewMode||!ready} title={previewMode?"حفظ المسودة بعد المعاينة":"اعرض المعاينة أولاً قبل الحفظ"}>حفظ مسودة Studio</button></div></header>
-  <section className="bh-toolbar"><label>المرحلة <select value={stage} onChange={e=>{setBattleFrameReady(false);setBattleFrameError("");setStage(Number(e.target.value));}}>{Array.from({length:100},(_,i)=><option key={i+1} value={i+1}>المرحلة {i+1}</option>)}</select></label><label>تكبير مساحة العمل <input type="range" min=".35" max="1" step=".05" value={zoom} onChange={e=>setZoom(Number(e.target.value))}/><b>{Math.round(zoom*100)}%</b></label><button onClick={()=>setPreviewMode(v=>!v)}>{previewMode?"العودة إلى التحرير":"معاينة بدون علامات التحرير"}</button><button onClick={testInBattle} disabled={busy||!ready}>اختبار في المعركة</button><button onClick={exportDoc}>تصدير التصميم</button><label className="bh-file-button">استيراد تصميم<input type="file" accept=".json,application/json" onChange={importDoc}/></label><label className="bh-file-button">تغيير خلفية المرحلة<input type="file" accept="image/*" onChange={e=>uploadBackground(e.target.files?.[0])}/></label>{doc.background&&<button onClick={()=>setDoc(d=>({...d,background:"",backgroundName:""}))}>استعادة خلفية المرحلة الأصلية</button>}<button className="danger" onClick={reset}>إعادة ضبط المرحلة</button>{notice&&<span className="bh-notice">{notice}</span>}</section>
+  <section className="bh-toolbar"><label>المرحلة <select value={stage} onChange={e=>{setBattleFrameReady(false);setBattleFrameError("");setBattleFrameBindings([]);setBattleFrameMissing([]);setStage(Number(e.target.value));}}>{Array.from({length:100},(_,i)=><option key={i+1} value={i+1}>المرحلة {i+1}</option>)}</select></label><label>تكبير مساحة العمل <input type="range" min=".35" max="1" step=".05" value={zoom} onChange={e=>setZoom(Number(e.target.value))}/><b>{Math.round(zoom*100)}%</b></label><button onClick={()=>setPreviewMode(v=>!v)}>{previewMode?"العودة إلى التحرير":"معاينة بدون علامات التحرير"}</button><button onClick={testInBattle} disabled={busy||!ready}>اختبار في المعركة</button><button onClick={exportDoc}>تصدير التصميم</button><label className="bh-file-button">استيراد تصميم<input type="file" accept=".json,application/json" onChange={importDoc}/></label><label className="bh-file-button">تغيير خلفية المرحلة<input type="file" accept="image/*" onChange={e=>uploadBackground(e.target.files?.[0])}/></label>{doc.background&&<button onClick={()=>setDoc(d=>({...d,background:"",backgroundName:""}))}>استعادة خلفية المرحلة الأصلية</button>}<button className="danger" onClick={reset}>إعادة ضبط المرحلة</button>{notice&&<span className="bh-notice">{notice}</span>}</section>
   <div className="bh-workspace"><aside className="bh-sidebar"><div className="bh-tabs"><button className={tab==="properties"?"active":""} onClick={()=>setTab("properties")}>خصائص العنصر</button><button className={tab==="library"?"active":""} onClick={()=>setTab("library")}>العناصر</button></div>
    {tab==="library"? <div className="bh-library"><p>اختر عنصراً لإضافته إلى شاشة المعركة. يمكنك إضافة أكثر من نسخة.</p>{CATALOG.map(item=><button key={item.id} onClick={()=>add(item)}><b>{item.icon}</b><span>{item.label}</span><i>+</i></button>)}</div>:
    current?<div className="bh-properties"><h3>{current.icon} {current.label}</h3><label>اسم العنصر<input value={current.label} onChange={e=>update(current.id,{label:e.target.value})}/></label><div className="bh-number-grid">{[["X","x"],["Y","y"],["العرض","width"],["الارتفاع","height"],["الدوران","rotation"],["ترتيب الطبقة","z"]].map(([label,key])=><label key={key}>{label}<input type="number" value={current[key]} onChange={e=>update(current.id,{[key]:Number(e.target.value)})}/></label>)}</div>{current.id.startsWith("custom-button")&&<label>وظيفة الزر<select value={current.action||"pause"} onChange={e=>update(current.id,{action:e.target.value})}><option value="pause">إيقاف اللعبة</option><option value="settings">الإعدادات</option><option value="speed">سرعة اللعبة</option><option value="audio">الصوت</option><option value="journal">سجل المزرعة</option><option value="inventory">المخزون</option><option value="plants">النباتات</option><option value="phases">المراحل</option><option value="monsters">الوحوش</option></select></label>}<label>الشفافية <input type="range" min="0" max="1" step=".05" value={current.opacity} onChange={e=>update(current.id,{opacity:Number(e.target.value)})}/></label><label className="bh-check"><input type="checkbox" checked={current.visible} onChange={e=>update(current.id,{visible:e.target.checked})}/> إظهار العنصر</label><label className="bh-upload">رفع صورة / إطار / زر<input type="file" accept="image/*" onChange={e=>upload(current.id,e.target.files?.[0])}/></label>{current.asset&&<div className="bh-asset-preview"><img src={current.asset} alt="معاينة الأصل"/><button onClick={()=>update(current.id,{asset:"",assetName:""})}>إزالة الصورة</button></div>}<button className="bh-delete" onClick={()=>{setDoc(d=>({...d,elements:d.elements.filter(x=>x.id!==current.id)}));setSelected("");}}>حذف العنصر</button><p className="bh-help">اسحب العنصر داخل مساحة المعاينة لتغيير موضعه. استخدم حقول العرض والارتفاع لضبط حجمه بدقة.</p></div>:<p className="bh-empty">حدد عنصراً من المعاينة أو أضفه من مكتبة العناصر.</p>}
   </aside>
-  <section className="bh-stage"><div className="bh-stage-top"><b>ساحة المعركة الفعلية · المرحلة {stage}</b><span>{battleFrameError?"تعذر تشغيل Phaser":battleFrameReady?"اتصال Phaser جاهز · عناصر اللعبة الفعلية":"جارٍ تحميل عناصر اللعبة الفعلية…"}</span></div>{battleFrameError&&<div className="bh-preview-error" role="alert"><span>{battleFrameError}</span><button type="button" onClick={()=>{setBattleFrameReady(false);setBattleFrameError("");setBattleFrameAttempt(value=>value+1);}}>إعادة تشغيل المعاينة</button></div>}<div className="bh-viewport"><div className="bh-canvas" ref={canvasRef} style={{width:W*zoom,height:H*zoom}} onPointerMove={pointerMove} onPointerUp={pointerUp} onPointerCancel={pointerUp} onLostPointerCapture={pointerUp} onClick={()=>setSelected("")}>
+  <section className="bh-stage"><div className="bh-stage-top"><b>ساحة المعركة الفعلية · المرحلة {stage}</b><span>{battleFrameError?"تعذر تشغيل Phaser":battleFrameReady?"اتصال Phaser جاهز · عناصر اللعبة الفعلية":"جارٍ تحميل عناصر اللعبة الفعلية…"}</span></div>{battleFrameError&&<div className="bh-preview-error" role="alert"><span>{battleFrameError}</span><button type="button" onClick={()=>{setBattleFrameReady(false);setBattleFrameError("");setBattleFrameBindings([]);setBattleFrameMissing([]);setBattleFrameAttempt(value=>value+1);}}>إعادة تشغيل المعاينة</button></div>}<div className="bh-viewport"><div className="bh-canvas" ref={canvasRef} style={{width:W*zoom,height:H*zoom}} onPointerMove={pointerMove} onPointerUp={pointerUp} onPointerCancel={pointerUp} onLostPointerCapture={pointerUp} onClick={()=>setSelected("")}>
    <iframe ref={iframeRef} className="bh-live-battle" key={stage+"-"+battleFrameAttempt} src={"/game?stage="+stage+"&studioHudPreview=1&studioHudEditor=1"} title={"ساحة المعركة الحقيقية للمرحلة "+stage} tabIndex={-1} aria-hidden="true"/>
-   {doc.elements.filter(e=>e.visible).map(e=><button key={e.id} type="button" aria-label={e.label} className={"bh-object bh-hit-target "+(selected===e.id&&!previewMode?"selected":"")+(previewMode?" bh-preview-mode":"")} style={{left:e.x*zoom,top:e.y*zoom,width:e.width*zoom,height:e.height*zoom,opacity:1,transform:"translate(-50%,-50%) rotate("+e.rotation+"deg)",zIndex:50+(Number(e.z)||0)}} onPointerDown={ev=>{if(!previewMode)pointerDown(ev,e);}} onClick={ev=>{ev.stopPropagation();if(!previewMode)setSelected(e.id);}} title={previewMode?"":e.label}>
+   {!previewMode&&doc.elements.filter(e=>e.visible&&boundElementById.has(e.id)).map(e=>{const bounds=boundElementById.get(e.id);return <button key={e.id} type="button" aria-label={e.label} data-live-value={bounds.liveValue||undefined} data-plant-id={bounds.plantId||undefined} data-plant-name={bounds.plantName||undefined} data-plant-cost={bounds.plantCost||undefined} data-plant-texture={bounds.plantTextureKey||undefined} data-plant-artwork-visible={bounds.plantArtworkVisible? "true":"false"} className={"bh-object bh-hit-target "+(selected===e.id&&!previewMode?"selected":"")+(previewMode?" bh-preview-mode":"")} style={{left:bounds.x*zoom,top:bounds.y*zoom,width:bounds.width*zoom,height:bounds.height*zoom,opacity:1,transform:"translate(-50%,-50%) rotate("+e.rotation+"deg)",zIndex:50+(Number(e.z)||0)}} onPointerDown={ev=>{if(!previewMode)pointerDown(ev,e);}} onClick={ev=>{ev.stopPropagation();if(!previewMode)setSelected(e.id);}} title={previewMode?"":e.label}>
     {selected===e.id&&!previewMode&&<i className="bh-resize-handle" onPointerDown={ev=>pointerDown(ev,e,"resize")} title="تغيير الحجم بالماوس"/>}
-   </button>)}</div></div></section></div>
+   </button>})}{!previewMode&&battleFrameMissing.length>0&&<div className="bh-binding-warning" role="status">تعذر ربط {battleFrameMissing.length} عنصر HUD بمكونات Phaser الفعلية: {battleFrameMissing.map(item=>item.id+" ("+(item.reason||"سبب غير محدد")+")").join("، ")}</div>}</div></div></section></div>
  </main>;
 }
