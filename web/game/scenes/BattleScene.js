@@ -699,6 +699,7 @@ export default class BattleScene extends Scene {
     this.stageNumber = Number.isInteger(requestedStage) ? Math.max(1, Math.min(100, requestedStage)) : 1;
     const studioTestParams = new URLSearchParams(window.location.search);
     this.isStudioPlaytest = studioTestParams.get("studioPlaytest") === "1";
+    this.isStudioHudEditorPreview = studioTestParams.get("studioHudEditor") === "1";
     this.studioTestTarget = resolveStudioTestTarget(studioTestParams);
     this.studioTestType = this.studioTestTarget.type;
     this.studioTestId = this.studioTestTarget.assetId;
@@ -1693,9 +1694,13 @@ export default class BattleScene extends Scene {
       });
     }
     let selectedTypes = [];
-    if (this.isStudioPlaytest) {
+    if (this.isStudioPlaytest || this.isStudioHudEditorPreview) {
       const availableTypes = new Set(plantOptions.map((plant) => plant.type));
-      if (this.studioTestType === "plant") {
+      if (this.isStudioHudEditorPreview) {
+        // The editor must show every plant assigned to this stage, independent
+        // of the player's saved loadout, so its cards are real and editable.
+        selectedTypes = [...availableTypes].slice(0, MAX_SEED_PACKETS);
+      } else if (this.studioTestType === "plant") {
         const target = this.studioPlantsByType?.[canonicalPlantId(this.studioTestId)];
         const targetType = target?.runtimeType || (target ? canonicalPlantId(target.id) : "");
         selectedTypes = targetType && availableTypes.has(targetType) ? [targetType] : [];
@@ -1794,6 +1799,11 @@ export default class BattleScene extends Scene {
         stroke: "#173f2b", strokeThickness: 2, resolution: 2, align: "center"
       }
     ).setOrigin(0.5).setDepth(52);
+    if (this.isStudioHudEditorPreview) {
+      // Keep the live arena uncluttered while positioning HUD elements.
+      this.messageText.setVisible(false);
+      this.battleInstructionHint.setVisible(false);
+    }
   }
 
   attachEntityHealthBar(entity, kind) {
@@ -3359,6 +3369,11 @@ export default class BattleScene extends Scene {
 
   update(_time, delta) {
     if (this.gameOver || this.isPaused || this.collectionMenuOpen || this.inventoryOpen) return;
+    if (this.isStudioHudEditorPreview) {
+      // Editor mode is a stable composition, not a running combat simulation:
+      // do not spawn monsters, advance waves, or animate transient HUD messages.
+      return;
+    }
     // Phaser can produce a non-finite or negative frame delta during unusual
     // tab visibility/resume transitions. Never pass that into combat rules.
     const deltaMs = Number.isFinite(delta) ? Math.max(0, delta) : 0;
