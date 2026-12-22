@@ -84,7 +84,7 @@ try {
         : { version: 1, assets: registry.assets };
     return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(payload) });
   });
-  await page.route(/\\/api\\/studio\\/battle-hud\\?stage=(\\d+)(?:&|$)/, (route) => {
+  await page.route("**/api/studio/battle-hud?stage=*", (route) => {
     const stage = Number(new URL(route.request().url()).searchParams.get("stage")) || 1;
     return route.fulfill({
       status: 200,
