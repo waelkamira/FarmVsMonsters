@@ -90,10 +90,12 @@ export default function BattleHudEditor(){
     setBattleFrameMissing(Array.isArray(event.data.missing)?event.data.missing:[]);
    }
    if(event.data?.type==="farm-studio-battle-scene-ready"&&Number(event.data.stage)===stage){
+    window.clearTimeout(timeout);
     setBattleFrameError("");
     setBattleFrameReady(true);
    }
    if(event.data?.type==="farm-studio-battle-scene-error"&&Number(event.data.stage)===stage){
+    window.clearTimeout(timeout);
     setBattleFrameReady(false);
     setBattleFrameError("تعذر تشغيل معاينة Phaser ("+(event.data.phase||"runtime")+"): "+(event.data.message||"خطأ غير محدد"));
    }
