@@ -15,8 +15,8 @@ test("GamePage does not read or write player loadout storage in Studio playtest 
 test("BattleScene test mode bypasses player loadout reads and disables audio preference persistence", async () => {
   const battle = await read("../game/scenes/BattleScene.js");
   const loadout = battle.slice(battle.indexOf("// Build the seed bank"), battle.indexOf("this.plantCardsByType = {}", battle.indexOf("// Build the seed bank")));
-  assert.match(loadout, /if \(this\.isStudioPlaytest\)/);
-  assert.ok(loadout.indexOf("if (this.isStudioPlaytest)") < loadout.indexOf("window.localStorage.getItem"));
+  assert.match(loadout, /if \(this\.isStudioPlaytest \|\| this\.isStudioHudEditorPreview\)/);
+  assert.ok(loadout.indexOf("if (this.isStudioPlaytest || this.isStudioHudEditorPreview)") < loadout.indexOf("window.localStorage.getItem"));
   assert.match(battle, /saveAudioPreference\(key, value\) \{\s*if \(this\.isStudioPlaytest\) return;/);
   assert.match(battle, /window\.localStorage\.setItem\("farmVsMonsters\.audio\." \+ key/);
   assert.doesNotMatch(loadout, /fetch\s*\(/);

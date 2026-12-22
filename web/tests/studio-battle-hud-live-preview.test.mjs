@@ -28,3 +28,13 @@ test("the editor shows the actual Phaser stage and updates its live layout witho
   assert.match(battle, /farm-studio-battle-scene-ready/);
   assert.match(battle, /studioHudBackgroundVersion/);
 });
+
+test("the HUD editor preview is a clean static composition with every assigned stage plant card", () => {
+  assert.match(battle, /this\.isStudioHudEditorPreview = studioTestParams\.get\("studioHudEditor"\) === "1"/);
+  assert.match(battle, /this\.isStudioPlaytest \|\| this\.isStudioHudEditorPreview/);
+  assert.match(battle, /editorStageTypes/);
+  assert.match(battle, /stagePlantEntries/);
+  assert.match(battle, /if \(this\.isStudioHudEditorPreview\) \{[\s\S]*?return;/);
+  assert.match(battle, /document\.documentElement\.lang === "ar"/);
+  assert.match(editor, /studioHudEditor=1/);
+});
