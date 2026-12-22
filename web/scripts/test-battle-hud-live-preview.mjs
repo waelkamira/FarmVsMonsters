@@ -244,7 +244,26 @@ try {
   await page.getByRole("button", { name: "معاينة بدون علامات التحرير" }).click();
   await page.waitForTimeout(300);
   assert.equal(await page.locator(".bh-object").count(), 0, "clean preview must remove editor hit areas and show the actual Phaser HUD");
+  const liveFrame = page.locator(".bh-live-battle");
+  assert.equal(await liveFrame.evaluate((node) => getComputedStyle(node).pointerEvents), "auto", "clean preview must route pointer input to the real Phaser iframe");
+  const liveCanvas = liveFrame.contentFrame().locator("canvas");
+  await liveCanvas.evaluate((node) => { window.__hudCanvasPointerDowns = 0; node.addEventListener("pointerdown", () => { window.__hudCanvasPointerDowns += 1; }); });
+  await liveCanvas.click({ position: { x: 1060, y: 30 } });
+  assert.equal(await liveCanvas.evaluate(() => window.__hudCanvasPointerDowns), 1, "the real Phaser canvas must receive clicks in clean preview");
+  await page.waitForTimeout(250);
   await page.screenshot({ path: new URL("stage-1-live-phaser-editor-clean-preview.png", outputDirectory).pathname, fullPage: false });
+
+  // Switching stages must reload the actual Phaser scene and its live plant roster.
+  await page.locator(".bh-toolbar select").selectOption("2");
+  await page.waitForFunction(() => document.querySelector(".bh-live-battle")?.dataset.stage === "2", null, { timeout: 10000 });
+  await page.getByRole("button", { name: "العودة إلى التحرير" }).click();
+  const stageTwoPlants = stageConfig.stages["2"].plants.filter((plant) => plant.visible !== false && plant.enabled !== false && plant.unlocked !== false);
+  if (stageTwoPlants.length) {
+    const stageTwoFirstPlant = page.locator(".bh-object[data-plant-id]").first();
+    await stageTwoFirstPlant.waitFor({ state: "visible", timeout: 60000 });
+    assert.equal(await stageTwoFirstPlant.getAttribute("data-plant-id"), stageTwoPlants[0].id, "stage switch must rebuild handles from the selected stage plant roster");
+  }
+  await page.screenshot({ path: new URL("stage-2-live-phaser-editor-preview.png", outputDirectory).pathname, fullPage: false });
 
   assert.deepEqual(pageErrors, [], "browser reported uncaught JavaScript errors");
   assert.deepEqual(consoleErrors, [], "browser console reported errors while rendering real HUD elements: " + JSON.stringify({ httpErrors, requestFailures }));
