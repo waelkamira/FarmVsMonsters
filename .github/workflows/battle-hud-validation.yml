@@ -13,6 +13,7 @@ on:
       - "web/tests/studio-asset-detail-actions.test.mjs"
       - "web/app/studio/**"
       - "web/app/api/studio/battle-hud/**"
+      - "web/game/studio/battleHudDraftStore.mjs"
       - "web/scripts/sync-studio-source-assets.mjs"
       - "web/tests/studio-battle-hud-*.test.mjs"
       - ".github/workflows/battle-hud-validation.yml"
