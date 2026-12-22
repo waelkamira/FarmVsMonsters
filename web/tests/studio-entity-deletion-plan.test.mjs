@@ -230,16 +230,17 @@ test("a retained catalog record referencing the same file still blocks deletion"
   assert.equal(plan.canDelete, false);
 });
 
-test("stage references to owned dependency assets block deletion of the whole closure", () => {
+test("stage references to an independent managed projectile do not block owner deletion", () => {
   const root = plant({ combat: { projectile: { id: "shot-one", managed: true } } });
   const projectile = { id: "shot-one", type: "plantProjectile", path: "/assets/projectiles/one.png" };
   const plan = planDeletion(root.id, {
     assets: [root, projectile],
     stageConfig: { stages: { stageTwo: { plants: [{ id: projectile.id }] } } }
   });
-  assert.equal(plan.canDelete, false);
-  assert.ok(plan.affectedStages.some((stage) => stage.stageId === "stageTwo"));
-  assert.ok(plan.blockingDataReferences.some((reference) => reference.entityId === projectile.id));
+  assert.equal(plan.canDelete, true);
+  assert.deepEqual(plan.entityIdsInDeletionClosure, [root.id]);
+  assert.ok(!plan.affectedStages.some((stage) => stage.stageId === "stageTwo"));
+  assert.ok(!plan.filesToDelete.includes(projectile.path));
 });
 
 test("an owned projectile shared with a retained entity is preserved while its owner can be deleted", () => {
