@@ -297,9 +297,10 @@ function planDeletionFromSnapshot(entityId, context = {}) {
           // An owned child that is also referenced by another entity is no
           // longer exclusive to this owner. Preserve that child as a shared
           // asset and allow the owner itself to be deleted.
+          const targetAsset = byId.get(String(dependency.targetId));
           const retainedConsumers = getAssetDependents(referenceAssets, dependency.targetId)
             .filter((dependent) => String(dependent.assetId) !== String(id));
-          if (!retainedConsumers.length) visit(dependency.targetId, [...trail, id]);
+          if (!retainedConsumers.length || targetAsset?.type === "audio") visit(dependency.targetId, [...trail, id]);
         }
       }
     }
@@ -316,7 +317,7 @@ function planDeletionFromSnapshot(entityId, context = {}) {
       } else if (!included.has(childId)) {
         const retainedConsumers = getAssetDependents(referenceAssets, childId)
           .filter((dependent) => String(dependent.assetId) !== String(id));
-        if (!retainedConsumers.length) visit(childId, [...trail, id]);
+        if (!retainedConsumers.length || child.type === "audio") visit(childId, [...trail, id]);
       }
     }
     visiting.delete(id);
@@ -333,7 +334,7 @@ function planDeletionFromSnapshot(entityId, context = {}) {
     for (const dependency of report?.dependencies || []) {
       dependencyGraph.push({ ownerId: id, ...dependency });
       if (!dependency.resolved) unresolvedDependencies.push({ ...dependency, ownerId: id });
-      if (dependency.kind === "asset" && dependency.targetId && byId.has(String(dependency.targetId))) {
+      if (dependency.kind === "asset" && dependency.targetId && deletionIds.has(String(dependency.targetId))) {
         if (graphActive.has(String(dependency.targetId))) cycles.push([...trail, id, String(dependency.targetId)]);
         else inspectAllRelations(String(dependency.targetId), [...trail, id]);
       }
