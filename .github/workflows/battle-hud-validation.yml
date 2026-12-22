@@ -55,6 +55,6 @@ jobs:
       - name: Verify Studio asset detail lifecycle actions
         run: node --test tests/studio-asset-detail-actions.test.mjs
       - name: Verify Battle HUD local draft and release boundary
-        run: node --test tests/studio-battle-hud-storage.test.mjs tests/studio-battle-hud-background-runtime.test.mjs tests/studio-battle-hud-editor-complete.test.mjs
+        run: node --test tests/studio-battle-hud-storage.test.mjs tests/studio-battle-hud-background-runtime.test.mjs tests/studio-battle-hud-editor-complete.test.mjs tests/studio-battle-hud-live-preview.test.mjs
       - name: Build production application
         run: npm run build
