@@ -6,6 +6,7 @@ const read=path=>readFileSync(new URL("../"+path,import.meta.url),"utf8");
 const route=read("app/api/studio/battle-hud/route.js");
 const editor=read("app/studio/battle-hud/BattleHudEditor.jsx");
 const battle=read("game/scenes/BattleScene.js");
+const sync=read("scripts/sync-studio-source-assets.mjs");
 
 test("battle HUD reads large layout blobs when the Contents API omits inline content",()=>{
  assert.match(route,/if\(!encoded\)[\s\S]*?github\("\/git\/blobs\/"\+meta\.sha\)/);
@@ -13,14 +14,24 @@ test("battle HUD reads large layout blobs when the Contents API omits inline con
  assert.match(route,/replace\(\/\\\\n/);
 });
 
-test("battle HUD saves uploaded images as separate Git blobs and keeps JSON layout references small",()=>{
- assert.match(route,/imageData\(normalized\.background\)/);
- assert.match(route,/web\/public\/assets\/studio\/battle-hud\/stage-/);
- assert.match(route,/encoding:"base64"/);
- assert.match(route,/writeGitTree\(current\.headSha,layouts,files\)/);
+test("battle HUD saves layouts and uploaded images locally without writing to GitHub",()=>{
+ assert.match(route,/getStudioStorageDriver\(\)==="local"/);
+ assert.match(route,/writeLocalJsonAtomically\(localLayoutPath\(\),layouts,current\.sha/);
+ assert.match(route,/persistLocalAssets\(files\)/);
+ assert.match(route,/published:false/);
+ assert.match(route,/LOCAL_DRAFT_ONLY/);
+ assert.doesNotMatch(route,/const result=await writeGitTree\(current\.headSha,layouts,files\)/);
  assert.match(route,/searchParams\.get\("asset"\)/);
- assert.match(route,/assets\/studio\/battle-hud\//);
+ assert.match(route,/assets\\/studio\\/battle-hud\\//);
  assert.match(route,/storedAssetPath\(normalized\.background\)/);
+});
+
+test("Release Center source sync includes the locally saved Battle HUD layout and image assets",()=>{
+ assert.match(sync,/localBattleHudPath/);
+ assert.match(sync,/localBattleHudAssetsPath/);
+ assert.match(sync,/web\\/game\\/data\\/battleHudLayouts\.json/);
+ assert.match(sync,/web\\/public\\/assets\\/studio\\/battle-hud/);
+ assert.match(sync,/Battle HUD draft and images/);
 });
 
 test("battle HUD editor reports empty and non-JSON API responses without blindly parsing them",()=>{
