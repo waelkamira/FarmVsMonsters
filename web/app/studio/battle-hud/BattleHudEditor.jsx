@@ -28,7 +28,7 @@ function buildPlantCardElements(plants,existing=[]){
 async function readJsonResponse(response,fallback){const raw=await response.text();let value;try{value=raw?JSON.parse(raw):null;}catch{throw new Error(fallback+" (HTTP "+response.status+"): "+raw.slice(0,180));}if(!response.ok)throw new Error(value?.error||fallback+" (HTTP "+response.status+")");if(!value)throw new Error(fallback+" (HTTP "+response.status+"): استجابة فارغة");return value;}
 function initial(){return {version:1,stage:1,canvas:{width:W,height:H},background:"",elements:CATALOG.filter(x=>x.id!=="custom-button").map(x=>({...x}))};}
 export default function BattleHudEditor(){
- const [stage,setStage]=useState(1),[doc,setDoc]=useState(initial),[plantCards,setPlantCards]=useState([]),[selected,setSelected]=useState("plant-tray"),[zoom,setZoom]=useState(0.7),[busy,setBusy]=useState(false),[notice,setNotice]=useState(""),[tab,setTab]=useState("properties"),[headSha,setHeadSha]=useState(null),[allLayouts,setAllLayouts]=useState({}),[ready,setReady]=useState(false),[previewMode,setPreviewMode]=useState(false),[battleFrameReady,setBattleFrameReady]=useState(false),[battleFrameError,setBattleFrameError]=useState(""),[battleFrameAttempt,setBattleFrameAttempt]=useState(0);
+ const [stage,setStage]=useState(1),[doc,setDoc]=useState(initial),[plantCards,setPlantCards]=useState([]),[selected,setSelected]=useState("plant-tray"),[zoom,setZoom]=useState(0.7),[busy,setBusy]=useState(false),[notice,setNotice]=useState(""),[tab,setTab]=useState("properties"),[headSha,setHeadSha]=useState(null),[allLayouts,setAllLayouts]=useState({}),[ready,setReady]=useState(false),[previewMode,setPreviewMode]=useState(false),[battleFrameReady,setBattleFrameReady]=useState(false),[battleFrameError,setBattleFrameError]=useState(""),[battleFrameAttempt,setBattleFrameAttempt]=useState(0),[battleFrameBindings,setBattleFrameBindings]=useState([]),[battleFrameMissing,setBattleFrameMissing]=useState([]);
  const canvasRef=useRef(null),iframeRef=useRef(null),drag=useRef(null),fileRefs=useRef({}),nextElementId=useRef(0);
  const current=doc.elements.find(e=>e.id===selected)||null;
  const update=useCallback((id,patch)=>setDoc(d=>({...d,elements:d.elements.map(e=>e.id===id?{...e,...patch}:e)})),[]);
@@ -85,6 +85,10 @@ export default function BattleHudEditor(){
   },25000);
   const handleBattleFrameMessage=event=>{
    if(event.origin!==window.location.origin||event.source!==iframeRef.current?.contentWindow)return;
+   if(event.data?.type==="farm-studio-battle-hud-bindings"&&Number(event.data.stage)===stage){
+    setBattleFrameBindings(Array.isArray(event.data.elements)?event.data.elements:[]);
+    setBattleFrameMissing(Array.isArray(event.data.missing)?event.data.missing:[]);
+   }
    if(event.data?.type==="farm-studio-battle-scene-ready"&&Number(event.data.stage)===stage){
     setBattleFrameError("");
     setBattleFrameReady(true);
@@ -101,7 +105,8 @@ export default function BattleHudEditor(){
   if(!battleFrameReady)return;
   iframeRef.current?.contentWindow?.postMessage({type:"farm-studio-battle-hud-layout",stage,layout:{...doc,stage}},window.location.origin);
  },[battleFrameReady,doc,stage]);
- const pointerDown=(e,item,mode="move")=>{e.preventDefault();e.stopPropagation();setSelected(item.id);drag.current={id:item.id,mode,x:e.clientX,y:e.clientY,originX:item.x,originY:item.y,originWidth:item.width,originHeight:item.height,scale:canvasRef.current.clientWidth/W};e.currentTarget.setPointerCapture?.(e.pointerId);};
+ const boundElementById=new Map(battleFrameBindings.map(item=>[item.id,item]));
+  const pointerDown=(e,item,mode="move")=>{e.preventDefault();e.stopPropagation();setSelected(item.id);drag.current={id:item.id,mode,x:e.clientX,y:e.clientY,originX:item.x,originY:item.y,originWidth:item.width,originHeight:item.height,scale:canvasRef.current.clientWidth/W};e.currentTarget.setPointerCapture?.(e.pointerId);};
  const pointerMove=e=>{if(!drag.current)return;const d=drag.current,dx=(e.clientX-d.x)/d.scale,dy=(e.clientY-d.y)/d.scale;if(d.mode==="resize")update(d.id,{width:Math.round(Math.max(24,d.originWidth+dx)),height:Math.round(Math.max(24,d.originHeight+dy))});else update(d.id,{x:Math.round(Math.max(0,Math.min(W,d.originX+dx))),y:Math.round(Math.max(0,Math.min(H,d.originY+dy)))});};
  const pointerUp=()=>{drag.current=null;};
  const add=(base)=>{let id;do{nextElementId.current+=1;id=base.id+"-"+nextElementId.current;}while(doc.elements.some(item=>item.id===id));const copy={...base,id,label:base.label+" (جديد)",x:W/2,y:H/2,action:base.id==="custom-button"?"pause":undefined};setDoc(d=>({...d,elements:[...d.elements,copy]}));setSelected(copy.id);};
@@ -121,8 +126,8 @@ export default function BattleHudEditor(){
   </aside>
   <section className="bh-stage"><div className="bh-stage-top"><b>ساحة المعركة الفعلية · المرحلة {stage}</b><span>{battleFrameError?"تعذر تشغيل Phaser":battleFrameReady?"اتصال Phaser جاهز · عناصر اللعبة الفعلية":"جارٍ تحميل عناصر اللعبة الفعلية…"}</span></div>{battleFrameError&&<div className="bh-preview-error" role="alert"><span>{battleFrameError}</span><button type="button" onClick={()=>{setBattleFrameReady(false);setBattleFrameError("");setBattleFrameAttempt(value=>value+1);}}>إعادة تشغيل المعاينة</button></div>}<div className="bh-viewport"><div className="bh-canvas" ref={canvasRef} style={{width:W*zoom,height:H*zoom}} onPointerMove={pointerMove} onPointerUp={pointerUp} onPointerCancel={pointerUp} onLostPointerCapture={pointerUp} onClick={()=>setSelected("")}>
    <iframe ref={iframeRef} className="bh-live-battle" key={stage+"-"+battleFrameAttempt} src={"/game?stage="+stage+"&studioHudPreview=1&studioHudEditor=1"} title={"ساحة المعركة الحقيقية للمرحلة "+stage} tabIndex={-1} aria-hidden="true"/>
-   {doc.elements.filter(e=>e.visible).map(e=><button key={e.id} type="button" aria-label={e.label} className={"bh-object bh-hit-target "+(selected===e.id&&!previewMode?"selected":"")+(previewMode?" bh-preview-mode":"")} style={{left:e.x*zoom,top:e.y*zoom,width:e.width*zoom,height:e.height*zoom,opacity:1,transform:"translate(-50%,-50%) rotate("+e.rotation+"deg)",zIndex:50+(Number(e.z)||0)}} onPointerDown={ev=>{if(!previewMode)pointerDown(ev,e);}} onClick={ev=>{ev.stopPropagation();if(!previewMode)setSelected(e.id);}} title={previewMode?"":e.label}>
+   {doc.elements.filter(e=>e.visible&&boundElementById.has(e.id)).map(e=>{const bounds=boundElementById.get(e.id);return <button key={e.id} type="button" aria-label={e.label} className={"bh-object bh-hit-target "+(selected===e.id&&!previewMode?"selected":"")+(previewMode?" bh-preview-mode":"")} style={{left:bounds.x*zoom,top:bounds.y*zoom,width:bounds.width*zoom,height:bounds.height*zoom,opacity:1,transform:"translate(-50%,-50%) rotate("+e.rotation+"deg)",zIndex:50+(Number(e.z)||0)}} onPointerDown={ev=>{if(!previewMode)pointerDown(ev,e);}} onClick={ev=>{ev.stopPropagation();if(!previewMode)setSelected(e.id);}} title={previewMode?"":e.label}>
     {selected===e.id&&!previewMode&&<i className="bh-resize-handle" onPointerDown={ev=>pointerDown(ev,e,"resize")} title="تغيير الحجم بالماوس"/>}
-   </button>)}</div></div></section></div>
+   </button>})}{!previewMode&&battleFrameMissing.length>0&&<div className="bh-binding-warning" role="status">تعذر ربط {battleFrameMissing.length} عنصر HUD بمكونات Phaser الفعلية: {battleFrameMissing.map(item=>item.id).join("، ")}</div>}</div></div></section></div>
  </main>;
 }

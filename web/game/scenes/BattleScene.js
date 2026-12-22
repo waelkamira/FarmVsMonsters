@@ -244,6 +244,8 @@ async function applyStudioBattleHudLayout(scene, overrideLayout = null) {
       farmer: [scene.caveman], menu: [scene.battleMenuControl], audio: []
     };
     const plantCards = Object.values(scene.plantCardsByType || {});
+    const boundElements = [];
+    const missingElements = [];
     const invoke = {
       pause: () => scene.pauseGame?.(), settings: () => scene.openSettingsMenu?.(), speed: () => scene.toggleBattleSpeed?.(),
       audio: () => scene.openAudioMenu?.(), journal: () => scene.toggleCollectionMenu?.(), inventory: () => scene.openInventory?.(),
@@ -290,7 +292,10 @@ async function applyStudioBattleHudLayout(scene, overrideLayout = null) {
         hit?.removeAllListeners("pointerdown").removeInteractive().setSize(element.width, element.height).setInteractive({ useHandCursor: true }).on("pointerdown", () => invoke[element.action]?.());
         button.getData("studioLabel")?.setText(element.label || "زر جديد").setWordWrapWidth(Math.max(20, element.width - 12));
       }
-      if (!targets.length) continue;
+      if (!targets.length) {
+        missingElements.push({ id: element.id, reason: "No live Phaser object matched this HUD element." });
+        continue;
+      }
       const baselines = scene.studioHudElementBaselines || (scene.studioHudElementBaselines = {});
       let baseline = baselines[element.id];
       if (!baseline || baseline.targets.length !== targets.length) {
@@ -379,6 +384,21 @@ async function applyStudioBattleHudLayout(scene, overrideLayout = null) {
           image.src = element.asset;
         }
       }
+      const targetBounds = targets.map(target => target.getBounds?.()).filter(Boolean);
+      if (targetBounds.length) {
+        const left = Math.min(...targetBounds.map(bounds => bounds.left));
+        const top = Math.min(...targetBounds.map(bounds => bounds.top));
+        const right = Math.max(...targetBounds.map(bounds => bounds.right));
+        const bottom = Math.max(...targetBounds.map(bounds => bounds.bottom));
+        boundElements.push({ id: element.id, x: (left + right) / 2, y: (top + bottom) / 2, width: right - left, height: bottom - top });
+      } else {
+        missingElements.push({ id: element.id, reason: "The live Phaser object has no measurable bounds." });
+      }
+    }
+    scene.studioHudElementBindings = boundElements;
+    scene.studioHudElementBindingIssues = missingElements;
+    if (new URLSearchParams(window.location.search).get("studioHudEditor") === "1" && window.parent !== window) {
+      window.parent.postMessage({ type: "farm-studio-battle-hud-bindings", stage: scene.stageNumber, elements: boundElements, missing: missingElements }, window.location.origin);
     }
   } catch (error) { console.warn("Studio battle HUD layout could not be applied.", error); }
 }

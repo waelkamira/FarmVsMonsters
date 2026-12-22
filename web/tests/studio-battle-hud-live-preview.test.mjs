@@ -50,3 +50,15 @@ test("the HUD editor preview is a clean static composition with every assigned s
   assert.match(battle, /document\.documentElement\.lang === "ar"/);
   assert.match(editor, /studioHudEditor=1/);
 });
+
+
+test("HUD editor handles are created only for live Phaser bindings and use their measured bounds", () => {
+  assert.match(battle, /const boundElements = \[\]/);
+  assert.match(battle, /missingElements\.push\(\{ id: element\.id/);
+  assert.match(battle, /target\.getBounds\?\.\(\)/);
+  assert.match(battle, /farm-studio-battle-hud-bindings/);
+  assert.match(editor, /farm-studio-battle-hud-bindings/);
+  assert.match(editor, /boundElementById\.has\(e\.id\)/);
+  assert.match(editor, /left:bounds\.x\*zoom,top:bounds\.y\*zoom,width:bounds\.width\*zoom,height:bounds\.height\*zoom/);
+  assert.match(editor, /bh-binding-warning/);
+});
