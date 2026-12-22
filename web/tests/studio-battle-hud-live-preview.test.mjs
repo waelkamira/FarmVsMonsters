@@ -126,3 +126,20 @@ test("missing HUD binding warnings include the actual Phaser resolution reason",
   assert.match(battle, /No live Phaser object matched this HUD element/);
   assert.match(battle, /The live Phaser object has no measurable bounds/);
 });
+
+test("default editor element coordinates match the live Phaser HUD instead of approximate placeholders", () => {
+  assert.match(editor, /\["energy","الطاقة","⚡",82,30,124,42\]/);
+  assert.match(editor, /\["score","العملات","✦",214,30,88,42\]/);
+  assert.match(editor, /\["health","صحة المزرعة","♥",310,30,88,42\]/);
+  assert.match(editor, /\["stage-progress","النباتات المزروعة","🌱",406,30,88,42\]/);
+  assert.match(editor, /\["defeated","الوحوش المهزومة","☠",506,30,96,42\]/);
+  assert.match(editor, /\["wave","مؤشر تقدم الموجة","🏁",680,30,170,38\]/);
+  assert.match(editor, /\["monster-count","عداد الموجة","👾",875,30,87,38\]/);
+  assert.match(editor, /y:old\?\.y\?\?144,width:old\?\.width\?\?84,height:old\?\.height\?\?108/);
+  assert.match(battle, /defeated: \[scene\.hudCounterFrames\?\.\[3\], scene\.hudCounterHighlights\?\.\[3\], scene\.hudLabelTexts\?\.\[3\], scene\.hudValueTexts\?\.\[3\]\]/);
+});
+
+test("plant card artwork replacement respects the card's single resize transform", () => {
+  assert.match(battle, /scene\.add\.image\(0, 0, key\)\.setDisplaySize\(72, 70\)/);
+  assert.match(battle, /the card container scale below applies the editor resize once/);
+});
