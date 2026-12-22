@@ -55,6 +55,7 @@ export default function GamePage() {
   const loadoutSnapshot = useSyncExternalStore(subscribeToBrowserStorage, getLoadoutSnapshot, () => LOADOUT_SERVER_SNAPSHOT);
   const locationSearch = useSyncExternalStore(subscribeToLocation, getLocationSearchSnapshot, () => "");
   const stageParam = new URLSearchParams(locationSearch).get("stage");
+  const studioHudEditorPreviewRequested = new URLSearchParams(locationSearch).get("studioHudEditor") === "1";
   const isStagePlaytest = stageParam !== null && Number.isInteger(Number(stageParam)) && Number(stageParam) >= 1;
   const studioPlaytestRequested = new URLSearchParams(locationSearch).get("studioPlaytest") === "1";
   const studioTestParams = new URLSearchParams(locationSearch);
@@ -303,7 +304,7 @@ export default function GamePage() {
       </section>
     ) : (
       <section className="game-panel" aria-label={t("Stone age battle arena")}>
-        <PhaserGame />
+        <PhaserGame studioHudEditorPreview={studioHudEditorPreviewRequested} />
       </section>
     )}
     <style jsx global>{`
