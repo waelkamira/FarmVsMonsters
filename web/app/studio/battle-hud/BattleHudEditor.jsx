@@ -52,7 +52,6 @@ export default function BattleHudEditor(){
     try{assetsPayload=await readJsonResponse(responses[2].value,"تعذر تحميل مكتبة النباتات");}
     catch(error){assetWarning=assetWarning||error.message;}
    }else assetWarning=assetWarning||"تعذر تحميل مكتبة النباتات.";
-   const background=stagePayload.stages?.[String(n)]?.background||"/assets/backgrounds/farm-battlefield-clean.svg";
    const stageDataAvailable=responses[1].status==="fulfilled"&&Boolean(stagePayload.stages?.[String(n)]);const stagePlants=(stagePayload.stages?.[String(n)]?.plants||[]).filter(item=>item.visible!==false&&item.enabled!==false);
    const assetsById=new Map((assetsPayload.assets||[]).filter(item=>item.type==="plant"&&item.status!=="archived").map(item=>[String(item.id).toLowerCase(),item]));
    const plants=stagePlants.map(entry=>assetsById.get(String(entry.id).toLowerCase())).filter(Boolean).map(asset=>({id:asset.id,name:asset.name||asset.id,cost:Number(asset.combat?.energyCost)||0,image:asset.previewUrl||asset.path||"",status:asset.status}));
