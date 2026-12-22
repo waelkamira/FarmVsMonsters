@@ -45,7 +45,7 @@ export default function ReleaseCenterClient(){
    <section className="rc-panel"><div className="rc-heading"><div><small>02 · VALIDATION GATE</small><h2>التحقق التلقائي</h2></div><span className="rc-note">يُنفذ في GitHub Actions قبل ترقية main</span></div>
     <p>عند النشر يأخذ النظام آخر commit من studio/assets، ويدمجه فوق main الحالي دون حذف تحديثاته، ثم يشغّل الاختبارات وLint وBuild. أي فشل يمنع وصول التغييرات للاعبين.</p>
     {latestRun&&<div className="rc-run"><b>{statusText[latestRun.status]||latestRun.status} · {latestRun.conclusion?statusText[latestRun.conclusion]||latestRun.conclusion:"بانتظار النتيجة"}</b><span>{date(latestRun.createdAt)}</span><a href={latestRun.url} target="_blank" rel="noreferrer">تفاصيل التحقق</a></div>}
-    <button className="rc-secondary" disabled={busy||loading} onClick={syncLocalDrafts}>{busy?"جارٍ تجهيز المسودات…":"مزامنة المسودات المحلية إلى مصدر الإصدار"}</button>
+    {data.localDraftSyncAvailable&&<button className="rc-secondary" disabled={busy||loading} onClick={syncLocalDrafts}>{busy?"جارٍ تجهيز المسودات…":"مزامنة المسودات المحلية إلى مصدر الإصدار"}</button>}
     <button disabled={busy||loading||data.ahead===0||data.changes.length===0} onClick={()=>start("publish")}>{busy?"جارٍ الإرسال…":"نشر آخر التعديلات للاعبين"}</button>
     <small className="rc-hint">احفظ التصميم محلياً وعاينه أولاً، ثم نفّذ المزامنة هنا. لا تصل أي تغييرات إلى اللاعبين إلا بعد تشغيل بوابة الاختبار والبناء بنجاح.</small>
     {data.ahead===0&&<small className="rc-hint">لا توجد commits جديدة لإصدارها.</small>}
