@@ -407,7 +407,7 @@ function createPauseControl() {
     const artwork = this.textures.exists("hud-pause-button")
       ? this.add.image(0, 0, "hud-pause-button").setDisplaySize(27, 27).setTint(0xf4fff2)
       : this.add.text(0, 0, "Ⅱ", { fontFamily: "Arial", fontSize: "20px", color: "#f4fff2", fontStyle: "bold" }).setOrigin(0.5);
-    setTouchTarget(glass, 42, 42);
+    setTouchTarget(glass);
     button.add([glass, artwork]);
     glass.on("pointerover", () => button.setScale(1.07));
     glass.on("pointerout", () => button.setScale(1));
@@ -421,7 +421,7 @@ function createSettingsControl() {
     const artwork = this.textures.exists("hud-settings-button")
       ? this.add.image(0, 0, "hud-settings-button").setDisplaySize(27, 27).setTint(0xf4fff2)
       : this.add.text(0, 0, "⚙", { fontFamily: "Arial", fontSize: "20px", color: "#f4fff2", fontStyle: "bold" }).setOrigin(0.5);
-    setTouchTarget(glass);
+    setTouchTarget(glass, 42, 42);
     button.add([glass, artwork]);
     glass.on("pointerover", () => button.setScale(1.07));
     glass.on("pointerout", () => button.setScale(1));
