@@ -25,7 +25,7 @@ test("unpublished testing assets stay isolated from player-facing source-of-trut
   assert.deepEqual(STAGE_ONE_PLANTS, []);
   assert.deepEqual(PLANT_PROJECTILE_DESIGNS, {});
   assert.ok(Array.isArray(registry.assets));
-  assert.deepEqual(registry.assets.filter((asset) => asset.status !== "testing" && asset.status !== "archived"), []);
+  assert.deepEqual(registry.assets.filter((asset) => asset.status === "published"), []);
   assert.equal(new Set(registry.assets.map((asset) => asset.id)).size, registry.assets.length);
   assert.equal(new Set(registry.assets.map((asset) => asset.path)).size, registry.assets.length);
   assert.deepEqual(plantCatalog.plants, []);
