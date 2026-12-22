@@ -12,6 +12,9 @@ on:
       - "web/tests/studio-plant-projectile-profile.test.mjs"
       - "web/tests/studio-asset-detail-actions.test.mjs"
       - "web/app/studio/**"
+      - "web/app/api/studio/battle-hud/**"
+      - "web/scripts/sync-studio-source-assets.mjs"
+      - "web/tests/studio-battle-hud-*.test.mjs"
       - ".github/workflows/battle-hud-validation.yml"
 
 permissions:
@@ -50,5 +53,7 @@ jobs:
         run: node --test tests/studio-ui-layout.test.mjs tests/studio-plant-projectile-profile.test.mjs
       - name: Verify Studio asset detail lifecycle actions
         run: node --test tests/studio-asset-detail-actions.test.mjs
+      - name: Verify Battle HUD local draft and release boundary
+        run: node --test tests/studio-battle-hud-storage.test.mjs tests/studio-battle-hud-background-runtime.test.mjs tests/studio-battle-hud-editor-complete.test.mjs
       - name: Build production application
         run: npm run build
