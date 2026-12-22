@@ -126,9 +126,15 @@ export async function GET(req){
     bytes=await readFile(target);
    }else{
     if(!process.env.STUDIO_GITHUB_TOKEN)throw new Error("STUDIO_GITHUB_TOKEN is required.");
-    const response=await fetch(api("/contents/web/public"+assetPath+"?ref="+encodeURIComponent(branch())),{headers:{...headers(),Accept:"application/vnd.github.raw"},cache:"no-store",signal:AbortSignal.timeout(12_000)});
-    if(!response.ok)return NextResponse.json({error:"تعذر تحميل صورة شاشة المعركة ("+response.status+")."},{status:response.status===404?404:502});
-    bytes=Buffer.from(await response.arrayBuffer());
+    // Read the Git blob as base64 instead of relying on the Contents API raw
+    // redirect. Large uploaded backgrounds can otherwise arrive as a non-image
+    // response and fail HTMLImageElement decoding in the battle scene.
+    const meta=await github("/contents/web/public"+assetPath+"?ref="+encodeURIComponent(branch()));
+    if(!meta||meta.type!=="file"||!meta.sha)return NextResponse.json({error:"صورة شاشة المعركة غير موجودة في فرع Studio."},{status:404});
+    const blob=await github("/git/blobs/"+meta.sha);
+    if(blob?.encoding!=="base64"||typeof blob.content!=="string"||!blob.content.trim())throw new Error("تعذر قراءة بيانات صورة شاشة المعركة من GitHub.");
+    bytes=Buffer.from(blob.content.replace(/\s/g,""),"base64");
+    if(!bytes.length)throw new Error("ملف صورة شاشة المعركة فارغ.");
    }
    return new NextResponse(bytes,{headers:{"Content-Type":contentType,"Cache-Control":"public, max-age=300","X-Content-Type-Options":"nosniff"}});
   }catch(error){return NextResponse.json({error:error.message||"تعذر تحميل صورة شاشة المعركة."},{status:502});}
