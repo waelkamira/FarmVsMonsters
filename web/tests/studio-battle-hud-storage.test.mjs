@@ -79,7 +79,7 @@ test("Battle HUD editor saves preview drafts to IndexedDB without a GitHub reque
  assert.match(store,/objectStore\(STORE\)\.put/);
  assert.match(store,/export async function loadBattleHudDraft/);
  assert.match(store,/export async function clearBattleHudDraft/);
- assert.match(editor,/saveBattleHudDraft\(\{version:1,layouts,headSha\}\)/);
+ assert.match(editor,/saveBattleHudDraft\(\{version:1,layouts,changedStages,headSha\}\)/);
  assert.match(editor,/loadBattleHudDraft\(\)/);
  assert.doesNotMatch(editor,/fetch\("\/api\/studio\/battle-hud",\{method:"PUT"/);
 });
@@ -96,7 +96,7 @@ test("Release Center explicitly syncs the browser draft and clears it only after
 });
 test("local Battle HUD drafts can reopen without GitHub and preserve saved plant cards when stage services are offline",()=>{
  assert.match(editor,/if\(!draft\)throw error/);
- assert.match(editor,/const sourceLayout=draftLayout\|\|remoteLayout/);
+ assert.match(editor,/const sourceLayout=layoutPayload\?/);
  assert.match(editor,/stageDataAvailable\?\[/);
  assert.match(editor,/\]:\[\.\.\.\(rawLayout\.elements\|\|\[\]\)\]/);
 });
