@@ -40,7 +40,9 @@ test("automatically discovers plant sheet, projectile, stable-ID code refs and p
   const plan = await planDeletion("plant-alpha", { projectRoot: root, mode: "local-draft" });
   assert.equal(plan.discovery.mode, "local-draft");
   assert.ok(!plan.unresolvedDependencies.some((entry) => entry.source === "game/vfx/effects/effectLibrary.mjs"));
-  assert.ok(plan.entityIdsInDeletionClosure.includes("shot-alpha"));
+  assert.ok(!plan.entityIdsInDeletionClosure.includes("shot-alpha"));
+  assert.ok(!plan.filesToDelete.includes("/assets/projectiles/alpha.png"));
+  assert.ok(plan.sharedFilesToKeep.some(({ path: file }) => file === "/assets/projectiles/alpha.png"));
   assert.ok(plan.codeReferences.some((reference) => reference.file === "game/rules/plants.mjs"));
   assert.ok(plan.codeReferences.some((reference) => reference.matchedValue === "plant-alpha-legacy"));
   assert.ok(plan.sharedFilesToKeep.some(({ path: file }) => file === "/assets/plants/shared.png"));
