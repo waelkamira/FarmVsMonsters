@@ -1699,7 +1699,13 @@ export default class BattleScene extends Scene {
       if (this.isStudioHudEditorPreview) {
         // The editor must show every plant assigned to this stage, independent
         // of the player's saved loadout, so its cards are real and editable.
-        selectedTypes = [...availableTypes].slice(0, MAX_SEED_PACKETS);
+        const editorStageTypes = this.stagePlantRosterConfigured
+          ? this.stagePlantEntries
+              .filter((entry) => entry.unlocked !== false && entry.visible !== false && entry.enabled !== false)
+              .map((entry) => canonicalPlantId(entry.id))
+              .filter((type) => availableTypes.has(type))
+          : [...availableTypes];
+        selectedTypes = [...new Set(editorStageTypes)].slice(0, MAX_SEED_PACKETS);
       } else if (this.studioTestType === "plant") {
         const target = this.studioPlantsByType?.[canonicalPlantId(this.studioTestId)];
         const targetType = target?.runtimeType || (target ? canonicalPlantId(target.id) : "");
