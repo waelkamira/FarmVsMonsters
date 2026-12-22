@@ -65,9 +65,8 @@ function createBattleMenuControl() {
   root.add([heading, hint]);
   const items = [
     { icon: "Ⅱ", key: "PAUSE", action: () => this.pauseGame() },
-    { icon: "⚙", key: "SETTINGS", action: () => this.openSettingsMenu() },
+    { icon: "⚙", key: "SETTINGS", action: () => this.openSettingsMenu(), secondaryIcon: "♫", secondaryAction: () => this.openAudioMenu() },
     { icon: "1×", key: "GAME SPEED", action: () => this.toggleBattleSpeed() },
-    { icon: "♫", key: "AUDIO", action: () => this.openAudioMenu() },
     { icon: "▤", key: "FARM JOURNAL", action: () => this.toggleCollectionMenu() },
     { icon: "▣", key: "INVENTORY", action: () => this.openInventory() },
     { icon: "✿", key: "PLANTS", action: () => this.openCollectionMenuTab("plants") },
@@ -86,6 +85,21 @@ function createBattleMenuControl() {
       stroke: "#173d28", strokeThickness: 2, align: "center", wordWrap: { width: 94 }
     }).setOrigin(0.5).setData("localeKey", item.key);
     button.add([face, gloss, icon, label]);
+    if (item.secondaryAction) {
+      const audioBadge = this.add.circle(62, -15, 11, 0x397b4e, 0.96)
+        .setStrokeStyle(1.2, 0xf2fff0, 0.9);
+      const audioGlyph = this.add.text(62, -15, item.secondaryIcon, {
+        fontFamily: "Arial", fontSize: "13px", color: "#efffee", fontStyle: "bold"
+      }).setOrigin(0.5);
+      button.add([audioBadge, audioGlyph]);
+      setTouchTarget(audioBadge, 30, 30);
+      audioBadge.on("pointerdown", (pointer) => {
+        pointer.event?.stopPropagation?.();
+        this.battleMenuSuppressPointer = true;
+        this.closeBattleMenu();
+        item.secondaryAction();
+      });
+    }
     setTouchTarget(face, 150, 54);
     face.on("pointerover", () => { face.setFillStyle(0xb7e6b5, 0.46); button.setScale(1.035); });
     face.on("pointerout", () => { face.setFillStyle(0x9ed6a3, 0.22); button.setScale(1); });
