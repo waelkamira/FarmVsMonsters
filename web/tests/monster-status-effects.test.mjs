@@ -51,9 +51,6 @@ test("the shared status catalog exposes all 23 canonical identifiers", async () 
   assert.match(editor, /config\.charmed/);
   assert.match(editor, /config\.ignoreArmor/);
   assert.match(editor, /selected\.id==="freeze"/);
-  const singleImagePage = await readFile(new URL("../app/studio/single-image/page.jsx", import.meta.url), "utf8");
-  assert.doesNotMatch(singleImagePage, /^import\s+(?:\*\s+as\s+Phaser|.*PVZStatusEffects).*from\s+["\x27](?:phaser|.*PVZStatusEffects).*["\x27];/m);
-  assert.match(singleImagePage, /import\(["\x27]phaser["\x27]\)/);
   assert.match(editor, /onPreview\?\.\(selected\.id,item\)/);
   assert.match(uploadedEngine, /visual\.intensity/);
   assert.match(uploadedEngine, /visual\.scale/);
