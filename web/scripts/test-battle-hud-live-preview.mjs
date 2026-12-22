@@ -61,7 +61,9 @@ try {
   await page.addInitScript(() => window.localStorage.setItem("farmVsMonsters.language", "ar"));
   const pageErrors = [];
   const consoleErrors = [];
+  const requestFailures = [];
   page.on("pageerror", (error) => pageErrors.push(error.message));
+  page.on("requestfailed", (request) => requestFailures.push({ url: request.url(), failure: request.failure()?.errorText || "unknown" }));
   page.on("console", (message) => {
     if (message.type() === "error") consoleErrors.push(message.text());
   });
@@ -116,7 +118,26 @@ try {
   await page.setContent(html, { waitUntil: "domcontentloaded" });
   const frame = page.frameLocator("#battle");
   const canvas = frame.locator("canvas");
-  await canvas.waitFor({ state: "visible", timeout: 60000 });
+  try {
+    await canvas.waitFor({ state: "visible", timeout: 30000 });
+  } catch (error) {
+    const iframeDebug = await page.locator("#battle").evaluate((node) => ({
+      src: node.src,
+      readyState: node.contentDocument?.readyState || null,
+      title: node.contentDocument?.title || null,
+      bodyText: node.contentDocument?.body?.innerText?.slice(0, 1200) || null
+    })).catch((innerError) => ({ error: innerError.message }));
+    console.error("Battle HUD iframe diagnostic", JSON.stringify({
+      pageUrl: page.url(),
+      iframeDebug,
+      frames: page.frames().map((item) => item.url()),
+      pageErrors,
+      consoleErrors,
+      requestFailures
+    }));
+    await page.screenshot({ path: new URL("stage-1-live-phaser-diagnostic.png", outputDirectory).pathname, fullPage: false }).catch(() => {});
+    throw error;
+  }
   await page.waitForFunction(() =>
     window.__battleHudBindings?.stage === 1 || window.__battleHudErrors?.length > 0, null, { timeout: 60000 });
 
