@@ -109,19 +109,22 @@ const CHARACTER_CELL_OCCUPANCY = 0.72;
 const SEED_PACKET_ROW_Y = 144;
 async function applyStudioBattleHudLayout(scene) {
   try {
-    const response = await fetch("/api/studio/battle-hud?stage=" + scene.stageNumber, { cache: "no-store", credentials: "same-origin" });
-    const raw = await response.text();
     let payload = null;
-    try { payload = raw ? JSON.parse(raw) : null; }
-    catch {
-      console.warn("[BattleHUD] Layout API returned a non-JSON response", response.status);
-      return;
+    try {
+      const response = await fetch("/api/studio/battle-hud?stage=" + scene.stageNumber, { cache: "no-store", credentials: "same-origin" });
+      const raw = await response.text();
+      try { payload = raw ? JSON.parse(raw) : null; }
+      catch {
+        console.warn("[BattleHUD] Layout API returned a non-JSON response", response.status);
+      }
+      if (!response.ok || !payload || typeof payload !== "object") {
+        console.warn("[BattleHUD] Layout API could not load this stage", response.status, payload?.error || "Empty response");
+        payload = null;
+      }
+    } catch (error) {
+      console.warn("[BattleHUD] Layout API request failed; checking the local Studio preview draft", error);
     }
-    if (!response.ok || !payload || typeof payload !== "object") {
-      console.warn("[BattleHUD] Layout API could not load this stage", response.status, payload?.error || "Empty response");
-      return;
-    }
-    let activeLayout = payload.layout || {};
+    let activeLayout = payload?.layout || {};
     const studioPreview = new URLSearchParams(window.location.search).get("studioHudPreview") === "1";
     if (studioPreview) {
       try {
