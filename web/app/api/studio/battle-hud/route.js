@@ -80,7 +80,7 @@ async function writeGitTree(expectedHeadSha,layouts,files){
   const blob=await github("/git/blobs",{method:"POST",body:JSON.stringify({content:file.content,encoding:file.encoding})});
   treeEntries.push({path:file.path,mode:"100644",type:"blob",sha:blob.sha});
  }
- const json=JSON.stringify(layouts,null,2)+"\\n";
+ const json=JSON.stringify(layouts,null,2)+"\n";
  const layoutBlob=await github("/git/blobs",{method:"POST",body:JSON.stringify({content:json,encoding:"utf-8"})});
  treeEntries.push({path:FILE,mode:"100644",type:"blob",sha:layoutBlob.sha});
  const tree=await github("/git/trees",{method:"POST",body:JSON.stringify({base_tree:parent.tree.sha,tree:treeEntries})});
