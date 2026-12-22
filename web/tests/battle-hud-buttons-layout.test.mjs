@@ -4,12 +4,12 @@ import { BATTLE_HUD_BUTTONS, BATTLE_HUD_BUTTON_X, BATTLE_HUD_TOUCH_TARGET_SIZE, 
 
 test("battle actions are consolidated behind one top-right menu button", () => {
   assert.equal(BATTLE_HUD_BUTTON_X, 1060);
-  assert.equal(BATTLE_HUD_BUTTONS.length, 9);
+  assert.equal(BATTLE_HUD_BUTTONS.length, 8);
   assert.equal(BATTLE_HUD_TOUCH_TARGET_SIZE, 76);
-  assert.deepEqual(BATTLE_HUD_BUTTONS.map(({ y }) => y), [52, 124, 196, 268, 340, 412, 484, 556, 628]);
+  assert.deepEqual(BATTLE_HUD_BUTTONS.map(({ y }) => y), [52, 124, 196, 340, 412, 484, 556, 628]);
   const keys = BATTLE_HUD_BUTTONS.map(({ key }) => key);
   assert.deepEqual(keys, [
-    "pauseControl", "settingsControl", "speedControl", "audioButton",
+    "pauseControl", "settingsControl", "speedControl",
     "collectionMenuControl", "inventoryControl", "quickPlantsButton",
     "quickAdventuresButton", "quickMonstersButton"
   ]);
@@ -38,7 +38,7 @@ test("the layout hides every legacy action button and exposes only the Menu cont
 test("layout tolerates controls that are not present yet", () => {
   const scene = {};
   assert.deepEqual(layoutBattleHudButtons(scene), []);
-  assert.deepEqual(scene.audioButtonBounds, { left: 1020, right: 1100, top: 0, bottom: 70 });
+
 });
 
 
@@ -46,6 +46,7 @@ test("battle information is aligned on one top row while plant cards remain inde
   const { readFileSync } = await import("node:fs");
   const scene = readFileSync(new URL("../game/scenes/BattleScene.js", import.meta.url), "utf8");
   assert.match(scene, /const barY = 30/);
+  assert.doesNotMatch(scene, /this\.add\.rectangle\(560, barY, 1084, 52, 0x56351f/);
   assert.match(scene, /energyBank = this\.add\.container\(82, barY\)/);
   assert.match(scene, /waveProgressFrame = this\.add\.image\(680, barY, "hud-wave-frame"\)/);
   assert.match(scene, /waveProgressTrack = this\.add\.rectangle\(680, barY, 130, 9/);
@@ -81,4 +82,15 @@ test("seed packets sit inside the raised ornamental top loadout dock", async () 
   const hudBottom = 30 + 42 / 2;
   assert.ok(dockTop > hudBottom, "loadout dock must not overlap the top information rail");
   assert.ok(144 + 63 <= 144 + 66, "plant artwork and cost badges must remain inside the dock");
+});
+
+
+test("the speaker is a nested secondary control inside the settings button", async () => {
+  const { readFileSync } = await import("node:fs");
+  const buttons = readFileSync(new URL("../game/scenes/BattleHudButtons.js", import.meta.url), "utf8");
+  assert.match(buttons, /this\.audioButton\.setPosition\(14, 14\)/);
+  assert.match(buttons, /button\.add\(this\.audioButton\)/);
+  assert.match(buttons, /buttonBackground\.on\("pointerdown", \(\) => \{/);
+  assert.match(buttons, /this\.openAudioMenu\(\)/);
+  assert.doesNotMatch(buttons, /\{ key: "audioButton"/);
 });
