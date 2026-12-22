@@ -2,6 +2,7 @@
 import {useCallback,useEffect,useState} from "react";
 import Link from "next/link";
 import "./release.css";
+import { clearBattleHudDraft, loadBattleHudDraft } from "../../../../game/studio/battleHudDraftStore.mjs";
 const statusText={queued:"في الانتظار",in_progress:"جارٍ التنفيذ",completed:"اكتمل",success:"نجح",failure:"فشل",cancelled:"أُلغي",timed_out:"انتهت المهلة"};
 const categoryOrder=["محتوى Studio","المراحل","الواجهة","ملفات وأصول","الكود والإعدادات"];
 function date(value){return value?new Date(value).toLocaleString("ar",{dateStyle:"medium",timeStyle:"short"}):"—";}
@@ -13,12 +14,15 @@ export default function ReleaseCenterClient(){
   if(busy)return;
   setBusy(true);setError("");setNotice("");
   try{
-   const response=await fetch("/api/studio/source-sync",{method:"POST",headers:{"Content-Type":"application/json"},credentials:"same-origin",body:"{}"});
-   const result=await response.json();
-   if(!response.ok)throw Error(result.error||"تعذرت مزامنة مسودات Studio المحلية");
-   setNotice("تمت مزامنة المسودات المحلية إلى فرع Studio. "+(result.output||""));
+   const draft=await loadBattleHudDraft();
+   if(!draft?.layouts||!draft.headSha)throw Error("لا توجد مسودة HUD محلية جاهزة للمزامنة. احفظ التصميم بعد المعاينة أولاً.");
+   const response=await fetch("/api/studio/battle-hud",{method:"POST",headers:{"Content-Type":"application/json"},credentials:"same-origin",body:JSON.stringify({operation:"sync-local-draft",layouts:draft.layouts,headSha:draft.headSha})});
+   const result=await response.json().catch(()=>({}));
+   if(!response.ok)throw Error(result.error||"تعذرت مزامنة مسودة شاشة المعركة");
+   await clearBattleHudDraft();
+   setNotice("تمت مزامنة مسودة شاشة المعركة إلى فرع Studio ("+result.syncedStages+" مرحلة، "+result.syncedFiles+" صورة). لم تُنشر للاعبين؛ استخدم زر النشر بعد مراجعة التغييرات.");
    await load();
-  }catch(e){setError(e.message);}finally{setBusy(false);}
+  }catch(e){setError(e.message||"تعذرت مزامنة المسودة المحلية.");}finally{setBusy(false);}
  }
  async function start(operation,targetSha=""){
   if(busy)return;
@@ -45,7 +49,7 @@ export default function ReleaseCenterClient(){
    <section className="rc-panel"><div className="rc-heading"><div><small>02 · VALIDATION GATE</small><h2>التحقق التلقائي</h2></div><span className="rc-note">يُنفذ في GitHub Actions قبل ترقية main</span></div>
     <p>عند النشر يأخذ النظام آخر commit من studio/assets، ويدمجه فوق main الحالي دون حذف تحديثاته، ثم يشغّل الاختبارات وLint وBuild. أي فشل يمنع وصول التغييرات للاعبين.</p>
     {latestRun&&<div className="rc-run"><b>{statusText[latestRun.status]||latestRun.status} · {latestRun.conclusion?statusText[latestRun.conclusion]||latestRun.conclusion:"بانتظار النتيجة"}</b><span>{date(latestRun.createdAt)}</span><a href={latestRun.url} target="_blank" rel="noreferrer">تفاصيل التحقق</a></div>}
-    {data.localDraftSyncAvailable&&<button className="rc-secondary" disabled={busy||loading} onClick={syncLocalDrafts}>{busy?"جارٍ تجهيز المسودات…":"مزامنة المسودات المحلية إلى مصدر الإصدار"}</button>}
+    <button className="rc-secondary" disabled={busy||loading} onClick={syncLocalDrafts}>{busy?"جارٍ مزامنة المسودة…":"مزامنة مسودة شاشة المعركة المحفوظة محلياً"}</button>
     <button disabled={busy||loading||data.ahead===0||data.changes.length===0} onClick={()=>start("publish")}>{busy?"جارٍ الإرسال…":"نشر آخر التعديلات للاعبين"}</button>
     <small className="rc-hint">احفظ التصميم محلياً وعاينه أولاً، ثم نفّذ المزامنة هنا. لا تصل أي تغييرات إلى اللاعبين إلا بعد تشغيل بوابة الاختبار والبناء بنجاح.</small>
     {data.ahead===0&&<small className="rc-hint">لا توجد commits جديدة لإصدارها.</small>}
