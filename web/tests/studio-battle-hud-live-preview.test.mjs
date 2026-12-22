@@ -6,6 +6,8 @@ const battle = read("../game/scenes/BattleScene.js");
 const editor = read("../app/studio/battle-hud/BattleHudEditor.jsx");
 const game = read("../app/game/page.js");
 const phaser = read("../game/PhaserGame.jsx");
+const stageConfig = JSON.parse(read("../game/data/stageEncounterConfig.json"));
+const plantRegistry = JSON.parse(read("../game/data/studioAssetRegistry.json"));
 test("Battle HUD editor can test the saved local stage draft in the real battle scene", () => {
   assert.match(editor, /اختبار في المعركة/);
   assert.match(editor, /studioHudPreview=1/);
@@ -150,4 +152,18 @@ test("stage preview includes only unlocked visible plants and sizes the tray for
   assert.match(editor, /const stageTrayWidth=Math\.max\(500,Math\.max\(0,plants\.length-1\)\*stageTrayGap\+104\)/);
   assert.match(editor, /!hasSavedLayout&&item\.id==="plant-tray"/);
   assert.match(battle, /editorStageTypes/);
+});
+
+test("Stage 1 Pumpkin is resolved from the actual stage roster and Studio asset registry", () => {
+  const pumpkinEntry = stageConfig.stages["1"].plants.find((plant) => plant.id === "p009");
+  const pumpkinAsset = plantRegistry.assets.find((asset) => asset.id === "p009");
+  assert.ok(pumpkinEntry, "Stage 1 must include the configured Pumpkin");
+  assert.equal(pumpkinEntry.unlocked, true);
+  assert.equal(pumpkinAsset?.name, "اليقطين");
+  assert.equal(pumpkinAsset?.status, "testing");
+  assert.equal(typeof pumpkinAsset?.path, "string");
+  assert.match(editor, /assetsById\.get\(String\(entry\.id\)\.toLowerCase\(\)\)/);
+  assert.match(editor, /image:asset\.previewUrl\|\|asset\.path\|\|""/);
+  assert.match(battle, /this\.studioPlantsByType = Object\.fromEntries\(this\.studioPlants\.map/);
+  assert.match(battle, /this\.plantCardsByType\[plant\.type\] = this\.createPlantCard/);
 });
