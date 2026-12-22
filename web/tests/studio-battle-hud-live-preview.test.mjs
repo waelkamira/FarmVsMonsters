@@ -174,3 +174,12 @@ test("clean preview removes editor hit targets so real game controls remain inte
   assert.match(battle, /panel\.on\("pointerdown"/);
   assert.match(battle, /audioBadge\.on\("pointerdown"/);
 });
+
+test("missing stage plant textures and uploaded HUD image decode failures reach the editor", () => {
+  assert.match(battle, /missingStagePlantAssets/);
+  assert.match(battle, /phase: "plant-assets"/);
+  assert.match(battle, /Stage plants are missing loaded Studio textures/);
+  assert.match(battle, /phase: "asset-load"/);
+  assert.match(battle, /Uploaded HUD image failed to load/);
+  assert.match(editor, /farm-studio-battle-scene-error/);
+});
