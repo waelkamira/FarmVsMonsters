@@ -225,3 +225,11 @@ test("live binding metadata exposes real Phaser counter values and plant artwork
   assert.match(editor, /data-plant-cost=\{bounds\.plantCost\|\|undefined\}/);
   assert.match(editor, /data-plant-texture=\{bounds\.plantTextureKey\|\|undefined\}/);
 });
+
+test("stage background HTTP, response, decode and fetch failures are reported to the editor", () => {
+  assert.match(battle, /reportStudioHudError\("stage-background-http"/);
+  assert.match(battle, /reportStudioHudError\("stage-background-response"/);
+  assert.match(battle, /reportStudioHudError\("stage-background-decode"/);
+  assert.match(battle, /reportStudioHudError\("stage-background-fetch"/);
+  assert.match(battle, /phase,[\s\S]*?farm-studio-battle-scene-error/);
+});
