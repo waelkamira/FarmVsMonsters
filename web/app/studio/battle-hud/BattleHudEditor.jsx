@@ -1,5 +1,5 @@
 "use client";
-import {useCallback,useEffect,useMemo,useRef,useState} from "react";
+import {useCallback,useEffect,useRef,useState} from "react";
 import Link from "next/link";
 import "./battle-hud-editor.css";
 import { loadBattleHudDraft, saveBattleHudDraft } from "../../../game/studio/battleHudDraftStore.mjs";
@@ -26,7 +26,7 @@ function buildPlantCardElements(plants,existing=[]){
 async function readJsonResponse(response,fallback){const raw=await response.text();let value;try{value=raw?JSON.parse(raw):null;}catch{throw new Error(fallback+" (HTTP "+response.status+"): "+raw.slice(0,180));}if(!response.ok)throw new Error(value?.error||fallback+" (HTTP "+response.status+")");if(!value)throw new Error(fallback+" (HTTP "+response.status+"): استجابة فارغة");return value;}
 function initial(){return {version:1,stage:1,canvas:{width:W,height:H},background:"",elements:CATALOG.filter(x=>x.id!=="custom-button").map(x=>({...x}))};}
 export default function BattleHudEditor(){
- const [stage,setStage]=useState(1),[doc,setDoc]=useState(initial),[plantCards,setPlantCards]=useState([]),[stageBackground,setStageBackground]=useState("/assets/backgrounds/farm-battlefield-clean.svg"),[selected,setSelected]=useState("plant-tray"),[zoom,setZoom]=useState(0.7),[busy,setBusy]=useState(false),[notice,setNotice]=useState(""),[tab,setTab]=useState("properties"),[sha,setSha]=useState(null),[headSha,setHeadSha]=useState(null),[localSha,setLocalSha]=useState(null),[allLayouts,setAllLayouts]=useState({}),[ready,setReady]=useState(false),[previewMode,setPreviewMode]=useState(false);
+ const [stage,setStage]=useState(1),[doc,setDoc]=useState(initial),[plantCards,setPlantCards]=useState([]),[stageBackground,setStageBackground]=useState("/assets/backgrounds/farm-battlefield-clean.svg"),[selected,setSelected]=useState("plant-tray"),[zoom,setZoom]=useState(0.7),[busy,setBusy]=useState(false),[notice,setNotice]=useState(""),[tab,setTab]=useState("properties"),[headSha,setHeadSha]=useState(null),[allLayouts,setAllLayouts]=useState({}),[ready,setReady]=useState(false),[previewMode,setPreviewMode]=useState(false);
  const canvasRef=useRef(null),drag=useRef(null),fileRefs=useRef({}),nextElementId=useRef(0);
  const current=doc.elements.find(e=>e.id===selected)||null;
  const update=useCallback((id,patch)=>setDoc(d=>({...d,elements:d.elements.map(e=>e.id===id?{...e,...patch}:e)})),[]);
@@ -66,12 +66,12 @@ export default function BattleHudEditor(){
    const elements=stageDataAvailable?[...(rawLayout.elements||[]).filter(item=>!item.id.startsWith("plant-card-")),...buildPlantCardElements(plants,rawLayout.elements||[])]:[...(rawLayout.elements||[])];
    const layout={...rawLayout,elements};
    setDoc({...layout,stage:n,background:layout.background||""});
-   setSha(layoutPayload?.sha||null);setHeadSha(layoutPayload?.headSha||draft?.headSha||null);setLocalSha(layoutPayload?.localSha||null);
+   setHeadSha(layoutPayload?.headSha||draft?.headSha||null);
    const mergedLayouts=layoutPayload?.layouts&&typeof layoutPayload.layouts==="object"?{...layoutPayload.layouts,...Object.fromEntries(draftChangedStages.filter(key=>draft?.layouts?.[key]).map(key=>[key,draft.layouts[key]]))}:(draft?.layouts||{[String(n)]:layout});setAllLayouts(mergedLayouts);
    if(assetWarning)setNotice(assetWarning);
    setReady(true);setSelected("plant-tray");
   }catch(error){
-   setNotice(error.message||"تعذر تحميل معاينة المرحلة");setHeadSha(null);setLocalSha(null);setAllLayouts({});
+   setNotice(error.message||"تعذر تحميل معاينة المرحلة");setHeadSha(null);setAllLayouts({});
    setDoc({...initial(),stage:n});setPlantCards([]);setStageBackground("/assets/backgrounds/farm-battlefield-clean.svg");
   }finally{setBusy(false);}
  },[]);
