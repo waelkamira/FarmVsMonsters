@@ -361,6 +361,15 @@ async function applyStudioBattleHudLayout(scene, overrideLayout = null) {
             if (custom) {
               target.getData("studioFace")?.setVisible(false);
               target.getData("studioLabel")?.setVisible(false);
+            } else if (element.id.startsWith("plant-card-")) {
+              const plantArtwork = target.getData("plantArtwork");
+              plantArtwork?.setVisible(false);
+              const image = scene.add.image(0, 0, key)
+                .setDisplaySize(Math.max(16, element.width - 12), Math.max(16, element.height - 38));
+              const artworkIndex = plantArtwork ? target.list.indexOf(plantArtwork) + 1 : 1;
+              target.addAt(image, Math.max(0, artworkIndex));
+              target.setData("studioArtwork", image);
+              return;
             } else {
               for (const child of [...(target.list || [])]) {
                 if (child === target.getData("studioHit") || child.type === "Zone") continue;
@@ -2039,6 +2048,7 @@ export default class BattleScene extends Scene {
       stroke: "#173f2b", strokeThickness: 1, resolution: 2, align: "center", fixedWidth: 74
     }).setOrigin(0.5);
     card.add([cardGlass, panel, icon, costBadge, cost, plantName, cooldownOverlay, cooldownLabel]);
+    card.setData("plantArtwork", icon).setData("plantName", plantName).setData("plantCost", cost);
     if (locked) card.setAlpha(0.78);
     panel.on("pointerover", () => { card.setScale(1.04); });
     panel.on("pointerout", () => { card.setScale(1); });
