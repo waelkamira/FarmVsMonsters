@@ -1135,8 +1135,9 @@ test("selected empty-cell attack range is visually distinct in the shared Atlas 
 });
 
 test("Atlas import and saved monster editor keep start, end and Apply controls on one row on small screens",()=>{
- const importRangeRule=atlasCss.slice(atlasCss.lastIndexOf(".fx-atlas-preview--import .fx-atlas-animation-range{"));
- const savedRangeRule=atlasCss.slice(atlasCss.lastIndexOf(".fx-atlas-unified-range-row>.fx-atlas-unified-range-controls{"));
+ const finalRangeControls=atlasCss.slice(atlasCss.lastIndexOf("/* Keep animation start/end and Apply controls on one row at every viewport. */"));
+ const importRangeRule=finalRangeControls;
+ const savedRangeRule=finalRangeControls;
  assert.match(importRangeRule,/display:grid!important/);
  assert.match(importRangeRule,/grid-template-columns:minmax\(0,1fr\) minmax\(0,1fr\) minmax\(82px,auto\)!important/);
  assert.match(importRangeRule,/\.fx-atlas-animation-range>label:nth-of-type\(1\)[\s\S]*grid-column:1!important;grid-row:2!important/);
