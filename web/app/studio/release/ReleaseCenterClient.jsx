@@ -9,6 +9,17 @@ export default function ReleaseCenterClient(){
  const [data,setData]=useState(null),[error,setError]=useState(""),[loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[notice,setNotice]=useState("");
  const load=useCallback(async()=>{setError("");try{const response=await fetch("/api/studio/release-center",{cache:"no-store",credentials:"same-origin"});const result=await response.json();if(!response.ok)throw Error(result.error||"تعذر تحميل المركز");setData(result);}catch(e){setError(e.message);}finally{setLoading(false);}},[]);
  useEffect(()=>{let active=true;(async()=>{try{const response=await fetch("/api/studio/release-center",{cache:"no-store",credentials:"same-origin"});const result=await response.json();if(!response.ok)throw Error(result.error||"تعذر تحميل المركز");if(active)setData(result);}catch(e){if(active)setError(e.message);}finally{if(active)setLoading(false);}})();return()=>{active=false;};},[]);
+ async function syncLocalDrafts(){
+  if(busy)return;
+  setBusy(true);setError("");setNotice("");
+  try{
+   const response=await fetch("/api/studio/source-sync",{method:"POST",headers:{"Content-Type":"application/json"},credentials:"same-origin",body:"{}"});
+   const result=await response.json();
+   if(!response.ok)throw Error(result.error||"تعذرت مزامنة مسودات Studio المحلية");
+   setNotice("تمت مزامنة المسودات المحلية إلى فرع Studio. "+(result.output||""));
+   await load();
+  }catch(e){setError(e.message);}finally{setBusy(false);}
+ }
  async function start(operation,targetSha=""){
   if(busy)return;
   const message=operation==="publish"?"سيتم أخذ آخر تعديلات studio/assets ودمجها فوق نسخة اللاعبين الحالية، ثم التحقق منها ونشرها مباشرة إذا نجحت الاختبارات والبناء. هل تريد النشر؟":"سيتم استعادة الإصدار المختار بعد التحقق والبناء. هل تريد المتابعة؟";
@@ -34,7 +45,9 @@ export default function ReleaseCenterClient(){
    <section className="rc-panel"><div className="rc-heading"><div><small>02 · VALIDATION GATE</small><h2>التحقق التلقائي</h2></div><span className="rc-note">يُنفذ في GitHub Actions قبل ترقية main</span></div>
     <p>عند النشر يأخذ النظام آخر commit من studio/assets، ويدمجه فوق main الحالي دون حذف تحديثاته، ثم يشغّل الاختبارات وLint وBuild. أي فشل يمنع وصول التغييرات للاعبين.</p>
     {latestRun&&<div className="rc-run"><b>{statusText[latestRun.status]||latestRun.status} · {latestRun.conclusion?statusText[latestRun.conclusion]||latestRun.conclusion:"بانتظار النتيجة"}</b><span>{date(latestRun.createdAt)}</span><a href={latestRun.url} target="_blank" rel="noreferrer">تفاصيل التحقق</a></div>}
+    <button className="rc-secondary" disabled={busy||loading} onClick={syncLocalDrafts}>{busy?"جارٍ تجهيز المسودات…":"مزامنة المسودات المحلية إلى مصدر الإصدار"}</button>
     <button disabled={busy||loading||data.ahead===0||data.changes.length===0} onClick={()=>start("publish")}>{busy?"جارٍ الإرسال…":"نشر آخر التعديلات للاعبين"}</button>
+    <small className="rc-hint">احفظ التصميم محلياً وعاينه أولاً، ثم نفّذ المزامنة هنا. لا تصل أي تغييرات إلى اللاعبين إلا بعد تشغيل بوابة الاختبار والبناء بنجاح.</small>
     {data.ahead===0&&<small className="rc-hint">لا توجد commits جديدة لإصدارها.</small>}
    </section>
    <section className="rc-panel"><div className="rc-heading"><div><small>03 · RELEASE HISTORY</small><h2>آخر إصدار والاستعادة</h2></div></div>
