@@ -43,7 +43,7 @@ export function layoutBattleHudButtons(scene) {
   }
   if (scene.audioMenu?.active) scene.audioMenu.setPosition(930, 350);
   scene.audioMenuBounds = { left: 770, right: 1080, top: 190, bottom: 480 };
-  scene.audioButtonBounds = { left: 1024, right: 1104, top: 0, bottom: 68 };
+  scene.audioButtonBounds = { left: 1062, right: 1084, top: 32, bottom: 54 };
   return scene.battleMenuControl?.active ? ["battleMenuControl"] : [];
 }
 
@@ -102,12 +102,28 @@ function createBattleMenuControl() {
   const shadow = this.add.circle(0, 3, 23, 0x0b2919, 0.34);
   const ring = this.add.circle(0, 0, 21, 0x8bcf91, 0.28).setStrokeStyle(1.5, 0xe7ffe5, 0.88);
   const face = this.add.circle(0, 0, 17, 0x397b4e, 0.92).setStrokeStyle(1, 0xc8edc6, 0.78);
-  const glyph = this.add.text(0, -6, "☰", { fontFamily: "Arial", fontSize: "18px", color: "#f4fff1", fontStyle: "bold" }).setOrigin(0.5);
-  const menuLabel = this.add.text(0, 12, "MENU", { fontFamily: "Arial", fontSize: "8px", color: "#f4fff1", fontStyle: "bold", letterSpacing: 1 }).setOrigin(0.5);
-  trigger.add([shadow, ring, face, glyph, menuLabel]);
+  const glyph = this.add.text(0, -6, "⚙", { fontFamily: "Arial", fontSize: "18px", color: "#f4fff1", fontStyle: "bold" }).setOrigin(0.5);
+  const menuLabel = this.add.text(0, 12, "SETTINGS", { fontFamily: "Arial", fontSize: "7px", color: "#f4fff1", fontStyle: "bold", letterSpacing: 0.5 }).setOrigin(0.5);
+  const audioBadge = this.add.circle(13, 13, 9, 0x174b30, 0.98).setStrokeStyle(1.2, 0xf0fff0, 0.96);
+  const speaker = this.add.graphics();
+  speaker.fillStyle(0xf4fff2, 1);
+  speaker.fillRoundedRect(8, 10, 4, 7, 1);
+  speaker.fillTriangle(11, 10, 17, 7, 17, 20);
+  speaker.lineStyle(1.4, 0xf4fff2, 1);
+  speaker.beginPath();
+  speaker.arc(14, 13.5, 5, -0.82, 0.82, false);
+  speaker.strokePath();
+  trigger.add([shadow, ring, face, glyph, menuLabel, audioBadge, speaker]);
   setTouchTarget(face, 76, 76);
+  setTouchTarget(audioBadge, 22, 22);
   face.on("pointerover", () => { face.setFillStyle(0x65a96f, 1); trigger.setScale(1.06); });
   face.on("pointerout", () => { face.setFillStyle(0x397b4e, 0.92); trigger.setScale(1); });
+  audioBadge.on("pointerover", () => audioBadge.setFillStyle(0x2d7046, 1));
+  audioBadge.on("pointerout", () => audioBadge.setFillStyle(0x174b30, 0.98));
+  audioBadge.on("pointerdown", () => {
+    if (this.audioMenuOpen) this.closeAudioMenu();
+    else this.openAudioMenu();
+  });
   face.on("pointerdown", () => {
     this.battleMenuSuppressPointer = true;
     if (this.battleMenuOpen) this.closeBattleMenu();
@@ -387,27 +403,11 @@ function createSettingsControl() {
     const artwork = this.textures.exists("hud-settings-button")
       ? this.add.image(0, 0, "hud-settings-button").setDisplaySize(27, 27).setTint(0xf4fff2)
       : this.add.text(0, 0, "⚙", { fontFamily: "Arial", fontSize: "20px", color: "#f4fff2", fontStyle: "bold" }).setOrigin(0.5);
-    const audioBadge = this.add.circle(13, 13, 9, 0x174b30, 0.98).setStrokeStyle(1.2, 0xf0fff0, 0.96);
-    const speaker = this.add.graphics();
-    speaker.fillStyle(0xf4fff2, 1);
-    speaker.fillRoundedRect(8, 10, 4, 7, 1);
-    speaker.fillTriangle(11, 10, 17, 7, 17, 20);
-    speaker.lineStyle(1.4, 0xf4fff2, 1);
-    speaker.beginPath();
-    speaker.arc(14, 13.5, 5, -0.82, 0.82, false);
-    speaker.strokePath();
     setTouchTarget(glass);
-    setTouchTarget(audioBadge, 22, 22);
-    button.add([glass, artwork, audioBadge, speaker]);
+    button.add([glass, artwork]);
     glass.on("pointerover", () => button.setScale(1.07));
     glass.on("pointerout", () => button.setScale(1));
     glass.on("pointerdown", () => this.openSettingsMenu());
-    audioBadge.on("pointerover", () => audioBadge.setFillStyle(0x2d7046, 1));
-    audioBadge.on("pointerout", () => audioBadge.setFillStyle(0x174b30, 0.98));
-    audioBadge.on("pointerdown", () => {
-      if (this.audioMenuOpen) this.closeAudioMenu();
-      else this.openAudioMenu();
-    });
     this.settingsControl = button;
   }
 
