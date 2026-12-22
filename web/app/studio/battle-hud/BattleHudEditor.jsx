@@ -2,7 +2,7 @@
 import {useCallback,useEffect,useMemo,useRef,useState} from "react";
 import Link from "next/link";
 import "./battle-hud-editor.css";
-import { loadBattleHudDraft, saveBattleHudDraft } from "../../../../game/studio/battleHudDraftStore.mjs";
+import { loadBattleHudDraft, saveBattleHudDraft } from "../../../game/studio/battleHudDraftStore.mjs";
 
 const W=1120,H=700;
 const CATALOG=[
