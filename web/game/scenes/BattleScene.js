@@ -259,18 +259,15 @@ async function applyStudioBattleHudLayout(scene, overrideLayout = null) {
         let imageElement = scene[element.id];
         if (!imageElement?.active) {
           imageElement = scene.add.container(element.x, element.y).setDepth(90);
-          const placeholder = scene.add.graphics();
-          placeholder.fillStyle(0x1e5036, 0.72);
-          placeholder.fillRoundedRect(-element.width / 2, -element.height / 2, element.width, element.height, 8);
-          placeholder.lineStyle(2, 0xe7d28c, 0.9);
-          placeholder.strokeRoundedRect(-element.width / 2, -element.height / 2, element.width, element.height, 8);
+          const face = scene.add.rectangle(0, 0, element.width, element.height, 0x1e5036, 0.72)
+            .setStrokeStyle(2, 0xe7d28c, 0.9);
           const label = scene.add.text(0, 0, "صورة مخصصة", {
             fontFamily: "Arial", fontSize: "13px", color: "#fff5d5", align: "center",
             wordWrap: { width: Math.max(20, element.width - 12) }
           }).setOrigin(0.5);
           const hit = scene.add.zone(0, 0, element.width, element.height).setSize(element.width, element.height);
-          imageElement.add([placeholder, label, hit]);
-          imageElement.setData("studioHit", hit);
+          imageElement.add([face, label, hit]);
+          imageElement.setData("studioFace", face).setData("studioLabel", label).setData("studioHit", hit);
           scene[element.id] = imageElement;
         }
         targets = [imageElement];
@@ -311,6 +308,12 @@ async function applyStudioBattleHudLayout(scene, overrideLayout = null) {
       const scaleX = baseline.width > 0 ? element.width / baseline.width : 1;
       const scaleY = baseline.height > 0 ? element.height / baseline.height : 1;
       targets.forEach((target, targetIndex) => {
+        if (element.id.startsWith("custom-image-")) {
+          target.setScale(1);
+          target.getData("studioFace")?.setSize(element.width, element.height);
+          target.getData("studioLabel")?.setWordWrapWidth(Math.max(20, element.width - 12));
+          target.getData("studioHit")?.setSize(element.width, element.height);
+        }
         const originalPosition = baseline.targets[targetIndex];
         
         if (!element.asset) {
@@ -333,7 +336,7 @@ async function applyStudioBattleHudLayout(scene, overrideLayout = null) {
         target.setRotation((Number(element.rotation) || 0) * Math.PI / 180);
         target.setDepth(50 + (Number(element.z) || 0));
         if (target.setDisplaySize && ["plant-tray", "battlefield"].includes(element.id)) target.setDisplaySize(element.width, element.height);
-        else if (target.setScale && !element.id.startsWith("custom-button-")) {
+        else if (target.setScale && !element.id.startsWith("custom-button-") && !element.id.startsWith("custom-image-")) {
           target.setScale(originalPosition.scaleX * scaleX, originalPosition.scaleY * scaleY);
         }
       });
