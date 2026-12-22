@@ -16,7 +16,7 @@ export default function ReleaseCenterClient(){
   try{
    const draft=await loadBattleHudDraft();
    if(!draft?.layouts||!draft.headSha)throw Error("لا توجد مسودة HUD محلية جاهزة للمزامنة. احفظ التصميم بعد المعاينة أولاً.");
-   const response=await fetch("/api/studio/battle-hud",{method:"POST",headers:{"Content-Type":"application/json"},credentials:"same-origin",body:JSON.stringify({operation:"sync-local-draft",layouts:draft.layouts,headSha:draft.headSha})});
+   const changedStages=Array.isArray(draft.changedStages)&&draft.changedStages.length?draft.changedStages:Object.keys(draft.layouts);const changedLayouts=Object.fromEntries(changedStages.filter(key=>draft.layouts[key]).map(key=>[key,draft.layouts[key]]));const response=await fetch("/api/studio/battle-hud",{method:"POST",headers:{"Content-Type":"application/json"},credentials:"same-origin",body:JSON.stringify({operation:"sync-local-draft",layouts:changedLayouts,headSha:draft.headSha||data?.source?.sha||null})});
    const result=await response.json().catch(()=>({}));
    if(!response.ok)throw Error(result.error||"تعذرت مزامنة مسودة شاشة المعركة");
    await clearBattleHudDraft();
