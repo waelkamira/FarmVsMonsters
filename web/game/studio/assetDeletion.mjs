@@ -334,7 +334,7 @@ function planDeletionFromSnapshot(entityId, context = {}) {
     for (const dependency of report?.dependencies || []) {
       dependencyGraph.push({ ownerId: id, ...dependency });
       if (!dependency.resolved) unresolvedDependencies.push({ ...dependency, ownerId: id });
-      if (dependency.kind === "asset" && dependency.targetId && deletionIds.has(String(dependency.targetId))) {
+      if (dependency.kind === "asset" && dependency.targetId && byId.has(String(dependency.targetId)) && !["projectile", "plantProjectile", "monsterProjectile"].includes(byId.get(String(dependency.targetId))?.type)) {
         if (graphActive.has(String(dependency.targetId))) cycles.push([...trail, id, String(dependency.targetId)]);
         else inspectAllRelations(String(dependency.targetId), [...trail, id]);
       }
@@ -392,7 +392,7 @@ function planDeletionFromSnapshot(entityId, context = {}) {
   ].filter((value) => typeof value === "string" && value.trim()).map((value) => value.trim()))];
   const suppliedDataReferences = Object.entries(context.dataSources || {}).flatMap(([source, data]) =>
     closureEntities.flatMap((closureEntity) => findDataReferences(
-      data, closureEntity.id, source, filesToDelete, aliasesForEntity(closureEntity)
+      data, closureEntity.id, source, candidateFiles, aliasesForEntity(closureEntity)
     ))
   );
   const dataReferences = [...stageEntries, ...explicitStageReferences.map((reference) => ({ ...reference, source: reference.source || "provided-data-reference" })), ...suppliedDataReferences];
