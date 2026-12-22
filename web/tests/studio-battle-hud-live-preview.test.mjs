@@ -210,3 +210,16 @@ test("editor binding metadata exposes the live Phaser value and actual plant tex
   assert.match(editor, /data-plant-cost=\{bounds\.plantCost\|\|undefined\}/);
   assert.match(editor, /data-plant-texture=\{bounds\.plantTextureKey\|\|undefined\}/);
 });
+
+test("live binding metadata exposes real Phaser counter values and plant artwork identity", () => {
+  assert.match(battle, /liveValue: liveValues\[element\.id\]/);
+  assert.match(battle, /plantId: element\.plantId/);
+  assert.match(battle, /plantName: primaryTarget\?\.getData\?\.\("plantName"\)\?\.text/);
+  assert.match(battle, /plantCost: primaryTarget\?\.getData\?\.\("plantCost"\)\?\.text/);
+  assert.match(battle, /plantTextureKey: plantArtwork\?\.texture\?\.key/);
+  assert.match(editor, /data-live-value=\{bounds\.liveValue\|\|undefined\}/);
+  assert.match(editor, /data-plant-id=\{bounds\.plantId\|\|undefined\}/);
+  assert.match(editor, /data-plant-name=\{bounds\.plantName\|\|undefined\}/);
+  assert.match(editor, /data-plant-cost=\{bounds\.plantCost\|\|undefined\}/);
+  assert.match(editor, /data-plant-texture=\{bounds\.plantTextureKey\|\|undefined\}/);
+});
