@@ -76,7 +76,7 @@ try {
   assert.equal(await pumpkin.getAttribute("data-plant-cost"), "🍄 30", "Stage 1 Pumpkin card must retain its live energy cost");
   assert.equal(await pumpkin.getAttribute("data-plant-artwork-visible"), "true", "Stage 1 Pumpkin image must be visible in the real Phaser card");
   assert.ok(await page.locator('.bh-hit-target[aria-label="الطاقة"][data-live-value="150"]').count(), "real energy counter must display 150");
-  assert.ok(await page.locator('.bh-hit-target[aria-label="الإعدادات والصوت"]').count(), "real settings/audio control must be bound");
+  assert.ok(await page.locator('.bh-hit-target[aria-label="زر الإعدادات والصوت"]').count(), "real settings/audio control must be bound");
   assert.ok(await page.locator('.bh-hit-target[aria-label="مؤشر تقدم الموجة"]').count(), "real wave progress control must be bound");
   assert.ok(await page.locator('.bh-hit-target[aria-label="عداد الموجة"][data-live-value="2/5"]').count(), "real wave counter must reflect the configured Stage 1 wave");
   assert.ok(await page.locator('.bh-hit-target[aria-label="الوحوش المهزومة"][data-live-value="0/8"]').count(), "defeated-monster counter must use the configured Stage 1 roster");
