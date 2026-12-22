@@ -130,14 +130,57 @@ async function applyStudioBattleHudLayout(scene) {
         return true;
       };
       if (!scene.textures.exists(backgroundKey)) {
-        const image = new Image();
-        image.onload = () => {
-          if (!scene.sys?.isActive()) return;
-          if (!scene.textures.exists(backgroundKey)) scene.textures.addImage(backgroundKey, image);
-          applyBackground();
-        };
-        image.onerror = () => console.error("[BattleHUD] Failed to decode uploaded stage background", scene.stageNumber);
-        image.src = backgroundAsset;
+        try {
+          // Fetch the asset explicitly so HTTP/API failures are distinguishable
+          // from a browser image decoder failure. Object URLs also avoid handing
+          // Phaser a route URL that may be rewritten or served with an error body.
+          const assetResponse = backgroundAsset.startsWith("data:image/")
+            ? null
+            : await fetch(backgroundAsset, { cache: "no-store", credentials: "same-origin" });
+          if (assetResponse && !assetResponse.ok) {
+            const responseText = (await assetResponse.text()).slice(0, 240);
+            console.error("[BattleHUD] Stage background request failed", {
+              stage: scene.stageNumber,
+              status: assetResponse.status,
+              contentType: assetResponse.headers.get("content-type"),
+              response: responseText
+            });
+          } else {
+            const blob = assetResponse ? await assetResponse.blob() : null;
+            const contentType = blob?.type || backgroundAsset.slice(5, backgroundAsset.indexOf(";"));
+            if (blob && (!contentType.startsWith("image/") || blob.size === 0)) {
+              console.error("[BattleHUD] Stage background response is not a usable image", {
+                stage: scene.stageNumber,
+                contentType,
+                bytes: blob.size
+              });
+            } else {
+              const image = new Image();
+              const objectUrl = blob ? URL.createObjectURL(blob) : backgroundAsset;
+              image.onload = () => {
+                if (blob) URL.revokeObjectURL(objectUrl);
+                if (!scene.sys?.isActive()) return;
+                if (!scene.textures.exists(backgroundKey)) scene.textures.addImage(backgroundKey, image);
+                applyBackground();
+              };
+              image.onerror = () => {
+                if (blob) URL.revokeObjectURL(objectUrl);
+                console.error("[BattleHUD] Browser could not decode stage background image", {
+                  stage: scene.stageNumber,
+                  contentType,
+                  bytes: blob?.size ?? null,
+                  source: blob ? "fetched-blob" : "data-url"
+                });
+              };
+              image.src = objectUrl;
+            }
+          }
+        } catch (error) {
+          console.error("[BattleHUD] Stage background loading failed", {
+            stage: scene.stageNumber,
+            message: error?.message || String(error)
+          });
+        }
       } else {
         applyBackground();
       }
