@@ -94,3 +94,20 @@ test("real plant cards use their loaded Studio texture, visible plant name and e
   assert.match(battle, /"🍄 " \+ costLabel/);
   assert.match(battle, /this\.stagePlantEntries = this\.stagePlantEntries\.filter\(\(entry\) => \{[\s\S]*?this\.textures\.exists\(studioPlant\.textureKey\)/);
 });
+
+test("uncaught iframe runtime errors and HUD layout failures are surfaced in the editor", () => {
+  assert.match(phaser, /forwardRuntimeError/);
+  assert.match(phaser, /window\.addEventListener\("error", handleWindowError\)/);
+  assert.match(phaser, /window\.addEventListener\("unhandledrejection", handleUnhandledRejection\)/);
+  assert.match(phaser, /phase: "startup-timeout"/);
+  assert.match(battle, /phase: "hud-layout"/);
+  assert.match(editor, /تعذر تشغيل معاينة Phaser/);
+});
+
+test("HUD preview binds complete live plant cards and current stage counters", () => {
+  assert.match(battle, /this\.plantCardsByType\[plant\.type\] = this\.createPlantCard/);
+  assert.match(battle, /this\.energyValueText = this\.add\.text\(22, 0, String\(this\.energy\)/);
+  assert.match(battle, /this\.waveText = this\.add\.text/);
+  assert.match(battle, /this\.battleMenuControl = trigger/);
+  assert.match(battle, /audioBadge\.on\("pointerdown"/);
+});
