@@ -117,6 +117,8 @@ function getStudioBattleHudBackgroundKey(stage, source) {
 
 async function applyStudioBattleHudLayout(scene, overrideLayout = null) {
   try {
+    const applyVersion = (scene.studioHudLayoutApplyVersion || 0) + 1;
+    scene.studioHudLayoutApplyVersion = applyVersion;
     if (!scene.studioHudLayoutMessageHandler) {
       const handler = (event) => {
         if (event.source !== window.parent || event.origin !== window.location.origin ||
@@ -159,6 +161,7 @@ async function applyStudioBattleHudLayout(scene, overrideLayout = null) {
         console.warn("[BattleHUD] Could not read the local Studio preview draft", error);
       }
     }
+    if (applyVersion !== scene.studioHudLayoutApplyVersion) return;
     const elements = Array.isArray(activeLayout.elements) ? activeLayout.elements : [];
     const backgroundAsset = activeLayout.background;
     if (typeof backgroundAsset === "string" && ((backgroundAsset.startsWith("data:image/") && backgroundAsset.includes(";base64,")) || ((backgroundAsset.startsWith("/assets/") || backgroundAsset.startsWith("/api/studio/assets?preview=") || backgroundAsset.startsWith("/api/studio/battle-hud?asset=")) && !backgroundAsset.includes("..")))) {
@@ -236,6 +239,7 @@ async function applyStudioBattleHudLayout(scene, overrideLayout = null) {
       }
     }
 
+    if (applyVersion !== scene.studioHudLayoutApplyVersion) return;
     const direct = {
       energy: [scene.energyBank], score: [scene.hudLabelTexts?.[0], scene.hudValueTexts?.[0]],
       health: [scene.hudLabelTexts?.[1], scene.hudValueTexts?.[1]], "stage-progress": [scene.hudLabelTexts?.[2], scene.hudValueTexts?.[2]],
