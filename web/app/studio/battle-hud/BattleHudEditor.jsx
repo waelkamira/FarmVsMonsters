@@ -20,7 +20,7 @@ const CATALOG=[
  ["instruction","إرشادات المعركة","ⓘ",560,646,650,36],
  ["custom-button","زر تفاعلي جديد","＋",820,640,110,54],
  ["farmer","شخصية المزارع","🧑‍🌾",220,500,90,130]
-].map(([id,label,icon,x,y,width,height])=>({id,label,icon,x,y,width,height,visible:true,opacity:1,rotation:0,z:10,asset:""}));
+].map(([id,label,icon,x,y,width,height])=>({id,label,icon,x,y,width,height,visible:id!=="message",opacity:1,rotation:0,z:10,asset:""}));
 const clone=v=>JSON.parse(JSON.stringify(v));
 const isLegacyStandaloneAudio=id=>id==="audio"||id.startsWith("audio-");
 const plantElementId=id=>"plant-card-"+String(id).replace(/[^a-zA-Z0-9_-]/g,"-");
