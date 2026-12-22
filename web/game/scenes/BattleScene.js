@@ -1035,6 +1035,25 @@ export default class BattleScene extends Scene {
       return definitions.length > 0 && registered === definitions.length;
     };
     this.studioPlantsByType = Object.fromEntries(this.studioPlants.map((plant) => [plant.runtimeType || canonicalPlantId(plant.id), plant]));
+    const missingStagePlantAssets = this.stagePlantEntries.filter((entry) => {
+      const studioPlant = this.studioPlantsByType[canonicalPlantId(entry.id)];
+      return !studioPlant || !this.textures.exists(studioPlant.textureKey);
+    });
+    if (missingStagePlantAssets.length) {
+      const missingIds = missingStagePlantAssets.map((entry) => entry.id).join(", ");
+      console.error("[BattleHUD] Stage plants are missing loaded Studio textures", {
+        stage: this.stageNumber,
+        plantIds: missingStagePlantAssets.map((entry) => entry.id)
+      });
+      if (this.isStudioHudEditorPreview && window.parent !== window) {
+        window.parent.postMessage({
+          type: "farm-studio-battle-scene-error",
+          stage: this.stageNumber,
+          phase: "plant-assets",
+          message: "Stage " + this.stageNumber + " plant textures did not load: " + missingIds
+        }, window.location.origin);
+      }
+    }
     this.stagePlantEntries = this.stagePlantEntries.filter((entry) => {
       const studioPlant = this.studioPlantsByType[canonicalPlantId(entry.id)];
       return Boolean(studioPlant && this.textures.exists(studioPlant.textureKey));
