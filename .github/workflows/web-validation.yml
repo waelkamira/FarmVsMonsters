@@ -60,6 +60,8 @@ jobs:
         run: npm run build
 
       - name: Start production server for stage selector visual regression
+        env:
+          STUDIO_ALLOWED_IPS: 127.0.0.1
         run: |
           npm start -- --hostname 127.0.0.1 > /tmp/fvm-next.log 2>&1 &
           echo $! > /tmp/fvm-next.pid
