@@ -14,17 +14,15 @@ test("battle HUD reads large layout blobs when the Contents API omits inline con
  assert.match(route,/replace\(\/\\\\n/);
 });
 
-test("battle HUD saves local drafts locally and production drafts to the Studio source branch without rereading the layout",()=>{
+test("battle HUD keeps editor saves local and syncs production drafts only through Release Center",()=>{
  assert.match(route,/getStudioStorageDriver\(\)==="local"/);
- assert.match(route,/layouts:state\.layouts/);
- assert.match(route,/body\.headSha/);
- assert.match(route,/writeGitTree\(body\.headSha,layouts,files\)/);
  assert.match(route,/writeLocalJsonAtomically\(localLayoutPath\(\),layouts,current\.sha/);
  assert.match(route,/persistLocalAssets\(files\)/);
- assert.match(route,/published:false/);
- assert.match(route,/storage:"studio-source"/);
  assert.match(route,/getStudioStorageDriver\(\)!=="local"\)/);
- assert.doesNotMatch(route,/const current=await readAll\(\)/);
+ assert.match(route,/export async function POST\(req\)/);
+ assert.match(route,/const current=await readAll\(\)/);
+ assert.match(route,/writeGitTree\(current\.headSha,layouts,files\)/);
+ assert.match(route,/published:false/);
  assert.match(route,/searchParams\.get\("asset"\)/);
  assert.ok(route.includes("/assets/studio/battle-hud/"));
  assert.match(route,/storedAssetPath\(normalized\.background\)/);
