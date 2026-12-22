@@ -1,6 +1,7 @@
 import {NextResponse} from "next/server";
 import {verifyStudioSession} from "../../../../game/studio/signedSession.mjs";
 import {isPlantTestRecordValidFor} from "../../../../game/studio/plantTestLifecycle.mjs";
+import {canWriteStudioStorage} from "../../../../game/studio/storageDriver.mjs";
 
 export const runtime="nodejs";
 export const dynamic="force-dynamic";
@@ -45,6 +46,7 @@ export async function GET(req){
   const counts=changes.reduce((result,item)=>(result[item.category]=(result[item.category]||0)+1,result),{});
   return NextResponse.json({
    source:{branch:"studio/assets",sha:source.sha},
+   localDraftSyncAvailable:canWriteStudioStorage(),
    production:{branch:"main",sha:main.sha},
    ahead:comparison.ahead_by||0,behind:comparison.behind_by||0,
    changes,counts,

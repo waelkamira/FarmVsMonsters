@@ -6,21 +6,27 @@ const editor=read("../app/studio/battle-hud/BattleHudEditor.jsx");
 const css=read("../app/studio/battle-hud/battle-hud-editor.css");
 const api=read("../app/api/studio/battle-hud/route.js");
 const battle=read("../game/scenes/BattleScene.js");
+const sync=read("../scripts/sync-studio-source-assets.mjs");
 test("HUD editor supports direct drag, resize, custom buttons and actions",()=>{
  assert.match(editor,/pointerDown\(ev,e,"resize"\)/);
  assert.match(editor,/mode==="resize"/);
  assert.match(editor,/custom-button/);
  assert.match(editor,/وظيفة الزر/);
  assert.match(editor,/accept="image\/\*"/);
+ assert.match(editor,/if\(!previewMode\)\{setNotice\(/);
+ assert.match(editor,/disabled=\{busy\|\|!previewMode\|\|!ready\}/);
  assert.match(css,/\.bh-resize-handle/);
 });
 test("HUD API validates supported actions and preserves stage-scoped storage",()=>{
  assert.match(api,/custom-button-/);
  assert.match(api,/وظيفة الزر غير مدعومة/);
  assert.match(api,/battleHudLayouts\.json/);
- assert.match(api,/body\.sha/);
+ assert.match(api,/body\.headSha/);
  assert.match(api,/verifyStudioSession/);
- assert.match(api,/JSON\.stringify\(layouts,null,2\)\+"\\n"/);
+ assert.match(api,/writeLocalJsonAtomically\(localLayoutPath\(\),layouts,current\.sha/);
+ assert.match(api,/published:false/);
+ assert.match(api,/writeGitTree\(body\.headSha,layouts,files\)/);
+ assert.match(sync,/localBattleHudPath/);
 });
 test("battle runtime applies layouts after creating the farmer and preserves grouped control offsets",()=>{
  assert.ok(battle.indexOf("this.createCaveman();\n    applyStudioBattleHudLayout(this);")>=0);

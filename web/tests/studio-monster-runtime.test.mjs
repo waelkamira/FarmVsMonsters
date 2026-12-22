@@ -20,7 +20,7 @@ test("new Studio monsters use the supported standard combat baseline", () => {
 
 test("Studio monster profiles are saved and source sync exports tested monsters to the game catalog", () => {
   assert.match(studioPage, /studio-monster-settings/);
-  assert.match(studioPage, /حركة التنقل/);
+  assert.match(studioPage, /خصائص الوحش وسلوكه في المعركة/);
   assert.match(studioPage, /monsterProfile:JSON\.stringify\(monsterProfile\)/);
   assert.match(studioPage, /اختبار الوحش داخل اللعبة/);
   assert.doesNotMatch(studioPage, /نشر الوحش الآن/);

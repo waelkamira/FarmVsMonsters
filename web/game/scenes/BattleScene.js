@@ -6569,7 +6569,7 @@ export default class BattleScene extends Scene {
         sprite.clearTint();
       }else{
         sprite.setTint(monster.tierTint ?? 0xffffff);
-        sprite.setScale(0.918);
+        sprite.setScale(monster.view?.scaleX || 1);
         sprite.setOrigin(0.5, 1);
         this.playMonster01Animation(monster, monster.frozenAnimationKey || (false ? "monster-01-run" : "monster-01-walk"), true);
       }
@@ -7062,7 +7062,7 @@ export default class BattleScene extends Scene {
           monster.hitGlowEffect = null;
         }
         if (Number.isFinite(monster.hitRecoilBaseX)) sprite.x = monster.hitRecoilBaseX;
-        sprite.setScale(0.918);
+        // applySquashStretch restores the sprite to its captured authored scale.
       }
       monster.hitFlashTimer = null;
     });

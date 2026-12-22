@@ -297,9 +297,10 @@ function planDeletionFromSnapshot(entityId, context = {}) {
           // An owned child that is also referenced by another entity is no
           // longer exclusive to this owner. Preserve that child as a shared
           // asset and allow the owner itself to be deleted.
+          const targetAsset = byId.get(String(dependency.targetId));
           const retainedConsumers = getAssetDependents(referenceAssets, dependency.targetId)
             .filter((dependent) => String(dependent.assetId) !== String(id));
-          if (!retainedConsumers.length) visit(dependency.targetId, [...trail, id]);
+          if (!retainedConsumers.length || targetAsset?.type === "audio") visit(dependency.targetId, [...trail, id]);
         }
       }
     }
@@ -316,7 +317,7 @@ function planDeletionFromSnapshot(entityId, context = {}) {
       } else if (!included.has(childId)) {
         const retainedConsumers = getAssetDependents(referenceAssets, childId)
           .filter((dependent) => String(dependent.assetId) !== String(id));
-        if (!retainedConsumers.length) visit(childId, [...trail, id]);
+        if (!retainedConsumers.length || child.type === "audio") visit(childId, [...trail, id]);
       }
     }
     visiting.delete(id);
@@ -333,7 +334,7 @@ function planDeletionFromSnapshot(entityId, context = {}) {
     for (const dependency of report?.dependencies || []) {
       dependencyGraph.push({ ownerId: id, ...dependency });
       if (!dependency.resolved) unresolvedDependencies.push({ ...dependency, ownerId: id });
-      if (dependency.kind === "asset" && dependency.targetId && byId.has(String(dependency.targetId))) {
+      if (dependency.kind === "asset" && dependency.targetId && byId.has(String(dependency.targetId)) && !["projectile", "plantProjectile", "monsterProjectile"].includes(byId.get(String(dependency.targetId))?.type)) {
         if (graphActive.has(String(dependency.targetId))) cycles.push([...trail, id, String(dependency.targetId)]);
         else inspectAllRelations(String(dependency.targetId), [...trail, id]);
       }
@@ -391,10 +392,25 @@ function planDeletionFromSnapshot(entityId, context = {}) {
   ].filter((value) => typeof value === "string" && value.trim()).map((value) => value.trim()))];
   const suppliedDataReferences = Object.entries(context.dataSources || {}).flatMap(([source, data]) =>
     closureEntities.flatMap((closureEntity) => findDataReferences(
-      data, closureEntity.id, source, filesToDelete, aliasesForEntity(closureEntity)
+      data, closureEntity.id, source, candidateFiles, aliasesForEntity(closureEntity)
     ))
   );
   const dataReferences = [...stageEntries, ...explicitStageReferences.map((reference) => ({ ...reference, source: reference.source || "provided-data-reference" })), ...suppliedDataReferences];
+  const retainedDataFilePaths = new Set(suppliedDataReferences
+    .filter((reference) =>
+      ["path", "url", "src", "file", "image", "texture"].includes(reference?.field) &&
+      candidateFiles.includes(reference?.value) &&
+      reference?.ownerEntityId != null &&
+      !deletionIds.has(String(reference.ownerEntityId))
+    )
+    .map((reference) => reference.value));
+  for (const assetPath of retainedDataFilePaths) {
+    const deleteIndex = filesToDelete.indexOf(assetPath);
+    if (deleteIndex >= 0) filesToDelete.splice(deleteIndex, 1);
+    if (!sharedFilesToKeep.some((file) => file.path === assetPath)) {
+      sharedFilesToKeep.push({ path: assetPath, reason: "referenced-by-retained-data-record" });
+    }
+  }
   // Project discovery supplies AST-based references. Prefer that authoritative
   // result: the text fallback also scans comments and documentation examples,
   // which can mention an ID without creating a runtime dependency.
@@ -419,6 +435,9 @@ function planDeletionFromSnapshot(entityId, context = {}) {
         candidateFiles.includes(reference?.record?.path);
     }
     if (source === "game/data/studioAssetRegistry.json") {
+      if (reference?.field === "ownerAssetId" &&
+          ["projectile", "plantProjectile", "monsterProjectile"].includes(reference?.record?.type) &&
+          deletionIds.has(String(reference?.value))) return true;
       const match = referencePath.match(/^\$\.assets\[(\d+)\]/);
       const registryAssets = context.dataSources?.[source]?.assets;
       const ownerId = match && Array.isArray(registryAssets)
@@ -443,9 +462,13 @@ function planDeletionFromSnapshot(entityId, context = {}) {
   // arbitrary data remain blockers in both lifecycle contexts.
   const isManagedStageReference = (reference) =>
     ["plant", "monster"].includes(reference?.kind) && reference?.stageId != null;
+  const isRetainedSharedFileReference = (reference) =>
+    ["path", "url", "src", "file", "image", "texture"].includes(reference?.field) &&
+    sharedFilesToKeep.some((file) => file.path === reference?.value);
   const blockingDataReferences = dataReferences.filter((reference) =>
     !isAutomaticallyCleanableIndexReference(reference) &&
-    !isManagedStageReference(reference)
+    !isManagedStageReference(reference) &&
+    !isRetainedSharedFileReference(reference)
   );
   if (blockingDataReferences.length) blockers.push("Data or stage references must be resolved before deletion.");
   if (mode === "production-release" && (entity.status !== "published" || blockingDataReferences.length)) {

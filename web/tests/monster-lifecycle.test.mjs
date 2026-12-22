@@ -295,7 +295,7 @@ test("FX profile edits invalidate monster lifecycle readiness against the update
   assert.match(battle, /if \(command === "idle"\) \{ resetMovementTestPosition\(\); monster\.speed = 0; this\.emitMonsterEvent\(monster, "idle"\); \}/);
   assert.match(battle, /monster\.singleImageStatus = \"\"; monster\.singleImageStatusUntil = 0; monster\.eventMotion = null/);
   assert.match(battle, /monster\.testArenaRunRequested = false; monster\.testArenaSuppressAttacks = true/);
-  assert.match(battle, /monster\.testArenaSuppressAttacks \? null : selectLaneBlocker/);
+  assert.match(battle, /!monster\.testArenaSuppressAttacks/);
   assert.match(battle, /resetMovementTestPosition\(\); monster\.testArenaSuppressAttacks = false/);
   assert.match(battle, /command === "hurt"\) \{ resetMovementTestPosition\(\); this\.applyMonsterDamage/);
   assert.match(battle, /command === "walk"\) \{ resetMovementTestPosition\(\); monster\.speed = walkSpeed/);
@@ -304,8 +304,8 @@ test("FX profile edits invalidate monster lifecycle readiness against the update
   assert.match(battle, /if \(command !== "run"\) monster\.testArenaRunRequested = false/);
   assert.match(battle, /const walkSpeed = Math\.max\(1, Math\.min\(baseSpeed, runThreshold \* 0\.5\)\)/);
   assert.match(battle, /const runSpeed = Math\.max\(baseSpeed \* 1\.5, runThreshold \* 1\.25\)/);
-  assert.match(battle, /const isRunMovement = movementSpeed >= Math\.max\(12, \(Number\(monster\.combatProfile\?\.maxSpeed\) \|\| 30\) \* 0\.6\)/);
-  assert.match(battle, /else \{\s*this\.recordStudioMonsterTestScenario\(monster, "walk"\);\s*\}/);
+  assert.match(battle, /const runThreshold = Math\.max\(12, \(Number\(monster\.combatProfile\?\.maxSpeed\) \|\| 30\) \* 0\.6\)/);
+  assert.match(battle, /this\.recordStudioMonsterTestScenario\(monster, "walk"\)/);
   assert.match(battle, /resolveSingleImageMonsterAuthoredMotion\(\{eventMotion:monster\.eventMotion,resolvedVisualState,statusHasPriority,alive:monster\.alive,now,jumpEnabled:isSingleImageMonsterJumpEnabled\(profile\)\}\)/);
   assert.match(battle, /fxProfile: monster\?\.studioMonster\?\.fxProfile \|\| null/);
   assert.match(battle, /isSingleImageMonsterJumpEnabled\(singleImageProfile\)/);

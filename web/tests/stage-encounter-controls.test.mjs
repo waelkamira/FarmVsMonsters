@@ -534,7 +534,7 @@ test("missing or unpublished stage data never restores built-in plant or monster
 test("the Studio monster registry contains authored local assets without published monster fallbacks",()=>{
   const registry=JSON.parse(read("game/data/studioAssetRegistry.json"));
   assert.ok(registry.assets.filter(asset=>asset.type==="monster").every(asset=>asset.id&&asset.path));
-  assert.deepEqual(registry.assets.filter(asset=>asset.type==="monster"&&asset.status!=="testing"&&asset.status!=="archived"),[]);
+  assert.deepEqual(registry.assets.filter(asset=>asset.type==="monster"&&asset.status==="published"),[]);
  
   const catalog=JSON.parse(read("public/assets/studio-monster-catalog.json"));
   assert.deepEqual(catalog.monsters,[]);

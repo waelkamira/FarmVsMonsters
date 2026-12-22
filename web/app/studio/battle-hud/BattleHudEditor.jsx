@@ -1,7 +1,8 @@
 "use client";
-import {useCallback,useEffect,useMemo,useRef,useState} from "react";
+import {useCallback,useEffect,useRef,useState} from "react";
 import Link from "next/link";
 import "./battle-hud-editor.css";
+import { loadBattleHudDraft, saveBattleHudDraft } from "../../../game/studio/battleHudDraftStore.mjs";
 
 const W=1120,H=700;
 const CATALOG=[
@@ -25,11 +26,55 @@ function buildPlantCardElements(plants,existing=[]){
 async function readJsonResponse(response,fallback){const raw=await response.text();let value;try{value=raw?JSON.parse(raw):null;}catch{throw new Error(fallback+" (HTTP "+response.status+"): "+raw.slice(0,180));}if(!response.ok)throw new Error(value?.error||fallback+" (HTTP "+response.status+")");if(!value)throw new Error(fallback+" (HTTP "+response.status+"): استجابة فارغة");return value;}
 function initial(){return {version:1,stage:1,canvas:{width:W,height:H},background:"",elements:CATALOG.filter(x=>x.id!=="custom-button").map(x=>({...x}))};}
 export default function BattleHudEditor(){
- const [stage,setStage]=useState(1),[doc,setDoc]=useState(initial),[plantCards,setPlantCards]=useState([]),[stageBackground,setStageBackground]=useState("/assets/backgrounds/farm-battlefield-clean.svg"),[selected,setSelected]=useState("plant-tray"),[zoom,setZoom]=useState(0.7),[busy,setBusy]=useState(false),[notice,setNotice]=useState(""),[tab,setTab]=useState("properties"),[sha,setSha]=useState(null),[previewMode,setPreviewMode]=useState(false);
+ const [stage,setStage]=useState(1),[doc,setDoc]=useState(initial),[plantCards,setPlantCards]=useState([]),[stageBackground,setStageBackground]=useState("/assets/backgrounds/farm-battlefield-clean.svg"),[selected,setSelected]=useState("plant-tray"),[zoom,setZoom]=useState(0.7),[busy,setBusy]=useState(false),[notice,setNotice]=useState(""),[tab,setTab]=useState("properties"),[headSha,setHeadSha]=useState(null),[allLayouts,setAllLayouts]=useState({}),[ready,setReady]=useState(false),[previewMode,setPreviewMode]=useState(false);
  const canvasRef=useRef(null),drag=useRef(null),fileRefs=useRef({}),nextElementId=useRef(0);
  const current=doc.elements.find(e=>e.id===selected)||null;
  const update=useCallback((id,patch)=>setDoc(d=>({...d,elements:d.elements.map(e=>e.id===id?{...e,...patch}:e)})),[]);
- const load=useCallback(async(n)=>{try{const [layoutResponse,stageResponse,assetsResponse]=await Promise.all([fetch("/api/studio/battle-hud?stage="+n,{cache:"no-store",credentials:"same-origin"}),fetch("/api/studio/stage-encounters",{cache:"no-store",credentials:"same-origin"}),fetch("/api/studio/assets",{cache:"no-store",credentials:"same-origin"})]);setBusy(true);setNotice("");const layoutPayload=await readJsonResponse(layoutResponse,"تعذر تحميل تصميم HUD");const stagePayload=await readJsonResponse(stageResponse,"تعذر تحميل إعدادات المرحلة");let assetsPayload={assets:[]},assetWarning="";try{assetsPayload=await readJsonResponse(assetsResponse,"تعذر تحميل مكتبة النباتات");}catch(error){assetWarning=error.message||"تعذر تحميل مكتبة النباتات";}const background=stagePayload.stages?.[String(n)]?.background||"/assets/backgrounds/farm-battlefield-clean.svg";setStageBackground(background);const stagePlants=(stagePayload.stages?.[String(n)]?.plants||[]).filter(item=>item.visible!==false&&item.enabled!==false);const assetsById=new Map((assetsPayload.assets||[]).filter(item=>item.type==="plant"&&item.status!=="archived").map(item=>[String(item.id).toLowerCase(),item]));const plants=stagePlants.map(entry=>assetsById.get(String(entry.id).toLowerCase())).filter(Boolean).map(asset=>({id:asset.id,name:asset.name||asset.id,cost:Number(asset.combat?.energyCost)||0,image:asset.previewUrl||asset.path||"",status:asset.status}));if(plants.length!==stagePlants.length&&!assetWarning)assetWarning="بعض نباتات المرحلة لا تتوفر أصولها في مكتبة Studio.";setPlantCards(plants);if(assetWarning)setNotice(assetWarning);const rawLayout=layoutPayload.layout?.elements?.length||layoutPayload.layout?.background?{...initial(),...layoutPayload.layout}:{...initial(),stage:n};const elements=[...(rawLayout.elements||[]).filter(item=>!item.id.startsWith("plant-card-")),...buildPlantCardElements(plants,rawLayout.elements||[])];const layout={...rawLayout,elements};setDoc({...layout,stage:n,background:layout.background||""});setSha(layoutPayload.sha||null);setSelected("plant-tray");}catch(error){setNotice(error.message||"تعذر تحميل معاينة المرحلة");setDoc({...initial(),stage:n});setPlantCards([]);setStageBackground("/assets/backgrounds/farm-battlefield-clean.svg");}finally{setBusy(false);}},[]);
+ const load=useCallback(async(n)=>{
+  setReady(false);setBusy(true);setNotice("");
+  try{
+   const draft=await loadBattleHudDraft().catch(()=>null);
+   const responses=await Promise.allSettled([
+    fetch("/api/studio/battle-hud?stage="+n,{cache:"no-store",credentials:"same-origin"}),
+    fetch("/api/studio/stage-encounters",{cache:"no-store",credentials:"same-origin"}),
+    fetch("/api/studio/assets",{cache:"no-store",credentials:"same-origin"})
+   ]);
+   let layoutPayload=null,stagePayload={stages:{}},assetsPayload={assets:[]},assetWarning="";
+   if(responses[0].status==="fulfilled"){
+    try{layoutPayload=await readJsonResponse(responses[0].value,"تعذر تحميل تصميم HUD");}
+    catch(error){if(!draft)throw error;assetWarning="تعذر الاتصال بمصدر التصميم؛ تم فتح المسودة المحلية.";}
+   }else if(!draft)throw new Error("تعذر تحميل التصميم ولا توجد مسودة محلية محفوظة.");
+   if(responses[1].status==="fulfilled"){
+    try{stagePayload=await readJsonResponse(responses[1].value,"تعذر تحميل إعدادات المرحلة");}
+    catch(error){assetWarning=assetWarning||error.message;}
+   }else assetWarning=assetWarning||"تعذر تحميل إعدادات المرحلة؛ عُرضت المسودة المحلية دون بيانات المرحلة.";
+   if(responses[2].status==="fulfilled"){
+    try{assetsPayload=await readJsonResponse(responses[2].value,"تعذر تحميل مكتبة النباتات");}
+    catch(error){assetWarning=assetWarning||error.message;}
+   }else assetWarning=assetWarning||"تعذر تحميل مكتبة النباتات.";
+   const background=stagePayload.stages?.[String(n)]?.background||"/assets/backgrounds/farm-battlefield-clean.svg";
+   setStageBackground(background);
+   const stageDataAvailable=responses[1].status==="fulfilled"&&Boolean(stagePayload.stages?.[String(n)]);const stagePlants=(stagePayload.stages?.[String(n)]?.plants||[]).filter(item=>item.visible!==false&&item.enabled!==false);
+   const assetsById=new Map((assetsPayload.assets||[]).filter(item=>item.type==="plant"&&item.status!=="archived").map(item=>[String(item.id).toLowerCase(),item]));
+   const plants=stagePlants.map(entry=>assetsById.get(String(entry.id).toLowerCase())).filter(Boolean).map(asset=>({id:asset.id,name:asset.name||asset.id,cost:Number(asset.combat?.energyCost)||0,image:asset.previewUrl||asset.path||"",status:asset.status}));
+   if(plants.length!==stagePlants.length&&!assetWarning)assetWarning="بعض نباتات المرحلة لا تتوفر أصولها في مكتبة Studio.";
+   setPlantCards(plants);
+   const remoteLayout=layoutPayload?.layout;
+   const draftChangedStages=Array.isArray(draft?.changedStages)?draft.changedStages:Object.keys(draft?.layouts||{});const draftLayout=draft?.layouts?.[String(n)];
+   const sourceLayout=layoutPayload?(draftChangedStages.includes(String(n))?(draftLayout||remoteLayout):remoteLayout):(draftLayout||remoteLayout);
+   const rawLayout=sourceLayout?.elements?.length||sourceLayout?.background?{...initial(),...sourceLayout}:{...initial(),stage:n};
+   const elements=stageDataAvailable?[...(rawLayout.elements||[]).filter(item=>!item.id.startsWith("plant-card-")),...buildPlantCardElements(plants,rawLayout.elements||[])]:[...(rawLayout.elements||[])];
+   const layout={...rawLayout,elements};
+   setDoc({...layout,stage:n,background:layout.background||""});
+   setHeadSha(layoutPayload?.headSha||draft?.headSha||null);
+   const mergedLayouts=layoutPayload?.layouts&&typeof layoutPayload.layouts==="object"?{...layoutPayload.layouts,...Object.fromEntries(draftChangedStages.filter(key=>draft?.layouts?.[key]).map(key=>[key,draft.layouts[key]]))}:(draft?.layouts||{[String(n)]:layout});setAllLayouts(mergedLayouts);
+   if(assetWarning)setNotice(assetWarning);
+   setReady(true);setSelected("plant-tray");
+  }catch(error){
+   setNotice(error.message||"تعذر تحميل معاينة المرحلة");setHeadSha(null);setAllLayouts({});
+   setDoc({...initial(),stage:n});setPlantCards([]);setStageBackground("/assets/backgrounds/farm-battlefield-clean.svg");
+  }finally{setBusy(false);}
+ },[]);
  // This effect starts asynchronous API reads; all state updates happen after those requests resolve.
  // eslint-disable-next-line react-hooks/set-state-in-effect
  useEffect(()=>{load(stage);},[stage,load]);
@@ -39,12 +84,12 @@ export default function BattleHudEditor(){
  const add=(base)=>{let id;do{nextElementId.current+=1;id=base.id+"-"+nextElementId.current;}while(doc.elements.some(item=>item.id===id));const copy={...base,id,label:base.label+" (جديد)",x:W/2,y:H/2,action:base.id==="custom-button"?"pause":undefined};setDoc(d=>({...d,elements:[...d.elements,copy]}));setSelected(copy.id);};
  const upload=async(id,file)=>{if(!file)return;const reader=new FileReader();reader.onload=()=>update(id,{asset:String(reader.result),assetName:file.name});reader.readAsDataURL(file);};
  const uploadBackground=file=>{if(!file)return;const reader=new FileReader();reader.onload=()=>setDoc(d=>({...d,background:String(reader.result),backgroundName:file.name}));reader.readAsDataURL(file);};
- const save=async()=>{setBusy(true);setNotice("");try{const r=await fetch("/api/studio/battle-hud",{method:"PUT",headers:{"Content-Type":"application/json"},credentials:"same-origin",body:JSON.stringify({stage,layout:{...doc,stage},sha})});const v=await readJsonResponse(r,"تعذر حفظ التصميم");setSha(v.sha||null);setNotice("تم حفظ تصميم المرحلة "+stage+" على فرع Studio");}catch(e){setNotice(e.message);}finally{setBusy(false);}};
+ const save=async()=>{if(!ready){setNotice("تعذر تحميل التصميم الحالي؛ أعد تحميل المرحلة قبل الحفظ.");return;}if(!previewMode){setNotice("اعرض معاينة شاشة المعركة أولاً قبل الحفظ المحلي.");return;}setBusy(true);setNotice("");try{const layouts={...allLayouts,[String(stage)]:{...doc,stage}};const previous=await loadBattleHudDraft().catch(()=>null);const changedStages=[...new Set([...(previous?.changedStages||[]),String(stage)])];await saveBattleHudDraft({version:1,layouts,changedStages,headSha});setAllLayouts(layouts);setNotice("تم حفظ المسودة محلياً في هذا المتصفح مع الصور والخلفيات. لم تُرفع إلى GitHub ولم تُنشر للاعبين؛ انتقل إلى مركز الإصدار لمزامنتها.");}catch(e){setNotice(e.message||"تعذر حفظ المسودة المحلية.");}finally{setBusy(false);}};
  const exportDoc=()=>{const blob=new Blob([JSON.stringify({...doc,stage},null,2)],{type:"application/json"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="battle-hud-stage-"+stage+".json";a.click();URL.revokeObjectURL(url);};
  const importDoc=e=>{const file=e.target.files?.[0];if(!file)return;const reader=new FileReader();reader.onload=()=>{try{const value=JSON.parse(String(reader.result));if(!Array.isArray(value.elements))throw Error();setDoc({...value,stage});setNotice("تم تحميل التصميم");}catch{setNotice("ملف التصميم غير صالح");}};reader.readAsText(file);e.target.value="";};
  const reset=()=>{if(confirm("إعادة عناصر هذه المرحلة إلى التخطيط الافتراضي؟"))setDoc({...initial(),stage,elements:[...initial().elements,...buildPlantCardElements(plantCards)]});};
  return <main className="bh-editor" dir="rtl">
-  <header className="bh-head"><div><small>FARM VS MONSTERS · STUDIO</small><h1>محرر شاشة المعركة</h1><p>صمّم كل عناصر HUD لكل مرحلة بالسحب والإفلات، وارفع الرسومات والأزرار الخاصة بك.</p></div><div className="bh-actions"><Link href="/studio">العودة إلى Studio</Link><button onClick={save} disabled={busy}>حفظ تصميم المرحلة</button></div></header>
+  <header className="bh-head"><div><small>FARM VS MONSTERS · STUDIO</small><h1>محرر شاشة المعركة</h1><p>صمّم كل عناصر HUD لكل مرحلة بالسحب والإفلات، وارفع الرسومات والأزرار الخاصة بك.</p></div><div className="bh-actions"><Link href="/studio">العودة إلى Studio</Link><Link href="/studio/release">مركز الإصدار</Link><button onClick={save} disabled={busy||!previewMode||!ready} title={previewMode?"حفظ المسودة بعد المعاينة":"اعرض المعاينة أولاً قبل الحفظ"}>حفظ مسودة Studio</button></div></header>
   <section className="bh-toolbar"><label>المرحلة <select value={stage} onChange={e=>setStage(Number(e.target.value))}>{Array.from({length:100},(_,i)=><option key={i+1} value={i+1}>المرحلة {i+1}</option>)}</select></label><label>تكبير مساحة العمل <input type="range" min=".35" max="1" step=".05" value={zoom} onChange={e=>setZoom(Number(e.target.value))}/><b>{Math.round(zoom*100)}%</b></label><button onClick={()=>setPreviewMode(v=>!v)}>{previewMode?"العودة إلى التحرير":"معاينة بدون علامات التحرير"}</button><button onClick={exportDoc}>تصدير التصميم</button><label className="bh-file-button">استيراد تصميم<input type="file" accept=".json,application/json" onChange={importDoc}/></label><label className="bh-file-button">تغيير خلفية المرحلة<input type="file" accept="image/*" onChange={e=>uploadBackground(e.target.files?.[0])}/></label>{doc.background&&<button onClick={()=>setDoc(d=>({...d,background:"",backgroundName:""}))}>استعادة خلفية المرحلة الأصلية</button>}<button className="danger" onClick={reset}>إعادة ضبط المرحلة</button>{notice&&<span className="bh-notice">{notice}</span>}</section>
   <div className="bh-workspace"><aside className="bh-sidebar"><div className="bh-tabs"><button className={tab==="properties"?"active":""} onClick={()=>setTab("properties")}>خصائص العنصر</button><button className={tab==="library"?"active":""} onClick={()=>setTab("library")}>العناصر</button></div>
    {tab==="library"? <div className="bh-library"><p>اختر عنصراً لإضافته إلى شاشة المعركة. يمكنك إضافة أكثر من نسخة.</p>{CATALOG.map(item=><button key={item.id} onClick={()=>add(item)}><b>{item.icon}</b><span>{item.label}</span><i>+</i></button>)}</div>:

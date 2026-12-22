@@ -13,7 +13,7 @@ test("experimental Corn Monster is absent from the Studio registry and public as
 
 test("Stage 1 preserves its authored local Studio plant and monster roster", () => {
   const stage = encounters.stages["1"];
-  assert.ok(stage.plants.some((entry) => entry.id === "nut-shooter-level-1"));
+  assert.ok(stage.plants.some((entry) => entry.id === "fire-pepper"));
   assert.ok(stage.monsters.some((entry) => entry.id === "monster-1"));
   assert.equal(stage.plantsConfigured, true);
   assert.equal(stage.monstersConfigured, true);

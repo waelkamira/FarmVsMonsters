@@ -213,7 +213,7 @@ test("manifest and audit keys are cleanable when their record points to a file i
   assert.equal(plan.canDelete, true);
 });
 
-test("a retained catalog record referencing the same file still blocks deletion", () => {
+test("a retained catalog record keeps a shared file without blocking deletion of its owner", () => {
   const root = plant();
   const plan = planDeletion(root.id, {
     assets: [root],
@@ -226,20 +226,22 @@ test("a retained catalog record referencing the same file still blocks deletion"
       }
     }
   });
-  assert.ok(plan.blockingDataReferences.some((reference) => reference.source === "public/assets/studio-plant-catalog.json"));
-  assert.equal(plan.canDelete, false);
+  assert.ok(plan.sharedFilesToKeep.some((file) => file.path === root.path));
+  assert.ok(!plan.filesToDelete.includes(root.path));
+  assert.equal(plan.canDelete, true);
 });
 
-test("stage references to owned dependency assets block deletion of the whole closure", () => {
+test("stage references to an independent managed projectile do not block owner deletion", () => {
   const root = plant({ combat: { projectile: { id: "shot-one", managed: true } } });
   const projectile = { id: "shot-one", type: "plantProjectile", path: "/assets/projectiles/one.png" };
   const plan = planDeletion(root.id, {
     assets: [root, projectile],
     stageConfig: { stages: { stageTwo: { plants: [{ id: projectile.id }] } } }
   });
-  assert.equal(plan.canDelete, false);
-  assert.ok(plan.affectedStages.some((stage) => stage.stageId === "stageTwo"));
-  assert.ok(plan.blockingDataReferences.some((reference) => reference.entityId === projectile.id));
+  assert.equal(plan.canDelete, true);
+  assert.deepEqual(plan.entityIdsInDeletionClosure, [root.id]);
+  assert.ok(!plan.affectedStages.some((stage) => stage.stageId === "stageTwo"));
+  assert.ok(!plan.filesToDelete.includes(projectile.path));
 });
 
 test("an owned projectile shared with a retained entity is preserved while its owner can be deleted", () => {
@@ -255,7 +257,7 @@ test("an owned projectile shared with a retained entity is preserved while its o
     }
   });
   assert.deepEqual(plan.entityIdsInDeletionClosure, [root.id]);
-  assert.equal(plan.canDelete, true);
+  assert.equal(plan.canDelete, true, JSON.stringify({ blockers: plan.blockers, unresolved: plan.unresolvedDependencies, dependents: plan.dependents, blockingDataReferences: plan.blockingDataReferences, closure: plan.entityIdsInDeletionClosure, dependencies: plan.dependencies }, null, 2));
   assert.ok(!plan.filesToDelete.includes(projectile.path));
   assert.equal(plan.blockingDataReferences.length, 0);
   assert.equal(plan.blockers.some((message) => message.includes("Retained entities depend")), false);

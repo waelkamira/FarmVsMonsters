@@ -6,6 +6,7 @@ const read=path=>readFileSync(new URL("../"+path,import.meta.url),"utf8");
 const route=read("app/api/studio/battle-hud/route.js");
 const editor=read("app/studio/battle-hud/BattleHudEditor.jsx");
 const battle=read("game/scenes/BattleScene.js");
+const sync=read("scripts/sync-studio-source-assets.mjs");
 
 test("battle HUD reads large layout blobs when the Contents API omits inline content",()=>{
  assert.match(route,/if\(!encoded\)[\s\S]*?github\("\/git\/blobs\/"\+meta\.sha\)/);
@@ -13,14 +14,26 @@ test("battle HUD reads large layout blobs when the Contents API omits inline con
  assert.match(route,/replace\(\/\\\\n/);
 });
 
-test("battle HUD saves uploaded images as separate Git blobs and keeps JSON layout references small",()=>{
- assert.match(route,/imageData\(normalized\.background\)/);
- assert.match(route,/web\/public\/assets\/studio\/battle-hud\/stage-/);
- assert.match(route,/encoding:"base64"/);
+test("battle HUD keeps editor saves local and syncs production drafts only through Release Center",()=>{
+ assert.match(route,/getStudioStorageDriver\(\)==="local"/);
+ assert.match(route,/writeLocalJsonAtomically\(localLayoutPath\(\),layouts,current\.sha/);
+ assert.match(route,/persistLocalAssets\(files\)/);
+ assert.match(route,/getStudioStorageDriver\(\)!=="local"\)/);
+ assert.match(route,/export async function POST\(req\)/);
+ assert.match(route,/const current=await readAll\(\)/);
  assert.match(route,/writeGitTree\(current\.headSha,layouts,files\)/);
+ assert.match(route,/published:false/);
  assert.match(route,/searchParams\.get\("asset"\)/);
- assert.match(route,/assets\/studio\/battle-hud\//);
+ assert.ok(route.includes("/assets/studio/battle-hud/"));
  assert.match(route,/storedAssetPath\(normalized\.background\)/);
+});
+
+test("Release Center source sync includes the locally saved Battle HUD layout and image assets",()=>{
+ assert.match(sync,/localBattleHudPath/);
+ assert.match(sync,/localBattleHudAssetsPath/);
+ assert.ok(sync.includes("web/game/data/battleHudLayouts.json"));
+ assert.ok(sync.includes("web/public/assets/studio/battle-hud"));
+ assert.match(sync,/Battle HUD draft and images/);
 });
 
 test("battle HUD editor reports empty and non-JSON API responses without blindly parsing them",()=>{
@@ -48,6 +61,7 @@ test("battle HUD retries transient GitHub read failures and rejects empty succes
  assert.match(route,/const retryable=!options\.method\|\|options\.method\.toUpperCase\(\)==="GET"/);
  assert.match(route,/AbortSignal\.timeout\(12_000\)/);
  assert.match(route,/empty or invalid JSON response/);
+ assert.match(route,/writeGitTree\(expectedHeadSha,layouts,files\)/);
 });
 
 test("BattleScene safely ignores empty or non-JSON HUD responses instead of throwing a JSON parse error",()=>{
@@ -55,4 +69,42 @@ test("BattleScene safely ignores empty or non-JSON HUD responses instead of thro
  assert.match(battle,/JSON\.parse\(raw\)/);
  assert.match(battle,/Layout API returned a non-JSON response/);
  assert.doesNotMatch(battle,/const payload = await response\.json\(\)/);
+});
+
+test("Battle HUD editor saves preview drafts to IndexedDB without a GitHub request",()=>{
+ const store=read("game/studio/battleHudDraftStore.mjs");
+ assert.match(store,/indexedDB\.open/);
+ assert.match(store,/objectStore\(STORE\)\.put/);
+ assert.match(store,/export async function loadBattleHudDraft/);
+ assert.match(store,/export async function clearBattleHudDraft/);
+ assert.match(editor,/saveBattleHudDraft\(\{version:1,layouts,changedStages,headSha\}\)/);
+ assert.match(editor,/loadBattleHudDraft\(\)/);
+ assert.doesNotMatch(editor,/fetch\("\/api\/studio\/battle-hud",\{method:"PUT"/);
+});
+test("Release Center explicitly syncs the browser draft and clears it only after successful source-branch commit",()=>{
+ const release=read("app/studio/release/ReleaseCenterClient.jsx");
+ assert.match(release,/loadBattleHudDraft\(\)/);
+ assert.match(release,/operation:"sync-local-draft"/);
+ assert.match(release,/fetch\("\/api\/studio\/battle-hud"/);
+ assert.match(release,/await clearBattleHudDraft\(\)/);
+ assert.match(release,/if\(!response\.ok\)throw Error/);
+ assert.match(route,/export async function POST\(req\)/);
+ assert.match(route,/writeGitTree\(current\.headSha,layouts,files\)/);
+ assert.match(route,/published:false/);
+});
+test("local Battle HUD drafts can reopen without GitHub and preserve saved plant cards when stage services are offline",()=>{
+ assert.match(editor,/if\(!draft\)throw error/);
+ assert.match(editor,/const sourceLayout=layoutPayload\?/);
+ assert.match(editor,/stageDataAvailable\?\[/);
+ assert.match(editor,/\]:\[\.\.\.\(rawLayout\.elements\|\|\[\]\)\]/);
+});
+
+test("Release Center sync merges only locally changed stages into the latest Studio source",()=>{
+ const release=read("app/studio/release/ReleaseCenterClient.jsx");
+ assert.match(release,/const changedStages=Array\.isArray\(draft\.changedStages\)/);
+ assert.match(release,/Object\.fromEntries\(changedStages\.filter/);
+ assert.match(route,/const current=await readAll\(\)/);
+ assert.match(route,/const layouts=\{\.\.\.current\.layouts\},files=\[\]/);
+ assert.match(route,/writeGitTree\(current\.headSha,layouts,files\)/);
+ assert.match(route,/current\.headSha!==body\.headSha/);
 });

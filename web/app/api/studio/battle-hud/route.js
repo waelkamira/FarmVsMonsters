@@ -1,10 +1,19 @@
 import {NextResponse} from "next/server";
 import {createHash} from "node:crypto";
+import {mkdir,readFile,writeFile} from "node:fs/promises";
+import path from "node:path";
+import {readLocalJsonSnapshot,writeLocalJsonAtomically} from "../../../../game/studio/localJsonStore.mjs";
+import {getStudioStorageDriver} from "../../../../game/studio/storageDriver.mjs";
 import {verifyStudioSession} from "../../../../game/studio/signedSession.mjs";
 export const runtime="nodejs";
 export const dynamic="force-dynamic";
 const COOKIE="fvm_studio_session";
 const FILE="web/game/data/battleHudLayouts.json";
+const localLayoutPath=()=>path.join(process.cwd(),"game/data/battleHudLayouts.json");
+const localPublicRoot=()=>path.join(process.cwd(),"public");
+const DEFAULT_LAYOUTS={};
+async function readLocalLayouts(){const snapshot=await readLocalJsonSnapshot(localLayoutPath(),DEFAULT_LAYOUTS);return {layouts:snapshot.value,sha:snapshot.sha,headSha:null};}
+async function persistLocalAssets(files){for(const file of files){if(!file.path.startsWith("web/public/"))throw new Error("مسار ملف محلي غير صالح.");const relative=file.path.slice("web/".length);const target=path.resolve(process.cwd(),relative);const root=path.resolve(process.cwd(),"public");if(!target.startsWith(root+path.sep))throw new Error("مسار ملف محلي غير صالح.");await mkdir(path.dirname(target),{recursive:true});const bytes=Buffer.from(file.content,"base64");try{await writeFile(target,bytes,{flag:"wx"});}catch(error){if(error.code!=="EEXIST")throw error;const existing=await readFile(target);if(!existing.equals(bytes))throw new Error("يوجد ملف مختلف في مسار صورة شاشة المعركة نفسه.");}}}
 const authorized=req=>verifyStudioSession(process.env.STUDIO_SESSION_SECRET||"",req.cookies.get(COOKIE)?.value||"");
 const stageOf=value=>Number.isInteger(Number(value))&&Number(value)>=1&&Number(value)<=100?Number(value):0;
 const branch=()=>process.env.STUDIO_GITHUB_BRANCH||"studio/assets";
@@ -60,6 +69,25 @@ async function readAll(){
  if(!layouts||typeof layouts!=="object"||Array.isArray(layouts))throw new Error("بنية ملف تصميم شاشة المعركة غير صالحة.");
  return {layouts,sha:meta.sha||null,headSha};
 }
+async function writeGitTree(expectedHeadSha,layouts,files){
+ const ref=await github("/git/ref/heads/"+branch());
+ const parentSha=ref?.object?.sha;
+ if(!parentSha)throw new Error("تعذر تحديد آخر نسخة من فرع Studio.");
+ if(expectedHeadSha&&parentSha!==expectedHeadSha){const conflict=new Error("تغير فرع Studio أثناء المعاينة. أعد تحميل التصميم ثم حاول مجدداً.");conflict.code="STUDIO_WRITE_CONFLICT";throw conflict;}
+ const parent=await github("/git/commits/"+parentSha);
+ const treeEntries=[];
+ for(const file of files){
+  const blob=await github("/git/blobs",{method:"POST",body:JSON.stringify({content:file.content,encoding:file.encoding})});
+  treeEntries.push({path:file.path,mode:"100644",type:"blob",sha:blob.sha});
+ }
+ const json=JSON.stringify(layouts,null,2)+"\n";
+ const layoutBlob=await github("/git/blobs",{method:"POST",body:JSON.stringify({content:json,encoding:"utf-8"})});
+ treeEntries.push({path:FILE,mode:"100644",type:"blob",sha:layoutBlob.sha});
+ const tree=await github("/git/trees",{method:"POST",body:JSON.stringify({base_tree:parent.tree.sha,tree:treeEntries})});
+ const commit=await github("/git/commits",{method:"POST",body:JSON.stringify({message:"studio: save battle HUD draft after preview",tree:tree.sha,parents:[parentSha]})});
+ await github("/git/refs/heads/"+branch(),{method:"PATCH",body:JSON.stringify({sha:commit.sha,force:false})});
+ return {sha:layoutBlob.sha,commitSha:commit.sha};
+}
 function imageData(value){
  if(typeof value!=="string"||value.length>12_000_000)return null;
  const match=value.match(/^data:image\/(png|jpeg|jpg|webp|gif|svg\+xml);base64,([A-Za-z0-9+/=\r\n]+)$/i);
@@ -81,26 +109,6 @@ function previewAssetPath(value){return safeAssetPath(value)&&value.startsWith("
 function exposeLayoutAssets(layout){
  return {...layout,background:previewAssetPath(layout.background),elements:(Array.isArray(layout.elements)?layout.elements:[]).map(item=>({...item,asset:previewAssetPath(item.asset)}))};
 }
-async function writeGitTree(expectedHeadSha,layouts,files){
- const refPath="/git/ref/heads/"+branch();
- const ref=await github(refPath);
- const parentSha=ref?.object?.sha;
- if(!parentSha)throw new Error("تعذر تحديد آخر نسخة من فرع Studio.");
- if(expectedHeadSha&&parentSha!==expectedHeadSha){const conflict=new Error("تغير فرع Studio أثناء الحفظ. أعد تحميل تصميم شاشة المعركة ثم حاول مجدداً.");conflict.code="STUDIO_WRITE_CONFLICT";throw conflict;}
- const parent=await github("/git/commits/"+parentSha);
- const treeEntries=[];
- for(const file of files){
-  const blob=await github("/git/blobs",{method:"POST",body:JSON.stringify({content:file.content,encoding:file.encoding})});
-  treeEntries.push({path:file.path,mode:"100644",type:"blob",sha:blob.sha});
- }
- const json=JSON.stringify(layouts,null,2)+"\n";
- const layoutBlob=await github("/git/blobs",{method:"POST",body:JSON.stringify({content:json,encoding:"utf-8"})});
- treeEntries.push({path:FILE,mode:"100644",type:"blob",sha:layoutBlob.sha});
- const tree=await github("/git/trees",{method:"POST",body:JSON.stringify({base_tree:parent.tree.sha,tree:treeEntries})});
- const commit=await github("/git/commits",{method:"POST",body:JSON.stringify({message:"studio: save battle HUD stage layout and image assets",tree:tree.sha,parents:[parentSha]})});
- await github("/git/refs/heads/"+branch(),{method:"PATCH",body:JSON.stringify({sha:commit.sha,force:false})});
- return {sha:layoutBlob.sha,commitSha:commit.sha};
-}
 export async function GET(req){
  const url=new URL(req.url);
  const assetPath=url.searchParams.get("asset");
@@ -110,23 +118,37 @@ export async function GET(req){
   const contentType=({png:"image/png",jpg:"image/jpeg",jpeg:"image/jpeg",webp:"image/webp",gif:"image/gif",svg:"image/svg+xml"})[extension];
   if(!contentType)return NextResponse.json({error:"نوع صورة شاشة المعركة غير مدعوم."},{status:415});
   try{
-   if(!process.env.STUDIO_GITHUB_TOKEN)throw new Error("STUDIO_GITHUB_TOKEN is required.");
-   const response=await fetch(api("/contents/web/public"+assetPath+"?ref="+encodeURIComponent(branch())),{headers:{...headers(),Accept:"application/vnd.github.raw"},cache:"no-store"});
-   if(!response.ok)return NextResponse.json({error:"تعذر تحميل صورة شاشة المعركة ("+response.status+")."},{status:response.status===404?404:502});
-   const bytes=Buffer.from(await response.arrayBuffer());
+   let bytes;
+   if(getStudioStorageDriver()==="local"){
+    const target=path.resolve(localPublicRoot(),assetPath.slice(1));
+    const root=path.resolve(localPublicRoot());
+    if(!target.startsWith(root+path.sep))return NextResponse.json({error:"مسار صورة شاشة المعركة غير صالح."},{status:400});
+    bytes=await readFile(target);
+   }else{
+    if(!process.env.STUDIO_GITHUB_TOKEN)throw new Error("STUDIO_GITHUB_TOKEN is required.");
+    const response=await fetch(api("/contents/web/public"+assetPath+"?ref="+encodeURIComponent(branch())),{headers:{...headers(),Accept:"application/vnd.github.raw"},cache:"no-store",signal:AbortSignal.timeout(12_000)});
+    if(!response.ok)return NextResponse.json({error:"تعذر تحميل صورة شاشة المعركة ("+response.status+")."},{status:response.status===404?404:502});
+    bytes=Buffer.from(await response.arrayBuffer());
+   }
    return new NextResponse(bytes,{headers:{"Content-Type":contentType,"Cache-Control":"public, max-age=300","X-Content-Type-Options":"nosniff"}});
   }catch(error){return NextResponse.json({error:error.message||"تعذر تحميل صورة شاشة المعركة."},{status:502});}
  }
  const stage=stageOf(url.searchParams.get("stage")||1);
  if(!stage)return NextResponse.json({error:"رقم المرحلة غير صالح."},{status:400});
  try{
-  const state=await readAll();
+  let state,localSha=null;
+  if(getStudioStorageDriver()==="local"){
+   state=await readLocalLayouts();
+   if(state.sha===null)state=await readAll();
+   else localSha=state.sha;
+  }else state=await readAll();
   const layout=state.layouts[String(stage)]||{version:1,stage,canvas:{width:1120,height:700},elements:[]};
-  return NextResponse.json({layout:exposeLayoutAssets(layout),sha:state.sha},{headers:{"Cache-Control":"no-store"}});
+  return NextResponse.json({layout:exposeLayoutAssets(layout),layouts:state.layouts,sha:state.sha,headSha:state.headSha,localSha},{headers:{"Cache-Control":"no-store"}});
  }catch(error){return NextResponse.json({error:error.message||"تعذر قراءة تصميم شاشة المعركة."},{status:503});}
 }
 export async function PUT(req){
  if(!authorized(req))return NextResponse.json({error:"يلزم تسجيل الدخول إلى Studio."},{status:401});
+ if(getStudioStorageDriver()!=="local")return NextResponse.json({error:"الحفظ المباشر معطل في الإنتاج. احفظ المسودة في المتصفح ثم زامنها من مركز الإصدار."},{status:409});
  try{
   const body=await req.json(),stage=stageOf(body.stage),layout=body.layout;
   if(!stage||!layout||!Array.isArray(layout.elements)||layout.elements.length>100)return NextResponse.json({error:"بيانات التصميم غير صالحة."},{status:400});
@@ -154,10 +176,60 @@ export async function PUT(req){
    if(item.asset&&!storedAssetPath(item.asset))throw new Error("مسار صورة العنصر غير صالح.");
    return item.asset?{...item,asset:storedAssetPath(item.asset)}:item;
   });
-  const current=await readAll();
-  if((body.sha||null)!==current.sha)return NextResponse.json({error:"تغير التصميم على فرع Studio. أعد تحميله قبل الحفظ."},{status:409});
-  const layouts={...current.layouts,[String(stage)]:normalized};
-  const result=await writeGitTree(current.headSha,layouts,files);
-  return NextResponse.json({ok:true,stage,sha:result.sha,commitSha:result.commitSha});
+  const layouts={...(body.layouts&&typeof body.layouts==="object"&&!Array.isArray(body.layouts)?body.layouts:{}),[String(stage)]:normalized};
+  if(getStudioStorageDriver()==="local"){
+   const current=await readLocalLayouts();
+   if((body.localSha||null)!==current.sha)return NextResponse.json({error:"تغير التصميم المحلي منذ تحميله. أعد تحميله قبل الحفظ."},{status:409});
+   await persistLocalAssets(files);
+   const savedSha=await writeLocalJsonAtomically(localLayoutPath(),layouts,current.sha,{conflictMessage:"تغير تصميم شاشة المعركة أثناء الحفظ. أعد تحميله ثم حاول مجدداً."});
+   const verified=await readLocalLayouts();
+   if(verified.sha!==savedSha)return NextResponse.json({error:"تعذر التحقق من الحفظ المحلي لتصميم شاشة المعركة."},{status:409});
+   return NextResponse.json({ok:true,stage,sha:verified.sha,localSha:verified.sha,layouts,storage:"local",published:false});
+  }
+  if(!/^[a-f0-9]{40}$/i.test(String(body.headSha||"")))return NextResponse.json({error:"انتهت صلاحية المعاينة. أعد تحميل تصميم شاشة المعركة قبل الحفظ."},{status:409});
+  const result=await writeGitTree(body.headSha,layouts,files);
+  return NextResponse.json({ok:true,stage,sha:result.sha,headSha:result.commitSha,commitSha:result.commitSha,layouts,storage:"studio-source",published:false});
  }catch(error){return NextResponse.json({error:error.message||"تعذر حفظ تصميم شاشة المعركة."},{status:error.code==="STUDIO_WRITE_CONFLICT"?409:503});}
+}
+
+export async function POST(req){
+ if(!authorized(req))return NextResponse.json({error:"يلزم تسجيل الدخول إلى Studio."},{status:401});
+ try{
+  const body=await req.json();
+  if(body.operation!=="sync-local-draft"||!body.layouts||typeof body.layouts!=="object"||Array.isArray(body.layouts))return NextResponse.json({error:"بيانات مزامنة المسودة غير صالحة."},{status:400});
+  if(body.headSha&&!/^[a-f0-9]{40}$/i.test(String(body.headSha)))return NextResponse.json({error:"نسخة المصدر المحلية غير صالحة."},{status:400});
+  const current=await readAll();
+  if(body.headSha&&current.headSha!==body.headSha)return NextResponse.json({error:"تغير فرع Studio بعد حفظ المسودة. أعد تحميل التصميم ثم احفظه مجدداً قبل المزامنة."},{status:409});
+  const layouts={...current.layouts},files=[];
+  for(const [key,value] of Object.entries(body.layouts)){
+   const stage=stageOf(key);
+   if(!stage||!value||!Array.isArray(value.elements)||value.elements.length>100)return NextResponse.json({error:"تخطيط إحدى المراحل غير صالح: "+key},{status:400});
+   const layout={...value,stage,version:1};
+   const background=imageData(layout.background);
+   if(layout.background&& !background&&!storedAssetPath(layout.background))throw new Error("صورة خلفية المرحلة "+stage+" غير صالحة.");
+   if(background){
+    const digest=createHash("sha256").update(Buffer.from(background.content,"base64")).digest("hex").slice(0,16);
+    const name="background-"+digest+"."+background.extension;
+    files.push({path:"web/public/assets/studio/battle-hud/stage-"+stage+"/"+name,content:background.content,encoding:"base64"});
+    layout.background="/assets/studio/battle-hud/stage-"+stage+"/"+name;
+   }else if(layout.background)layout.background=storedAssetPath(layout.background);
+   layout.elements=layout.elements.map((item,index)=>{
+    if(!item||typeof item.id!=="string"||item.id.length>120||![item.x,item.y,item.width,item.height,item.rotation,item.z,item.opacity].every(Number.isFinite)||item.width<1||item.height<1||item.width>4000||item.height>4000||item.x<0||item.x>1120||item.y<0||item.y>700||item.opacity<0||item.opacity>1||typeof item.visible!=="boolean")throw new Error("يوجد عنصر غير صالح في المرحلة "+stage+".");
+    if(item.id.startsWith("custom-button-")&& !["pause","settings","speed","audio","journal","inventory","plants","phases","monsters"].includes(item.action))throw new Error("وظيفة زر غير مدعومة في المرحلة "+stage+".");
+    const asset=imageData(item.asset);
+    if(asset){
+     const digest=createHash("sha256").update(Buffer.from(asset.content,"base64")).digest("hex").slice(0,16);
+     const name=index+"-"+digest+"."+asset.extension;
+     files.push({path:"web/public/assets/studio/battle-hud/stage-"+stage+"/elements/"+name,content:asset.content,encoding:"base64"});
+     return {...item,asset:"/assets/studio/battle-hud/stage-"+stage+"/elements/"+name};
+    }
+    if(item.asset&&!storedAssetPath(item.asset))throw new Error("مسار صورة العنصر غير صالح في المرحلة "+stage+".");
+    return item.asset?{...item,asset:storedAssetPath(item.asset)}:item;
+   });
+   layouts[String(stage)]=layout;
+  }
+  if(!Object.keys(body.layouts).length)return NextResponse.json({error:"المسودة المحلية فارغة."},{status:400});
+  const result=await writeGitTree(current.headSha,layouts,files);
+  return NextResponse.json({ok:true,storage:"studio-source",published:false,headSha:result.commitSha,layouts,syncedStages:Object.keys(layouts).length,syncedFiles:files.length});
+ }catch(error){return NextResponse.json({error:error.message||"تعذرت مزامنة المسودة المحلية."},{status:error.code==="STUDIO_WRITE_CONFLICT"?409:503});}
 }
