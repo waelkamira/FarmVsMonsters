@@ -54,7 +54,7 @@ export default function BattleHudEditor(){
    }else assetWarning=assetWarning||"تعذر تحميل مكتبة النباتات.";
    const background=stagePayload.stages?.[String(n)]?.background||"/assets/backgrounds/farm-battlefield-clean.svg";
    setStageBackground(background);
-   const stagePlants=(stagePayload.stages?.[String(n)]?.plants||[]).filter(item=>item.visible!==false&&item.enabled!==false);
+   const stageDataAvailable=responses[1].status==="fulfilled"&&Boolean(stagePayload.stages?.[String(n)]);const stagePlants=(stagePayload.stages?.[String(n)]?.plants||[]).filter(item=>item.visible!==false&&item.enabled!==false);
    const assetsById=new Map((assetsPayload.assets||[]).filter(item=>item.type==="plant"&&item.status!=="archived").map(item=>[String(item.id).toLowerCase(),item]));
    const plants=stagePlants.map(entry=>assetsById.get(String(entry.id).toLowerCase())).filter(Boolean).map(asset=>({id:asset.id,name:asset.name||asset.id,cost:Number(asset.combat?.energyCost)||0,image:asset.previewUrl||asset.path||"",status:asset.status}));
    if(plants.length!==stagePlants.length&&!assetWarning)assetWarning="بعض نباتات المرحلة لا تتوفر أصولها في مكتبة Studio.";
@@ -63,7 +63,7 @@ export default function BattleHudEditor(){
    const draftLayout=draft?.layouts?.[String(n)];
    const sourceLayout=draftLayout||remoteLayout;
    const rawLayout=sourceLayout?.elements?.length||sourceLayout?.background?{...initial(),...sourceLayout}:{...initial(),stage:n};
-   const elements=[...(rawLayout.elements||[]).filter(item=>!item.id.startsWith("plant-card-")),...buildPlantCardElements(plants,rawLayout.elements||[])];
+   const elements=stageDataAvailable?[...(rawLayout.elements||[]).filter(item=>!item.id.startsWith("plant-card-")),...buildPlantCardElements(plants,rawLayout.elements||[])]:[...(rawLayout.elements||[])];
    const layout={...rawLayout,elements};
    setDoc({...layout,stage:n,background:layout.background||""});
    setSha(layoutPayload?.sha||null);setHeadSha(draft?.headSha||layoutPayload?.headSha||null);setLocalSha(layoutPayload?.localSha||null);
@@ -74,7 +74,7 @@ export default function BattleHudEditor(){
    setNotice(error.message||"تعذر تحميل معاينة المرحلة");setHeadSha(null);setLocalSha(null);setAllLayouts({});
    setDoc({...initial(),stage:n});setPlantCards([]);setStageBackground("/assets/backgrounds/farm-battlefield-clean.svg");
   }finally{setBusy(false);}
- },[]);;
+ },[]);
  // This effect starts asynchronous API reads; all state updates happen after those requests resolve.
  // eslint-disable-next-line react-hooks/set-state-in-effect
  useEffect(()=>{load(stage);},[stage,load]);
