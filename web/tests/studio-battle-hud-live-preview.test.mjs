@@ -242,3 +242,8 @@ test("HUD editor preview suppresses transient battle prompts without hiding live
 test("the empty status message panel is hidden by default in the live HUD preview", () => {
   assert.match(editor, /visible:id!=="message"/);
 });
+
+
+test("battle preview does not request the unused decorative HUD asset that returns 404", () => {
+  assert.doesNotMatch(battle, /hud-decorations|Decorative fantasy leaves, mushrooms and golden ornaments/);
+});
