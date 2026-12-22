@@ -46,7 +46,8 @@ test("battle HUD plant cards use the active stage roster and real Studio asset m
  assert.match(editor,/stagePayload\.stages\?\.\[String\(n\)\]\?\.plants/);
  assert.match(editor,/assetsPayload\.assets/);
  assert.match(editor,/asset\.combat\?\.energyCost/);
- assert.match(editor,/className="bh-live-battle"/);\n assert.match(game,/asset\.path \|\| ""/);
+ assert.match(editor,/className="bh-live-battle"/);
+ assert.match(game,/asset\.path \|\| ""/);
  assert.doesNotMatch(editor,/e\.id==="plant-card-3"\?"☀ 30":"☀ 60"/);
 });
 
