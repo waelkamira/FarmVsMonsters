@@ -73,7 +73,7 @@ export default function BattleHudEditor(){
    const rawLayout=hasSavedLayout?{...initial(),...sourceLayout}:{...initial(),stage:n};
    const stageTrayGap=Math.min(92,440/Math.max(1,plants.length-1));
    const stageTrayWidth=Math.max(500,Math.max(0,plants.length-1)*stageTrayGap+104);
-   const elements=stageDataAvailable?[...(rawLayout.elements||[]).filter(item=>!item.id.startsWith("plant-card-")),...buildPlantCardElements(plants,rawLayout.elements||[])].map(item=>!hasSavedLayout&&item.id==="plant-tray"?{...item,width:stageTrayWidth}:item):[...(rawLayout.elements||[])];
+   const elements=(stageDataAvailable?[...(rawLayout.elements||[]).filter(item=>!item.id.startsWith("plant-card-")),...buildPlantCardElements(plants,rawLayout.elements||[])]:[...(rawLayout.elements||[])]).map(item=>!hasSavedLayout&&item.id==="plant-tray"?{...item,width:stageTrayWidth}:item);
    const layout={...rawLayout,elements:elements.filter(item=>item.id!=="battlefield"&&!isLegacyStandaloneAudio(item.id))};
    setDoc({...layout,stage:n,background:layout.background||""});
    setHeadSha(layoutPayload?.headSha||draft?.headSha||null);
