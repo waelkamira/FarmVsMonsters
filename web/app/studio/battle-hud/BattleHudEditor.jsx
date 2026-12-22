@@ -28,7 +28,7 @@ function buildPlantCardElements(plants,existing=[]){
 async function readJsonResponse(response,fallback){const raw=await response.text();let value;try{value=raw?JSON.parse(raw):null;}catch{throw new Error(fallback+" (HTTP "+response.status+"): "+raw.slice(0,180));}if(!response.ok)throw new Error(value?.error||fallback+" (HTTP "+response.status+")");if(!value)throw new Error(fallback+" (HTTP "+response.status+"): استجابة فارغة");return value;}
 function initial(){return {version:1,stage:1,canvas:{width:W,height:H},background:"",elements:CATALOG.filter(x=>x.id!=="custom-button").map(x=>({...x}))};}
 export default function BattleHudEditor(){
- const [stage,setStage]=useState(1),[doc,setDoc]=useState(initial),[plantCards,setPlantCards]=useState([]),[selected,setSelected]=useState("plant-tray"),[zoom,setZoom]=useState(0.7),[busy,setBusy]=useState(false),[notice,setNotice]=useState(""),[tab,setTab]=useState("properties"),[headSha,setHeadSha]=useState(null),[allLayouts,setAllLayouts]=useState({}),[ready,setReady]=useState(false),[previewMode,setPreviewMode]=useState(false),[battleFrameReady,setBattleFrameReady]=useState(false);
+ const [stage,setStage]=useState(1),[doc,setDoc]=useState(initial),[plantCards,setPlantCards]=useState([]),[selected,setSelected]=useState("plant-tray"),[zoom,setZoom]=useState(0.7),[busy,setBusy]=useState(false),[notice,setNotice]=useState(""),[tab,setTab]=useState("properties"),[headSha,setHeadSha]=useState(null),[allLayouts,setAllLayouts]=useState({}),[ready,setReady]=useState(false),[previewMode,setPreviewMode]=useState(false),[battleFrameReady,setBattleFrameReady]=useState(false),[battleFrameError,setBattleFrameError]=useState(""),[battleFrameAttempt,setBattleFrameAttempt]=useState(0);
  const canvasRef=useRef(null),iframeRef=useRef(null),drag=useRef(null),fileRefs=useRef({}),nextElementId=useRef(0);
  const current=doc.elements.find(e=>e.id===selected)||null;
  const update=useCallback((id,patch)=>setDoc(d=>({...d,elements:d.elements.map(e=>e.id===id?{...e,...patch}:e)})),[]);
@@ -80,13 +80,25 @@ export default function BattleHudEditor(){
  // eslint-disable-next-line react-hooks/set-state-in-effect
  useEffect(()=>{load(stage);},[stage,load]);
  useEffect(()=>{
+  setBattleFrameReady(false);
+  setBattleFrameError("");
+  const timeout=window.setTimeout(()=>{
+   setBattleFrameError(current=>current||"لم تؤكد ساحة Phaser جاهزيتها خلال 25 ثانية. تحقق من أخطاء تحميل اللعبة.");
+  },25000);
   const handleBattleFrameMessage=event=>{
    if(event.origin!==window.location.origin||event.source!==iframeRef.current?.contentWindow)return;
-   if(event.data?.type==="farm-studio-battle-scene-ready"&&Number(event.data.stage)===stage)setBattleFrameReady(true);
+   if(event.data?.type==="farm-studio-battle-scene-ready"&&Number(event.data.stage)===stage){
+    setBattleFrameError("");
+    setBattleFrameReady(true);
+   }
+   if(event.data?.type==="farm-studio-battle-scene-error"&&Number(event.data.stage)===stage){
+    setBattleFrameReady(false);
+    setBattleFrameError("تعذر تشغيل معاينة Phaser ("+(event.data.phase||"runtime")+"): "+(event.data.message||"خطأ غير محدد"));
+   }
   };
   window.addEventListener("message",handleBattleFrameMessage);
-  return()=>window.removeEventListener("message",handleBattleFrameMessage);
- },[stage]);
+  return()=>{window.clearTimeout(timeout);window.removeEventListener("message",handleBattleFrameMessage);};
+ },[stage,battleFrameAttempt]);
  useEffect(()=>{
   if(!battleFrameReady)return;
   iframeRef.current?.contentWindow?.postMessage({type:"farm-studio-battle-hud-layout",stage,layout:{...doc,stage}},window.location.origin);
@@ -109,8 +121,8 @@ export default function BattleHudEditor(){
    {tab==="library"? <div className="bh-library"><p>اختر عنصراً لإضافته إلى شاشة المعركة. يمكنك إضافة أكثر من نسخة.</p>{CATALOG.map(item=><button key={item.id} onClick={()=>add(item)}><b>{item.icon}</b><span>{item.label}</span><i>+</i></button>)}</div>:
    current?<div className="bh-properties"><h3>{current.icon} {current.label}</h3><label>اسم العنصر<input value={current.label} onChange={e=>update(current.id,{label:e.target.value})}/></label><div className="bh-number-grid">{[["X","x"],["Y","y"],["العرض","width"],["الارتفاع","height"],["الدوران","rotation"],["ترتيب الطبقة","z"]].map(([label,key])=><label key={key}>{label}<input type="number" value={current[key]} onChange={e=>update(current.id,{[key]:Number(e.target.value)})}/></label>)}</div>{current.id.startsWith("custom-button")&&<label>وظيفة الزر<select value={current.action||"pause"} onChange={e=>update(current.id,{action:e.target.value})}><option value="pause">إيقاف اللعبة</option><option value="settings">الإعدادات</option><option value="speed">سرعة اللعبة</option><option value="audio">الصوت</option><option value="journal">سجل المزرعة</option><option value="inventory">المخزون</option><option value="plants">النباتات</option><option value="phases">المراحل</option><option value="monsters">الوحوش</option></select></label>}<label>الشفافية <input type="range" min="0" max="1" step=".05" value={current.opacity} onChange={e=>update(current.id,{opacity:Number(e.target.value)})}/></label><label className="bh-check"><input type="checkbox" checked={current.visible} onChange={e=>update(current.id,{visible:e.target.checked})}/> إظهار العنصر</label><label className="bh-upload">رفع صورة / إطار / زر<input type="file" accept="image/*" onChange={e=>upload(current.id,e.target.files?.[0])}/></label>{current.asset&&<div className="bh-asset-preview"><img src={current.asset} alt="معاينة الأصل"/><button onClick={()=>update(current.id,{asset:"",assetName:""})}>إزالة الصورة</button></div>}<button className="bh-delete" onClick={()=>{setDoc(d=>({...d,elements:d.elements.filter(x=>x.id!==current.id)}));setSelected("");}}>حذف العنصر</button><p className="bh-help">اسحب العنصر داخل مساحة المعاينة لتغيير موضعه. استخدم حقول العرض والارتفاع لضبط حجمه بدقة.</p></div>:<p className="bh-empty">حدد عنصراً من المعاينة أو أضفه من مكتبة العناصر.</p>}
   </aside>
-  <section className="bh-stage"><div className="bh-stage-top"><b>ساحة المعركة الفعلية · المرحلة {stage}</b><span>1120 × 680 · عناصر اللعبة الحقيقية</span></div><div className="bh-viewport"><div className="bh-canvas" ref={canvasRef} style={{width:W*zoom,height:H*zoom}} onPointerMove={pointerMove} onPointerUp={pointerUp} onPointerCancel={pointerUp} onLostPointerCapture={pointerUp} onClick={()=>setSelected("")}>
-   <iframe ref={iframeRef} className="bh-live-battle" key={stage} src={"/game?stage="+stage+"&studioHudPreview=1&studioHudEditor=1"} title={"ساحة المعركة الحقيقية للمرحلة "+stage} tabIndex={-1} aria-hidden="true"/>
+  <section className="bh-stage"><div className="bh-stage-top"><b>ساحة المعركة الفعلية · المرحلة {stage}</b><span>{battleFrameError?"تعذر تشغيل Phaser":battleFrameReady?"اتصال Phaser جاهز · عناصر اللعبة الفعلية":"جارٍ تحميل عناصر اللعبة الفعلية…"}</span></div>{battleFrameError&&<div className="bh-preview-error" role="alert"><span>{battleFrameError}</span><button type="button" onClick={()=>setBattleFrameAttempt(value=>value+1)}>إعادة تشغيل المعاينة</button></div>}<div className="bh-viewport"><div className="bh-canvas" ref={canvasRef} style={{width:W*zoom,height:H*zoom}} onPointerMove={pointerMove} onPointerUp={pointerUp} onPointerCancel={pointerUp} onLostPointerCapture={pointerUp} onClick={()=>setSelected("")}>
+   <iframe ref={iframeRef} className="bh-live-battle" key={stage+"-"+battleFrameAttempt} src={"/game?stage="+stage+"&studioHudPreview=1&studioHudEditor=1"} title={"ساحة المعركة الحقيقية للمرحلة "+stage} tabIndex={-1} aria-hidden="true"/>
    {doc.elements.filter(e=>e.visible).map(e=><button key={e.id} type="button" aria-label={e.label} className={"bh-object bh-hit-target "+(selected===e.id&&!previewMode?"selected":"")+(previewMode?" bh-preview-mode":"")} style={{left:e.x*zoom,top:e.y*zoom,width:e.width*zoom,height:e.height*zoom,opacity:1,transform:"translate(-50%,-50%) rotate("+e.rotation+"deg)",zIndex:50+(Number(e.z)||0)}} onPointerDown={ev=>{if(!previewMode)pointerDown(ev,e);}} onClick={ev=>{ev.stopPropagation();if(!previewMode)setSelected(e.id);}} title={previewMode?"":e.label}>
     {selected===e.id&&!previewMode&&<i className="bh-resize-handle" onPointerDown={ev=>pointerDown(ev,e,"resize")} title="تغيير الحجم بالماوس"/>}
    </button>)}</div></div></section></div>
