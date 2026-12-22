@@ -362,9 +362,13 @@ export class PhaserAssetManager {
       if (resource.references > 0) continue;
 
       if (resource.owned) {
-        if (resource.type === "audio" && this.scene.cache?.audio?.exists?.(resource.key)) {
-          this.scene.cache.audio.remove(resource.key);
-          released += 1;
+        // Audio and texture caches are separate namespaces. Never fall through
+        // from a missing audio entry to a same-named texture key.
+        if (resource.type === "audio") {
+          if (this.scene.cache?.audio?.exists?.(resource.key)) {
+            this.scene.cache.audio.remove(resource.key);
+            released += 1;
+          }
         } else if (this.scene.textures.exists(resource.key)) {
           this.scene.textures.remove(resource.key);
           released += 1;
