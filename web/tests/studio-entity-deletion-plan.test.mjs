@@ -213,7 +213,7 @@ test("manifest and audit keys are cleanable when their record points to a file i
   assert.equal(plan.canDelete, true);
 });
 
-test("a retained catalog record referencing the same file still blocks deletion", () => {
+test("a retained catalog record keeps a shared file without blocking deletion of its owner", () => {
   const root = plant();
   const plan = planDeletion(root.id, {
     assets: [root],
@@ -226,8 +226,9 @@ test("a retained catalog record referencing the same file still blocks deletion"
       }
     }
   });
-  assert.ok(plan.blockingDataReferences.some((reference) => reference.source === "public/assets/studio-plant-catalog.json"));
-  assert.equal(plan.canDelete, false);
+  assert.ok(plan.sharedFilesToKeep.some((file) => file.path === root.path));
+  assert.ok(!plan.filesToDelete.includes(root.path));
+  assert.equal(plan.canDelete, true);
 });
 
 test("stage references to an independent managed projectile do not block owner deletion", () => {
