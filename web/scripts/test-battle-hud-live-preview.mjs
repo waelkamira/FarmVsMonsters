@@ -18,6 +18,7 @@ await mkdir(outputDirectory, { recursive: true });
 const browser = await chromium.launch({ headless: true, args: ["--no-sandbox", "--use-gl=angle", "--use-angle=swiftshader"] });
 try {
   const page = await browser.newPage({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 1 });
+  await page.addInitScript(() => window.localStorage.setItem("farmVsMonsters.language", "ar"));
   const pageErrors = [];
   const consoleErrors = [];
   page.on("pageerror", (error) => pageErrors.push(error.message));
