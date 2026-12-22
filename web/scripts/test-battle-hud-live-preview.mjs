@@ -181,6 +181,48 @@ try {
   await page.waitForTimeout(250);
   await page.screenshot({ path: new URL("stage-1-live-phaser-audio-menu.png", outputDirectory).pathname, fullPage: false });
 
+  // Exercise the real Studio editor handles against the same Phaser scene.
+  await page.goto("http://127.0.0.1:3000/studio/battle-hud", { waitUntil: "domcontentloaded" });
+  await page.locator(".bh-live-battle").waitFor({ state: "visible", timeout: 30000 });
+  const pumpkinHandle = page.locator('.bh-object[data-plant-id="p009"]');
+  await pumpkinHandle.waitFor({ state: "visible", timeout: 60000 });
+  assert.equal(await page.locator(".bh-binding-warning").count(), 0, "all default Stage 1 HUD elements must bind to real Phaser objects");
+  assert.equal(await pumpkinHandle.getAttribute("data-plant-texture"), "studio-plant-testing-p009");
+  await pumpkinHandle.click();
+  assert.match(await pumpkinHandle.getAttribute("class"), /selected/, "selecting the transparent handle must select the real Pumpkin card");
+
+  const beforeMove = await pumpkinHandle.boundingBox();
+  assert.ok(beforeMove, "the live Pumpkin card must expose a measurable editor handle");
+  await page.mouse.move(beforeMove.x + beforeMove.width / 2, beforeMove.y + beforeMove.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(beforeMove.x + beforeMove.width / 2 + 28, beforeMove.y + beforeMove.height / 2 + 18, { steps: 5 });
+  await page.mouse.up();
+  await page.waitForFunction(({ x, y }) => {
+    const element = document.querySelector('.bh-object[data-plant-id="p009"]');
+    const bounds = element?.getBoundingClientRect();
+    return bounds && bounds.x > x + 20 && bounds.y > y + 10;
+  }, { x: beforeMove.x, y: beforeMove.y }, { timeout: 10000 });
+  const afterMove = await pumpkinHandle.boundingBox();
+  assert.ok(afterMove.x > beforeMove.x + 20 && afterMove.y > beforeMove.y + 10, "drag must move the measured Phaser card, not a detached placeholder");
+
+  const resizeHandle = pumpkinHandle.locator(".bh-resize-handle");
+  const resizeBounds = await resizeHandle.boundingBox();
+  assert.ok(resizeBounds, "selected live plant card must expose its resize handle");
+  const beforeResize = await pumpkinHandle.boundingBox();
+  await page.mouse.move(resizeBounds.x + resizeBounds.width / 2, resizeBounds.y + resizeBounds.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(resizeBounds.x + resizeBounds.width / 2 + 26, resizeBounds.y + resizeBounds.height / 2 + 18, { steps: 5 });
+  await page.mouse.up();
+  await page.waitForFunction(({ width, height }) => {
+    const element = document.querySelector('.bh-object[data-plant-id="p009"]');
+    const bounds = element?.getBoundingClientRect();
+    return bounds && bounds.width > width + 18 && bounds.height > height + 10;
+  }, { width: beforeResize.width, height: beforeResize.height }, { timeout: 10000 });
+  const afterResize = await pumpkinHandle.boundingBox();
+  assert.ok(afterResize.width > beforeResize.width + 18 && afterResize.height > beforeResize.height + 10, "resize must update the real Phaser card bounds");
+  assert.equal(await pumpkinHandle.getAttribute("data-plant-texture"), "studio-plant-testing-p009", "resizing must preserve the real plant texture");
+  await page.screenshot({ path: new URL("stage-1-live-phaser-editor-card-resize.png", outputDirectory).pathname, fullPage: false });
+
   assert.deepEqual(pageErrors, [], "browser reported uncaught JavaScript errors");
   assert.deepEqual(consoleErrors, [], "browser console reported errors while rendering real HUD elements: " + JSON.stringify({ httpErrors, requestFailures }));
   process.stdout.write("Live Battle HUD browser integration passed: Stage 1 Pumpkin texture/name/cost, energy 150, wave 2/5, defeated 0/8, settings/audio, real Phaser canvas, and screenshots.\n");
