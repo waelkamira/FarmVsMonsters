@@ -275,17 +275,25 @@ async function applyStudioBattleHudLayout(scene, overrideLayout = null) {
         button.getData("studioLabel")?.setText(element.label || "زر جديد").setWordWrapWidth(Math.max(20, element.width - 12));
       }
       if (!targets.length) continue;
-      const centerX = targets.reduce((sum, item) => sum + item.x, 0) / targets.length;
-      const centerY = targets.reduce((sum, item) => sum + item.y, 0) / targets.length;
-      const bounds = targets.map(item => item.getBounds?.()).filter(Boolean);
-      const groupWidth = bounds.length ? Math.max(...bounds.map(b => b.right)) - Math.min(...bounds.map(b => b.left)) : element.width;
-      const groupHeight = bounds.length ? Math.max(...bounds.map(b => b.bottom)) - Math.min(...bounds.map(b => b.top)) : element.height;
-      const scaleX = groupWidth > 0 ? element.width / groupWidth : 1;
-      const scaleY = groupHeight > 0 ? element.height / groupHeight : 1;
-      targets.forEach(target => {
-        if (!target.getData("studioOriginalLayoutScale")) {
-          target.setData("studioOriginalLayoutScale", { x: target.scaleX, y: target.scaleY });
-        }
+      const baselines = scene.studioHudElementBaselines || (scene.studioHudElementBaselines = {});
+      let baseline = baselines[element.id];
+      if (!baseline || baseline.targets.length !== targets.length) {
+        const centerX = targets.reduce((sum, item) => sum + item.x, 0) / targets.length;
+        const centerY = targets.reduce((sum, item) => sum + item.y, 0) / targets.length;
+        const bounds = targets.map(item => item.getBounds?.()).filter(Boolean);
+        const width = bounds.length ? Math.max(...bounds.map(b => b.right)) - Math.min(...bounds.map(b => b.left)) : element.width;
+        const height = bounds.length ? Math.max(...bounds.map(b => b.bottom)) - Math.min(...bounds.map(b => b.top)) : element.height;
+        baseline = {
+          centerX, centerY, width, height,
+          targets: targets.map(item => ({ x: item.x, y: item.y, scaleX: item.scaleX, scaleY: item.scaleY }))
+        };
+        baselines[element.id] = baseline;
+      }
+      const scaleX = baseline.width > 0 ? element.width / baseline.width : 1;
+      const scaleY = baseline.height > 0 ? element.height / baseline.height : 1;
+      targets.forEach((target, targetIndex) => {
+        const originalPosition = baseline.targets[targetIndex];
+        
         if (!element.asset) {
           const originalArtwork = target.getData("studioOriginalArtworkState");
           if (originalArtwork) {
@@ -301,14 +309,13 @@ async function applyStudioBattleHudLayout(scene, overrideLayout = null) {
             target.setData("studioOriginalArtworkState", null);
           }
         }
-        target.setPosition(element.x + (target.x - centerX), element.y + (target.y - centerY));
+        target.setPosition(element.x + (originalPosition.x - baseline.centerX), element.y + (originalPosition.y - baseline.centerY));
         target.setVisible(element.visible !== false).setAlpha(Number.isFinite(element.opacity) ? element.opacity : 1);
         target.setRotation((Number(element.rotation) || 0) * Math.PI / 180);
         target.setDepth(50 + (Number(element.z) || 0));
         if (target.setDisplaySize && ["plant-tray", "battlefield"].includes(element.id)) target.setDisplaySize(element.width, element.height);
         else if (target.setScale && !element.id.startsWith("custom-button-")) {
-          const originalScale = target.getData("studioOriginalLayoutScale");
-          target.setScale(originalScale.x * scaleX, originalScale.y * scaleY);
+          target.setScale(originalPosition.scaleX * scaleX, originalPosition.scaleY * scaleY);
         }
       });
       if (typeof element.asset === "string" && (element.asset.startsWith("data:image/") || element.asset.startsWith("/assets/") || element.asset.startsWith("/api/studio/battle-hud?asset="))) {
