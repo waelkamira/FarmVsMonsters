@@ -9,7 +9,9 @@ test("uploaded stage background is decoded before being applied to the active ba
  assert.match(scene,/await fetch\(backgroundAsset, \{ cache: "no-store", credentials: "same-origin" \}\)/);
  assert.match(scene,/URL\.createObjectURL\(blob\)/);
  assert.match(scene,/URL\.revokeObjectURL\(objectUrl\)/);
- assert.match(scene,/Stage background request failed/);
+ assert.match(scene,/Stage background request failed:/);
+ assert.match(scene,/status=" \+ assetResponse\.status/);
+ assert.match(scene,/response=" \+ \(responseText \|\| "<empty response body>"\)/);
  assert.match(scene,/Stage background response is not a usable image/);
  assert.match(scene,/Browser could not decode stage background image/);
  assert.match(scene,/image\.onload\s*=\s*\(\)\s*=>/);
