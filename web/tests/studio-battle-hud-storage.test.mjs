@@ -41,3 +41,18 @@ test("Phaser applies stored background paths and binds HUD plant cards by plant 
  assert.match(battle,/canonicalPlantId\(element\.plantId\)/);
  assert.match(battle,/element\.asset\.startsWith\("\/api\/studio\/battle-hud\?asset="/);
 });
+
+test("battle HUD retries transient GitHub read failures and rejects empty successful responses clearly",()=>{
+ assert.match(route,/for\(let attempt=0;attempt<3;attempt\+=1\)/);
+ assert.match(route,/\[429,502,503,504\]\.includes\(response\.status\)/);
+ assert.match(route,/const retryable=!options\.method\|\|options\.method\.toUpperCase\(\)==="GET"/);
+ assert.match(route,/AbortSignal\.timeout\(12_000\)/);
+ assert.match(route,/empty or invalid JSON response/);
+});
+
+test("BattleScene safely ignores empty or non-JSON HUD responses instead of throwing a JSON parse error",()=>{
+ assert.match(battle,/const raw = await response\.text\(\)/);
+ assert.match(battle,/JSON\.parse\(raw\)/);
+ assert.match(battle,/Layout API returned a non-JSON response/);
+ assert.doesNotMatch(battle,/const payload = await response\.json\(\)/);
+});
