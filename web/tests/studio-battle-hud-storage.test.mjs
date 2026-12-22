@@ -22,15 +22,15 @@ test("battle HUD saves layouts and uploaded images locally without writing to Gi
  assert.match(route,/LOCAL_DRAFT_ONLY/);
  assert.doesNotMatch(route,/const result=await writeGitTree\(current\.headSha,layouts,files\)/);
  assert.match(route,/searchParams\.get\("asset"\)/);
- assert.match(route,/assets\\/studio\\/battle-hud\\//);
+ assert.ok(route.includes("/assets/studio/battle-hud/"));
  assert.match(route,/storedAssetPath\(normalized\.background\)/);
 });
 
 test("Release Center source sync includes the locally saved Battle HUD layout and image assets",()=>{
  assert.match(sync,/localBattleHudPath/);
  assert.match(sync,/localBattleHudAssetsPath/);
- assert.match(sync,/web\\/game\\/data\\/battleHudLayouts\.json/);
- assert.match(sync,/web\\/public\\/assets\\/studio\\/battle-hud/);
+ assert.ok(sync.includes("web/game/data/battleHudLayouts.json"));
+ assert.ok(sync.includes("web/public/assets/studio/battle-hud"));
  assert.match(sync,/Battle HUD draft and images/);
 });
 
