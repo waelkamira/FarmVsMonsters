@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { INITIAL_ENERGY } from "../game/rules/phaseOneRules.mjs";
 const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
 const battle = read("../game/scenes/BattleScene.js");
+const buttons = read("../game/scenes/BattleHudButtons.js");
 const editor = read("../app/studio/battle-hud/BattleHudEditor.jsx");
 const game = read("../app/game/page.js");
 const phaser = read("../game/PhaserGame.jsx");
@@ -111,8 +112,8 @@ test("HUD preview binds complete live plant cards and current stage counters", (
   assert.match(battle, /this\.plantCardsByType\[plant\.type\] = this\.createPlantCard/);
   assert.match(battle, /this\.energyValueText = this\.add\.text\(22, 0, String\(this\.energy\)/);
   assert.match(battle, /this\.waveText = this\.add\.text/);
-  assert.match(battle, /this\.battleMenuControl = trigger/);
-  assert.match(battle, /audioBadge\.on\("pointerdown"/);
+  assert.match(buttons, /this\.battleMenuControl = trigger/);
+  assert.match(buttons, /audioBadge\.on\("pointerdown"/);
 });
 
 test("replacing plant artwork preserves the real card name, cost and interaction", () => {
@@ -120,7 +121,8 @@ test("replacing plant artwork preserves the real card name, cost and interaction
   assert.match(battle, /else if \(element\.id\.startsWith\("plant-card-"\)\)/);
   assert.match(battle, /plantArtwork\?\.setVisible\(false\)/);
   assert.match(battle, /target\.addAt\(image, Math\.max\(0, artworkIndex\)\)/);
-  assert.match(battle, /plantName\.setOrigin\(0\.5\)/);
+  assert.match(battle, /const plantName = this\.add\.text\(0, -42, String\(title \|\| type\)/);
+  assert.match(battle, /\)\.setOrigin\(0\.5\)/);
   assert.match(battle, /panel\.on\("pointerdown"/);
 });
 
@@ -173,7 +175,7 @@ test("clean preview removes editor hit targets so real game controls remain inte
   assert.match(editor, /!previewMode&&doc\.elements\.filter\(e=>e\.visible&&boundElementById\.has\(e\.id\)\)/);
   assert.match(editor, /if\(!previewMode\)pointerDown\(ev,e\)/);
   assert.match(battle, /panel\.on\("pointerdown"/);
-  assert.match(battle, /audioBadge\.on\("pointerdown"/);
+  assert.match(buttons, /audioBadge\.on\("pointerdown"/);
 });
 
 test("missing stage plant textures and uploaded HUD image decode failures reach the editor", () => {
