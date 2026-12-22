@@ -60,14 +60,14 @@ export default function BattleHudEditor(){
    if(plants.length!==stagePlants.length&&!assetWarning)assetWarning="بعض نباتات المرحلة لا تتوفر أصولها في مكتبة Studio.";
    setPlantCards(plants);
    const remoteLayout=layoutPayload?.layout;
-   const draftLayout=draft?.layouts?.[String(n)];
+   const draftChangedStages=Array.isArray(draft?.changedStages)?draft.changedStages:Object.keys(draft?.layouts||{});const draftLayout=draftChangedStages.includes(String(n))?draft?.layouts?.[String(n)]:null;
    const sourceLayout=draftLayout||remoteLayout;
    const rawLayout=sourceLayout?.elements?.length||sourceLayout?.background?{...initial(),...sourceLayout}:{...initial(),stage:n};
    const elements=stageDataAvailable?[...(rawLayout.elements||[]).filter(item=>!item.id.startsWith("plant-card-")),...buildPlantCardElements(plants,rawLayout.elements||[])]:[...(rawLayout.elements||[])];
    const layout={...rawLayout,elements};
    setDoc({...layout,stage:n,background:layout.background||""});
-   setSha(layoutPayload?.sha||null);setHeadSha(draft?.headSha||layoutPayload?.headSha||null);setLocalSha(layoutPayload?.localSha||null);
-   setAllLayouts(draft?.layouts&&typeof draft.layouts==="object"?draft.layouts:(layoutPayload?.layouts&&typeof layoutPayload.layouts==="object"?layoutPayload.layouts:{[String(n)]:layout}));
+   setSha(layoutPayload?.sha||null);setHeadSha(layoutPayload?.headSha||draft?.headSha||null);setLocalSha(layoutPayload?.localSha||null);
+   const mergedLayouts=layoutPayload?.layouts&&typeof layoutPayload.layouts==="object"?{...layoutPayload.layouts,...Object.fromEntries(draftChangedStages.filter(key=>draft?.layouts?.[key]).map(key=>[key,draft.layouts[key]]))}:(draft?.layouts||{[String(n)]:layout});setAllLayouts(mergedLayouts);
    if(assetWarning)setNotice(assetWarning);
    setReady(true);setSelected("plant-tray");
   }catch(error){
@@ -84,7 +84,7 @@ export default function BattleHudEditor(){
  const add=(base)=>{let id;do{nextElementId.current+=1;id=base.id+"-"+nextElementId.current;}while(doc.elements.some(item=>item.id===id));const copy={...base,id,label:base.label+" (جديد)",x:W/2,y:H/2,action:base.id==="custom-button"?"pause":undefined};setDoc(d=>({...d,elements:[...d.elements,copy]}));setSelected(copy.id);};
  const upload=async(id,file)=>{if(!file)return;const reader=new FileReader();reader.onload=()=>update(id,{asset:String(reader.result),assetName:file.name});reader.readAsDataURL(file);};
  const uploadBackground=file=>{if(!file)return;const reader=new FileReader();reader.onload=()=>setDoc(d=>({...d,background:String(reader.result),backgroundName:file.name}));reader.readAsDataURL(file);};
- const save=async()=>{if(!ready){setNotice("تعذر تحميل التصميم الحالي؛ أعد تحميل المرحلة قبل الحفظ.");return;}if(!previewMode){setNotice("اعرض معاينة شاشة المعركة أولاً قبل الحفظ المحلي.");return;}setBusy(true);setNotice("");try{const layouts={...allLayouts,[String(stage)]:{...doc,stage}};await saveBattleHudDraft({version:1,layouts,headSha});setAllLayouts(layouts);setNotice("تم حفظ المسودة محلياً في هذا المتصفح مع الصور والخلفيات. لم تُرفع إلى GitHub ولم تُنشر للاعبين؛ انتقل إلى مركز الإصدار لمزامنتها.");}catch(e){setNotice(e.message||"تعذر حفظ المسودة المحلية.");}finally{setBusy(false);}};
+ const save=async()=>{if(!ready){setNotice("تعذر تحميل التصميم الحالي؛ أعد تحميل المرحلة قبل الحفظ.");return;}if(!previewMode){setNotice("اعرض معاينة شاشة المعركة أولاً قبل الحفظ المحلي.");return;}setBusy(true);setNotice("");try{const layouts={...allLayouts,[String(stage)]:{...doc,stage}};const previous=await loadBattleHudDraft().catch(()=>null);const changedStages=[...new Set([...(previous?.changedStages||[]),String(stage)])];await saveBattleHudDraft({version:1,layouts,changedStages,headSha});setAllLayouts(layouts);setNotice("تم حفظ المسودة محلياً في هذا المتصفح مع الصور والخلفيات. لم تُرفع إلى GitHub ولم تُنشر للاعبين؛ انتقل إلى مركز الإصدار لمزامنتها.");}catch(e){setNotice(e.message||"تعذر حفظ المسودة المحلية.");}finally{setBusy(false);}};
  const exportDoc=()=>{const blob=new Blob([JSON.stringify({...doc,stage},null,2)],{type:"application/json"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="battle-hud-stage-"+stage+".json";a.click();URL.revokeObjectURL(url);};
  const importDoc=e=>{const file=e.target.files?.[0];if(!file)return;const reader=new FileReader();reader.onload=()=>{try{const value=JSON.parse(String(reader.result));if(!Array.isArray(value.elements))throw Error();setDoc({...value,stage});setNotice("تم تحميل التصميم");}catch{setNotice("ملف التصميم غير صالح");}};reader.readAsText(file);e.target.value="";};
  const reset=()=>{if(confirm("إعادة عناصر هذه المرحلة إلى التخطيط الافتراضي؟"))setDoc({...initial(),stage,elements:[...initial().elements,...buildPlantCardElements(plantCards)]});};
