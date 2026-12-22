@@ -420,6 +420,9 @@ function planDeletionFromSnapshot(entityId, context = {}) {
         candidateFiles.includes(reference?.record?.path);
     }
     if (source === "game/data/studioAssetRegistry.json") {
+      if (reference?.field === "ownerAssetId" &&
+          ["projectile", "plantProjectile", "monsterProjectile"].includes(reference?.record?.type) &&
+          deletionIds.has(String(reference?.value))) return true;
       const match = referencePath.match(/^\$\.assets\[(\d+)\]/);
       const registryAssets = context.dataSources?.[source]?.assets;
       const ownerId = match && Array.isArray(registryAssets)
@@ -444,9 +447,13 @@ function planDeletionFromSnapshot(entityId, context = {}) {
   // arbitrary data remain blockers in both lifecycle contexts.
   const isManagedStageReference = (reference) =>
     ["plant", "monster"].includes(reference?.kind) && reference?.stageId != null;
+  const isRetainedSharedFileReference = (reference) =>
+    ["path", "url", "src", "file", "image", "texture"].includes(reference?.field) &&
+    sharedFilesToKeep.some((file) => file.path === reference?.value);
   const blockingDataReferences = dataReferences.filter((reference) =>
     !isAutomaticallyCleanableIndexReference(reference) &&
-    !isManagedStageReference(reference)
+    !isManagedStageReference(reference) &&
+    !isRetainedSharedFileReference(reference)
   );
   if (blockingDataReferences.length) blockers.push("Data or stage references must be resolved before deletion.");
   if (mode === "production-release" && (entity.status !== "published" || blockingDataReferences.length)) {
