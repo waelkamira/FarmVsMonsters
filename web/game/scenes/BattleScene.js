@@ -340,7 +340,7 @@ async function applyStudioBattleHudLayout(scene, overrideLayout = null) {
         target.setRotation((Number(element.rotation) || 0) * Math.PI / 180);
         target.setDepth(50 + (Number(element.z) || 0));
         if (target.setDisplaySize && ["plant-tray", "battlefield"].includes(element.id)) target.setDisplaySize(element.width, element.height);
-        else if (target.setScale && !element.id.startsWith("custom-button-") && !element.id.startsWith("custom-image-")) {
+        else if (target.setScale && !element.id.startsWith("custom-button-") && element.id !== "custom-image" && !element.id.startsWith("custom-image-")) {
           target.setScale(originalPosition.scaleX * scaleX, originalPosition.scaleY * scaleY);
         }
       });
