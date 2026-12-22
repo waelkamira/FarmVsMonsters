@@ -240,6 +240,7 @@ async function applyStudioBattleHudLayout(scene, overrideLayout = null) {
       score: [scene.hudCounterFrames?.[0], scene.hudCounterHighlights?.[0], scene.hudLabelTexts?.[0], scene.hudValueTexts?.[0]],
       health: [scene.hudCounterFrames?.[1], scene.hudCounterHighlights?.[1], scene.hudLabelTexts?.[1], scene.hudValueTexts?.[1]],
       "stage-progress": [scene.hudCounterFrames?.[2], scene.hudCounterHighlights?.[2], scene.hudLabelTexts?.[2], scene.hudValueTexts?.[2]],
+      defeated: [scene.hudCounterFrames?.[3], scene.hudCounterHighlights?.[3], scene.hudLabelTexts?.[3], scene.hudValueTexts?.[3]],
       wave: [scene.waveProgressFrame, scene.waveProgressTrack, scene.waveProgressFill, scene.waveProgressMarker, scene.waveProgressLabel],
       "monster-count": [scene.waveIcon, scene.waveBadge, scene.waveNumberLabel, scene.waveText],
       "plant-tray": [scene.seedPacketTray], instruction: [scene.battleInstructionHint], message: [scene.messageText],
