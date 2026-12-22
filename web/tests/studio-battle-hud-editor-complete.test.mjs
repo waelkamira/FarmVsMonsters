@@ -25,6 +25,7 @@ test("HUD API validates supported actions and preserves stage-scoped storage",()
  assert.match(api,/verifyStudioSession/);
  assert.match(api,/writeLocalJsonAtomically\(localLayoutPath\(\),layouts,current\.sha/);
  assert.match(api,/published:false/);
+ assert.match(api,/writeGitTree\(body\.headSha,layouts,files\)/);
  assert.match(sync,/localBattleHudPath/);
 });
 test("battle runtime applies layouts after creating the farmer and preserves grouped control offsets",()=>{
