@@ -4,12 +4,12 @@ import { BATTLE_HUD_BUTTONS, BATTLE_HUD_BUTTON_X, BATTLE_HUD_TOUCH_TARGET_SIZE, 
 
 test("battle actions are consolidated behind one top-right menu button", () => {
   assert.equal(BATTLE_HUD_BUTTON_X, 1060);
-  assert.equal(BATTLE_HUD_BUTTONS.length, 9);
+  assert.equal(BATTLE_HUD_BUTTONS.length, 8);
   assert.equal(BATTLE_HUD_TOUCH_TARGET_SIZE, 76);
-  assert.deepEqual(BATTLE_HUD_BUTTONS.map(({ y }) => y), [52, 124, 196, 268, 340, 412, 484, 556, 628]);
+  assert.deepEqual(BATTLE_HUD_BUTTONS.map(({ y }) => y), [52, 124, 196, 340, 412, 484, 556, 628]);
   const keys = BATTLE_HUD_BUTTONS.map(({ key }) => key);
   assert.deepEqual(keys, [
-    "pauseControl", "settingsControl", "speedControl", "audioButton",
+    "pauseControl", "settingsControl", "speedControl",
     "collectionMenuControl", "inventoryControl", "quickPlantsButton",
     "quickAdventuresButton", "quickMonstersButton"
   ]);
@@ -38,7 +38,7 @@ test("the layout hides every legacy action button and exposes only the Menu cont
 test("layout tolerates controls that are not present yet", () => {
   const scene = {};
   assert.deepEqual(layoutBattleHudButtons(scene), []);
-  assert.deepEqual(scene.audioButtonBounds, { left: 1020, right: 1100, top: 0, bottom: 70 });
+  assert.deepEqual(scene.audioButtonBounds, { left: 1024, right: 1104, top: 0, bottom: 68 });
 });
 
 
@@ -81,4 +81,17 @@ test("seed packets sit inside the raised ornamental top loadout dock", async () 
   const hudBottom = 30 + 42 / 2;
   assert.ok(dockTop > hudBottom, "loadout dock must not overlap the top information rail");
   assert.ok(144 + 63 <= 144 + 66, "plant artwork and cost badges must remain inside the dock");
+});
+
+
+test("the brown top rail is removed and audio is nested inside the settings control", async () => {
+  const { readFileSync } = await import("node:fs");
+  const scene = readFileSync(new URL("../game/scenes/BattleScene.js", import.meta.url), "utf8");
+  const buttons = readFileSync(new URL("../game/scenes/BattleHudButtons.js", import.meta.url), "utf8");
+  assert.doesNotMatch(scene, /0x56351f/);
+  assert.doesNotMatch(scene, /0xe7c36e, 0\.92\)\.setDepth\(40\)/);
+  assert.match(buttons, /const audioBadge = this\.add\.circle\(13, 13, 9/);
+  assert.match(buttons, /audioBadge\.on\("pointerdown", \(\) =>/);
+  assert.match(buttons, /glass\.on\("pointerdown", \(\) => this\.openSettingsMenu\(\)\)/);
+  assert.doesNotMatch(buttons, /this\.audioButton = this\.add\.container/);
 });
