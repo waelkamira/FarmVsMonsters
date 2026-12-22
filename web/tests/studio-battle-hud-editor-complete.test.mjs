@@ -6,6 +6,7 @@ const editor=read("../app/studio/battle-hud/BattleHudEditor.jsx");
 const css=read("../app/studio/battle-hud/battle-hud-editor.css");
 const api=read("../app/api/studio/battle-hud/route.js");
 const battle=read("../game/scenes/BattleScene.js");
+const sync=read("../scripts/sync-studio-source-assets.mjs");
 test("HUD editor supports direct drag, resize, custom buttons and actions",()=>{
  assert.match(editor,/pointerDown\(ev,e,"resize"\)/);
  assert.match(editor,/mode==="resize"/);
