@@ -1991,7 +1991,12 @@ export default class BattleScene extends Scene {
     card.setData("cooldownOverlay", cooldownOverlay); card.setData("cooldownLabel", cooldownLabel);
     const panel = this.add.rectangle(0, 0, 84, 108, 0xffffff, 0).setInteractive({ useHandCursor: true });
     panel.setData("cooldownOverlay", cooldownOverlay); panel.setData("cooldownLabel", cooldownLabel);
-    card.add([cardGlass, panel, icon, costBadge, cost, cooldownOverlay, cooldownLabel]);
+    const plantName = this.add.text(0, -42, String(title || type), {
+      fontFamily: "Arial", fontSize: "8px", color: "#fff8dc", fontStyle: "bold",
+      backgroundColor: "rgba(23,63,43,0.88)", padding: { x: 3, y: 1 },
+      stroke: "#173f2b", strokeThickness: 1, resolution: 2, align: "center", fixedWidth: 74
+    }).setOrigin(0.5);
+    card.add([cardGlass, panel, icon, costBadge, cost, plantName, cooldownOverlay, cooldownLabel]);
     if (locked) card.setAlpha(0.78);
     panel.on("pointerover", () => { card.setScale(1.04); });
     panel.on("pointerout", () => { card.setScale(1); });
