@@ -90,26 +90,6 @@ function previewAssetPath(value){return safeAssetPath(value)&&value.startsWith("
 function exposeLayoutAssets(layout){
  return {...layout,background:previewAssetPath(layout.background),elements:(Array.isArray(layout.elements)?layout.elements:[]).map(item=>({...item,asset:previewAssetPath(item.asset)}))};
 }
-async function writeGitTree(expectedHeadSha,layouts,files){
- const refPath="/git/ref/heads/"+branch();
- const ref=await github(refPath);
- const parentSha=ref?.object?.sha;
- if(!parentSha)throw new Error("تعذر تحديد آخر نسخة من فرع Studio.");
- if(expectedHeadSha&&parentSha!==expectedHeadSha){const conflict=new Error("تغير فرع Studio أثناء الحفظ. أعد تحميل تصميم شاشة المعركة ثم حاول مجدداً.");conflict.code="STUDIO_WRITE_CONFLICT";throw conflict;}
- const parent=await github("/git/commits/"+parentSha);
- const treeEntries=[];
- for(const file of files){
-  const blob=await github("/git/blobs",{method:"POST",body:JSON.stringify({content:file.content,encoding:file.encoding})});
-  treeEntries.push({path:file.path,mode:"100644",type:"blob",sha:blob.sha});
- }
- const json=JSON.stringify(layouts,null,2)+"\n";
- const layoutBlob=await github("/git/blobs",{method:"POST",body:JSON.stringify({content:json,encoding:"utf-8"})});
- treeEntries.push({path:FILE,mode:"100644",type:"blob",sha:layoutBlob.sha});
- const tree=await github("/git/trees",{method:"POST",body:JSON.stringify({base_tree:parent.tree.sha,tree:treeEntries})});
- const commit=await github("/git/commits",{method:"POST",body:JSON.stringify({message:"studio: save battle HUD stage layout and image assets",tree:tree.sha,parents:[parentSha]})});
- await github("/git/refs/heads/"+branch(),{method:"PATCH",body:JSON.stringify({sha:commit.sha,force:false})});
- return {sha:layoutBlob.sha,commitSha:commit.sha};
-}
 export async function GET(req){
  const url=new URL(req.url);
  const assetPath=url.searchParams.get("asset");
