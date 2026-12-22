@@ -235,5 +235,5 @@ test("stage background HTTP, response, decode and fetch failures are reported to
 });
 
 test("HUD editor preview suppresses transient battle prompts without hiding live counters", () => {
-  assert.match(battle, /if \(this\.isStudioHudEditorPreview\) \{[\s\S]*?this\.messageText\?\.setText\(" "\)|this\.messageText\?\.setText\(" "\)/);
+  assert.match(battle, /if \\(this\\.isStudioHudEditorPreview\\) \\{[\\s\\S]*?this\\.messageText\\?\\.setText\\(\"\"\\)[\\s\\S]*?this\\.waveBanner\\?\\.setVisible\\(false\\)/);
 });
