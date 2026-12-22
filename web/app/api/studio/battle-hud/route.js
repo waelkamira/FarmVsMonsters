@@ -125,16 +125,33 @@ export async function GET(req){
     if(!target.startsWith(root+path.sep))return NextResponse.json({error:"مسار صورة شاشة المعركة غير صالح."},{status:400});
     bytes=await readFile(target);
    }else{
-    if(!process.env.STUDIO_GITHUB_TOKEN)throw new Error("STUDIO_GITHUB_TOKEN is required.");
-    // Read the Git blob as base64 instead of relying on the Contents API raw
-    // redirect. Large uploaded backgrounds can otherwise arrive as a non-image
-    // response and fail HTMLImageElement decoding in the battle scene.
-    const meta=await github("/contents/web/public"+assetPath+"?ref="+encodeURIComponent(branch()));
-    if(!meta||meta.type!=="file"||!meta.sha)return NextResponse.json({error:"صورة شاشة المعركة غير موجودة في فرع Studio."},{status:404});
-    const blob=await github("/git/blobs/"+meta.sha);
-    if(blob?.encoding!=="base64"||typeof blob.content!=="string"||!blob.content.trim())throw new Error("تعذر قراءة بيانات صورة شاشة المعركة من GitHub.");
-    bytes=Buffer.from(blob.content.replace(/\s/g,""),"base64");
-    if(!bytes.length)throw new Error("ملف صورة شاشة المعركة فارغ.");
+    let apiError=null;
+    if(process.env.STUDIO_GITHUB_TOKEN){
+     try{
+      // Prefer the Git blob API for large assets; the Contents API may omit
+      // inline content for files larger than its inline-content threshold.
+      const meta=await github("/contents/web/public"+assetPath+"?ref="+encodeURIComponent(branch()));
+      if(!meta||meta.type!=="file"||!meta.sha)throw new Error("صورة شاشة المعركة غير موجودة في فرع Studio.");
+      const blob=await github("/git/blobs/"+meta.sha);
+      if(blob?.encoding!=="base64"||typeof blob.content!=="string"||!blob.content.trim())throw new Error("تعذر قراءة بيانات صورة شاشة المعركة من GitHub.");
+      bytes=Buffer.from(blob.content.replace(/\\s/g,""),"base64");
+      if(!bytes.length)throw new Error("ملف صورة شاشة المعركة فارغ.");
+     }catch(error){apiError=error;}
+    }
+    // Battle HUD assets are public repository files. If the authenticated GitHub
+    // API is unavailable (or its token is absent/expired), read the same pinned
+    // branch path from raw.githubusercontent.com instead of returning a 502.
+    if(!bytes){
+     const branchPath=branch().split("/").map(encodeURIComponent).join("/");
+     const filePath=assetPath.slice(1).split("/").map(encodeURIComponent).join("/");
+     const rawUrl="https://raw.githubusercontent.com/"+repo()+"/"+branchPath+"/"+filePath;
+     const rawResponse=await fetch(rawUrl,{cache:"no-store",signal:AbortSignal.timeout(12_000)});
+     if(!rawResponse.ok)throw new Error("تعذر تحميل صورة شاشة المعركة من GitHub (API: "+(apiError?.message||"غير متاح")+"؛ Raw HTTP: "+rawResponse.status+").");
+     const rawType=(rawResponse.headers.get("content-type")||"").split(";")[0].toLowerCase();
+     if(!rawType.startsWith("image/")&&rawType!=="application/octet-stream")throw new Error("أعاد مصدر صورة شاشة المعركة نوع محتوى غير صالح: "+(rawType||"missing")+".");
+     bytes=Buffer.from(await rawResponse.arrayBuffer());
+     if(!bytes.length)throw new Error("ملف صورة شاشة المعركة فارغ.");
+    }
    }
    return new NextResponse(bytes,{headers:{"Content-Type":contentType,"Cache-Control":"public, max-age=300","X-Content-Type-Options":"nosniff"}});
   }catch(error){return NextResponse.json({error:error.message||"تعذر تحميل صورة شاشة المعركة."},{status:502});}
