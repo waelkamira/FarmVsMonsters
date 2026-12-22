@@ -410,6 +410,17 @@ async function applyStudioBattleHudLayout(scene, overrideLayout = null) {
         const top = Math.min(...targetBounds.map(bounds => bounds.top));
         const right = Math.max(...targetBounds.map(bounds => bounds.right));
         const bottom = Math.max(...targetBounds.map(bounds => bounds.bottom));
+        const primaryTarget = targets[0];
+        const liveValues = {
+          energy: scene.energyValueText?.text,
+          score: scene.hudValueTexts?.[0]?.text,
+          health: scene.hudValueTexts?.[1]?.text,
+          "stage-progress": scene.hudValueTexts?.[2]?.text,
+          defeated: scene.hudValueTexts?.[3]?.text,
+          wave: scene.waveProgressLabel?.text,
+          "monster-count": scene.waveText?.text
+        };
+        const plantArtwork = primaryTarget?.getData?.("plantArtwork");
         boundElements.push({
           id: element.id,
           x: (left + right) / 2,
@@ -417,7 +428,13 @@ async function applyStudioBattleHudLayout(scene, overrideLayout = null) {
           width: right - left,
           height: bottom - top,
           targetCount: targets.length,
-          targetTypes: targets.map(target => target.type || target.constructor?.name || "PhaserObject")
+          targetTypes: targets.map(target => target.type || target.constructor?.name || "PhaserObject"),
+          liveValue: liveValues[element.id] == null ? "" : String(liveValues[element.id]),
+          plantId: element.plantId || "",
+          plantName: primaryTarget?.getData?.("plantName")?.text || "",
+          plantCost: primaryTarget?.getData?.("plantCost")?.text || "",
+          plantTextureKey: plantArtwork?.texture?.key || "",
+          plantArtworkVisible: Boolean(plantArtwork?.visible)
         });
       } else {
         missingElements.push({ id: element.id, reason: "The live Phaser object has no measurable bounds." });
