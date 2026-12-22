@@ -35,3 +35,6 @@
 
 /* Editor handles are generated only for IDs reported by live Phaser objects. */
 .bh-binding-warning{position:absolute;inset:auto 12px 12px 12px;z-index:200;padding:8px 11px;border:1px solid #d59a50;border-radius:7px;background:rgba(48,29,15,.94);color:#ffe0b0;font-size:12px;pointer-events:none}
+
+/* Clean preview hands pointer input back to the real Phaser canvas. */
+.bh-live-battle.bh-live-battle-interactive{pointer-events:auto}
