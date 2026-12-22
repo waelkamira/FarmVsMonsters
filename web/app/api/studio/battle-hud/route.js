@@ -69,6 +69,25 @@ async function readAll(){
  if(!layouts||typeof layouts!=="object"||Array.isArray(layouts))throw new Error("بنية ملف تصميم شاشة المعركة غير صالحة.");
  return {layouts,sha:meta.sha||null,headSha};
 }
+async function writeGitTree(expectedHeadSha,layouts,files){
+ const ref=await github("/git/ref/heads/"+branch());
+ const parentSha=ref?.object?.sha;
+ if(!parentSha)throw new Error("تعذر تحديد آخر نسخة من فرع Studio.");
+ if(expectedHeadSha&&parentSha!==expectedHeadSha){const conflict=new Error("تغير فرع Studio أثناء المعاينة. أعد تحميل التصميم ثم حاول مجدداً.");conflict.code="STUDIO_WRITE_CONFLICT";throw conflict;}
+ const parent=await github("/git/commits/"+parentSha);
+ const treeEntries=[];
+ for(const file of files){
+  const blob=await github("/git/blobs",{method:"POST",body:JSON.stringify({content:file.content,encoding:file.encoding})});
+  treeEntries.push({path:file.path,mode:"100644",type:"blob",sha:blob.sha});
+ }
+ const json=JSON.stringify(layouts,null,2)+"\\n";
+ const layoutBlob=await github("/git/blobs",{method:"POST",body:JSON.stringify({content:json,encoding:"utf-8"})});
+ treeEntries.push({path:FILE,mode:"100644",type:"blob",sha:layoutBlob.sha});
+ const tree=await github("/git/trees",{method:"POST",body:JSON.stringify({base_tree:parent.tree.sha,tree:treeEntries})});
+ const commit=await github("/git/commits",{method:"POST",body:JSON.stringify({message:"studio: save battle HUD draft after preview",tree:tree.sha,parents:[parentSha]})});
+ await github("/git/refs/heads/"+branch(),{method:"PATCH",body:JSON.stringify({sha:commit.sha,force:false})});
+ return {sha:layoutBlob.sha,commitSha:commit.sha};
+}
 function imageData(value){
  if(typeof value!=="string"||value.length>12_000_000)return null;
  const match=value.match(/^data:image\/(png|jpeg|jpg|webp|gif|svg\+xml);base64,([A-Za-z0-9+/=\r\n]+)$/i);
@@ -117,9 +136,14 @@ export async function GET(req){
  const stage=stageOf(url.searchParams.get("stage")||1);
  if(!stage)return NextResponse.json({error:"رقم المرحلة غير صالح."},{status:400});
  try{
-  const state=getStudioStorageDriver()==="local"?await readLocalLayouts():await readAll();
+  let state,localSha=null;
+  if(getStudioStorageDriver()==="local"){
+   state=await readLocalLayouts();
+   if(state.sha===null)state=await readAll();
+   else localSha=state.sha;
+  }else state=await readAll();
   const layout=state.layouts[String(stage)]||{version:1,stage,canvas:{width:1120,height:700},elements:[]};
-  return NextResponse.json({layout:exposeLayoutAssets(layout),sha:state.sha},{headers:{"Cache-Control":"no-store"}});
+  return NextResponse.json({layout:exposeLayoutAssets(layout),layouts:state.layouts,sha:state.sha,headSha:state.headSha,localSha},{headers:{"Cache-Control":"no-store"}});
  }catch(error){return NextResponse.json({error:error.message||"تعذر قراءة تصميم شاشة المعركة."},{status:503});}
 }
 export async function PUT(req){
@@ -152,13 +176,18 @@ export async function PUT(req){
    if(item.asset&&!storedAssetPath(item.asset))throw new Error("مسار صورة العنصر غير صالح.");
    return item.asset?{...item,asset:storedAssetPath(item.asset)}:item;
   });
-  const current=await readLocalLayouts();
-  if((body.sha||null)!==current.sha)return NextResponse.json({error:"تغير التصميم المحلي منذ تحميله. أعد تحميله قبل الحفظ."},{status:409});
-  const layouts={...current.layouts,[String(stage)]:normalized};
-  await persistLocalAssets(files);
-  const savedSha=await writeLocalJsonAtomically(localLayoutPath(),layouts,current.sha,{conflictMessage:"تغير تصميم شاشة المعركة أثناء الحفظ. أعد تحميله ثم حاول مجدداً."});
-  const verified=await readLocalLayouts();
-  if(verified.sha!==savedSha)return NextResponse.json({error:"تعذر التحقق من الحفظ المحلي لتصميم شاشة المعركة."},{status:409});
-  return NextResponse.json({ok:true,stage,sha:verified.sha,storage:"local",published:false,syncStates:["Saved locally","Not committed","Not synced","Not published"]});
+  const layouts={...(body.layouts&&typeof body.layouts==="object"&&!Array.isArray(body.layouts)?body.layouts:{}),[String(stage)]:normalized};
+  if(getStudioStorageDriver()==="local"){
+   const current=await readLocalLayouts();
+   if((body.localSha||null)!==current.sha)return NextResponse.json({error:"تغير التصميم المحلي منذ تحميله. أعد تحميله قبل الحفظ."},{status:409});
+   await persistLocalAssets(files);
+   const savedSha=await writeLocalJsonAtomically(localLayoutPath(),layouts,current.sha,{conflictMessage:"تغير تصميم شاشة المعركة أثناء الحفظ. أعد تحميله ثم حاول مجدداً."});
+   const verified=await readLocalLayouts();
+   if(verified.sha!==savedSha)return NextResponse.json({error:"تعذر التحقق من الحفظ المحلي لتصميم شاشة المعركة."},{status:409});
+   return NextResponse.json({ok:true,stage,sha:verified.sha,localSha:verified.sha,layouts,storage:"local",published:false});
+  }
+  if(!/^[a-f0-9]{40}$/i.test(String(body.headSha||"")))return NextResponse.json({error:"انتهت صلاحية المعاينة. أعد تحميل تصميم شاشة المعركة قبل الحفظ."},{status:409});
+  const result=await writeGitTree(body.headSha,layouts,files);
+  return NextResponse.json({ok:true,stage,sha:result.sha,headSha:result.commitSha,commitSha:result.commitSha,layouts,storage:"studio-source",published:false});
  }catch(error){return NextResponse.json({error:error.message||"تعذر حفظ تصميم شاشة المعركة."},{status:error.code==="STUDIO_WRITE_CONFLICT"?409:503});}
 }
