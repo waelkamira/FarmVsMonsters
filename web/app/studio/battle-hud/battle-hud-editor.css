@@ -17,3 +17,15 @@
 .bh-object .bh-plant-card-cost{display:block;flex:none;min-width:42px;padding:1px 8px;border:1px solid #c6a85b;border-radius:12px;background:#1e4a35;color:#fff4c4;font-size:11px;text-align:center;line-height:1.4}
 .bh-object:has(.bh-plant-card-art){padding:5px;background:#17452ddd;border:3px solid #a8c85b;border-radius:12px;gap:3px}
 .bh-object:has(.bh-plant-card-art) small{font-weight:700;color:#fff8dc}
+
+/* The editor preview is the live Phaser game. These transparent hit areas are
+   controls only; they never paint substitute HUD art over the real scene. */
+.bh-canvas{height:calc(var(--bh-preview-height,680px)*var(--bh-preview-zoom,.7));background:#10170f}
+.bh-live-battle{position:absolute;inset:0;display:block;width:100%;height:100%;border:0;pointer-events:none;z-index:1;background:#10170f}
+.bh-object.bh-hit-target{box-sizing:border-box;padding:0!important;border:1px solid transparent!important;border-radius:4px!important;background:transparent!important;color:transparent!important;box-shadow:none!important;overflow:visible!important;cursor:grab;touch-action:none;user-select:none}
+.bh-object.bh-hit-target:hover{border:1px dashed rgba(255,239,135,.82)!important;background:rgba(255,239,135,.035)!important}
+.bh-object.bh-hit-target.selected{border:2px solid #fff26c!important;background:rgba(255,242,108,.055)!important;box-shadow:0 0 0 2px rgba(78,141,75,.72),0 0 18px rgba(255,228,106,.55)!important}
+.bh-object.bh-hit-target:active{cursor:grabbing}
+.bh-object.bh-hit-target.bh-preview-mode{pointer-events:none!important;border-color:transparent!important;background:transparent!important;box-shadow:none!important}
+.bh-object.bh-hit-target .bh-resize-handle{pointer-events:auto}
+.bh-stage-top span{color:#b6efaa}
