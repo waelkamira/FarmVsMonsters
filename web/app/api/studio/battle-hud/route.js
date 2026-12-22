@@ -13,7 +13,7 @@ const localLayoutPath=()=>path.join(process.cwd(),"game/data/battleHudLayouts.js
 const localPublicRoot=()=>path.join(process.cwd(),"public");
 const DEFAULT_LAYOUTS={};
 async function readLocalLayouts(){const snapshot=await readLocalJsonSnapshot(localLayoutPath(),DEFAULT_LAYOUTS);return {layouts:snapshot.value,sha:snapshot.sha,headSha:null};}
-async function persistLocalAssets(files){for(const file of files){const relative=file.path.replace(/^web\\//,"");const target=path.resolve(process.cwd(),relative);const root=path.resolve(process.cwd(),"public");if(!target.startsWith(root+path.sep))throw new Error("مسار ملف محلي غير صالح.");await mkdir(path.dirname(target),{recursive:true});const bytes=Buffer.from(file.content,"base64");try{await writeFile(target,bytes,{flag:"wx"});}catch(error){if(error.code!=="EEXIST")throw error;const existing=await readFile(target);if(!existing.equals(bytes))throw new Error("يوجد ملف مختلف في مسار صورة شاشة المعركة نفسه.");}}}
+async function persistLocalAssets(files){for(const file of files){if(!file.path.startsWith("web/public/"))throw new Error("مسار ملف محلي غير صالح.");const relative=file.path.slice("web/".length);const target=path.resolve(process.cwd(),relative);const root=path.resolve(process.cwd(),"public");if(!target.startsWith(root+path.sep))throw new Error("مسار ملف محلي غير صالح.");await mkdir(path.dirname(target),{recursive:true});const bytes=Buffer.from(file.content,"base64");try{await writeFile(target,bytes,{flag:"wx"});}catch(error){if(error.code!=="EEXIST")throw error;const existing=await readFile(target);if(!existing.equals(bytes))throw new Error("يوجد ملف مختلف في مسار صورة شاشة المعركة نفسه.");}}}
 const authorized=req=>verifyStudioSession(process.env.STUDIO_SESSION_SECRET||"",req.cookies.get(COOKIE)?.value||"");
 const stageOf=value=>Number.isInteger(Number(value))&&Number(value)>=1&&Number(value)<=100?Number(value):0;
 const branch=()=>process.env.STUDIO_GITHUB_BRANCH||"studio/assets";
@@ -121,7 +121,7 @@ export async function GET(req){
   try{
    let bytes;
    if(getStudioStorageDriver()==="local"){
-    const target=path.resolve(localPublicRoot(),assetPath.replace(/^\\/+/, ""));
+    const target=path.resolve(localPublicRoot(),assetPath.slice(1));
     const root=path.resolve(localPublicRoot());
     if(!target.startsWith(root+path.sep))return NextResponse.json({error:"مسار صورة شاشة المعركة غير صالح."},{status:400});
     bytes=await readFile(target);
