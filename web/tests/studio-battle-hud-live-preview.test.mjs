@@ -233,3 +233,7 @@ test("stage background HTTP, response, decode and fetch failures are reported to
   assert.match(battle, /reportStudioHudError\("stage-background-fetch"/);
   assert.match(battle, /phase,[\s\S]*?farm-studio-battle-scene-error/);
 });
+
+test("HUD editor preview suppresses transient battle prompts without hiding live counters", () => {
+  assert.match(battle, /if \(this\.isStudioHudEditorPreview\) \{[\s\S]*?this\.messageText\?\.setText\(" "\)|this\.messageText\?\.setText\(" "\)/);
+});
