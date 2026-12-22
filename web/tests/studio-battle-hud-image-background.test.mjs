@@ -23,7 +23,7 @@ test("editor previews the selected stage background and supports replacing it",(
  assert.match(editor,/stages\?\.\[String\(n\)\]\?\.background/);
  assert.match(editor,/uploadBackground/);
  assert.match(editor,/backgroundImage:/);
- assert.match(scene,/payload\.layout\?\.background/);
+ assert.match(scene,/activeLayout\.background/);
  assert.match(scene,/setTexture\(backgroundKey\)/);
  assert.match(api,/layout\.background/);
 });
