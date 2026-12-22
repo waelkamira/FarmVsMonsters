@@ -167,3 +167,10 @@ test("Stage 1 Pumpkin is resolved from the actual stage roster and Studio asset 
   assert.match(battle, /this\.studioPlantsByType = Object\.fromEntries\(this\.studioPlants\.map/);
   assert.match(battle, /this\.plantCardsByType\[plant\.type\] = this\.createPlantCard/);
 });
+
+test("clean preview removes editor hit targets so real game controls remain interactive", () => {
+  assert.match(editor, /!previewMode&&doc\.elements\.filter\(e=>e\.visible&&boundElementById\.has\(e\.id\)\)/);
+  assert.match(editor, /if\(!previewMode\)pointerDown\(ev,e\)/);
+  assert.match(battle, /panel\.on\("pointerdown"/);
+  assert.match(battle, /audioBadge\.on\("pointerdown"/);
+});
