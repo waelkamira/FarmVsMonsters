@@ -88,7 +88,7 @@ export default function BattleHudEditor(){
   if(!battleFrameReady)return;
   iframeRef.current?.contentWindow?.postMessage({type:"farm-studio-battle-hud-layout",stage,layout:{...doc,stage}},window.location.origin);
  },[battleFrameReady,doc,stage]);
- const pointerDown=(e,item,mode="move")=>{e.preventDefault();e.stopPropagation();setSelected(item.id);const rect=canvasRef.current.getBoundingClientRect();drag.current={id:item.id,mode,x:e.clientX,y:e.clientY,originX:item.x,originY:item.y,originWidth:item.width,originHeight:item.height,scale:canvasRef.current.clientWidth/W};e.currentTarget.setPointerCapture?.(e.pointerId);};
+ const pointerDown=(e,item,mode="move")=>{e.preventDefault();e.stopPropagation();setSelected(item.id);drag.current={id:item.id,mode,x:e.clientX,y:e.clientY,originX:item.x,originY:item.y,originWidth:item.width,originHeight:item.height,scale:canvasRef.current.clientWidth/W};e.currentTarget.setPointerCapture?.(e.pointerId);};
  const pointerMove=e=>{if(!drag.current)return;const d=drag.current,dx=(e.clientX-d.x)/d.scale,dy=(e.clientY-d.y)/d.scale;if(d.mode==="resize")update(d.id,{width:Math.round(Math.max(24,d.originWidth+dx)),height:Math.round(Math.max(24,d.originHeight+dy))});else update(d.id,{x:Math.round(Math.max(0,Math.min(W,d.originX+dx))),y:Math.round(Math.max(0,Math.min(H,d.originY+dy)))});};
  const pointerUp=()=>{drag.current=null;};
  const add=(base)=>{let id;do{nextElementId.current+=1;id=base.id+"-"+nextElementId.current;}while(doc.elements.some(item=>item.id===id));const copy={...base,id,label:base.label+" (جديد)",x:W/2,y:H/2,action:base.id==="custom-button"?"pause":undefined};setDoc(d=>({...d,elements:[...d.elements,copy]}));setSelected(copy.id);};
