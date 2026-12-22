@@ -38,7 +38,7 @@ test("the layout hides every legacy action button and exposes only the Menu cont
 test("layout tolerates controls that are not present yet", () => {
   const scene = {};
   assert.deepEqual(layoutBattleHudButtons(scene), []);
-  assert.deepEqual(scene.audioButtonBounds, { left: 1062, right: 1084, top: 32, bottom: 54 });
+  assert.deepEqual(scene.audioButtonBounds, { left: 1062, right: 1084, top: 6, bottom: 28 });
 });
 
 
@@ -90,7 +90,7 @@ test("the brown top rail is removed and audio is nested inside the settings cont
   const buttons = readFileSync(new URL("../game/scenes/BattleHudButtons.js", import.meta.url), "utf8");
   assert.doesNotMatch(scene, /0x56351f/);
   assert.doesNotMatch(scene, /0xe7c36e, 0\.92\)\.setDepth\(40\)/);
-  assert.match(buttons, /const audioBadge = this\.add\.circle\(13, 13, 9/);
+  assert.match(buttons, /const audioBadge = this\.add\.circle\(13, -13, 9/);
   assert.match(buttons, /"SETTINGS"/);
   assert.match(buttons, /trigger\.add\(\[shadow, ring, face, glyph, menuLabel, audioBadge, speaker\]\)/);
   assert.match(buttons, /audioBadge\.on\("pointerdown", \(\) =>/);
