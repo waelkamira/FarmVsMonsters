@@ -365,8 +365,9 @@ async function applyStudioBattleHudLayout(scene, overrideLayout = null) {
             } else if (element.id.startsWith("plant-card-")) {
               const plantArtwork = target.getData("plantArtwork");
               plantArtwork?.setVisible(false);
-              const image = scene.add.image(0, 0, key)
-                .setDisplaySize(Math.max(16, element.width - 12), Math.max(16, element.height - 38));
+              // Keep artwork dimensions in the card's original local space;
+              // the card container scale below applies the editor resize once.
+              const image = scene.add.image(0, 0, key).setDisplaySize(72, 70);
               const artworkIndex = plantArtwork ? target.list.indexOf(plantArtwork) + 1 : 1;
               target.addAt(image, Math.max(0, artworkIndex));
               target.setData("studioArtwork", image);
