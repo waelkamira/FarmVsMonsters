@@ -10,7 +10,6 @@ export const BATTLE_HUD_BUTTONS = Object.freeze([
   { key: "pauseControl", label: "pause", y: 52 },
   { key: "settingsControl", label: "settings", y: 124 },
   { key: "speedControl", label: "speed", y: 196 },
-  { key: "audioButton", label: "audio", y: 268 },
   { key: "collectionMenuControl", label: "farm-journal", y: 340 },
   { key: "inventoryControl", label: "inventory", y: 412 },
   { key: "quickPlantsButton", label: "plants", y: 484 },
@@ -44,7 +43,7 @@ export function layoutBattleHudButtons(scene) {
   }
   if (scene.audioMenu?.active) scene.audioMenu.setPosition(930, 350);
   scene.audioMenuBounds = { left: 770, right: 1080, top: 190, bottom: 480 };
-  scene.audioButtonBounds = { left: 1020, right: 1100, top: 0, bottom: 70 };
+  scene.audioButtonBounds = { left: 1024, right: 1104, top: 0, bottom: 68 };
   return scene.battleMenuControl?.active ? ["battleMenuControl"] : [];
 }
 
@@ -189,27 +188,7 @@ function createAudioControls() {
     });
     this.input.on("pointerup", () => { this.activeAudioSlider = null; });
 
-    this.audioButton = this.add.container(1100, 27).setDepth(52);
-    const buttonHalo = this.add.circle(0, 2, 20, 0x123b25, 0.2);
-    const buttonBackground = this.add.circle(0, 0, 17, 0x65b77b, 0.78).setStrokeStyle(1.5, 0xf0fff0, 0.92);
-    const buttonHighlight = this.add.arc(0, -1, 13, 205, 335, false, 0xffffff, 0.28).setStrokeStyle(3, 0xffffff, 0.34);
-    const speaker = this.add.graphics();
-    speaker.fillStyle(0x174b30, 1);
-    speaker.fillRoundedRect(-11, -6, 7, 12, 2);
-    speaker.fillTriangle(-5, -7, 5, -14, 5, 14);
-    speaker.fillTriangle(-5, 7, 5, 14, 5, -14);
-    speaker.lineStyle(2, 0x174b30, 1);
-    speaker.beginPath();
-    speaker.arc(3, 0, 10, -0.85, 0.85, false);
-    speaker.strokePath();
-    this.audioButton.add([buttonHalo, buttonBackground, buttonHighlight, speaker]);
-    setTouchTarget(buttonBackground);
-    buttonBackground.on("pointerover", () => buttonBackground.setFillStyle(0x9bdda7, 0.92));
-    buttonBackground.on("pointerout", () => buttonBackground.setFillStyle(0x65b77b, 0.78));
-    buttonBackground.on("pointerdown", () => {
-      if (this.audioMenuOpen) this.closeAudioMenu();
-      else this.openAudioMenu();
-    });
+
 
     this.input.on("pointerdown", (pointer) => {
       if (!this.audioMenuOpen) return;
@@ -408,11 +387,27 @@ function createSettingsControl() {
     const artwork = this.textures.exists("hud-settings-button")
       ? this.add.image(0, 0, "hud-settings-button").setDisplaySize(27, 27).setTint(0xf4fff2)
       : this.add.text(0, 0, "⚙", { fontFamily: "Arial", fontSize: "20px", color: "#f4fff2", fontStyle: "bold" }).setOrigin(0.5);
+    const audioBadge = this.add.circle(13, 13, 9, 0x174b30, 0.98).setStrokeStyle(1.2, 0xf0fff0, 0.96);
+    const speaker = this.add.graphics();
+    speaker.fillStyle(0xf4fff2, 1);
+    speaker.fillRoundedRect(8, 10, 4, 7, 1);
+    speaker.fillTriangle(11, 10, 17, 7, 17, 20);
+    speaker.lineStyle(1.4, 0xf4fff2, 1);
+    speaker.beginPath();
+    speaker.arc(14, 13.5, 5, -0.82, 0.82, false);
+    speaker.strokePath();
     setTouchTarget(glass);
-    button.add([glass, artwork]);
+    setTouchTarget(audioBadge, 22, 22);
+    button.add([glass, artwork, audioBadge, speaker]);
     glass.on("pointerover", () => button.setScale(1.07));
     glass.on("pointerout", () => button.setScale(1));
     glass.on("pointerdown", () => this.openSettingsMenu());
+    audioBadge.on("pointerover", () => audioBadge.setFillStyle(0x2d7046, 1));
+    audioBadge.on("pointerout", () => audioBadge.setFillStyle(0x174b30, 0.98));
+    audioBadge.on("pointerdown", () => {
+      if (this.audioMenuOpen) this.closeAudioMenu();
+      else this.openAudioMenu();
+    });
     this.settingsControl = button;
   }
 
