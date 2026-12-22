@@ -6,23 +6,30 @@ import { loadBattleHudDraft, saveBattleHudDraft } from "../../../game/studio/bat
 
 const W=1120,H=680;
 const CATALOG=[
- ["energy","عداد الطاقة","⚡",150,36,160,52],["score","النقاط","✦",240,36,100,52],["health","صحة المزرعة","♥",350,36,110,52],
- ["wave","مؤشر الموجة","🏁",600,38,190,48],["monster-count","عداد الوحوش","👾",820,38,100,48],["stage-progress","تقدم المرحلة","◉",930,38,100,48],
- ["plant-tray","لوحة النباتات","🌿",560,150,520,132],
- ["menu","زر الإعدادات والصوت","⚙",1060,38,58,58],
+ ["energy","الطاقة","⚡",82,30,124,42],
+ ["score","العملات","✦",214,30,88,42],
+ ["health","صحة المزرعة","♥",310,30,88,42],
+ ["stage-progress","النباتات المزروعة","🌱",406,30,88,42],
+ ["defeated","الوحوش المهزومة","☠",506,30,96,42],
+ ["wave","مؤشر تقدم الموجة","🏁",680,30,170,38],
+ ["monster-count","عداد الموجة","👾",875,30,87,38],
+ ["plant-tray","لوحة بطاقات النباتات","🌿",560,144,500,132],
+ ["menu","الإعدادات والصوت","⚙",1060,30,42,42],
  ["custom-image","صورة مخصصة","▧",560,350,120,100],
- ["message","رسالة الحالة","▤",560,575,650,70],["instruction","شريط الإرشادات","ⓘ",560,646,650,36],["custom-button","زر تفاعلي جديد","＋",820,640,110,54],
-["farmer","شخصية المزارع","🧑‍🌾",220,500,90,130]
+ ["message","رسالة الحالة","▤",560,575,650,70],
+ ["instruction","إرشادات المعركة","ⓘ",560,646,650,36],
+ ["custom-button","زر تفاعلي جديد","＋",820,640,110,54],
+ ["farmer","شخصية المزارع","🧑‍🌾",220,500,90,130]
 ].map(([id,label,icon,x,y,width,height])=>({id,label,icon,x,y,width,height,visible:true,opacity:1,rotation:0,z:10,asset:""}));
 const clone=v=>JSON.parse(JSON.stringify(v));
 const isLegacyStandaloneAudio=id=>id==="audio"||id.startsWith("audio-");
 const plantElementId=id=>"plant-card-"+String(id).replace(/[^a-zA-Z0-9_-]/g,"-");
 function buildPlantCardElements(plants,existing=[]){
  const previous=existing.filter(item=>item.id.startsWith("plant-card-"));
- const gap=Math.min(90,440/Math.max(1,plants.length-1));
+ const gap=Math.min(92,440/Math.max(1,plants.length-1));
  return plants.map((plant,index)=>{
   const old=previous.find(item=>item.plantId===plant.id)||previous.find(item=>!item.plantId&&item.id==="plant-card-"+(index+1));
-  return {...old,id:plantElementId(plant.id),plantId:plant.id,label:plant.name,icon:"🌱",x:old?.x??560+(index-(plants.length-1)/2)*gap,y:old?.y??150,width:old?.width??82,height:old?.height??100,visible:old?.visible??true,opacity:old?.opacity??1,rotation:old?.rotation??0,z:old?.z??10,asset:old?.asset||""};
+  return {...old,id:plantElementId(plant.id),plantId:plant.id,label:plant.name,icon:"🌱",x:old?.x??560+(index-(plants.length-1)/2)*gap,y:old?.y??144,width:old?.width??84,height:old?.height??108,visible:old?.visible??true,opacity:old?.opacity??1,rotation:old?.rotation??0,z:old?.z??10,asset:old?.asset||""};
  });
 }
 async function readJsonResponse(response,fallback){const raw=await response.text();let value;try{value=raw?JSON.parse(raw):null;}catch{throw new Error(fallback+" (HTTP "+response.status+"): "+raw.slice(0,180));}if(!response.ok)throw new Error(value?.error||fallback+" (HTTP "+response.status+")");if(!value)throw new Error(fallback+" (HTTP "+response.status+"): استجابة فارغة");return value;}
