@@ -84,16 +84,18 @@ try {
         : { version: 1, assets: registry.assets };
     return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(payload) });
   });
-  await page.route(/\/api\/studio\/battle-hud\?stage=1(?:&|$)/, (route) =>
-    route.fulfill({
+  await page.route(/\\/api\\/studio\\/battle-hud\\?stage=(\\d+)(?:&|$)/, (route) => {
+    const stage = Number(new URL(route.request().url()).searchParams.get("stage")) || 1;
+    return route.fulfill({
       status: 200,
       contentType: "application/json",
       body: JSON.stringify({
         headSha: "visual-regression-fixture",
-        layout: { version: 1, stage: 1, canvas: { width: 1120, height: 680 }, background: "", elements: [] },
+        layout: { version: 1, stage, canvas: { width: 1120, height: 680 }, background: "", elements: [] },
         layouts: {}
       })
-    }));
+    });
+  });
   await page.route("**/assets/studio-plant-catalog.json", (route) =>
     route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(publishedPlants) }));
   await page.route("**/assets/studio-monster-catalog.json", (route) =>
