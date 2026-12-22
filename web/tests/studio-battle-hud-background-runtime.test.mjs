@@ -32,6 +32,7 @@ test("battle HUD layout API stores uploaded backgrounds as separate assets and s
  assert.match(route,/const blob=await github\("\/git\/blobs\/"\+meta\.sha\)/);
  assert.match(route,/Buffer\.from\(blob\.content/);
  assert.match(route,/raw\.githubusercontent\.com/);
+ assert.match(route,/const filePath=\("web\/public"\+assetPath\)\.split/);
  assert.match(route,/if\(!remoteBytes\.length\)/);
  assert.match(route,/if\(!rawBytes\.length\)/);
  assert.match(route,/AbortSignal\.timeout\(12_000\)/);
