@@ -396,6 +396,21 @@ function planDeletionFromSnapshot(entityId, context = {}) {
     ))
   );
   const dataReferences = [...stageEntries, ...explicitStageReferences.map((reference) => ({ ...reference, source: reference.source || "provided-data-reference" })), ...suppliedDataReferences];
+  const retainedDataFilePaths = new Set(suppliedDataReferences
+    .filter((reference) =>
+      ["path", "url", "src", "file", "image", "texture"].includes(reference?.field) &&
+      candidateFiles.includes(reference?.value) &&
+      reference?.ownerEntityId != null &&
+      !deletionIds.has(String(reference.ownerEntityId))
+    )
+    .map((reference) => reference.value));
+  for (const assetPath of retainedDataFilePaths) {
+    const deleteIndex = filesToDelete.indexOf(assetPath);
+    if (deleteIndex >= 0) filesToDelete.splice(deleteIndex, 1);
+    if (!sharedFilesToKeep.some((file) => file.path === assetPath)) {
+      sharedFilesToKeep.push({ path: assetPath, reason: "referenced-by-retained-data-record" });
+    }
+  }
   // Project discovery supplies AST-based references. Prefer that authoritative
   // result: the text fallback also scans comments and documentation examples,
   // which can mention an ID without creating a runtime dependency.
