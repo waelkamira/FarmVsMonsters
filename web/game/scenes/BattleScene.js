@@ -7062,7 +7062,7 @@ export default class BattleScene extends Scene {
           monster.hitGlowEffect = null;
         }
         if (Number.isFinite(monster.hitRecoilBaseX)) sprite.x = monster.hitRecoilBaseX;
-        sprite.setScale(0.918);
+        sprite.setScale(monster.view?.scaleX || 1);
       }
       monster.hitFlashTimer = null;
     });
