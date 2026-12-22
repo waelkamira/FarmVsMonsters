@@ -21,7 +21,7 @@ test("HUD API validates supported actions and preserves stage-scoped storage",()
  assert.match(api,/battleHudLayouts\.json/);
  assert.match(api,/body\.sha/);
  assert.match(api,/verifyStudioSession/);
- assert.match(api,/JSON\.stringify\(layouts,null,2\)\+"\\n"/);
+ assert.match(api,/writeLocalJsonAtomically\\(localLayoutPath\\(\\),layouts,current\\.sha/);\n assert.match(api,/published:false/);\n assert.match(sync,/localBattleHudPath/);
 });
 test("battle runtime applies layouts after creating the farmer and preserves grouped control offsets",()=>{
  assert.ok(battle.indexOf("this.createCaveman();\n    applyStudioBattleHudLayout(this);")>=0);
