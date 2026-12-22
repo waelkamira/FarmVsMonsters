@@ -98,3 +98,13 @@ test("local Battle HUD drafts can reopen without GitHub and preserve saved plant
  assert.match(editor,/stageDataAvailable\?\[/);
  assert.match(editor,/\]:\[\.\.\.\(rawLayout\.elements\|\|\[\]\)\]/);
 });
+
+test("Release Center sync merges only locally changed stages into the latest Studio source",()=>{
+ const release=read("app/studio/release/ReleaseCenterClient.jsx");
+ assert.match(release,/const changedStages=Array\.isArray\(draft\.changedStages\)/);
+ assert.match(release,/Object\.fromEntries\(changedStages\.filter/);
+ assert.match(route,/const current=await readAll\(\)/);
+ assert.match(route,/const layouts=\{\.\.\.current\.layouts\},files=\[\]/);
+ assert.match(route,/writeGitTree\(current\.headSha,layouts,files\)/);
+ assert.match(route,/current\.headSha!==body\.headSha/);
+});
