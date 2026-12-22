@@ -9,7 +9,7 @@ const CATALOG=[
  ["energy","عداد الطاقة","⚡",150,36,160,52],["score","النقاط","✦",240,36,100,52],["health","صحة المزرعة","♥",350,36,110,52],
  ["wave","مؤشر الموجة","🏁",600,38,190,48],["monster-count","عداد الوحوش","👾",820,38,100,48],["stage-progress","تقدم المرحلة","◉",930,38,100,48],
  ["plant-tray","لوحة النباتات","🌿",560,150,520,132],
- ["menu","زر القائمة","☰",1060,38,58,58],["audio","زر الصوت","♫",1100,38,58,58],
+ ["menu","زر القائمة","☰",1060,38,58,58],["settings","زر الإعدادات والصوت","⚙",1060,38,58,58],
  ["message","رسالة الحالة","▤",560,575,650,70],["instruction","شريط الإرشادات","ⓘ",560,646,650,36],["custom-button","زر تفاعلي جديد","＋",820,640,110,54],
 ["farmer","شخصية المزارع","🧑‍🌾",220,500,90,130]
 ].map(([id,label,icon,x,y,width,height])=>({id,label,icon,x,y,width,height,visible:true,opacity:1,rotation:0,z:10,asset:""}));
@@ -61,7 +61,16 @@ export default function BattleHudEditor(){
    const draftChangedStages=Array.isArray(draft?.changedStages)?draft.changedStages:Object.keys(draft?.layouts||{});const draftLayout=draft?.layouts?.[String(n)];
    const sourceLayout=layoutPayload?(draftChangedStages.includes(String(n))?(draftLayout||remoteLayout):remoteLayout):(draftLayout||remoteLayout);
    const rawLayout=sourceLayout?.elements?.length||sourceLayout?.background?{...initial(),...sourceLayout}:{...initial(),stage:n};
-   const elements=stageDataAvailable?[...(rawLayout.elements||[]).filter(item=>!item.id.startsWith("plant-card-")),...buildPlantCardElements(plants,rawLayout.elements||[])]:[...(rawLayout.elements||[])];
+   const storedElements=(rawLayout.elements||[]).filter(item=>!item.id.startsWith("plant-card-"));
+   const hasSettings=storedElements.some(item=>item.id==="settings");
+   const migratedElements=storedElements.filter(item=>item.id!=="audio").map(item=>item);
+   if(!hasSettings){
+    const legacyAudio=storedElements.find(item=>item.id==="audio");
+    const legacyMenu=storedElements.find(item=>item.id==="menu");
+    const settingsTemplate=CATALOG.find(item=>item.id==="settings");
+    migratedElements.push({...settingsTemplate,...(legacyAudio||{}),id:"settings",label:"زر الإعدادات والصوت",icon:"⚙",x:legacyAudio?.x??legacyMenu?.x??1060,y:legacyAudio?.y??legacyMenu?.y??38});
+   }
+   const elements=stageDataAvailable?[...migratedElements,...buildPlantCardElements(plants,rawLayout.elements||[])]:migratedElements;
    const layout={...rawLayout,elements:elements.filter(item=>item.id!=="battlefield")};
    setDoc({...layout,stage:n,background:layout.background||""});
    setHeadSha(layoutPayload?.headSha||draft?.headSha||null);
