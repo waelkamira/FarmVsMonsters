@@ -75,6 +75,17 @@ jobs:
       - name: Capture Stage 1 selector at desktop resolutions
         run: node scripts/test-stage-select-visual.mjs
 
+      - name: Capture and verify the live Phaser Battle HUD preview
+        run: node scripts/test-battle-hud-live-preview.mjs
+
+      - name: Upload live Battle HUD screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: battle-hud-live-phaser-preview
+          path: web/artifacts/battle-hud/*.png
+          if-no-files-found: warn
+
       - name: Upload Stage 1 selector screenshots
         if: always()
         uses: actions/upload-artifact@v4
