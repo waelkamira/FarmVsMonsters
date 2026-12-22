@@ -36,3 +36,13 @@ test("battle runtime applies layouts after creating the farmer and preserves gro
  assert.match(battle,/textures\.once\("add"/);
  assert.match(battle,/invoke\[element\.action\]/);
 });
+
+test("HUD editor and runtime support independently movable uploaded custom images",()=>{
+ assert.match(editor,/\["custom-image","صورة مخصصة"/);
+ assert.match(editor,/upload\(current\.id,e\.target\.files\?\.\[0\]\)/);
+ assert.match(battle,/element\.id\.startsWith\("custom-image-"\)/);
+ assert.match(battle,/imageElement\s*=\s*scene\.add\.container\(element\.x,\s*element\.y\)/);
+ assert.match(battle,/target\.getData\("studioArtworkSource"\)/);
+ assert.match(battle,/target\.addAt\(image,\s*0\)/);
+ assert.match(battle,/!element\.id\.startsWith\(\"custom-image-\"\)/);
+});
