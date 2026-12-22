@@ -1384,10 +1384,15 @@ export default class BattleScene extends Scene {
       this.stopBackgroundMusic();
     });
     this.refreshHud();
-    this.setMessage(this.farmBackground
-      ? "Choose a plant card, then click an empty soil cell. Pineapple, Hazelnut and Mango attack; Pumpkin blocks."
-      : "Temporary farm art active. Choose a plant card, then click an empty soil cell.");
-    this.showWaveAnnouncement(1);
+    if (this.isStudioHudEditorPreview) {
+      this.messageText?.setText("");
+      this.waveBanner?.setVisible(false);
+    } else {
+      this.setMessage(this.farmBackground
+        ? "Choose a plant card, then click an empty soil cell. Pineapple, Hazelnut and Mango attack; Pumpkin blocks."
+        : "Temporary farm art active. Choose a plant card, then click an empty soil cell.");
+      this.showWaveAnnouncement(1);
+    }
   }
 
   drawField() {
