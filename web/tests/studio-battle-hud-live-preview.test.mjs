@@ -1,11 +1,15 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { INITIAL_ENERGY } from "../game/rules/phaseOneRules.mjs";
 const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
 const battle = read("../game/scenes/BattleScene.js");
+const buttons = read("../game/scenes/BattleHudButtons.js");
 const editor = read("../app/studio/battle-hud/BattleHudEditor.jsx");
 const game = read("../app/game/page.js");
 const phaser = read("../game/PhaserGame.jsx");
+const stageConfig = JSON.parse(read("../game/data/stageEncounterConfig.json"));
+const plantRegistry = JSON.parse(read("../game/data/studioAssetRegistry.json"));
 test("Battle HUD editor can test the saved local stage draft in the real battle scene", () => {
   assert.match(editor, /اختبار في المعركة/);
   assert.match(editor, /studioHudPreview=1/);
@@ -49,4 +53,187 @@ test("the HUD editor preview is a clean static composition with every assigned s
   assert.match(battle, /if \(this\.isStudioHudEditorPreview\) \{[\s\S]*?return;/);
   assert.match(battle, /document\.documentElement\.lang === "ar"/);
   assert.match(editor, /studioHudEditor=1/);
+});
+
+
+test("HUD editor handles are created only for live Phaser bindings and use their measured bounds", () => {
+  assert.match(battle, /const boundElements = \[\]/);
+  assert.match(battle, /missingElements\.push\(\{ id: element\.id/);
+  assert.match(battle, /target\.getBounds\?\.\(\)/);
+  assert.match(battle, /farm-studio-battle-hud-bindings/);
+  assert.match(editor, /farm-studio-battle-hud-bindings/);
+  assert.match(editor, /boundElementById\.has\(e\.id\)/);
+  assert.match(editor, /left:bounds\.x\*zoom,top:bounds\.y\*zoom,width:bounds\.width\*zoom,height:bounds\.height\*zoom/);
+  assert.match(editor, /bh-binding-warning/);
+  assert.match(editor, /!\["custom-button","custom-image"\]\.includes\(x\.id\)/);
+  assert.match(battle, /element\.id === "custom-image" \|\| element\.id\.startsWith\("custom-image-"\)/);
+});
+
+test("HUD element bindings include complete counter frames and live data, not text-only fragments", () => {
+  assert.match(battle, /this\.hudCounterFrames = \[\]/);
+  assert.match(battle, /this\.hudCounterHighlights = \[\]/);
+  assert.match(battle, /score: \[scene\.hudCounterFrames\?\.\[0\], scene\.hudCounterHighlights\?\.\[0\], scene\.hudLabelTexts\?\.\[0\], scene\.hudValueTexts\?\.\[0\]\]/);
+  assert.match(battle, /health: \[scene\.hudCounterFrames\?\.\[1\], scene\.hudCounterHighlights\?\.\[1\], scene\.hudLabelTexts\?\.\[1\], scene\.hudValueTexts\?\.\[1\]\]/);
+  assert.match(battle, /targetCount: targets\.length/);
+  assert.match(battle, /targetTypes: targets\.map/);
+  assert.match(battle, /energy: \[scene\.energyBank\]/);
+  assert.match(battle, /wave: \[scene\.waveProgressFrame, scene\.waveProgressTrack, scene\.waveProgressFill, scene\.waveProgressMarker, scene\.waveProgressLabel\]/);
+  assert.match(battle, /menu: \[scene\.battleMenuControl\]/);
+});
+
+test("custom image entries never render geometric or text placeholders before artwork is uploaded", () => {
+  assert.match(battle, /Custom image has no uploaded artwork; no placeholder is rendered/);
+  assert.doesNotMatch(battle, /const face = scene\.add\.rectangle\(0, 0, element\.width, element\.height, 0x1e5036/);
+  assert.doesNotMatch(battle, /scene\.add\.text\(0, 0, "صورة مخصصة"/);
+});
+
+test("Phaser ready and runtime-error messages cancel the preview startup timeout", () => {
+  assert.match(editor, /farm-studio-battle-scene-ready[\s\S]*?window\.clearTimeout\(timeout\)/);
+  assert.match(editor, /farm-studio-battle-scene-error[\s\S]*?window\.clearTimeout\(timeout\)/);
+});
+
+test("real plant cards use their loaded Studio texture, visible plant name and energy cost", () => {
+  assert.match(battle, /if \(imageKey && this\.textures\.exists\(imageKey\)\)/);
+  assert.match(battle, /icon = hasFrames[\s\S]*?this\.add\.image\(0, 0, imageKey\)/);
+  assert.match(battle, /"🍄 " \+ costLabel/);
+  assert.match(battle, /this\.stagePlantEntries = this\.stagePlantEntries\.filter\(\(entry\) => \{[\s\S]*?this\.textures\.exists\(studioPlant\.textureKey\)/);
+});
+
+test("uncaught iframe runtime errors and HUD layout failures are surfaced in the editor", () => {
+  assert.match(phaser, /forwardRuntimeError/);
+  assert.match(phaser, /window\.addEventListener\("error", handleWindowError\)/);
+  assert.match(phaser, /window\.addEventListener\("unhandledrejection", handleUnhandledRejection\)/);
+  assert.match(phaser, /phase: "startup-timeout"/);
+  assert.match(battle, /phase: "hud-layout"/);
+  assert.match(editor, /تعذر تشغيل معاينة Phaser/);
+});
+
+test("HUD preview binds complete live plant cards and current stage counters", () => {
+  assert.match(battle, /this\.plantCardsByType\[plant\.type\] = this\.createPlantCard/);
+  assert.match(battle, /this\.energyValueText = this\.add\.text\(22, 0, String\(this\.energy\)/);
+  assert.match(battle, /this\.waveText = this\.add\.text/);
+  assert.match(buttons, /this\.battleMenuControl = trigger/);
+  assert.match(buttons, /audioBadge\.on\("pointerdown"/);
+});
+
+test("replacing plant artwork preserves the real card name, cost and interaction", () => {
+  assert.match(battle, /card\.setData\("plantArtwork", icon\)\.setData\("plantName", plantName\)\.setData\("plantCost", cost\)/);
+  assert.match(battle, /else if \(element\.id\.startsWith\("plant-card-"\)\)/);
+  assert.match(battle, /plantArtwork\?\.setVisible\(false\)/);
+  assert.match(battle, /target\.addAt\(image, Math\.max\(0, artworkIndex\)\)/);
+  assert.match(battle, /const plantName = this\.add\.text\(0, -42, String\(title \|\| type\)/);
+  assert.match(battle, /\)\.setOrigin\(0\.5\)/);
+  assert.match(battle, /panel\.on\("pointerdown"/);
+});
+
+test("missing HUD binding warnings include the actual Phaser resolution reason", () => {
+  assert.match(editor, /item\.id\+" \("\+\(item\.reason\|\|"سبب غير محدد"\)\+"\)"/);
+  assert.match(battle, /No live Phaser object matched this HUD element/);
+  assert.match(battle, /The live Phaser object has no measurable bounds/);
+});
+
+test("default editor element coordinates match the live Phaser HUD instead of approximate placeholders", () => {
+  assert.match(editor, /\["energy","الطاقة","⚡",82,30,124,42\]/);
+  assert.match(editor, /\["score","العملات","✦",214,30,88,42\]/);
+  assert.match(editor, /\["health","صحة المزرعة","♥",310,30,88,42\]/);
+  assert.match(editor, /\["stage-progress","النباتات المزروعة","🌱",406,30,88,42\]/);
+  assert.match(editor, /\["defeated","الوحوش المهزومة","☠",506,30,96,42\]/);
+  assert.match(editor, /\["wave","مؤشر تقدم الموجة","🏁",680,30,170,38\]/);
+  assert.match(editor, /\["monster-count","عداد الموجة","👾",875,30,87,38\]/);
+  assert.match(editor, /y:old\?\.y\?\?144,width:old\?\.width\?\?84,height:old\?\.height\?\?108/);
+  assert.match(battle, /defeated: \[scene\.hudCounterFrames\?\.\[3\], scene\.hudCounterHighlights\?\.\[3\], scene\.hudLabelTexts\?\.\[3\], scene\.hudValueTexts\?\.\[3\]\]/);
+});
+
+test("plant card artwork replacement respects the card's single resize transform", () => {
+  assert.match(battle, /scene\.add\.image\(0, 0, key\)\.setDisplaySize\(72, 70\)/);
+  assert.match(battle, /the card container scale below applies the editor resize once/);
+});
+
+test("stage preview includes only unlocked visible plants and sizes the tray for the real roster", () => {
+  assert.match(editor, /item\.visible!==false&&item\.enabled!==false&&item\.unlocked!==false/);
+  assert.match(editor, /const stageTrayGap=Math\.min\(92,440\/Math\.max\(1,plants\.length-1\)\)/);
+  assert.match(editor, /const stageTrayWidth=Math\.max\(500,Math\.max\(0,plants\.length-1\)\*stageTrayGap\+104\)/);
+  assert.match(editor, /!hasSavedLayout&&item\.id==="plant-tray"/);
+  assert.match(battle, /editorStageTypes/);
+});
+
+test("Stage 1 Pumpkin is resolved from the actual stage roster and Studio asset registry", () => {
+  const pumpkinEntry = stageConfig.stages["1"].plants.find((plant) => plant.id === "p009");
+  const pumpkinAsset = plantRegistry.assets.find((asset) => asset.id === "p009");
+  assert.ok(pumpkinEntry, "Stage 1 must include the configured Pumpkin");
+  assert.equal(pumpkinEntry.unlocked, true);
+  assert.equal(pumpkinAsset?.name, "اليقطين");
+  assert.equal(pumpkinAsset?.status, "testing");
+  assert.equal(typeof pumpkinAsset?.path, "string");
+  assert.match(editor, /assetsById\.get\(String\(entry\.id\)\.toLowerCase\(\)\)/);
+  assert.match(editor, /image:asset\.previewUrl\|\|asset\.path\|\|""/);
+  assert.match(battle, /this\.studioPlantsByType = Object\.fromEntries\(this\.studioPlants\.map/);
+  assert.match(battle, /this\.plantCardsByType\[plant\.type\] = this\.createPlantCard/);
+});
+
+test("clean preview removes editor hit targets so real game controls remain interactive", () => {
+  assert.match(editor, /!previewMode&&doc\.elements\.filter\(e=>e\.visible&&boundElementById\.has\(e\.id\)\)/);
+  assert.match(editor, /if\(!previewMode\)pointerDown\(ev,e\)/);
+  assert.match(battle, /panel\.on\("pointerdown"/);
+  assert.match(buttons, /audioBadge\.on\("pointerdown"/);
+});
+
+test("missing stage plant textures and uploaded HUD image decode failures reach the editor", () => {
+  assert.match(battle, /missingStagePlantAssets/);
+  assert.match(battle, /phase: "plant-assets"/);
+  assert.match(battle, /Stage plants are missing loaded Studio textures/);
+  assert.match(battle, /phase: "asset-load"/);
+  assert.match(battle, /Uploaded HUD image failed to load/);
+  assert.match(editor, /farm-studio-battle-scene-error/);
+});
+
+test("editor preview reads the real initial energy and configured stage wave state", () => {
+  const stageOne = stageConfig.stages["1"];
+  const expectedWaveCount = Math.max(1, ...stageOne.monsters.map((entry) => Math.max(1, Number(entry.wave) || 1)));
+  const expectedMonsterCount = stageOne.monsters.reduce((sum, entry) => sum + Math.max(1, Number(entry.count) || 1), 0);
+  assert.equal(INITIAL_ENERGY, 150);
+  assert.equal(expectedWaveCount, 5);
+  assert.equal(expectedMonsterCount, 8);
+  assert.match(battle, /this\.energy = INITIAL_ENERGY/);
+  assert.match(battle, /this\.totalWaves = this\.stageWaveCount/);
+  assert.match(battle, /this\.waveText\.setText\(Math\.min\(this\.wave, this\.totalWaves\) \+ "\/" \+ this\.totalWaves\)/);
+  assert.match(battle, /this\.energyValueText\) this\.energyValueText\.setText\(String\(this\.energy\)\)/);
+});
+
+test("editor binding metadata exposes the live Phaser value and actual plant texture", () => {
+  assert.match(battle, /liveValue: liveValues\[element\.id\]/);
+  assert.match(battle, /plantId: element\.plantId/);
+  assert.match(battle, /plantName: primaryTarget\?\.getData\?\.\("plantName"\)\?\.text/);
+  assert.match(battle, /plantCost: primaryTarget\?\.getData\?\.\("plantCost"\)\?\.text/);
+  assert.match(battle, /plantTextureKey: plantArtwork\?\.texture\?\.key/);
+  assert.match(editor, /data-live-value=\{bounds\.liveValue\|\|undefined\}/);
+  assert.match(editor, /data-plant-id=\{bounds\.plantId\|\|undefined\}/);
+  assert.match(editor, /data-plant-name=\{bounds\.plantName\|\|undefined\}/);
+  assert.match(editor, /data-plant-cost=\{bounds\.plantCost\|\|undefined\}/);
+  assert.match(editor, /data-plant-texture=\{bounds\.plantTextureKey\|\|undefined\}/);
+});
+
+test("live binding metadata exposes real Phaser counter values and plant artwork identity", () => {
+  assert.match(battle, /liveValue: liveValues\[element\.id\]/);
+  assert.match(battle, /plantId: element\.plantId/);
+  assert.match(battle, /plantName: primaryTarget\?\.getData\?\.\("plantName"\)\?\.text/);
+  assert.match(battle, /plantCost: primaryTarget\?\.getData\?\.\("plantCost"\)\?\.text/);
+  assert.match(battle, /plantTextureKey: plantArtwork\?\.texture\?\.key/);
+  assert.match(editor, /data-live-value=\{bounds\.liveValue\|\|undefined\}/);
+  assert.match(editor, /data-plant-id=\{bounds\.plantId\|\|undefined\}/);
+  assert.match(editor, /data-plant-name=\{bounds\.plantName\|\|undefined\}/);
+  assert.match(editor, /data-plant-cost=\{bounds\.plantCost\|\|undefined\}/);
+  assert.match(editor, /data-plant-texture=\{bounds\.plantTextureKey\|\|undefined\}/);
+});
+
+test("stage background HTTP, response, decode and fetch failures are reported to the editor", () => {
+  assert.match(battle, /reportStudioHudError\("stage-background-http"/);
+  assert.match(battle, /reportStudioHudError\("stage-background-response"/);
+  assert.match(battle, /reportStudioHudError\("stage-background-decode"/);
+  assert.match(battle, /reportStudioHudError\("stage-background-fetch"/);
+  assert.match(battle, /phase,[\s\S]*?farm-studio-battle-scene-error/);
+});
+
+test("HUD editor preview suppresses transient battle prompts without hiding live counters", () => {
+  assert.ok(battle.includes('if (this.isStudioHudEditorPreview) {\n      this.messageText?.setText("");\n      this.waveBanner?.setVisible(false);'));
 });
