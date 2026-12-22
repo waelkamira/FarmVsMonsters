@@ -135,7 +135,7 @@ export async function GET(req){
      }catch(error){apiError=error;}
     }
     const branchPath=branch().split("/").map(encodeURIComponent).join("/");
-    const filePath=assetPath.slice(1).split("/").map(encodeURIComponent).join("/");
+    const filePath=("web/public"+assetPath).split("/").map(encodeURIComponent).join("/");
     const rawUrl="https://raw.githubusercontent.com/"+repo()+"/"+branchPath+"/"+filePath;
     const rawResponse=await fetch(rawUrl,{cache:"no-store",signal:AbortSignal.timeout(12_000)});
     if(!rawResponse.ok)throw new Error("تعذر تحميل صورة شاشة المعركة من GitHub (API: "+(apiError?.message||"غير متاح")+"؛ Raw HTTP: "+rawResponse.status+").");
