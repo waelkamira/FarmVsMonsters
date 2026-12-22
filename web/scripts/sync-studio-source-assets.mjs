@@ -139,7 +139,6 @@ function sync() {
     }
     const branchBattleHudAssetsPath = path.join(worktreePath, "web/public/assets/studio/battle-hud");
     if (existsSync(localBattleHudAssetsPath)) {
-      rmSync(branchBattleHudAssetsPath, { recursive: true, force: true });
       mkdirSync(path.dirname(branchBattleHudAssetsPath), { recursive: true });
       cpSync(localBattleHudAssetsPath, branchBattleHudAssetsPath, { recursive: true, force: true });
       battleHudChanged = true;
