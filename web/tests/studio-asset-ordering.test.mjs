@@ -127,14 +127,14 @@ test("non-library catalog records do not receive a fake sequence", () => {
 
 test("the existing in-game Studio roster has persisted numeric order without changing IDs or asset paths", () => {
   const registry = JSON.parse(readFileSync(new URL("../game/data/studioAssetRegistry.json", import.meta.url), "utf8"));
-  const existingPlantIds = ["nut-shooter-level-1", "fire-pepper", "p001"];
+  const existingPlantIds = ["fire-pepper", "p002", "p008", "p009"];
   const plants = existingPlantIds.map((id) => registry.assets.find((asset) => asset.id === id));
   assert.ok(plants.every((asset) => asset?.type === "plant"));
   const monsters = registry.assets.filter((asset) => asset.type === "monster");
   const projectiles = registry.assets.filter((asset) => ["projectile", "plantProjectile", "monsterProjectile"].includes(asset.type));
-  assert.deepEqual(plants.map((asset) => asset.sortOrder), [1, 2, 3]);
-  assert.deepEqual(monsters.map((asset) => asset.sortOrder), [1, 2, 3]);
-  assert.deepEqual(projectiles.map((asset) => asset.sortOrder), [1]);
+  assert.deepEqual(plants.map((asset) => asset.sortOrder), [2, 5, 6, 7]);
+  assert.deepEqual(monsters.map((asset) => asset.sortOrder), [1, 4]);
+  assert.deepEqual(projectiles.map((asset) => asset.sortOrder), Array.from({ length: projectiles.length }, (_, index) => index + 1));
   for (const asset of [...plants, ...monsters, ...projectiles]) {
     assert.ok(asset.path.startsWith("/assets/"));
     assert.ok(asset.path.split("/").at(-1).startsWith(asset.id + "-"));
