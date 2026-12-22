@@ -255,6 +255,26 @@ async function applyStudioBattleHudLayout(scene, overrideLayout = null) {
         const card = element.plantId ? scene.plantCardsByType?.[canonicalPlantId(element.plantId)] : plantCards[Number(element.id.split("-").pop()) - 1];
         if (card?.active) targets = [card];
       }
+      if (element.id.startsWith("custom-image-")) {
+        let imageElement = scene[element.id];
+        if (!imageElement?.active) {
+          imageElement = scene.add.container(element.x, element.y).setDepth(90);
+          const placeholder = scene.add.graphics();
+          placeholder.fillStyle(0x1e5036, 0.72);
+          placeholder.fillRoundedRect(-element.width / 2, -element.height / 2, element.width, element.height, 8);
+          placeholder.lineStyle(2, 0xe7d28c, 0.9);
+          placeholder.strokeRoundedRect(-element.width / 2, -element.height / 2, element.width, element.height, 8);
+          const label = scene.add.text(0, 0, "صورة مخصصة", {
+            fontFamily: "Arial", fontSize: "13px", color: "#fff5d5", align: "center",
+            wordWrap: { width: Math.max(20, element.width - 12) }
+          }).setOrigin(0.5);
+          const hit = scene.add.zone(0, 0, element.width, element.height).setSize(element.width, element.height);
+          imageElement.add([placeholder, label, hit]);
+          imageElement.setData("studioHit", hit);
+          scene[element.id] = imageElement;
+        }
+        targets = [imageElement];
+      }
       if (element.id.startsWith("custom-button-")) {
         let button = scene[element.id];
         if (!button?.active) {
