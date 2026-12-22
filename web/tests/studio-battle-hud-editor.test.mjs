@@ -48,4 +48,5 @@ test("audio is only exposed inside the settings control and legacy standalone au
  assert.match(editor,/\["menu","زر الإعدادات والصوت","⚙"/);
  assert.match(editor,/const isLegacyStandaloneAudio=id=>id==="audio"\|\|id\.startsWith\("audio-"\)/);
  assert.match(editor,/item\.id!=="battlefield"&&!isLegacyStandaloneAudio\(item\.id\)/);
+ assert.match(editor,/Object\.entries\(mergedLayoutsRaw\)\.map\(\(\[key,value\]\)=>\[\.\.\.value,elements:\(value\.elements\|\|\[\]\)\.filter\(item=>!isLegacyStandaloneAudio\(item\.id\)\)\]\)/);
 });
