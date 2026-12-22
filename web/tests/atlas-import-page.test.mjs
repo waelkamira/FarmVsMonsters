@@ -1133,3 +1133,17 @@ test("selected empty-cell attack range is visually distinct in the shared Atlas 
   assert.match(atlasCss, /button\.is-selected strong,\.fx-attack-range-cells button\.is-selected small/);
   assert.match(atlasCss, /button:focus-visible\{outline:3px solid #fff/);
 });
+
+test("Atlas import and saved monster editor keep start, end and Apply controls on one row on small screens",()=>{
+ const importRangeRule=atlasCss.slice(atlasCss.lastIndexOf(".fx-atlas-preview--import .fx-atlas-animation-range{"));
+ const savedRangeRule=atlasCss.slice(atlasCss.lastIndexOf(".fx-atlas-unified-range-row>.fx-atlas-unified-range-controls{"));
+ assert.match(importRangeRule,/display:grid!important/);
+ assert.match(importRangeRule,/grid-template-columns:minmax\(0,1fr\) minmax\(0,1fr\) minmax\(82px,auto\)!important/);
+ assert.match(importRangeRule,/\.fx-atlas-animation-range>label:nth-of-type\(1\)[\s\S]*grid-column:1!important;grid-row:2!important/);
+ assert.match(importRangeRule,/\.fx-atlas-animation-range>label:nth-of-type\(2\)[\s\S]*grid-column:2!important;grid-row:2!important/);
+ assert.match(importRangeRule,/\.fx-atlas-animation-range>button[\s\S]*grid-column:3!important;grid-row:2!important/);
+ assert.match(importRangeRule,/@media\(max-width:640px\)[\s\S]*minmax\(58px,auto\)!important/);
+ assert.match(savedRangeRule,/grid-template-columns:minmax\(64px,\.72fr\) minmax\(0,1fr\) minmax\(0,1fr\) minmax\(76px,auto\)!important/);
+ assert.match(savedRangeRule,/grid-column:4!important;grid-row:1!important/);
+ assert.match(savedRangeRule,/@media\(max-width:640px\)[\s\S]*minmax\(58px,auto\)!important/);
+});
