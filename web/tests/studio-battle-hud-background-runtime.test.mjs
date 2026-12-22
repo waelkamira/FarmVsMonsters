@@ -5,6 +5,13 @@ const scene=readFileSync(new URL("../game/scenes/BattleScene.js",import.meta.url
 const route=readFileSync(new URL("../app/api/studio/battle-hud/route.js",import.meta.url),"utf8");
 test("uploaded stage background is decoded before being applied to the active battle scene",()=>{
  assert.match(scene,/backgroundAsset\.startsWith\("data:image\/"\)/);
+ assert.match(scene,/const assetResponse = backgroundAsset\.startsWith\("data:image\/"\)/);
+ assert.match(scene,/await fetch\(backgroundAsset, \{ cache: "no-store", credentials: "same-origin" \}\)/);
+ assert.match(scene,/URL\.createObjectURL\(blob\)/);
+ assert.match(scene,/URL\.revokeObjectURL\(objectUrl\)/);
+ assert.match(scene,/Stage background request failed/);
+ assert.match(scene,/Stage background response is not a usable image/);
+ assert.match(scene,/Browser could not decode stage background image/);
  assert.match(scene,/image\.onload\s*=\s*\(\)\s*=>/);
  assert.match(scene,/scene\.textures\.addImage\(backgroundKey, image\)/);
  assert.match(scene,/scene\.farmBackground\.setTexture\(backgroundKey\)/);
