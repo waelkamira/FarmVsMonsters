@@ -37,3 +37,10 @@ test("battle HUD layout API stores uploaded backgrounds as separate assets and s
  assert.match(route,/rawType\.startsWith\("image\/"\)/);
  assert.doesNotMatch(route,/Accept:"application\/vnd\.github\.raw"/);
 });
+
+test("local Battle HUD preview falls back to the Studio branch when the remote asset is absent locally",()=>{
+ assert.match(route,/const readGitHubAsset=async\(\)=>/);
+ assert.match(route,/if\(error\.code!=="ENOENT"\)throw error/);
+ assert.match(route,/bytes=await readGitHubAsset\(\)/);
+ assert.match(route,/A local layout can reference an image stored only on the Studio branch/);
+});
