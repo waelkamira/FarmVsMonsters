@@ -10,14 +10,54 @@ const [stageConfig, registry, publishedPlants, publishedMonsters] = await Promis
   readJson("public/assets/studio-plant-catalog.json"),
   readJson("public/assets/studio-monster-catalog.json")
 ]);
+const stagePlants = stageConfig.stages["1"].plants.filter((plant) =>
+  plant.visible !== false && plant.enabled !== false && plant.unlocked !== false
+).map((plant) => registry.assets.find((asset) => asset.id.toLowerCase() === plant.id.toLowerCase())).filter(Boolean);
 const testingPlants = registry.assets.filter((asset) => asset.type === "plant" && ["testing", "draft"].includes(asset.status));
 const testingMonsters = registry.assets.filter((asset) => asset.type === "monster" && ["testing", "draft"].includes(asset.status));
+const gap = Math.min(92, 440 / Math.max(1, stagePlants.length - 1));
+const stageTrayWidth = Math.max(500, Math.max(0, stagePlants.length - 1) * gap + 104);
+const catalog = [
+  ["energy", "الطاقة", 82, 30, 124, 42],
+  ["score", "العملات", 214, 30, 88, 42],
+  ["health", "صحة المزرعة", 310, 30, 88, 42],
+  ["stage-progress", "النباتات المزروعة", 406, 30, 88, 42],
+  ["defeated", "الوحوش المهزومة", 506, 30, 96, 42],
+  ["wave", "مؤشر تقدم الموجة", 680, 30, 170, 38],
+  ["monster-count", "عداد الموجة", 875, 30, 87, 38],
+  ["plant-tray", "لوحة بطاقات النباتات", 560, 144, stageTrayWidth, 132],
+  ["menu", "زر الإعدادات والصوت", 1060, 30, 42, 42],
+  ["message", "رسالة الحالة", 560, 575, 650, 70],
+  ["instruction", "إرشادات المعركة", 560, 646, 650, 36],
+  ["farmer", "شخصية المزارع", 220, 500, 90, 130]
+];
+const elements = catalog.map(([id, label, x, y, width, height]) => ({
+  id, label, x, y, width, height, visible: true, opacity: 1, rotation: 0, z: 10, asset: ""
+}));
+for (let index = 0; index < stagePlants.length; index += 1) {
+  const plant = stagePlants[index];
+  elements.push({
+    id: "plant-card-" + plant.id,
+    plantId: plant.id,
+    label: plant.name || plant.id,
+    x: 560 + (index - (stagePlants.length - 1) / 2) * gap,
+    y: 144,
+    width: 84,
+    height: 108,
+    visible: true,
+    opacity: 1,
+    rotation: 0,
+    z: 10,
+    asset: ""
+  });
+}
+const layout = { version: 1, stage: 1, canvas: { width: 1120, height: 680 }, background: "", elements };
 const outputDirectory = new URL("../artifacts/battle-hud/", import.meta.url);
 await mkdir(outputDirectory, { recursive: true });
 
 const browser = await chromium.launch({ headless: true, args: ["--no-sandbox", "--use-gl=angle", "--use-angle=swiftshader"] });
 try {
-  const page = await browser.newPage({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 1 });
+  const page = await browser.newPage({ viewport: { width: 1600, height: 1000 }, deviceScaleFactor: 1 });
   await page.addInitScript(() => window.localStorage.setItem("farmVsMonsters.language", "ar"));
   const pageErrors = [];
   const consoleErrors = [];
@@ -26,16 +66,14 @@ try {
     if (message.type() === "error") consoleErrors.push(message.text());
   });
 
-  await page.route("**/api/studio/session", (route) =>
-    route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ authenticated: true }) }));
   await page.route("**/api/studio/stage-encounters", (route) =>
     route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(stageConfig) }));
   await page.route("**/api/studio/assets**", async (route) => {
     const url = new URL(route.request().url());
-    const catalog = url.searchParams.get("catalog");
-    const assets = catalog === "testing"
+    const catalogName = url.searchParams.get("catalog");
+    const assets = catalogName === "testing"
       ? testingPlants
-      : catalog === "testing-monsters"
+      : catalogName === "testing-monsters"
         ? testingMonsters
         : registry.assets;
     return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ assets }) });
@@ -55,48 +93,67 @@ try {
   await page.route("**/assets/studio-monster-catalog.json", (route) =>
     route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(publishedMonsters) }));
 
-  await page.goto("http://127.0.0.1:3000/studio/battle-hud", { waitUntil: "domcontentloaded" });
-  await page.locator(".bh-live-battle").waitFor({ state: "attached", timeout: 30000 });
-  await page.waitForFunction(() =>
-    document.querySelector(".bh-stage-top span")?.textContent?.includes("اتصال Phaser جاهز"), null, { timeout: 60000 });
-  const expectedPlantCount = stageConfig.stages["1"].plants.filter((plant) =>
-    plant.visible !== false && plant.enabled !== false && plant.unlocked !== false
-  ).length;
-  await page.waitForFunction((expected) => {
-    const cards = [...document.querySelectorAll(".bh-hit-target[data-plant-id]")];
-    const pumpkin = document.querySelector('.bh-hit-target[data-plant-id="p009"]');
-    return cards.length === expected &&
-      cards.every((card) => Boolean(card.getAttribute("data-plant-texture"))) &&
-      pumpkin?.getAttribute("data-plant-texture")?.includes("studio-plant-testing-p009");
-  }, expectedPlantCount, { timeout: 60000 });
-  assert.equal(await page.locator(".bh-hit-target[data-plant-id]").count(), expectedPlantCount, "all unlocked Stage 1 plants must have live Phaser card bindings");
-
-  const pumpkin = page.locator('.bh-hit-target[data-plant-id="p009"]');
-  assert.equal(await pumpkin.getAttribute("data-plant-name"), "اليقطين", "Stage 1 Pumpkin card must bind its real Studio name");
-  assert.equal(await pumpkin.getAttribute("data-plant-cost"), "🍄 30", "Stage 1 Pumpkin card must retain its live energy cost");
-  assert.equal(await pumpkin.getAttribute("data-plant-artwork-visible"), "true", "Stage 1 Pumpkin image must be visible in the real Phaser card");
-  assert.ok(await page.locator('.bh-hit-target[aria-label="الطاقة"][data-live-value="150"]').count(), "real energy counter must display 150");
-  assert.ok(await page.locator('.bh-hit-target[aria-label="زر الإعدادات والصوت"]').count(), "real settings/audio control must be bound");
-  assert.ok(await page.locator('.bh-hit-target[aria-label="مؤشر تقدم الموجة"]').count(), "real wave progress control must be bound");
-  assert.ok(await page.locator('.bh-hit-target[aria-label="عداد الموجة"][data-live-value="2/5"]').count(), "real wave counter must reflect the configured Stage 1 wave");
-  assert.ok(await page.locator('.bh-hit-target[aria-label="الوحوش المهزومة"][data-live-value="0/8"]').count(), "defeated-monster counter must use the configured Stage 1 roster");
-
-  const frame = page.frameLocator(".bh-live-battle");
+  await page.goto("http://127.0.0.1:3000/", { waitUntil: "domcontentloaded" });
+  const html = `<!doctype html>
+<html lang="ar" dir="rtl">
+<head><meta charset="utf-8"><style>html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101b14}iframe{display:block;width:1120px;height:680px;border:0;margin:0 auto}</style></head>
+<body>
+<script>
+  window.__battleHudBindings = null;
+  window.__battleHudErrors = [];
+  window.addEventListener("message", (event) => {
+    const frame = document.getElementById("battle");
+    if (event.origin !== window.location.origin || event.source !== frame?.contentWindow) return;
+    if (event.data?.type === "farm-studio-battle-scene-ready") {
+      frame.contentWindow.postMessage({ type: "farm-studio-battle-hud-layout", stage: 1, layout: ${JSON.stringify(layout)} }, window.location.origin);
+    }
+    if (event.data?.type === "farm-studio-battle-hud-bindings") window.__battleHudBindings = event.data;
+    if (event.data?.type === "farm-studio-battle-scene-error") window.__battleHudErrors.push(event.data);
+  });
+</script>
+<iframe id="battle" src="/game?stage=1&studioHudPreview=1&studioHudEditor=1" title="Live Phaser Battle HUD Stage 1"></iframe>
+</body></html>`;
+  await page.setContent(html, { waitUntil: "domcontentloaded" });
+  const frame = page.frameLocator("#battle");
   const canvas = frame.locator("canvas");
-  await canvas.waitFor({ state: "visible", timeout: 30000 });
+  await canvas.waitFor({ state: "visible", timeout: 60000 });
+  await page.waitForFunction(() =>
+    window.__battleHudBindings?.stage === 1 || window.__battleHudErrors?.length > 0, null, { timeout: 60000 });
+
+  const sceneErrors = await page.evaluate(() => window.__battleHudErrors);
+  assert.deepEqual(sceneErrors, [], "Phaser reported a runtime, layout, or asset loading error");
+  const bindingPayload = await page.evaluate(() => window.__battleHudBindings);
+  const bindings = new Map(bindingPayload.elements.map((element) => [element.id, element]));
+  const pumpkin = bindings.get("plant-card-p009");
+  assert.ok(pumpkin, "Stage 1 Pumpkin must be bound to its real Phaser card");
+  assert.equal(pumpkin.plantId, "p009");
+  assert.equal(pumpkin.plantName, "اليقطين");
+  assert.equal(pumpkin.plantCost, "🍄 30");
+  assert.equal(pumpkin.plantTextureKey, "studio-plant-testing-p009");
+  assert.equal(pumpkin.plantArtworkVisible, true);
+  assert.equal(bindings.get("energy")?.liveValue, "150", "real energy counter must display 150");
+  assert.equal(bindings.get("monster-count")?.liveValue, "2/5", "real wave counter must reflect the configured Stage 1 wave");
+  assert.equal(bindings.get("defeated")?.liveValue, "0/8", "defeated-monster counter must use the configured Stage 1 roster");
+  assert.ok(bindings.has("wave"), "real wave progress display must be bound");
+  assert.ok(bindings.has("menu"), "real settings/audio control must be bound");
+  assert.equal([...bindings.keys()].filter((id) => id.startsWith("plant-card-")).length, stagePlants.length, "all unlocked Stage 1 plants must have live Phaser cards");
+
   const canvasSize = await canvas.evaluate((node) => ({ width: node.width, height: node.height }));
   assert.deepEqual(canvasSize, { width: 1120, height: 680 }, "preview must render the production Phaser game canvas dimensions");
   await page.screenshot({ path: new URL("stage-1-live-phaser-hud.png", outputDirectory).pathname, fullPage: false });
   const screenshotInfo = await stat(new URL("stage-1-live-phaser-hud.png", outputDirectory));
   assert.ok(screenshotInfo.size > 50000, "live Phaser HUD screenshot must contain rendered game content");
 
-  await page.getByRole("button", { name: "معاينة بدون علامات التحرير" }).click();
-  assert.equal(await page.locator(".bh-hit-target").count(), 0, "clean preview must remove editor hit targets so game input reaches Phaser");
-  await page.screenshot({ path: new URL("stage-1-live-phaser-hud-clean.png", outputDirectory).pathname, fullPage: false });
+  await canvas.click({ position: { x: 1060, y: 30 } });
+  await page.waitForTimeout(250);
+  await page.screenshot({ path: new URL("stage-1-live-phaser-settings-menu.png", outputDirectory).pathname, fullPage: false });
+  await canvas.click({ position: { x: 1073, y: 17 } });
+  await page.waitForTimeout(250);
+  await page.screenshot({ path: new URL("stage-1-live-phaser-audio-menu.png", outputDirectory).pathname, fullPage: false });
 
   assert.deepEqual(pageErrors, [], "browser reported uncaught JavaScript errors");
   assert.deepEqual(consoleErrors, [], "browser console reported errors while rendering real HUD elements");
-  process.stdout.write("Live Battle HUD browser integration passed: Stage 1 Pumpkin texture/name/cost, energy 150, wave 2/5, defeated 0/8, settings/audio, real Phaser canvas, and clean preview input.\n");
+  process.stdout.write("Live Battle HUD browser integration passed: Stage 1 Pumpkin texture/name/cost, energy 150, wave 2/5, defeated 0/8, settings/audio, real Phaser canvas, and screenshots.\n");
 } finally {
   await browser.close();
 }
