@@ -23,6 +23,7 @@ test("battle HUD saves local drafts locally and production drafts to the Studio 
  assert.match(route,/persistLocalAssets\(files\)/);
  assert.match(route,/published:false/);
  assert.match(route,/storage:"studio-source"/);
+ assert.match(route,/getStudioStorageDriver\(\)!=="local"\)/);
  assert.doesNotMatch(route,/const current=await readAll\(\)/);
  assert.match(route,/searchParams\.get\("asset"\)/);
  assert.ok(route.includes("/assets/studio/battle-hud/"));
@@ -77,6 +78,7 @@ test("Battle HUD editor saves preview drafts to IndexedDB without a GitHub reque
  assert.match(store,/indexedDB\.open/);
  assert.match(store,/objectStore\(STORE\)\.put/);
  assert.match(store,/export async function loadBattleHudDraft/);
+ assert.match(store,/export async function clearBattleHudDraft/);
  assert.match(editor,/saveBattleHudDraft\(\{version:1,layouts,headSha\}\)/);
  assert.match(editor,/loadBattleHudDraft\(\)/);
  assert.doesNotMatch(editor,/fetch\("\/api\/studio\/battle-hud",\{method:"PUT"/);
