@@ -190,3 +190,43 @@ export async function PUT(req){
   return NextResponse.json({ok:true,stage,sha:result.sha,headSha:result.commitSha,commitSha:result.commitSha,layouts,storage:"studio-source",published:false});
  }catch(error){return NextResponse.json({error:error.message||"تعذر حفظ تصميم شاشة المعركة."},{status:error.code==="STUDIO_WRITE_CONFLICT"?409:503});}
 }
+
+export async function POST(req){
+ if(!authorized(req))return NextResponse.json({error:"يلزم تسجيل الدخول إلى Studio."},{status:401});
+ try{
+  const body=await req.json();
+  if(body.operation!=="sync-local-draft"||!body.layouts||typeof body.layouts!=="object"||Array.isArray(body.layouts))return NextResponse.json({error:"بيانات مزامنة المسودة غير صالحة."},{status:400});
+  if(!/^[a-f0-9]{40}$/i.test(String(body.headSha||"")))return NextResponse.json({error:"لا توجد نسخة مصدر موثوقة للمقارنة. أعد تحميل التصميم من Studio."},{status:409});
+  const layouts={},files=[];
+  for(const [key,value] of Object.entries(body.layouts)){
+   const stage=stageOf(key);
+   if(!stage||!value||!Array.isArray(value.elements)||value.elements.length>100)return NextResponse.json({error:"تخطيط إحدى المراحل غير صالح: "+key},{status:400});
+   const layout={...value,stage,version:1};
+   const background=imageData(layout.background);
+   if(layout.background&& !background&&!storedAssetPath(layout.background))throw new Error("صورة خلفية المرحلة "+stage+" غير صالحة.");
+   if(background){
+    const digest=createHash("sha256").update(Buffer.from(background.content,"base64")).digest("hex").slice(0,16);
+    const name="background-"+digest+"."+background.extension;
+    files.push({path:"web/public/assets/studio/battle-hud/stage-"+stage+"/"+name,content:background.content,encoding:"base64"});
+    layout.background="/assets/studio/battle-hud/stage-"+stage+"/"+name;
+   }else if(layout.background)layout.background=storedAssetPath(layout.background);
+   layout.elements=layout.elements.map((item,index)=>{
+    if(!item||typeof item.id!=="string"||item.id.length>120||![item.x,item.y,item.width,item.height,item.rotation,item.z,item.opacity].every(Number.isFinite)||item.width<1||item.height<1||item.width>4000||item.height>4000||item.x<0||item.x>1120||item.y<0||item.y>700||item.opacity<0||item.opacity>1||typeof item.visible!=="boolean")throw new Error("يوجد عنصر غير صالح في المرحلة "+stage+".");
+    if(item.id.startsWith("custom-button-")&& !["pause","settings","speed","audio","journal","inventory","plants","phases","monsters"].includes(item.action))throw new Error("وظيفة زر غير مدعومة في المرحلة "+stage+".");
+    const asset=imageData(item.asset);
+    if(asset){
+     const digest=createHash("sha256").update(Buffer.from(asset.content,"base64")).digest("hex").slice(0,16);
+     const name=index+"-"+digest+"."+asset.extension;
+     files.push({path:"web/public/assets/studio/battle-hud/stage-"+stage+"/elements/"+name,content:asset.content,encoding:"base64"});
+     return {...item,asset:"/assets/studio/battle-hud/stage-"+stage+"/elements/"+name};
+    }
+    if(item.asset&&!storedAssetPath(item.asset))throw new Error("مسار صورة العنصر غير صالح في المرحلة "+stage+".");
+    return item.asset?{...item,asset:storedAssetPath(item.asset)}:item;
+   });
+   layouts[String(stage)]=layout;
+  }
+  if(!Object.keys(layouts).length)return NextResponse.json({error:"المسودة المحلية فارغة."},{status:400});
+  const result=await writeGitTree(body.headSha,layouts,files);
+  return NextResponse.json({ok:true,storage:"studio-source",published:false,headSha:result.commitSha,layouts,syncedStages:Object.keys(layouts).length,syncedFiles:files.length});
+ }catch(error){return NextResponse.json({error:error.message||"تعذرت مزامنة المسودة المحلية."},{status:error.code==="STUDIO_WRITE_CONFLICT"?409:503});}
+}
