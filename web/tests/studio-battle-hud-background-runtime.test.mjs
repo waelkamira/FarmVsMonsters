@@ -10,7 +10,7 @@ test("uploaded stage background is decoded before being applied to the active ba
  assert.match(scene,/URL\.createObjectURL\(blob\)/);
  assert.match(scene,/URL\.revokeObjectURL\(objectUrl\)/);
  assert.match(scene,/Stage background request failed:/);
- assert.match(scene,/status=" \+ assetResponse\.status/);
+ assert.match(scene,/HTTP " \+ assetResponse\.status/);
  assert.match(scene,/response=" \+ \(responseText \|\| "<empty response body>"\)/);
  assert.match(scene,/Stage background response is not a usable image/);
  assert.match(scene,/Browser could not decode stage background image/);
