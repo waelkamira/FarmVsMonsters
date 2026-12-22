@@ -37,6 +37,7 @@ export default function ReleaseCenterClient(){
   <header className="rc-header"><div><small>FARM VS MONSTERS · STUDIO</small><h1>مركز الإصدار</h1><p>انشر آخر تعديلات Studio للاعبين مباشرة بعد التحقق التلقائي.</p></div><Link href="/studio">العودة إلى Studio</Link></header>
   {loading&&!data?<div className="rc-panel">جارٍ قراءة الفروع والإصدارات…</div>:null}
   {error&&<div className="rc-error">{error}</div>}
+  <button className="rc-secondary" disabled={busy} onClick={syncLocalDrafts}>{busy?"جارٍ مزامنة المسودة…":"مزامنة مسودة شاشة المعركة المحفوظة محلياً"}</button>
   {data&&<>
    <section className="rc-branches">
     <article><small>نسخة اللاعبين · main</small><b>{data.production.sha.slice(0,12)}</b><span>الإصدار الحالي</span></article>
@@ -49,7 +50,6 @@ export default function ReleaseCenterClient(){
    <section className="rc-panel"><div className="rc-heading"><div><small>02 · VALIDATION GATE</small><h2>التحقق التلقائي</h2></div><span className="rc-note">يُنفذ في GitHub Actions قبل ترقية main</span></div>
     <p>عند النشر يأخذ النظام آخر commit من studio/assets، ويدمجه فوق main الحالي دون حذف تحديثاته، ثم يشغّل الاختبارات وLint وBuild. أي فشل يمنع وصول التغييرات للاعبين.</p>
     {latestRun&&<div className="rc-run"><b>{statusText[latestRun.status]||latestRun.status} · {latestRun.conclusion?statusText[latestRun.conclusion]||latestRun.conclusion:"بانتظار النتيجة"}</b><span>{date(latestRun.createdAt)}</span><a href={latestRun.url} target="_blank" rel="noreferrer">تفاصيل التحقق</a></div>}
-    <button className="rc-secondary" disabled={busy||loading} onClick={syncLocalDrafts}>{busy?"جارٍ مزامنة المسودة…":"مزامنة مسودة شاشة المعركة المحفوظة محلياً"}</button>
     <button disabled={busy||loading||data.ahead===0||data.changes.length===0} onClick={()=>start("publish")}>{busy?"جارٍ الإرسال…":"نشر آخر التعديلات للاعبين"}</button>
     <small className="rc-hint">احفظ التصميم محلياً وعاينه أولاً، ثم نفّذ المزامنة هنا. لا تصل أي تغييرات إلى اللاعبين إلا بعد تشغيل بوابة الاختبار والبناء بنجاح.</small>
     {data.ahead===0&&<small className="rc-hint">لا توجد commits جديدة لإصدارها.</small>}
