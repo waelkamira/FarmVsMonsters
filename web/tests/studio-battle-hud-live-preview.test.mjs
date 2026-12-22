@@ -5,6 +5,7 @@ const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
 const battle = read("../game/scenes/BattleScene.js");
 const editor = read("../app/studio/battle-hud/BattleHudEditor.jsx");
 const game = read("../app/game/page.js");
+const phaser = read("../game/PhaserGame.jsx");
 test("Battle HUD editor can test the saved local stage draft in the real battle scene", () => {
   assert.match(editor, /اختبار في المعركة/);
   assert.match(editor, /studioHudPreview=1/);
