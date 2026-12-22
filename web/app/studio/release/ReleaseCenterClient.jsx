@@ -2,7 +2,7 @@
 import {useCallback,useEffect,useState} from "react";
 import Link from "next/link";
 import "./release.css";
-import { clearBattleHudDraft, loadBattleHudDraft } from "../../../../game/studio/battleHudDraftStore.mjs";
+import { clearBattleHudDraft, loadBattleHudDraft } from "../../../game/studio/battleHudDraftStore.mjs";
 const statusText={queued:"في الانتظار",in_progress:"جارٍ التنفيذ",completed:"اكتمل",success:"نجح",failure:"فشل",cancelled:"أُلغي",timed_out:"انتهت المهلة"};
 const categoryOrder=["محتوى Studio","المراحل","الواجهة","ملفات وأصول","الكود والإعدادات"];
 function date(value){return value?new Date(value).toLocaleString("ar",{dateStyle:"medium",timeStyle:"short"}):"—";}
