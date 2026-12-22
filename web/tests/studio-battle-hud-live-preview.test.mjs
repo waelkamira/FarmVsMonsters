@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { INITIAL_ENERGY } from "../game/rules/phaseOneRules.mjs";
 const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
 const battle = read("../game/scenes/BattleScene.js");
 const editor = read("../app/studio/battle-hud/BattleHudEditor.jsx");
@@ -182,4 +183,17 @@ test("missing stage plant textures and uploaded HUD image decode failures reach 
   assert.match(battle, /phase: "asset-load"/);
   assert.match(battle, /Uploaded HUD image failed to load/);
   assert.match(editor, /farm-studio-battle-scene-error/);
+});
+
+test("editor preview reads the real initial energy and configured stage wave state", () => {
+  const stageOne = stageConfig.stages["1"];
+  const expectedWaveCount = Math.max(1, ...stageOne.monsters.map((entry) => Math.max(1, Number(entry.wave) || 1)));
+  const expectedMonsterCount = stageOne.monsters.reduce((sum, entry) => sum + Math.max(1, Number(entry.count) || 1), 0);
+  assert.equal(INITIAL_ENERGY, 150);
+  assert.equal(expectedWaveCount, 5);
+  assert.equal(expectedMonsterCount, 8);
+  assert.match(battle, /this\.energy = INITIAL_ENERGY/);
+  assert.match(battle, /this\.totalWaves = this\.stageWaveCount/);
+  assert.match(battle, /this\.waveText\.setText\(Math\.min\(this\.wave, this\.totalWaves\) \+ "\/" \+ this\.totalWaves\)/);
+  assert.match(battle, /this\.energyValueText\) this\.energyValueText\.setText\(String\(this\.energy\)\)/);
 });
