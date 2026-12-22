@@ -156,6 +156,15 @@ async function applyStudioBattleHudLayout(scene, overrideLayout = null) {
     if (applyVersion !== scene.studioHudLayoutApplyVersion) return;
     const elements = Array.isArray(activeLayout.elements) ? activeLayout.elements : [];
     const backgroundAsset = activeLayout.background;
+    const reportStudioHudError = (phase, message) => {
+      if (!studioPreview || new URLSearchParams(window.location.search).get("studioHudEditor") !== "1" || window.parent === window) return;
+      window.parent.postMessage({
+        type: "farm-studio-battle-scene-error",
+        stage: scene.stageNumber,
+        phase,
+        message: String(message || "Unknown HUD asset error").slice(0, 240)
+      }, window.location.origin);
+    };
     if (typeof backgroundAsset === "string" && ((backgroundAsset.startsWith("data:image/") && backgroundAsset.includes(";base64,")) || ((backgroundAsset.startsWith("/assets/") || backgroundAsset.startsWith("/api/studio/assets?preview=") || backgroundAsset.startsWith("/api/studio/battle-hud?asset=")) && !backgroundAsset.includes("..")))) {
       if (scene.studioHudBackgroundSource !== backgroundAsset) {
         scene.studioHudBackgroundVersion = (scene.studioHudBackgroundVersion || 0) + 1;
@@ -178,24 +187,19 @@ async function applyStudioBattleHudLayout(scene, overrideLayout = null) {
             : await fetch(backgroundAsset, { cache: "no-store", credentials: "same-origin" });
           if (assetResponse && !assetResponse.ok) {
             const responseText = (await assetResponse.text()).slice(0, 240);
-            console.error(
-              "[BattleHUD] Stage background request failed: " +
-              "stage=" + scene.stageNumber +
-              " url=" + backgroundAsset +
-              " status=" + assetResponse.status +
-              " statusText=" + (assetResponse.statusText || "unknown") +
-              " contentType=" + (assetResponse.headers.get("content-type") || "missing") +
-              " response=" + (responseText || "<empty response body>")
-            );
+            const message = "Stage background request failed: HTTP " + assetResponse.status + " " +
+              (assetResponse.statusText || "unknown") + "; content-type=" +
+              (assetResponse.headers.get("content-type") || "missing") + "; response=" +
+              (responseText || "<empty response body>");
+            console.error("[BattleHUD] " + message, { stage: scene.stageNumber, url: backgroundAsset });
+            reportStudioHudError("stage-background-http", message);
           } else {
             const blob = assetResponse ? await assetResponse.blob() : null;
             const contentType = blob?.type || backgroundAsset.slice(5, backgroundAsset.indexOf(";"));
             if (blob && (!contentType.startsWith("image/") || blob.size === 0)) {
-              console.error("[BattleHUD] Stage background response is not a usable image", {
-                stage: scene.stageNumber,
-                contentType,
-                bytes: blob.size
-              });
+              const message = "Stage background response is not a usable image (" + contentType + ", " + blob.size + " bytes).";
+              console.error("[BattleHUD] " + message, { stage: scene.stageNumber });
+              reportStudioHudError("stage-background-response", message);
             } else {
               const image = new Image();
               const objectUrl = blob ? URL.createObjectURL(blob) : backgroundAsset;
@@ -207,21 +211,21 @@ async function applyStudioBattleHudLayout(scene, overrideLayout = null) {
               };
               image.onerror = () => {
                 if (blob) URL.revokeObjectURL(objectUrl);
-                console.error("[BattleHUD] Browser could not decode stage background image", {
+                const message = "Browser could not decode stage background image (" + contentType + ").";
+                console.error("[BattleHUD] " + message, {
                   stage: scene.stageNumber,
-                  contentType,
                   bytes: blob?.size ?? null,
                   source: blob ? "fetched-blob" : "data-url"
                 });
+                reportStudioHudError("stage-background-decode", message);
               };
               image.src = objectUrl;
             }
           }
         } catch (error) {
-          console.error("[BattleHUD] Stage background loading failed", {
-            stage: scene.stageNumber,
-            message: error?.message || String(error)
-          });
+          const message = "Stage background loading failed: " + (error?.message || String(error));
+          console.error("[BattleHUD] " + message, { stage: scene.stageNumber });
+          reportStudioHudError("stage-background-fetch", message);
         }
       } else {
         applyBackground();
