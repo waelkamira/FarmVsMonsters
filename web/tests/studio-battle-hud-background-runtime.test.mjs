@@ -16,6 +16,7 @@ test("battle HUD layout API stores uploaded backgrounds as separate assets and s
  assert.match(route,/writeLocalJsonAtomically\(localLayoutPath\(\),layouts,current\.sha/);
  assert.match(route,/persistLocalAssets\(files\)/);
  assert.match(route,/published:false/);
+ assert.match(route,/writeGitTree\(body\.headSha,layouts,files\)/);
  assert.match(route,/searchParams\.get\("asset"\)/);
  assert.match(route,/new NextResponse\(bytes/);
 });
