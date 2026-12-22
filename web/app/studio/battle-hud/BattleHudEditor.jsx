@@ -60,8 +60,8 @@ export default function BattleHudEditor(){
    if(plants.length!==stagePlants.length&&!assetWarning)assetWarning="بعض نباتات المرحلة لا تتوفر أصولها في مكتبة Studio.";
    setPlantCards(plants);
    const remoteLayout=layoutPayload?.layout;
-   const draftChangedStages=Array.isArray(draft?.changedStages)?draft.changedStages:Object.keys(draft?.layouts||{});const draftLayout=draftChangedStages.includes(String(n))?draft?.layouts?.[String(n)]:null;
-   const sourceLayout=draftLayout||remoteLayout;
+   const draftChangedStages=Array.isArray(draft?.changedStages)?draft.changedStages:Object.keys(draft?.layouts||{});const draftLayout=draft?.layouts?.[String(n)];
+   const sourceLayout=layoutPayload?(draftChangedStages.includes(String(n))?(draftLayout||remoteLayout):remoteLayout):(draftLayout||remoteLayout);
    const rawLayout=sourceLayout?.elements?.length||sourceLayout?.background?{...initial(),...sourceLayout}:{...initial(),stage:n};
    const elements=stageDataAvailable?[...(rawLayout.elements||[]).filter(item=>!item.id.startsWith("plant-card-")),...buildPlantCardElements(plants,rawLayout.elements||[])]:[...(rawLayout.elements||[])];
    const layout={...rawLayout,elements};
