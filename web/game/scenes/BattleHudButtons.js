@@ -10,7 +10,6 @@ export const BATTLE_HUD_BUTTONS = Object.freeze([
   { key: "pauseControl", label: "pause", y: 52 },
   { key: "settingsControl", label: "settings", y: 124 },
   { key: "speedControl", label: "speed", y: 196 },
-  { key: "audioButton", label: "audio", y: 268 },
   { key: "collectionMenuControl", label: "farm-journal", y: 340 },
   { key: "inventoryControl", label: "inventory", y: 412 },
   { key: "quickPlantsButton", label: "plants", y: 484 },
@@ -44,7 +43,7 @@ export function layoutBattleHudButtons(scene) {
   }
   if (scene.audioMenu?.active) scene.audioMenu.setPosition(930, 350);
   scene.audioMenuBounds = { left: 770, right: 1080, top: 190, bottom: 480 };
-  scene.audioButtonBounds = { left: 1020, right: 1100, top: 0, bottom: 70 };
+  scene.audioButtonBounds = { left: 1062, right: 1084, top: 6, bottom: 28 };
   return scene.battleMenuControl?.active ? ["battleMenuControl"] : [];
 }
 
@@ -103,12 +102,28 @@ function createBattleMenuControl() {
   const shadow = this.add.circle(0, 3, 23, 0x0b2919, 0.34);
   const ring = this.add.circle(0, 0, 21, 0x8bcf91, 0.28).setStrokeStyle(1.5, 0xe7ffe5, 0.88);
   const face = this.add.circle(0, 0, 17, 0x397b4e, 0.92).setStrokeStyle(1, 0xc8edc6, 0.78);
-  const glyph = this.add.text(0, -6, "☰", { fontFamily: "Arial", fontSize: "18px", color: "#f4fff1", fontStyle: "bold" }).setOrigin(0.5);
-  const menuLabel = this.add.text(0, 12, "MENU", { fontFamily: "Arial", fontSize: "8px", color: "#f4fff1", fontStyle: "bold", letterSpacing: 1 }).setOrigin(0.5);
-  trigger.add([shadow, ring, face, glyph, menuLabel]);
+  const glyph = this.add.text(0, -6, "⚙", { fontFamily: "Arial", fontSize: "18px", color: "#f4fff1", fontStyle: "bold" }).setOrigin(0.5);
+  const menuLabel = this.add.text(0, 12, "SETTINGS", { fontFamily: "Arial", fontSize: "7px", color: "#f4fff1", fontStyle: "bold", letterSpacing: 0.5 }).setOrigin(0.5);
+  const audioBadge = this.add.circle(13, -13, 9, 0x174b30, 0.98).setStrokeStyle(1.2, 0xf0fff0, 0.96);
+  const speaker = this.add.graphics();
+  speaker.fillStyle(0xf4fff2, 1);
+  speaker.fillRoundedRect(8, -16, 4, 7, 1);
+  speaker.fillTriangle(11, -16, 17, -19, 17, -5);
+  speaker.lineStyle(1.4, 0xf4fff2, 1);
+  speaker.beginPath();
+  speaker.arc(14, -12.5, 5, -0.82, 0.82, false);
+  speaker.strokePath();
+  trigger.add([shadow, ring, face, glyph, menuLabel, audioBadge, speaker]);
   setTouchTarget(face, 76, 76);
+  setTouchTarget(audioBadge, 22, 22);
   face.on("pointerover", () => { face.setFillStyle(0x65a96f, 1); trigger.setScale(1.06); });
   face.on("pointerout", () => { face.setFillStyle(0x397b4e, 0.92); trigger.setScale(1); });
+  audioBadge.on("pointerover", () => audioBadge.setFillStyle(0x2d7046, 1));
+  audioBadge.on("pointerout", () => audioBadge.setFillStyle(0x174b30, 0.98));
+  audioBadge.on("pointerdown", () => {
+    if (this.audioMenuOpen) this.closeAudioMenu();
+    else this.openAudioMenu();
+  });
   face.on("pointerdown", () => {
     this.battleMenuSuppressPointer = true;
     if (this.battleMenuOpen) this.closeBattleMenu();
@@ -189,27 +204,7 @@ function createAudioControls() {
     });
     this.input.on("pointerup", () => { this.activeAudioSlider = null; });
 
-    this.audioButton = this.add.container(1100, 27).setDepth(52);
-    const buttonHalo = this.add.circle(0, 2, 20, 0x123b25, 0.2);
-    const buttonBackground = this.add.circle(0, 0, 17, 0x65b77b, 0.78).setStrokeStyle(1.5, 0xf0fff0, 0.92);
-    const buttonHighlight = this.add.arc(0, -1, 13, 205, 335, false, 0xffffff, 0.28).setStrokeStyle(3, 0xffffff, 0.34);
-    const speaker = this.add.graphics();
-    speaker.fillStyle(0x174b30, 1);
-    speaker.fillRoundedRect(-11, -6, 7, 12, 2);
-    speaker.fillTriangle(-5, -7, 5, -14, 5, 14);
-    speaker.fillTriangle(-5, 7, 5, 14, 5, -14);
-    speaker.lineStyle(2, 0x174b30, 1);
-    speaker.beginPath();
-    speaker.arc(3, 0, 10, -0.85, 0.85, false);
-    speaker.strokePath();
-    this.audioButton.add([buttonHalo, buttonBackground, buttonHighlight, speaker]);
-    setTouchTarget(buttonBackground);
-    buttonBackground.on("pointerover", () => buttonBackground.setFillStyle(0x9bdda7, 0.92));
-    buttonBackground.on("pointerout", () => buttonBackground.setFillStyle(0x65b77b, 0.78));
-    buttonBackground.on("pointerdown", () => {
-      if (this.audioMenuOpen) this.closeAudioMenu();
-      else this.openAudioMenu();
-    });
+
 
     this.input.on("pointerdown", (pointer) => {
       if (!this.audioMenuOpen) return;

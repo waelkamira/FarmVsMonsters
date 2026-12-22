@@ -241,7 +241,7 @@ async function applyStudioBattleHudLayout(scene, overrideLayout = null) {
       wave: [scene.waveProgressFrame, scene.waveProgressTrack, scene.waveProgressFill, scene.waveProgressMarker, scene.waveProgressLabel],
       "monster-count": [scene.waveIcon, scene.waveBadge, scene.waveNumberLabel, scene.waveText],
       "plant-tray": [scene.seedPacketTray], instruction: [scene.battleInstructionHint], message: [scene.messageText],
-      farmer: [scene.caveman], menu: [scene.battleMenuControl], audio: [scene.audioButton]
+      farmer: [scene.caveman], menu: [scene.battleMenuControl], audio: []
     };
     const plantCards = Object.values(scene.plantCardsByType || {});
     const invoke = {
@@ -1596,11 +1596,7 @@ export default class BattleScene extends Scene {
     // All battle information shares one aligned top row. Plant selection cards
     // are intentionally created separately and retain their existing layout.
     const barY = 30;
-    // A single carved-wood/gold rail visually unifies the live counters without
-    // replacing any of the real, independently updating HUD controls.
-    this.add.rectangle(560, barY, 1084, 52, 0x56351f, 0.82)
-      .setStrokeStyle(3, 0xe7c36e, 0.92).setDepth(40);
-    this.add.rectangle(560, barY - 19, 1068, 10, 0xffe6a1, 0.09).setDepth(41);
+    // Live counters keep their individual green-glass frames; no enclosing brown rail.
     const glass = (x, width) => {
       this.add.rectangle(x, barY, width, 42, 0x24583b, 0.78)
         .setStrokeStyle(1.4, 0xdaf4d6, 0.72).setDepth(42);

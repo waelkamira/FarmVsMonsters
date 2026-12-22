@@ -18,13 +18,15 @@ test("all battle action buttons are positioned by the centralized right-column l
   const hud = readFileSync(new URL("../game/scenes/BattleHudButtons.js", import.meta.url), "utf8");
   assert.match(scene, /createBattleHudButtons\(this,\s*translate\)/);
   assert.match(hud, /BATTLE_HUD_BUTTONS/);
-  for (const key of ["pauseControl", "settingsControl", "speedControl", "audioButton", "collectionMenuControl", "inventoryControl", "quickPlantsButton", "quickAdventuresButton", "quickMonstersButton"]) {
+  for (const key of ["pauseControl", "settingsControl", "speedControl", "collectionMenuControl", "inventoryControl", "quickPlantsButton", "quickAdventuresButton", "quickMonstersButton"]) {
     assert.match(hud, new RegExp(`key: "${key}"`));
   }
   assert.match(hud, /BATTLE_HUD_BUTTON_X = 1060/);
   assert.match(hud, /function createBattleMenuControl\(\)/);
   assert.match(hud, /function openBattleMenu\(\)/);
   assert.match(hud, /audioButtonBounds/);
+  assert.match(hud, /const audioBadge = this\.add\.circle\(13, -13, 9/);
+  assert.match(hud, /trigger\.add\(\[shadow, ring, face, glyph, menuLabel, audioBadge, speaker\]\)/);
   assert.match(hud, /scene\.createBattleMenuControl\(\)/);
   assert.doesNotMatch(scene, /quickCollectionDock|0x6b4929/);
 });

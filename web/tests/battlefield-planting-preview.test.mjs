@@ -30,7 +30,7 @@ test("battlefield shows calibrated soil-cell boundaries without adding a baked s
   assert.match(drawGrid, /GRID_NODES\[row\]\[col \+ 1\]/);
   assert.match(drawGrid, /GRID_NODES\[row \+ 1\]\[col\]/);
   assert.match(drawGrid, /lineBetween\(/);
-  assert.match(scene, /this\.add\.rectangle\(560, barY, 1084, 52, 0x56351f, 0\.82\)/);
+  assert.doesNotMatch(scene, /0x56351f|0xe7c36e, 0\.92\)\.setDepth\(40\)/);
   assert.match(scene, /this\.input\.on\("gameout"/);
 });
 
