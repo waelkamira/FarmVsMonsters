@@ -29,3 +29,6 @@
 .bh-object.bh-hit-target.bh-preview-mode{pointer-events:none!important;border-color:transparent!important;background:transparent!important;box-shadow:none!important}
 .bh-object.bh-hit-target .bh-resize-handle{pointer-events:auto}
 .bh-stage-top span{color:#b6efaa}
+
+.bh-preview-error{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 14px;border-bottom:1px solid #9a493b;background:#3a211d;color:#ffd9cf;font-size:13px}
+.bh-preview-error button{flex:none;border:1px solid #c58b58;border-radius:7px;padding:7px 11px;background:#57351f;color:#fff0d6;cursor:pointer}
