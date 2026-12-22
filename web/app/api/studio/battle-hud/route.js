@@ -1,10 +1,19 @@
 import {NextResponse} from "next/server";
 import {createHash} from "node:crypto";
+import {mkdir,readFile,writeFile} from "node:fs/promises";
+import path from "node:path";
+import {readLocalJsonSnapshot,writeLocalJsonAtomically} from "../../../../game/studio/localJsonStore.mjs";
+import {getStudioStorageDriver} from "../../../../game/studio/storageDriver.mjs";
 import {verifyStudioSession} from "../../../../game/studio/signedSession.mjs";
 export const runtime="nodejs";
 export const dynamic="force-dynamic";
 const COOKIE="fvm_studio_session";
 const FILE="web/game/data/battleHudLayouts.json";
+const localLayoutPath=()=>path.join(process.cwd(),"game/data/battleHudLayouts.json");
+const localPublicRoot=()=>path.join(process.cwd(),"public");
+const DEFAULT_LAYOUTS={};
+async function readLocalLayouts(){const snapshot=await readLocalJsonSnapshot(localLayoutPath(),DEFAULT_LAYOUTS);return {layouts:snapshot.value,sha:snapshot.sha,headSha:null};}
+async function persistLocalAssets(files){for(const file of files){const relative=file.path.replace(/^web\\//,"");const target=path.resolve(process.cwd(),relative);const root=path.resolve(process.cwd(),"public");if(!target.startsWith(root+path.sep))throw new Error("مسار ملف محلي غير صالح.");await mkdir(path.dirname(target),{recursive:true});const bytes=Buffer.from(file.content,"base64");try{await writeFile(target,bytes,{flag:"wx"});}catch(error){if(error.code!=="EEXIST")throw error;const existing=await readFile(target);if(!existing.equals(bytes))throw new Error("يوجد ملف مختلف في مسار صورة شاشة المعركة نفسه.");}}}
 const authorized=req=>verifyStudioSession(process.env.STUDIO_SESSION_SECRET||"",req.cookies.get(COOKIE)?.value||"");
 const stageOf=value=>Number.isInteger(Number(value))&&Number(value)>=1&&Number(value)<=100?Number(value):0;
 const branch=()=>process.env.STUDIO_GITHUB_BRANCH||"studio/assets";
@@ -110,23 +119,32 @@ export async function GET(req){
   const contentType=({png:"image/png",jpg:"image/jpeg",jpeg:"image/jpeg",webp:"image/webp",gif:"image/gif",svg:"image/svg+xml"})[extension];
   if(!contentType)return NextResponse.json({error:"نوع صورة شاشة المعركة غير مدعوم."},{status:415});
   try{
-   if(!process.env.STUDIO_GITHUB_TOKEN)throw new Error("STUDIO_GITHUB_TOKEN is required.");
-   const response=await fetch(api("/contents/web/public"+assetPath+"?ref="+encodeURIComponent(branch())),{headers:{...headers(),Accept:"application/vnd.github.raw"},cache:"no-store"});
-   if(!response.ok)return NextResponse.json({error:"تعذر تحميل صورة شاشة المعركة ("+response.status+")."},{status:response.status===404?404:502});
-   const bytes=Buffer.from(await response.arrayBuffer());
+   let bytes;
+   if(getStudioStorageDriver()==="local"){
+    const target=path.resolve(localPublicRoot(),assetPath.replace(/^\\/+/, ""));
+    const root=path.resolve(localPublicRoot());
+    if(!target.startsWith(root+path.sep))return NextResponse.json({error:"مسار صورة شاشة المعركة غير صالح."},{status:400});
+    bytes=await readFile(target);
+   }else{
+    if(!process.env.STUDIO_GITHUB_TOKEN)throw new Error("STUDIO_GITHUB_TOKEN is required.");
+    const response=await fetch(api("/contents/web/public"+assetPath+"?ref="+encodeURIComponent(branch())),{headers:{...headers(),Accept:"application/vnd.github.raw"},cache:"no-store",signal:AbortSignal.timeout(12_000)});
+    if(!response.ok)return NextResponse.json({error:"تعذر تحميل صورة شاشة المعركة ("+response.status+")."},{status:response.status===404?404:502});
+    bytes=Buffer.from(await response.arrayBuffer());
+   }
    return new NextResponse(bytes,{headers:{"Content-Type":contentType,"Cache-Control":"public, max-age=300","X-Content-Type-Options":"nosniff"}});
   }catch(error){return NextResponse.json({error:error.message||"تعذر تحميل صورة شاشة المعركة."},{status:502});}
  }
  const stage=stageOf(url.searchParams.get("stage")||1);
  if(!stage)return NextResponse.json({error:"رقم المرحلة غير صالح."},{status:400});
  try{
-  const state=await readAll();
+  const state=getStudioStorageDriver()==="local"?await readLocalLayouts():await readAll();
   const layout=state.layouts[String(stage)]||{version:1,stage,canvas:{width:1120,height:700},elements:[]};
   return NextResponse.json({layout:exposeLayoutAssets(layout),sha:state.sha},{headers:{"Cache-Control":"no-store"}});
  }catch(error){return NextResponse.json({error:error.message||"تعذر قراءة تصميم شاشة المعركة."},{status:503});}
 }
 export async function PUT(req){
  if(!authorized(req))return NextResponse.json({error:"يلزم تسجيل الدخول إلى Studio."},{status:401});
+ if(getStudioStorageDriver()!=="local")return NextResponse.json({error:"يُحفظ تصميم شاشة المعركة محلياً في بيئة Studio المحلية. استخدم مركز الإصدار لنقله بعد المعاينة والاختبار." ,code:"LOCAL_DRAFT_ONLY"},{status:403});
  try{
   const body=await req.json(),stage=stageOf(body.stage),layout=body.layout;
   if(!stage||!layout||!Array.isArray(layout.elements)||layout.elements.length>100)return NextResponse.json({error:"بيانات التصميم غير صالحة."},{status:400});
@@ -154,10 +172,13 @@ export async function PUT(req){
    if(item.asset&&!storedAssetPath(item.asset))throw new Error("مسار صورة العنصر غير صالح.");
    return item.asset?{...item,asset:storedAssetPath(item.asset)}:item;
   });
-  const current=await readAll();
-  if((body.sha||null)!==current.sha)return NextResponse.json({error:"تغير التصميم على فرع Studio. أعد تحميله قبل الحفظ."},{status:409});
+  const current=await readLocalLayouts();
+  if((body.sha||null)!==current.sha)return NextResponse.json({error:"تغير التصميم المحلي منذ تحميله. أعد تحميله قبل الحفظ."},{status:409});
   const layouts={...current.layouts,[String(stage)]:normalized};
-  const result=await writeGitTree(current.headSha,layouts,files);
-  return NextResponse.json({ok:true,stage,sha:result.sha,commitSha:result.commitSha});
+  await persistLocalAssets(files);
+  const savedSha=await writeLocalJsonAtomically(localLayoutPath(),layouts,current.sha,{conflictMessage:"تغير تصميم شاشة المعركة أثناء الحفظ. أعد تحميله ثم حاول مجدداً."});
+  const verified=await readLocalLayouts();
+  if(verified.sha!==savedSha)return NextResponse.json({error:"تعذر التحقق من الحفظ المحلي لتصميم شاشة المعركة."},{status:409});
+  return NextResponse.json({ok:true,stage,sha:verified.sha,storage:"local",published:false,syncStates:["Saved locally","Not committed","Not synced","Not published"]});
  }catch(error){return NextResponse.json({error:error.message||"تعذر حفظ تصميم شاشة المعركة."},{status:error.code==="STUDIO_WRITE_CONFLICT"?409:503});}
 }
