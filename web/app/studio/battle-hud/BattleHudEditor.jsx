@@ -14,7 +14,7 @@ const CATALOG=[
 ["farmer","شخصية المزارع","🧑‍🌾",220,500,90,130]
 ].map(([id,label,icon,x,y,width,height])=>({id,label,icon,x,y,width,height,visible:true,opacity:1,rotation:0,z:10,asset:""}));
 const clone=v=>JSON.parse(JSON.stringify(v));
-const isLegacyStandaloneAudio=id=>id==="audio"||/^audio-\\d+$/.test(id);
+const isLegacyStandaloneAudio=id=>id==="audio"||id.startsWith("audio-");
 const plantElementId=id=>"plant-card-"+String(id).replace(/[^a-zA-Z0-9_-]/g,"-");
 function buildPlantCardElements(plants,existing=[]){
  const previous=existing.filter(item=>item.id.startsWith("plant-card-"));
