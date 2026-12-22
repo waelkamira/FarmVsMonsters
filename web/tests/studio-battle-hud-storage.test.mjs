@@ -16,11 +16,14 @@ test("battle HUD reads large layout blobs when the Contents API omits inline con
 
 test("battle HUD saves layouts and uploaded images locally without writing to GitHub",()=>{
  assert.match(route,/getStudioStorageDriver\(\)==="local"/);
+ assert.match(route,/layouts:state\.layouts/);
+ assert.match(route,/body\.headSha/);
+ assert.match(route,/writeGitTree\(body\.headSha,layouts,files\)/);
  assert.match(route,/writeLocalJsonAtomically\(localLayoutPath\(\),layouts,current\.sha/);
  assert.match(route,/persistLocalAssets\(files\)/);
  assert.match(route,/published:false/);
  assert.match(route,/LOCAL_DRAFT_ONLY/);
- assert.doesNotMatch(route,/const result=await writeGitTree\(current\.headSha,layouts,files\)/);
+ assert.doesNotMatch(route,/const current=await readAll\(\)/);
  assert.match(route,/searchParams\.get\("asset"\)/);
  assert.ok(route.includes("/assets/studio/battle-hud/"));
  assert.match(route,/storedAssetPath\(normalized\.background\)/);
@@ -59,6 +62,7 @@ test("battle HUD retries transient GitHub read failures and rejects empty succes
  assert.match(route,/const retryable=!options\.method\|\|options\.method\.toUpperCase\(\)==="GET"/);
  assert.match(route,/AbortSignal\.timeout\(12_000\)/);
  assert.match(route,/empty or invalid JSON response/);
+ assert.match(route,/writeGitTree\(expectedHeadSha,layouts,files\)/);
 });
 
 test("BattleScene safely ignores empty or non-JSON HUD responses instead of throwing a JSON parse error",()=>{
