@@ -2159,3 +2159,65 @@
   .fx-atlas-character-save-all { align-items: stretch; flex-direction: column; }
   .fx-atlas-character-save-all > button { width: 100%; min-width: 0; }
 }
+
+/* Keep animation start/end and Apply controls on one row at every viewport. */
+.fx-atlas-preview--import .fx-atlas-animation-range{
+  display:grid!important;
+  grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(82px,auto)!important;
+  grid-template-rows:auto auto auto!important;
+  align-items:end!important;
+  gap:8px!important;
+  min-width:0!important;
+}
+.fx-atlas-preview--import .fx-atlas-animation-range>strong{
+  grid-column:1/-1!important;grid-row:1!important;min-width:0!important;
+}
+.fx-atlas-preview--import .fx-atlas-animation-range>label:nth-of-type(1){
+  grid-column:1!important;grid-row:2!important;min-width:0!important;
+}
+.fx-atlas-preview--import .fx-atlas-animation-range>label:nth-of-type(2){
+  grid-column:2!important;grid-row:2!important;min-width:0!important;
+}
+.fx-atlas-preview--import .fx-atlas-animation-range>label input{
+  width:100%!important;min-width:0!important;box-sizing:border-box!important;
+}
+.fx-atlas-preview--import .fx-atlas-animation-range>button{
+  grid-column:3!important;grid-row:2!important;align-self:end!important;
+  width:100%!important;min-width:0!important;height:40px!important;
+  min-height:40px!important;padding-inline:5px!important;white-space:nowrap!important;
+}
+.fx-atlas-preview--import .fx-atlas-animation-range>small{
+  grid-column:1/-1!important;grid-row:3!important;min-width:0!important;
+}
+.fx-atlas-unified-range-row>.fx-atlas-unified-range-controls{
+  display:grid!important;
+  grid-template-columns:minmax(64px,.72fr) minmax(0,1fr) minmax(0,1fr) minmax(76px,auto)!important;
+  grid-template-rows:auto!important;
+  align-items:end!important;gap:8px!important;min-width:0!important;
+}
+.fx-atlas-unified-range-controls>.fx-atlas-unified-range-name{grid-column:1!important;grid-row:1!important;min-width:0!important}
+.fx-atlas-unified-range-controls>label:nth-of-type(1){grid-column:2!important;grid-row:1!important;min-width:0!important}
+.fx-atlas-unified-range-controls>label:nth-of-type(2){grid-column:3!important;grid-row:1!important;min-width:0!important}
+.fx-atlas-unified-range-controls>button.fx-atlas-unified-range-apply{
+  grid-column:4!important;grid-row:1!important;width:100%!important;min-width:0!important;
+  height:40px!important;min-height:40px!important;white-space:nowrap!important;
+}
+@media(max-width:640px){
+  .fx-atlas-preview--import .fx-atlas-animation-range{
+    grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(58px,auto)!important;
+    gap:6px!important;
+  }
+  .fx-atlas-preview--import .fx-atlas-animation-range>button{
+    padding-inline:3px!important;font-size:11px!important;
+  }
+  .fx-atlas-unified-range-row>.fx-atlas-unified-range-controls{
+    grid-template-columns:minmax(52px,.62fr) minmax(0,1fr) minmax(0,1fr) minmax(58px,auto)!important;
+    gap:5px!important;
+  }
+  .fx-atlas-unified-range-controls>.fx-atlas-unified-range-name{
+    font-size:11px!important;white-space:normal!important;overflow-wrap:anywhere!important;
+  }
+  .fx-atlas-unified-range-controls>button.fx-atlas-unified-range-apply{
+    padding-inline:3px!important;font-size:11px!important;
+  }
+}
