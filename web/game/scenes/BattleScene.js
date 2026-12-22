@@ -155,12 +155,15 @@ async function applyStudioBattleHudLayout(scene) {
             : await fetch(backgroundAsset, { cache: "no-store", credentials: "same-origin" });
           if (assetResponse && !assetResponse.ok) {
             const responseText = (await assetResponse.text()).slice(0, 240);
-            console.error("[BattleHUD] Stage background request failed", {
-              stage: scene.stageNumber,
-              status: assetResponse.status,
-              contentType: assetResponse.headers.get("content-type"),
-              response: responseText
-            });
+            console.error(
+              "[BattleHUD] Stage background request failed: " +
+              "stage=" + scene.stageNumber +
+              " url=" + backgroundAsset +
+              " status=" + assetResponse.status +
+              " statusText=" + (assetResponse.statusText || "unknown") +
+              " contentType=" + (assetResponse.headers.get("content-type") || "missing") +
+              " response=" + (responseText || "<empty response body>")
+            );
           } else {
             const blob = assetResponse ? await assetResponse.blob() : null;
             const contentType = blob?.type || backgroundAsset.slice(5, backgroundAsset.indexOf(";"));
