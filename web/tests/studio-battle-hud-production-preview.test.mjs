@@ -4,6 +4,8 @@ import {readFileSync} from "node:fs";
 const editor=readFileSync(new URL("../app/studio/battle-hud/BattleHudEditor.jsx",import.meta.url),"utf8");
 const css=readFileSync(new URL("../app/studio/battle-hud/battle-hud-editor.css",import.meta.url),"utf8");
 const battle=readFileSync(new URL("../game/scenes/BattleScene.js",import.meta.url),"utf8");
+const game=readFileSync(new URL("../app/game/page.js",import.meta.url),"utf8");
+const phaser=readFileSync(new URL("../game/PhaserGame.jsx",import.meta.url),"utf8");
 const manifest=readFileSync(new URL("../public/assets/asset-manifest.json",import.meta.url),"utf8");
 test("the Studio preview embeds the real production Phaser scene and its stage assets",()=>{
  assert.match(editor,/className="bh-live-battle"/);
@@ -12,6 +14,8 @@ test("the Studio preview embeds the real production Phaser scene and its stage a
  assert.match(css,/\.bh-live-battle/);
  assert.match(battle,/studioQuery\.get\("studioHudPreview"\)/);
  assert.match(manifest,/farmer-idle/);
+ assert.match(game,/studioHudEditorPreview/);
+ assert.match(phaser,/fullscreenAvailable && !studioHudEditorPreview/);
 });
 test("plant cards and farmer are rendered by the game rather than editor stand-ins",()=>{
  assert.match(editor,/plant-card-/);
