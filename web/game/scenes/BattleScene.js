@@ -1786,7 +1786,9 @@ export default class BattleScene extends Scene {
       stroke: "#173f2b", strokeThickness: 3, resolution: 2,
       shadow: { offsetX: 0, offsetY: 3, color: "#102d1c", blur: 7, fill: true }
     }).setOrigin(0.5, 1).setDepth(52);
-    const instructionLocale = window.localStorage.getItem("farmVsMonsters.language") || "ar";
+    const instructionLocale = document.documentElement.lang === "ar" || document.documentElement.lang === "en"
+      ? document.documentElement.lang
+      : window.localStorage.getItem("farmVsMonsters.language") || "ar";
     this.battleInstructionHint = this.add.text(
       560,
       646,
@@ -3371,7 +3373,8 @@ export default class BattleScene extends Scene {
     if (this.gameOver || this.isPaused || this.collectionMenuOpen || this.inventoryOpen) return;
     if (this.isStudioHudEditorPreview) {
       // Editor mode is a stable composition, not a running combat simulation:
-      // do not spawn monsters, advance waves, or animate transient HUD messages.
+      // do not spawn monsters, advance waves, or retain transient battle prompts.
+      this.messageText?.setText("");
       return;
     }
     // Phaser can produce a non-finite or negative frame delta during unusual
