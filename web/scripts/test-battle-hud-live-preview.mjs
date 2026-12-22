@@ -32,7 +32,7 @@ const catalog = [
   ["farmer", "شخصية المزارع", 220, 500, 90, 130]
 ];
 const elements = catalog.map(([id, label, x, y, width, height]) => ({
-  id, label, x, y, width, height, visible: true, opacity: 1, rotation: 0, z: 10, asset: ""
+  id, label, x, y, width, height, visible: id !== "message", opacity: 1, rotation: 0, z: 10, asset: ""
 }));
 for (let index = 0; index < stagePlants.length; index += 1) {
   const plant = stagePlants[index];
@@ -101,7 +101,7 @@ try {
 
   const html = `<!doctype html>
 <html lang="ar" dir="rtl">
-<head><meta charset="utf-8"><style>html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101b14}iframe{display:block;width:1120px;height:680px;border:0;margin:0 auto}</style></head>
+<head><meta charset="utf-8"><link rel="icon" href="data:,"><style>html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101b14}iframe{display:block;width:1120px;height:680px;border:0;margin:0 auto}</style></head>
 <body>
 <script>
   window.__battleHudBindings = null;
