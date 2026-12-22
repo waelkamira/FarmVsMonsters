@@ -30,7 +30,7 @@ test("the editor shows the actual Phaser stage and updates its live layout witho
 });
 
 test("the HUD editor preview is a clean static composition with every assigned stage plant card", () => {
-  assert.match(battle, /studioHudEditorPreview = studioTestParams\.get\("studioHudEditor"\) === "1"/);
+  assert.match(battle, /this\.isStudioHudEditorPreview = studioTestParams\.get\("studioHudEditor"\) === "1"/);
   assert.match(battle, /this\.isStudioPlaytest \|\| this\.isStudioHudEditorPreview/);
   assert.match(battle, /editorStageTypes/);
   assert.match(battle, /stagePlantEntries/);
