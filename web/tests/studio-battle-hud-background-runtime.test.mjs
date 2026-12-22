@@ -31,5 +31,9 @@ test("battle HUD layout API stores uploaded backgrounds as separate assets and s
  assert.match(route,/const meta=await github\("\/contents\/web\/public"\+assetPath/);
  assert.match(route,/const blob=await github\("\/git\/blobs\/"\+meta\.sha\)/);
  assert.match(route,/Buffer\.from\(blob\.content/);
+ assert.match(route,/raw\.githubusercontent\.com/);
+ assert.match(route,/if\(!bytes\)/);
+ assert.match(route,/AbortSignal\.timeout\(12_000\)/);
+ assert.match(route,/rawType\.startsWith\("image\/"\)/);
  assert.doesNotMatch(route,/Accept:"application\/vnd\.github\.raw"/);
 });
