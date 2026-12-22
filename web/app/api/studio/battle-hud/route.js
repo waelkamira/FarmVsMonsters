@@ -148,7 +148,6 @@ export async function GET(req){
 }
 export async function PUT(req){
  if(!authorized(req))return NextResponse.json({error:"يلزم تسجيل الدخول إلى Studio."},{status:401});
- if(getStudioStorageDriver()!=="local")return NextResponse.json({error:"يُحفظ تصميم شاشة المعركة محلياً في بيئة Studio المحلية. استخدم مركز الإصدار لنقله بعد المعاينة والاختبار." ,code:"LOCAL_DRAFT_ONLY"},{status:403});
  try{
   const body=await req.json(),stage=stageOf(body.stage),layout=body.layout;
   if(!stage||!layout||!Array.isArray(layout.elements)||layout.elements.length>100)return NextResponse.json({error:"بيانات التصميم غير صالحة."},{status:400});
