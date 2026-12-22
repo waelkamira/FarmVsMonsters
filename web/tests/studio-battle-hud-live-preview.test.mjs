@@ -247,3 +247,9 @@ test("the empty status message panel is hidden by default in the live HUD previe
 test("battle preview does not request the unused decorative HUD asset that returns 404", () => {
   assert.doesNotMatch(battle, /hud-decorations|Decorative fantasy leaves, mushrooms and golden ornaments/);
 });
+
+
+test("saved HUD layouts cannot display an empty status message background in editor preview", () => {
+  assert.match(battle, /emptyEditorStatusMessage = scene\.isStudioHudEditorPreview && element\.id === "message" && !String\(target\.text \|\| ""\)\.trim\(\)/);
+  assert.match(battle, /setVisible\(element\.visible !== false && !emptyEditorStatusMessage\)/);
+});
