@@ -236,8 +236,10 @@ async function applyStudioBattleHudLayout(scene, overrideLayout = null) {
 
     if (applyVersion !== scene.studioHudLayoutApplyVersion) return;
     const direct = {
-      energy: [scene.energyBank], score: [scene.hudLabelTexts?.[0], scene.hudValueTexts?.[0]],
-      health: [scene.hudLabelTexts?.[1], scene.hudValueTexts?.[1]], "stage-progress": [scene.hudLabelTexts?.[2], scene.hudValueTexts?.[2]],
+      energy: [scene.energyBank],
+      score: [scene.hudCounterFrames?.[0], scene.hudCounterHighlights?.[0], scene.hudLabelTexts?.[0], scene.hudValueTexts?.[0]],
+      health: [scene.hudCounterFrames?.[1], scene.hudCounterHighlights?.[1], scene.hudLabelTexts?.[1], scene.hudValueTexts?.[1]],
+      "stage-progress": [scene.hudCounterFrames?.[2], scene.hudCounterHighlights?.[2], scene.hudLabelTexts?.[2], scene.hudValueTexts?.[2]],
       wave: [scene.waveProgressFrame, scene.waveProgressTrack, scene.waveProgressFill, scene.waveProgressMarker, scene.waveProgressLabel],
       "monster-count": [scene.waveIcon, scene.waveBadge, scene.waveNumberLabel, scene.waveText],
       "plant-tray": [scene.seedPacketTray], instruction: [scene.battleInstructionHint], message: [scene.messageText],
@@ -258,18 +260,16 @@ async function applyStudioBattleHudLayout(scene, overrideLayout = null) {
         if (card?.active) targets = [card];
       }
       if (element.id === "custom-image" || element.id.startsWith("custom-image-")) {
+        if (typeof element.asset !== "string" || !element.asset) {
+          missingElements.push({ id: element.id, reason: "Custom image has no uploaded artwork; no placeholder is rendered." });
+          continue;
+        }
         let imageElement = scene[element.id];
         if (!imageElement?.active) {
-          imageElement = scene.add.container(element.x, element.y).setDepth(90);
-          const face = scene.add.rectangle(0, 0, element.width, element.height, 0x1e5036, 0.72)
-            .setStrokeStyle(2, 0xe7d28c, 0.9);
-          const label = scene.add.text(0, 0, "صورة مخصصة", {
-            fontFamily: "Arial", fontSize: "13px", color: "#fff5d5", align: "center",
-            wordWrap: { width: Math.max(20, element.width - 12) }
-          }).setOrigin(0.5);
+          imageElement = scene.add.container(element.x, element.y).setDepth(90).setSize(element.width, element.height);
           const hit = scene.add.zone(0, 0, element.width, element.height).setSize(element.width, element.height);
-          imageElement.add([face, label, hit]);
-          imageElement.setData("studioFace", face).setData("studioLabel", label).setData("studioHit", hit);
+          imageElement.add(hit);
+          imageElement.setData("studioHit", hit);
           scene[element.id] = imageElement;
         }
         targets = [imageElement];
@@ -313,10 +313,8 @@ async function applyStudioBattleHudLayout(scene, overrideLayout = null) {
       const scaleX = baseline.width > 0 ? element.width / baseline.width : 1;
       const scaleY = baseline.height > 0 ? element.height / baseline.height : 1;
       targets.forEach((target, targetIndex) => {
-        if (element.id.startsWith("custom-image-")) {
-          target.setScale(1);
-          target.getData("studioFace")?.setSize(element.width, element.height);
-          target.getData("studioLabel")?.setWordWrapWidth(Math.max(20, element.width - 12));
+        if (element.id === "custom-image" || element.id.startsWith("custom-image-")) {
+          target.setScale(1).setSize(element.width, element.height);
           target.getData("studioHit")?.setSize(element.width, element.height);
         }
         const originalPosition = baseline.targets[targetIndex];
@@ -390,7 +388,15 @@ async function applyStudioBattleHudLayout(scene, overrideLayout = null) {
         const top = Math.min(...targetBounds.map(bounds => bounds.top));
         const right = Math.max(...targetBounds.map(bounds => bounds.right));
         const bottom = Math.max(...targetBounds.map(bounds => bounds.bottom));
-        boundElements.push({ id: element.id, x: (left + right) / 2, y: (top + bottom) / 2, width: right - left, height: bottom - top });
+        boundElements.push({
+          id: element.id,
+          x: (left + right) / 2,
+          y: (top + bottom) / 2,
+          width: right - left,
+          height: bottom - top,
+          targetCount: targets.length,
+          targetTypes: targets.map(target => target.type || target.constructor?.name || "PhaserObject")
+        });
       } else {
         missingElements.push({ id: element.id, reason: "The live Phaser object has no measurable bounds." });
       }
@@ -1641,9 +1647,10 @@ export default class BattleScene extends Scene {
     const barY = 30;
     // Live counters keep their individual green-glass frames; no enclosing brown rail.
     const glass = (x, width) => {
-      this.add.rectangle(x, barY, width, 42, 0x24583b, 0.78)
+      const frame = this.add.rectangle(x, barY, width, 42, 0x24583b, 0.78)
         .setStrokeStyle(1.4, 0xdaf4d6, 0.72).setDepth(42);
-      this.add.rectangle(x, barY - 12, width - 8, 14, 0xffffff, 0.07).setDepth(43);
+      const highlight = this.add.rectangle(x, barY - 12, width - 8, 14, 0xffffff, 0.07).setDepth(43);
+      return { frame, highlight };
     };
 
     this.energyBank = this.add.container(82, barY).setDepth(44);
@@ -1664,8 +1671,12 @@ export default class BattleScene extends Scene {
       { x: 362, width: 88 },
       { x: 458, width: 96 },
     ];
+    this.hudCounterFrames = [];
+    this.hudCounterHighlights = [];
     this.hudLabelTexts = counters.map((counter) => {
-      glass(counter.x + counter.width / 2, counter.width);
+      const frame = glass(counter.x + counter.width / 2, counter.width);
+      this.hudCounterFrames.push(frame.frame);
+      this.hudCounterHighlights.push(frame.highlight);
       return this.add.text(counter.x + counter.width / 2, barY - 9, "", {
         fontFamily: "Arial", fontSize: "8px", color: "#e5f6df", fontStyle: "bold",
         stroke: "#17442d", strokeThickness: 1.5, resolution: 2, align: "center"
