@@ -263,3 +263,11 @@ test("browser integration drags and resizes the real Studio-bound Phaser plant c
   assert.match(livePreviewScript, /resize must update the real Phaser card bounds/);
   assert.match(livePreviewScript, /studio-plant-testing-p009/);
 });
+
+
+test("browser integration verifies every real plant texture remains visible under transparent handles and in clean preview", () => {
+  assert.match(livePreviewScript, /every Stage 1 card must show its real artwork/);
+  assert.match(livePreviewScript, /selection handles must stay visually transparent over real HUD art/);
+  assert.match(livePreviewScript, /clean preview must remove editor hit areas and show the actual Phaser HUD/);
+  assert.match(livePreviewScript, /stage-1-live-phaser-editor-clean-preview\.png/);
+});
