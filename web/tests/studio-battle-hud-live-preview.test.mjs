@@ -61,4 +61,6 @@ test("HUD editor handles are created only for live Phaser bindings and use their
   assert.match(editor, /boundElementById\.has\(e\.id\)/);
   assert.match(editor, /left:bounds\.x\*zoom,top:bounds\.y\*zoom,width:bounds\.width\*zoom,height:bounds\.height\*zoom/);
   assert.match(editor, /bh-binding-warning/);
+  assert.match(editor, /!\["custom-button","custom-image"\]\.includes\(x\.id\)/);
+  assert.match(battle, /element\.id === "custom-image" \|\| element\.id\.startsWith\("custom-image-"\)/);
 });

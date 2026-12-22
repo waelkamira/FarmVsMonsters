@@ -257,7 +257,7 @@ async function applyStudioBattleHudLayout(scene, overrideLayout = null) {
         const card = element.plantId ? scene.plantCardsByType?.[canonicalPlantId(element.plantId)] : plantCards[Number(element.id.split("-").pop()) - 1];
         if (card?.active) targets = [card];
       }
-      if (element.id.startsWith("custom-image-")) {
+      if (element.id === "custom-image" || element.id.startsWith("custom-image-")) {
         let imageElement = scene[element.id];
         if (!imageElement?.active) {
           imageElement = scene.add.container(element.x, element.y).setDepth(90);
