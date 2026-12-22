@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { useLocale } from "../app/LocaleProvider";
 import { detectBrowserVFXQuality, getGameRenderResolution } from "./vfx/core/VFXConfig.mjs";
 
-export default function PhaserGame() {
+export default function PhaserGame({ studioHudEditorPreview = false } = {}) {
   const { t, locale } = useLocale();
   const hostRef = useRef(null);
   const [attempt, setAttempt] = useState(0);
@@ -132,7 +132,7 @@ export default function PhaserGame() {
           <span>{locale === "ar" ? "اللعبة مصممة للعب الأفقي حتى تبقى ساحة المعركة والأزرار واضحة." : "The battlefield is designed for landscape play so the arena and controls remain clear."}</span>
         </div>
       )}
-      {fullscreenAvailable && (
+      {fullscreenAvailable && !studioHudEditorPreview && (
         <button
           type="button"
           className="game-fullscreen-button"

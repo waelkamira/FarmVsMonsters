@@ -7,6 +7,7 @@ const route=read("app/api/studio/battle-hud/route.js");
 const editor=read("app/studio/battle-hud/BattleHudEditor.jsx");
 const battle=read("game/scenes/BattleScene.js");
 const sync=read("scripts/sync-studio-source-assets.mjs");
+const game=read("app/game/page.js");
 
 test("battle HUD reads large layout blobs when the Contents API omits inline content",()=>{
  assert.match(route,/if\(!encoded\)[\s\S]*?github\("\/git\/blobs\/"\+meta\.sha\)/);
@@ -45,7 +46,8 @@ test("battle HUD plant cards use the active stage roster and real Studio asset m
  assert.match(editor,/stagePayload\.stages\?\.\[String\(n\)\]\?\.plants/);
  assert.match(editor,/assetsPayload\.assets/);
  assert.match(editor,/asset\.combat\?\.energyCost/);
- assert.match(editor,/plant\?\.image/);
+ assert.match(editor,/className="bh-live-battle"/);
+ assert.match(game,/asset\.path \|\| ""/);
  assert.doesNotMatch(editor,/e\.id==="plant-card-3"\?"☀ 30":"☀ 60"/);
 });
 
