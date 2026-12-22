@@ -33,7 +33,7 @@ test("the shared status catalog exposes all 23 canonical identifiers", async () 
   assert.match(battleScene, /this\.incomingMonsterDamageMultiplier\(monster, binding\.ignoreArmor === true\)/);
   assert.match(battleScene, /this\.incomingMonsterDamageMultiplier\(monster, effect\.ignoreArmor === true\)/);
   assert.doesNotMatch(battleScene, /monster\?\.ignoreArmor/);
-  assert.match(battleScene, /statusModifiers\.pullStrength/);
+  assert.match(battleScene, /pullStrength: binding\.pullStrength/);
   assert.match(battleScene, /const stackCount = Math\.min\(binding\.maxStacks/);
   assert.match(battleScene, /damagePerSecond: binding\.damagePerSecond \* stackCount/);
   assert.match(battleScene, /this\.isStudioPlaytest \? Math\.min\(statusDamage, Math\.max\(0, monster\.hp - 1\)\)/);
