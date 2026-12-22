@@ -26,5 +26,5 @@ test("the editor shows the actual Phaser stage and updates its live layout witho
   assert.doesNotMatch(editor, /bh-plant-card-art|bh-farmer-preview|مساحة المعركة · حدود إرشادية فقط/);
   assert.match(battle, /studioQuery\.get\("studioHudPreview"\)/);
   assert.match(battle, /farm-studio-battle-scene-ready/);
-  assert.match(battle, /getStudioBattleHudBackgroundKey/);
+  assert.match(battle, /studioHudBackgroundVersion/);
 });
