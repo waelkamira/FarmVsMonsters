@@ -119,12 +119,7 @@ export async function GET(req){
   if(!contentType)return NextResponse.json({error:"نوع صورة شاشة المعركة غير مدعوم."},{status:415});
   try{
    let bytes;
-   if(getStudioStorageDriver()==="local"){
-    const target=path.resolve(localPublicRoot(),assetPath.slice(1));
-    const root=path.resolve(localPublicRoot());
-    if(!target.startsWith(root+path.sep))return NextResponse.json({error:"مسار صورة شاشة المعركة غير صالح."},{status:400});
-    bytes=await readFile(target);
-   }else{
+   const readGitHubAsset=async()=>{
     let apiError=null;
     if(process.env.STUDIO_GITHUB_TOKEN){
      try{
@@ -134,24 +129,35 @@ export async function GET(req){
       if(!meta||meta.type!=="file"||!meta.sha)throw new Error("صورة شاشة المعركة غير موجودة في فرع Studio.");
       const blob=await github("/git/blobs/"+meta.sha);
       if(blob?.encoding!=="base64"||typeof blob.content!=="string"||!blob.content.trim())throw new Error("تعذر قراءة بيانات صورة شاشة المعركة من GitHub.");
-      bytes=Buffer.from(blob.content.replace(/\s/g,""),"base64");
-      if(!bytes.length)throw new Error("ملف صورة شاشة المعركة فارغ.");
+      const remoteBytes=Buffer.from(blob.content.replace(/\s/g,""),"base64");
+      if(!remoteBytes.length)throw new Error("ملف صورة شاشة المعركة فارغ.");
+      return remoteBytes;
      }catch(error){apiError=error;}
     }
-    // Battle HUD assets are public repository files. If the authenticated GitHub
-    // API is unavailable (or its token is absent/expired), read the same pinned
-    // branch path from raw.githubusercontent.com instead of returning a 502.
-    if(!bytes){
-     const branchPath=branch().split("/").map(encodeURIComponent).join("/");
-     const filePath=assetPath.slice(1).split("/").map(encodeURIComponent).join("/");
-     const rawUrl="https://raw.githubusercontent.com/"+repo()+"/"+branchPath+"/"+filePath;
-     const rawResponse=await fetch(rawUrl,{cache:"no-store",signal:AbortSignal.timeout(12_000)});
-     if(!rawResponse.ok)throw new Error("تعذر تحميل صورة شاشة المعركة من GitHub (API: "+(apiError?.message||"غير متاح")+"؛ Raw HTTP: "+rawResponse.status+").");
-     const rawType=(rawResponse.headers.get("content-type")||"").split(";")[0].toLowerCase();
-     if(!rawType.startsWith("image/")&&rawType!=="application/octet-stream")throw new Error("أعاد مصدر صورة شاشة المعركة نوع محتوى غير صالح: "+(rawType||"missing")+".");
-     bytes=Buffer.from(await rawResponse.arrayBuffer());
-     if(!bytes.length)throw new Error("ملف صورة شاشة المعركة فارغ.");
+    const branchPath=branch().split("/").map(encodeURIComponent).join("/");
+    const filePath=("web/public"+assetPath).split("/").map(encodeURIComponent).join("/");
+    const rawUrl="https://raw.githubusercontent.com/"+repo()+"/"+branchPath+"/"+filePath;
+    const rawResponse=await fetch(rawUrl,{cache:"no-store",signal:AbortSignal.timeout(12_000)});
+    if(!rawResponse.ok)throw new Error("تعذر تحميل صورة شاشة المعركة من GitHub (API: "+(apiError?.message||"غير متاح")+"؛ Raw HTTP: "+rawResponse.status+").");
+    const rawType=(rawResponse.headers.get("content-type")||"").split(";")[0].toLowerCase();
+    if(!rawType.startsWith("image/")&&rawType!=="application/octet-stream")throw new Error("أعاد مصدر صورة شاشة المعركة نوع محتوى غير صالح: "+(rawType||"missing")+".");
+    const rawBytes=Buffer.from(await rawResponse.arrayBuffer());
+    if(!rawBytes.length)throw new Error("ملف صورة شاشة المعركة فارغ.");
+    return rawBytes;
+   };
+   if(getStudioStorageDriver()==="local"){
+    const target=path.resolve(localPublicRoot(),assetPath.slice(1));
+    const root=path.resolve(localPublicRoot());
+    if(!target.startsWith(root+path.sep))return NextResponse.json({error:"مسار صورة شاشة المعركة غير صالح."},{status:400});
+    try{
+     bytes=await readFile(target);
+    }catch(error){
+     if(error.code!=="ENOENT")throw error;
+     // A local layout can reference an image stored only on the Studio branch.
+     bytes=await readGitHubAsset();
     }
+   }else{
+    bytes=await readGitHubAsset();
    }
    return new NextResponse(bytes,{headers:{"Content-Type":contentType,"Cache-Control":"public, max-age=300","X-Content-Type-Options":"nosniff"}});
   }catch(error){return NextResponse.json({error:error.message||"تعذر تحميل صورة شاشة المعركة."},{status:502});}
