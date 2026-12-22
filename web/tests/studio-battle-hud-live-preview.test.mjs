@@ -64,3 +64,33 @@ test("HUD editor handles are created only for live Phaser bindings and use their
   assert.match(editor, /!\["custom-button","custom-image"\]\.includes\(x\.id\)/);
   assert.match(battle, /element\.id === "custom-image" \|\| element\.id\.startsWith\("custom-image-"\)/);
 });
+
+test("HUD element bindings include complete counter frames and live data, not text-only fragments", () => {
+  assert.match(battle, /this\.hudCounterFrames = \[\]/);
+  assert.match(battle, /this\.hudCounterHighlights = \[\]/);
+  assert.match(battle, /score: \[scene\.hudCounterFrames\?\.\[0\], scene\.hudCounterHighlights\?\.\[0\], scene\.hudLabelTexts\?\.\[0\], scene\.hudValueTexts\?\.\[0\]\]/);
+  assert.match(battle, /health: \[scene\.hudCounterFrames\?\.\[1\], scene\.hudCounterHighlights\?\.\[1\], scene\.hudLabelTexts\?\.\[1\], scene\.hudValueTexts\?\.\[1\]\]/);
+  assert.match(battle, /targetCount: targets\.length/);
+  assert.match(battle, /targetTypes: targets\.map/);
+  assert.match(battle, /energy: \[scene\.energyBank\]/);
+  assert.match(battle, /wave: \[scene\.waveProgressFrame, scene\.waveProgressTrack, scene\.waveProgressFill, scene\.waveProgressMarker, scene\.waveProgressLabel\]/);
+  assert.match(battle, /menu: \[scene\.battleMenuControl\]/);
+});
+
+test("custom image entries never render geometric or text placeholders before artwork is uploaded", () => {
+  assert.match(battle, /Custom image has no uploaded artwork; no placeholder is rendered/);
+  assert.doesNotMatch(battle, /const face = scene\.add\.rectangle\(0, 0, element\.width, element\.height, 0x1e5036/);
+  assert.doesNotMatch(battle, /scene\.add\.text\(0, 0, "صورة مخصصة"/);
+});
+
+test("Phaser ready and runtime-error messages cancel the preview startup timeout", () => {
+  assert.match(editor, /farm-studio-battle-scene-ready[\s\S]*?window\.clearTimeout\(timeout\)/);
+  assert.match(editor, /farm-studio-battle-scene-error[\s\S]*?window\.clearTimeout\(timeout\)/);
+});
+
+test("real plant cards use their loaded Studio texture, visible plant name and energy cost", () => {
+  assert.match(battle, /if \(imageKey && this\.textures\.exists\(imageKey\)\)/);
+  assert.match(battle, /icon = hasFrames[\s\S]*?this\.add\.image\(0, 0, imageKey\)/);
+  assert.match(battle, /"🍄 " \+ costLabel/);
+  assert.match(battle, /this\.stagePlantEntries = this\.stagePlantEntries\.filter\(\(entry\) => \{[\s\S]*?this\.textures\.exists\(studioPlant\.textureKey\)/);
+});
