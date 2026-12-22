@@ -134,7 +134,7 @@ export async function GET(req){
       if(!meta||meta.type!=="file"||!meta.sha)throw new Error("صورة شاشة المعركة غير موجودة في فرع Studio.");
       const blob=await github("/git/blobs/"+meta.sha);
       if(blob?.encoding!=="base64"||typeof blob.content!=="string"||!blob.content.trim())throw new Error("تعذر قراءة بيانات صورة شاشة المعركة من GitHub.");
-      bytes=Buffer.from(blob.content.replace(/\\s/g,""),"base64");
+      bytes=Buffer.from(blob.content.replace(/\s/g,""),"base64");
       if(!bytes.length)throw new Error("ملف صورة شاشة المعركة فارغ.");
      }catch(error){apiError=error;}
     }
