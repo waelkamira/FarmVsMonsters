@@ -182,6 +182,8 @@ try {
   await page.screenshot({ path: new URL("stage-1-live-phaser-audio-menu.png", outputDirectory).pathname, fullPage: false });
 
   // Exercise the real Studio editor handles against the same Phaser scene.
+  // The production proxy allows this CI-only loopback address via the workflow env.
+  await page.setExtraHTTPHeaders({ "x-real-ip": "127.0.0.1" });
   await page.goto("http://127.0.0.1:3000/studio/battle-hud", { waitUntil: "domcontentloaded" });
   await page.locator(".bh-live-battle").waitFor({ state: "visible", timeout: 30000 });
   const pumpkinHandle = page.locator('.bh-object[data-plant-id="p009"]');
