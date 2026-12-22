@@ -47,6 +47,10 @@ export default function PhaserGame({ studioHudEditorPreview = false } = {}) {
       const message = error instanceof Error ? error.message : String(error || "Unknown startup error");
       setErrorMessage(message.slice(0, 240));
       setStatus("error");
+      const studioPreview = new URLSearchParams(window.location.search).get("studioHudPreview") === "1";
+      if (studioPreview && window.parent !== window) {
+        window.parent.postMessage({ type: "farm-studio-battle-scene-error", stage: Number(new URLSearchParams(window.location.search).get("stage")) || 1, phase: "startup", message: message.slice(0, 240) }, window.location.origin);
+      }
       if (game) {
         game.destroy(true);
         game = null;
@@ -60,6 +64,9 @@ export default function PhaserGame({ studioHudEditorPreview = false } = {}) {
       const message = event.detail?.message || "Unknown Phaser scene error";
       setErrorMessage("BattleScene " + phase + ": " + message);
       setStatus("error");
+      if (new URLSearchParams(window.location.search).get("studioHudPreview") === "1" && window.parent !== window) {
+        window.parent.postMessage({ type: "farm-studio-battle-scene-error", stage: Number(new URLSearchParams(window.location.search).get("stage")) || 1, phase, message: String(message).slice(0, 240) }, window.location.origin);
+      }
     };
     const handleBattleSceneReady = (event) => {
       if (cancelled) return;
