@@ -29,7 +29,7 @@ try {
     route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ authenticated: true }) }));
   await page.route("**/api/studio/stage-encounters", (route) =>
     route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(stageConfig) }));
-  await page.route("**/api/studio/assets**", (route) => {
+  await page.route("**/api/studio/assets**", async (route) => {
     const url = new URL(route.request().url());
     const catalog = url.searchParams.get("catalog");
     const assets = catalog === "testing"
@@ -37,9 +37,9 @@ try {
       : catalog === "testing-monsters"
         ? testingMonsters
         : registry.assets;
-    route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ assets }) });
+    return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ assets }) });
   });
-  await page.route("**/api/studio/battle-hud?stage=1", (route) =>
+  await page.route(/\/api\/studio\/battle-hud\?stage=1(?:&|$)/, (route) =>
     route.fulfill({
       status: 200,
       contentType: "application/json",
@@ -58,10 +58,17 @@ try {
   await page.locator(".bh-live-battle").waitFor({ state: "attached", timeout: 30000 });
   await page.waitForFunction(() =>
     document.querySelector(".bh-stage-top span")?.textContent?.includes("اتصال Phaser جاهز"), null, { timeout: 60000 });
-  await page.waitForFunction(() => {
+  const expectedPlantCount = stageConfig.stages["1"].plants.filter((plant) =>
+    plant.visible !== false && plant.enabled !== false && plant.unlocked !== false
+  ).length;
+  await page.waitForFunction((expected) => {
+    const cards = [...document.querySelectorAll(".bh-hit-target[data-plant-id]")];
     const pumpkin = document.querySelector('.bh-hit-target[data-plant-id="p009"]');
-    return pumpkin?.getAttribute("data-plant-texture")?.includes("studio-plant-testing-p009");
-  }, null, { timeout: 60000 });
+    return cards.length === expected &&
+      cards.every((card) => Boolean(card.getAttribute("data-plant-texture"))) &&
+      pumpkin?.getAttribute("data-plant-texture")?.includes("studio-plant-testing-p009");
+  }, expectedPlantCount, { timeout: 60000 });
+  assert.equal(await page.locator(".bh-hit-target[data-plant-id]").count(), expectedPlantCount, "all unlocked Stage 1 plants must have live Phaser card bindings");
 
   const pumpkin = page.locator('.bh-hit-target[data-plant-id="p009"]');
   assert.equal(await pumpkin.getAttribute("data-plant-name"), "اليقطين", "Stage 1 Pumpkin card must bind its real Studio name");
