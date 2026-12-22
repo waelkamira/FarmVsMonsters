@@ -11,7 +11,7 @@ const CATALOG=[
  ["plant-tray","لوحة النباتات","🌿",560,150,520,132],
  ["menu","زر القائمة","☰",1060,38,58,58],["audio","زر الصوت","♫",1100,38,58,58],
  ["message","رسالة الحالة","▤",560,575,650,70],["instruction","شريط الإرشادات","ⓘ",560,646,650,36],["custom-button","زر تفاعلي جديد","＋",820,640,110,54],
- ["battlefield","مساحة المعركة","▦",560,390,850,410],["farmer","شخصية المزارع","🧑‍🌾",220,500,90,130]
+["farmer","شخصية المزارع","🧑‍🌾",220,500,90,130]
 ].map(([id,label,icon,x,y,width,height])=>({id,label,icon,x,y,width,height,visible:true,opacity:1,rotation:0,z:10,asset:""}));
 const clone=v=>JSON.parse(JSON.stringify(v));
 const plantElementId=id=>"plant-card-"+String(id).replace(/[^a-zA-Z0-9_-]/g,"-");
@@ -26,7 +26,7 @@ function buildPlantCardElements(plants,existing=[]){
 async function readJsonResponse(response,fallback){const raw=await response.text();let value;try{value=raw?JSON.parse(raw):null;}catch{throw new Error(fallback+" (HTTP "+response.status+"): "+raw.slice(0,180));}if(!response.ok)throw new Error(value?.error||fallback+" (HTTP "+response.status+")");if(!value)throw new Error(fallback+" (HTTP "+response.status+"): استجابة فارغة");return value;}
 function initial(){return {version:1,stage:1,canvas:{width:W,height:H},background:"",elements:CATALOG.filter(x=>x.id!=="custom-button").map(x=>({...x}))};}
 export default function BattleHudEditor(){
- const [stage,setStage]=useState(1),[doc,setDoc]=useState(initial),[plantCards,setPlantCards]=useState([]),[stageBackground,setStageBackground]=useState("/assets/backgrounds/farm-battlefield-clean.svg"),[selected,setSelected]=useState("plant-tray"),[zoom,setZoom]=useState(0.7),[busy,setBusy]=useState(false),[notice,setNotice]=useState(""),[tab,setTab]=useState("properties"),[headSha,setHeadSha]=useState(null),[allLayouts,setAllLayouts]=useState({}),[ready,setReady]=useState(false),[previewMode,setPreviewMode]=useState(false),[battleFrameReady,setBattleFrameReady]=useState(false);
+ const [stage,setStage]=useState(1),[doc,setDoc]=useState(initial),[plantCards,setPlantCards]=useState([]),[selected,setSelected]=useState("plant-tray"),[zoom,setZoom]=useState(0.7),[busy,setBusy]=useState(false),[notice,setNotice]=useState(""),[tab,setTab]=useState("properties"),[headSha,setHeadSha]=useState(null),[allLayouts,setAllLayouts]=useState({}),[ready,setReady]=useState(false),[previewMode,setPreviewMode]=useState(false),[battleFrameReady,setBattleFrameReady]=useState(false);
  const canvasRef=useRef(null),iframeRef=useRef(null),drag=useRef(null),fileRefs=useRef({}),nextElementId=useRef(0);
  const current=doc.elements.find(e=>e.id===selected)||null;
  const update=useCallback((id,patch)=>setDoc(d=>({...d,elements:d.elements.map(e=>e.id===id?{...e,...patch}:e)})),[]);
@@ -53,7 +53,6 @@ export default function BattleHudEditor(){
     catch(error){assetWarning=assetWarning||error.message;}
    }else assetWarning=assetWarning||"تعذر تحميل مكتبة النباتات.";
    const background=stagePayload.stages?.[String(n)]?.background||"/assets/backgrounds/farm-battlefield-clean.svg";
-   setStageBackground(background);
    const stageDataAvailable=responses[1].status==="fulfilled"&&Boolean(stagePayload.stages?.[String(n)]);const stagePlants=(stagePayload.stages?.[String(n)]?.plants||[]).filter(item=>item.visible!==false&&item.enabled!==false);
    const assetsById=new Map((assetsPayload.assets||[]).filter(item=>item.type==="plant"&&item.status!=="archived").map(item=>[String(item.id).toLowerCase(),item]));
    const plants=stagePlants.map(entry=>assetsById.get(String(entry.id).toLowerCase())).filter(Boolean).map(asset=>({id:asset.id,name:asset.name||asset.id,cost:Number(asset.combat?.energyCost)||0,image:asset.previewUrl||asset.path||"",status:asset.status}));
@@ -63,7 +62,7 @@ export default function BattleHudEditor(){
    const draftChangedStages=Array.isArray(draft?.changedStages)?draft.changedStages:Object.keys(draft?.layouts||{});const draftLayout=draft?.layouts?.[String(n)];
    const sourceLayout=layoutPayload?(draftChangedStages.includes(String(n))?(draftLayout||remoteLayout):remoteLayout):(draftLayout||remoteLayout);
    const rawLayout=sourceLayout?.elements?.length||sourceLayout?.background?{...initial(),...sourceLayout}:{...initial(),stage:n};
-   const elements=stageDataAvailable?[...(rawLayout.elements||[]).filter(item=>!item.id.startsWith("plant-card-")),...buildPlantCardElements(plants,rawLayout.elements||[])]:[...(rawLayout.elements||[])];
+   const elements=stageDataAvailable?[...(rawLayout.elements||[]).filter(item=>!item.id.startsWith("plant-card-")&&item.id!=="battlefield"),...buildPlantCardElements(plants,rawLayout.elements||[])]:[...(rawLayout.elements||[]).filter(item=>item.id!=="battlefield")];
    const layout={...rawLayout,elements};
    setDoc({...layout,stage:n,background:layout.background||""});
    setHeadSha(layoutPayload?.headSha||draft?.headSha||null);
@@ -72,7 +71,7 @@ export default function BattleHudEditor(){
    setReady(true);setSelected("plant-tray");
   }catch(error){
    setNotice(error.message||"تعذر تحميل معاينة المرحلة");setHeadSha(null);setAllLayouts({});
-   setDoc({...initial(),stage:n});setPlantCards([]);setStageBackground("/assets/backgrounds/farm-battlefield-clean.svg");
+   setDoc({...initial(),stage:n});setPlantCards([]);
   }finally{setBusy(false);}
  },[]);
  // This effect starts asynchronous API reads; all state updates happen after those requests resolve.
