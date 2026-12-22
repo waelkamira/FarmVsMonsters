@@ -11,7 +11,7 @@ test("Battle HUD editor can test the saved local stage draft in the real battle 
   assert.match(editor, /saveBattleHudDraft\(\{version:1,layouts,changedStages,headSha\}\)/);
   assert.match(battle, /loadBattleHudDraft/);
   assert.match(battle, /studioHudPreview/);
-  assert.match(battle, /draft\.layouts\?\.\[stageKey\]/);
+  assert.match(battle, /draft\?\.layouts\?\.\[stageKey\]/);
   assert.match(game, /isStagePlaytest/);
 });
 test("stage background fills the game canvas and battlefield guide no longer moves that background", () => {
