@@ -9,6 +9,7 @@ const editor = read("../app/studio/battle-hud/BattleHudEditor.jsx");
 const game = read("../app/game/page.js");
 const phaser = read("../game/PhaserGame.jsx");
 const stageConfig = JSON.parse(read("../game/data/stageEncounterConfig.json"));
+const livePreviewScript = read("../scripts/test-battle-hud-live-preview.mjs");
 const plantRegistry = JSON.parse(read("../game/data/studioAssetRegistry.json"));
 test("Battle HUD editor can test the saved local stage draft in the real battle scene", () => {
   assert.match(editor, /اختبار في المعركة/);
@@ -252,4 +253,13 @@ test("battle preview does not request the unused decorative HUD asset that retur
 test("saved HUD layouts cannot display an empty status message background in editor preview", () => {
   assert.match(battle, /emptyEditorStatusMessage = scene\.isStudioHudEditorPreview && element\.id === "message" && !String\(target\.text \|\| ""\)\.trim\(\)/);
   assert.match(battle, /setVisible\(element\.visible !== false && !emptyEditorStatusMessage\)/);
+});
+
+
+test("browser integration drags and resizes the real Studio-bound Phaser plant card", () => {
+  assert.match(livePreviewScript, /bh-object\[data-plant-id="p009"\]/);
+  assert.match(livePreviewScript, /page\.mouse\.move\(beforeMove\.x/);
+  assert.match(livePreviewScript, /\.bh-resize-handle/);
+  assert.match(livePreviewScript, /resize must update the real Phaser card bounds/);
+  assert.match(livePreviewScript, /studio-plant-testing-p009/);
 });
