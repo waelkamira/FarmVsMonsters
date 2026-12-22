@@ -93,4 +93,7 @@ test("the speaker is a nested secondary control inside the settings button", asy
   assert.match(buttons, /buttonBackground\.on\("pointerdown", \(\) => \{/);
   assert.match(buttons, /this\.openAudioMenu\(\)/);
   assert.doesNotMatch(buttons, /\{ key: "audioButton"/);
+  assert.match(buttons, /secondaryIcon: "♫", secondaryAction: \(\) => this\.openAudioMenu\(\)/);
+  assert.doesNotMatch(buttons, /key: "AUDIO"/);
+  assert.match(buttons, /setTouchTarget\(buttonBackground, 30, 30\)/);
 });
