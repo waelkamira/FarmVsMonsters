@@ -241,7 +241,7 @@ async function applyStudioBattleHudLayout(scene, overrideLayout = null) {
       wave: [scene.waveProgressFrame, scene.waveProgressTrack, scene.waveProgressFill, scene.waveProgressMarker, scene.waveProgressLabel],
       "monster-count": [scene.waveIcon, scene.waveBadge, scene.waveNumberLabel, scene.waveText],
       "plant-tray": [scene.seedPacketTray], instruction: [scene.battleInstructionHint], message: [scene.messageText],
-      farmer: [scene.caveman], menu: [scene.battleMenuControl], audio: [scene.settingsControl]
+      farmer: [scene.caveman], menu: [scene.battleMenuControl], audio: []
     };
     const plantCards = Object.values(scene.plantCardsByType || {});
     const invoke = {
