@@ -389,7 +389,18 @@ async function applyStudioBattleHudLayout(scene, overrideLayout = null) {
         else {
           const image = new Image();
           image.onload = () => { if (!scene.sys?.isActive()) return; if (!scene.textures.exists(key)) scene.textures.addImage(key, image); applyTexture(); };
-          image.onerror = () => console.error("[BattleHUD] Failed to load uploaded element image", scene.stageNumber, element.id);
+          image.onerror = () => {
+            const message = "Uploaded HUD image failed to load for element " + element.id + " in stage " + scene.stageNumber + ".";
+            console.error("[BattleHUD] " + message);
+            if (new URLSearchParams(window.location.search).get("studioHudEditor") === "1" && window.parent !== window) {
+              window.parent.postMessage({
+                type: "farm-studio-battle-scene-error",
+                stage: scene.stageNumber,
+                phase: "asset-load",
+                message
+              }, window.location.origin);
+            }
+          };
           image.src = element.asset;
         }
       }
