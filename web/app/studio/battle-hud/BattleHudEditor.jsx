@@ -61,7 +61,7 @@ export default function BattleHudEditor(){
     try{assetsPayload=await readJsonResponse(responses[2].value,"تعذر تحميل مكتبة النباتات");}
     catch(error){assetWarning=assetWarning||error.message;}
    }else assetWarning=assetWarning||"تعذر تحميل مكتبة النباتات.";
-   const stageDataAvailable=responses[1].status==="fulfilled"&&Boolean(stagePayload.stages?.[String(n)]);const stagePlants=(stagePayload.stages?.[String(n)]?.plants||[]).filter(item=>item.visible!==false&&item.enabled!==false);
+   const stageDataAvailable=responses[1].status==="fulfilled"&&Boolean(stagePayload.stages?.[String(n)]);const stagePlants=(stagePayload.stages?.[String(n)]?.plants||[]).filter(item=>item.visible!==false&&item.enabled!==false&&item.unlocked!==false);
    const assetsById=new Map((assetsPayload.assets||[]).filter(item=>item.type==="plant"&&item.status!=="archived").map(item=>[String(item.id).toLowerCase(),item]));
    const plants=stagePlants.map(entry=>assetsById.get(String(entry.id).toLowerCase())).filter(Boolean).map(asset=>({id:asset.id,name:asset.name||asset.id,cost:Number(asset.combat?.energyCost)||0,image:asset.previewUrl||asset.path||"",status:asset.status}));
    if(plants.length!==stagePlants.length&&!assetWarning)assetWarning="بعض نباتات المرحلة لا تتوفر أصولها في مكتبة Studio.";
@@ -69,8 +69,11 @@ export default function BattleHudEditor(){
    const remoteLayout=layoutPayload?.layout;
    const draftChangedStages=Array.isArray(draft?.changedStages)?draft.changedStages:Object.keys(draft?.layouts||{});const draftLayout=draft?.layouts?.[String(n)];
    const sourceLayout=layoutPayload?(draftChangedStages.includes(String(n))?(draftLayout||remoteLayout):remoteLayout):(draftLayout||remoteLayout);
-   const rawLayout=sourceLayout?.elements?.length||sourceLayout?.background?{...initial(),...sourceLayout}:{...initial(),stage:n};
-   const elements=stageDataAvailable?[...(rawLayout.elements||[]).filter(item=>!item.id.startsWith("plant-card-")),...buildPlantCardElements(plants,rawLayout.elements||[])]:[...(rawLayout.elements||[])];
+   const hasSavedLayout=Boolean(sourceLayout?.elements?.length||sourceLayout?.background);
+   const rawLayout=hasSavedLayout?{...initial(),...sourceLayout}:{...initial(),stage:n};
+   const stageTrayGap=Math.min(92,440/Math.max(1,plants.length-1));
+   const stageTrayWidth=Math.max(500,Math.max(0,plants.length-1)*stageTrayGap+104);
+   const elements=stageDataAvailable?[...(rawLayout.elements||[]).filter(item=>!item.id.startsWith("plant-card-")),...buildPlantCardElements(plants,rawLayout.elements||[])].map(item=>!hasSavedLayout&&item.id==="plant-tray"?{...item,width:stageTrayWidth}:item):[...(rawLayout.elements||[])];
    const layout={...rawLayout,elements:elements.filter(item=>item.id!=="battlefield"&&!isLegacyStandaloneAudio(item.id))};
    setDoc({...layout,stage:n,background:layout.background||""});
    setHeadSha(layoutPayload?.headSha||draft?.headSha||null);
