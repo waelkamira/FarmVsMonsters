@@ -216,7 +216,7 @@ function createAudioControls() {
     speaker.arc(2, 0, 5, -0.85, 0.85, false);
     speaker.strokePath();
     this.audioButton.add([buttonHalo, buttonBackground, buttonHighlight, speaker]);
-    setTouchTarget(buttonBackground);
+    setTouchTarget(buttonBackground, 30, 30);
     buttonBackground.on("pointerover", () => buttonBackground.setFillStyle(0x9bdda7, 0.92));
     buttonBackground.on("pointerout", () => buttonBackground.setFillStyle(0x65b77b, 0.78));
     buttonBackground.on("pointerdown", () => {
@@ -407,7 +407,7 @@ function createPauseControl() {
     const artwork = this.textures.exists("hud-pause-button")
       ? this.add.image(0, 0, "hud-pause-button").setDisplaySize(27, 27).setTint(0xf4fff2)
       : this.add.text(0, 0, "Ⅱ", { fontFamily: "Arial", fontSize: "20px", color: "#f4fff2", fontStyle: "bold" }).setOrigin(0.5);
-    setTouchTarget(glass);
+    setTouchTarget(glass, 42, 42);
     button.add([glass, artwork]);
     glass.on("pointerover", () => button.setScale(1.07));
     glass.on("pointerout", () => button.setScale(1));
