@@ -284,6 +284,29 @@ test("destroy during a load waits for completion and rolls back newly loaded ass
 });
 
 
+test("releasing an absent audio key never removes a same-named texture", async () => {
+  const scene = createScene();
+  // Phaser keeps audio and texture entries in separate caches, even when keys match.
+  scene.textures.keys.add("shared-key");
+  const manager = new PhaserAssetManager(scene, {
+    manifest: {
+      groups: {
+        sounds: [{ key: "shared-key", url: "/assets/audio/shared.ogg", type: "audio" }]
+      }
+    }
+  });
+
+  await manager.loadGroup("sounds");
+  scene.cache.audio.remove("shared-key");
+  assert.equal(scene.textures.exists("shared-key"), true);
+
+  manager.releaseGroup("sounds");
+
+  assert.equal(scene.textures.exists("shared-key"), true);
+  assert.equal(scene.cache.audio.exists("shared-key"), false);
+  manager.destroy();
+});
+
 test("reference-counts audio cache entries and removes them after the final release", async () => {
   const game = {};
   const firstScene = createScene(game);
