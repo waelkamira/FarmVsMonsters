@@ -166,7 +166,12 @@ try {
   assert.equal(bindings.get("defeated")?.liveValue, "0/8", "defeated-monster counter must use the configured Stage 1 roster");
   assert.ok(bindings.has("wave"), "real wave progress display must be bound");
   assert.ok(bindings.has("menu"), "real settings/audio control must be bound");
-  assert.equal([...bindings.keys()].filter((id) => id.startsWith("plant-card-")).length, stagePlants.length, "all unlocked Stage 1 plants must have live Phaser cards");
+  const stageCardBindings = stagePlants.map((plant) => bindings.get("plant-card-" + plant.id));
+  assert.equal(stageCardBindings.length, stagePlants.length, "all unlocked Stage 1 plants must have live Phaser cards");
+  for (const card of stageCardBindings) {
+    assert.ok(card?.plantTextureKey, "every Stage 1 card must use its real Studio texture");
+    assert.equal(card.plantArtworkVisible, true, "every Stage 1 card must show its real artwork");
+  }
 
   const canvasSize = await canvas.evaluate((node) => ({ width: node.width, height: node.height }));
   assert.deepEqual(canvasSize, { width: 1120, height: 680 }, "preview must render the production Phaser game canvas dimensions");
@@ -223,7 +228,23 @@ try {
   const afterResize = await pumpkinHandle.boundingBox();
   assert.ok(afterResize.width > beforeResize.width + 18 && afterResize.height > beforeResize.height + 10, "resize must update the real Phaser card bounds");
   assert.equal(await pumpkinHandle.getAttribute("data-plant-texture"), "studio-plant-testing-p009", "resizing must preserve the real plant texture");
+  const editorCardStates = await page.locator(".bh-object[data-plant-id]").evaluateAll((nodes) => nodes.map((node) => ({
+    id: node.dataset.plantId,
+    texture: node.dataset.plantTexture,
+    artworkVisible: node.dataset.plantArtworkVisible,
+    overlayBackground: getComputedStyle(node).backgroundColor
+  })));
+  assert.equal(editorCardStates.length, stagePlants.length, "the editor must expose one real selection handle per Stage 1 plant card");
+  for (const card of editorCardStates) {
+    assert.ok(card.texture, "editor selection handles must remain linked to real Phaser textures");
+    assert.equal(card.artworkVisible, "true", "editor handles must not replace or hide the real plant artwork");
+  }
+  assert.ok(editorCardStates.every((card) => card.overlayBackground === "rgba(0, 0, 0, 0)" || card.overlayBackground === "rgba(255, 242, 108, 0.055)"), "selection handles must stay visually transparent over real HUD art");
   await page.screenshot({ path: new URL("stage-1-live-phaser-editor-card-resize.png", outputDirectory).pathname, fullPage: false });
+  await page.getByRole("button", { name: "معاينة بدون علامات التحرير" }).click();
+  await page.waitForTimeout(300);
+  assert.equal(await page.locator(".bh-object").count(), 0, "clean preview must remove editor hit areas and show the actual Phaser HUD");
+  await page.screenshot({ path: new URL("stage-1-live-phaser-editor-clean-preview.png", outputDirectory).pathname, fullPage: false });
 
   assert.deepEqual(pageErrors, [], "browser reported uncaught JavaScript errors");
   assert.deepEqual(consoleErrors, [], "browser console reported errors while rendering real HUD elements: " + JSON.stringify({ httpErrors, requestFailures }));
