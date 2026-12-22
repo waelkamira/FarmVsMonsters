@@ -73,12 +73,12 @@ try {
   await page.route("**/api/studio/assets**", async (route) => {
     const url = new URL(route.request().url());
     const catalogName = url.searchParams.get("catalog");
-    const assets = catalogName === "testing"
-      ? testingPlants
-      : catalogName === "testing-monsters"
-        ? testingMonsters
-        : registry.assets;
-    return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ assets }) });
+    const payload = catalogName === "testing-monsters"
+      ? { version: 1, monsters: testingMonsters }
+      : catalogName === "testing"
+        ? { version: 1, assets: testingPlants }
+        : { version: 1, assets: registry.assets };
+    return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(payload) });
   });
   await page.route(/\/api\/studio\/battle-hud\?stage=1(?:&|$)/, (route) =>
     route.fulfill({
