@@ -6,7 +6,7 @@ const battle = read("../game/scenes/BattleScene.js");
 const editor = read("../app/studio/battle-hud/BattleHudEditor.jsx");
 const game = read("../app/game/page.js");
 test("Battle HUD editor can test the saved local stage draft in the real battle scene", () => {
-  assert.match(editor, /اختبار في ساحة المعركة/);
+  assert.match(editor, /اختبار في المعركة/);
   assert.match(editor, /studioHudPreview=1/);
   assert.match(editor, /saveBattleHudDraft\(\{version:1,layouts,changedStages,headSha\}\)/);
   assert.match(battle, /loadBattleHudDraft/);
