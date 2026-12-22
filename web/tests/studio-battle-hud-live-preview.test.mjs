@@ -197,3 +197,16 @@ test("editor preview reads the real initial energy and configured stage wave sta
   assert.match(battle, /this\.waveText\.setText\(Math\.min\(this\.wave, this\.totalWaves\) \+ "\/" \+ this\.totalWaves\)/);
   assert.match(battle, /this\.energyValueText\) this\.energyValueText\.setText\(String\(this\.energy\)\)/);
 });
+
+test("editor binding metadata exposes the live Phaser value and actual plant texture", () => {
+  assert.match(battle, /liveValue: liveValues\[element\.id\]/);
+  assert.match(battle, /plantId: element\.plantId/);
+  assert.match(battle, /plantName: primaryTarget\?\.getData\?\.\("plantName"\)\?\.text/);
+  assert.match(battle, /plantCost: primaryTarget\?\.getData\?\.\("plantCost"\)\?\.text/);
+  assert.match(battle, /plantTextureKey: plantArtwork\?\.texture\?\.key/);
+  assert.match(editor, /data-live-value=\{bounds\.liveValue\|\|undefined\}/);
+  assert.match(editor, /data-plant-id=\{bounds\.plantId\|\|undefined\}/);
+  assert.match(editor, /data-plant-name=\{bounds\.plantName\|\|undefined\}/);
+  assert.match(editor, /data-plant-cost=\{bounds\.plantCost\|\|undefined\}/);
+  assert.match(editor, /data-plant-texture=\{bounds\.plantTextureKey\|\|undefined\}/);
+});
