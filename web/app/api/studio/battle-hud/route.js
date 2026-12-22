@@ -119,22 +119,35 @@ export async function GET(req){
   if(!contentType)return NextResponse.json({error:"نوع صورة شاشة المعركة غير مدعوم."},{status:415});
   try{
    let bytes;
-   if(getStudioStorageDriver()==="local"){
-    const target=path.resolve(localPublicRoot(),assetPath.slice(1));
-    const root=path.resolve(localPublicRoot());
-    if(!target.startsWith(root+path.sep))return NextResponse.json({error:"مسار صورة شاشة المعركة غير صالح."},{status:400});
-    bytes=await readFile(target);
-   }else{
-    if(!process.env.STUDIO_GITHUB_TOKEN)throw new Error("STUDIO_GITHUB_TOKEN is required.");
+   const readGitHubAsset=async()=>{
+    if(!process.env.STUDIO_GITHUB_TOKEN)throw new Error("STUDIO_GITHUB_TOKEN is required to read a Battle HUD asset that is not present in the local workspace.");
     // Read the Git blob as base64 instead of relying on the Contents API raw
     // redirect. Large uploaded backgrounds can otherwise arrive as a non-image
     // response and fail HTMLImageElement decoding in the battle scene.
     const meta=await github("/contents/web/public"+assetPath+"?ref="+encodeURIComponent(branch()));
-    if(!meta||meta.type!=="file"||!meta.sha)return NextResponse.json({error:"صورة شاشة المعركة غير موجودة في فرع Studio."},{status:404});
+    if(!meta||meta.type!=="file"||!meta.sha)return null;
     const blob=await github("/git/blobs/"+meta.sha);
     if(blob?.encoding!=="base64"||typeof blob.content!=="string"||!blob.content.trim())throw new Error("تعذر قراءة بيانات صورة شاشة المعركة من GitHub.");
-    bytes=Buffer.from(blob.content.replace(/\s/g,""),"base64");
-    if(!bytes.length)throw new Error("ملف صورة شاشة المعركة فارغ.");
+    const remoteBytes=Buffer.from(blob.content.replace(/\\s/g,""),"base64");
+    if(!remoteBytes.length)throw new Error("ملف صورة شاشة المعركة فارغ.");
+    return remoteBytes;
+   };
+   if(getStudioStorageDriver()==="local"){
+    const target=path.resolve(localPublicRoot(),assetPath.slice(1));
+    const root=path.resolve(localPublicRoot());
+    if(!target.startsWith(root+path.sep))return NextResponse.json({error:"مسار صورة شاشة المعركة غير صالح."},{status:400});
+    try{
+     bytes=await readFile(target);
+    }catch(error){
+     if(error.code!=="ENOENT")throw error;
+     // Local development may load a Studio layout from the remote studio/assets
+     // branch even when that branch's public image has not been checked out.
+     bytes=await readGitHubAsset();
+     if(!bytes)return NextResponse.json({error:"صورة شاشة المعركة غير موجودة محلياً أو في فرع Studio."},{status:404});
+    }
+   }else{
+    bytes=await readGitHubAsset();
+    if(!bytes)return NextResponse.json({error:"صورة شاشة المعركة غير موجودة في فرع Studio."},{status:404});
    }
    return new NextResponse(bytes,{headers:{"Content-Type":contentType,"Cache-Control":"public, max-age=300","X-Content-Type-Options":"nosniff"}});
   }catch(error){return NextResponse.json({error:error.message||"تعذر تحميل صورة شاشة المعركة."},{status:502});}
