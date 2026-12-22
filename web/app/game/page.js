@@ -168,7 +168,7 @@ export default function GamePage() {
   }, [stageRosterConfigured, stageEncounterReady, stageEncounter, stageParam, selectionUnlockedKey]);
 
   const [battleStarted, setBattleStarted] = useState(false);
-  const showBattle = battleStarted || (isStagePlaytest && (!studioPlaytestRequested || authorizedStudioPlaytest)) || (isStudioCharacterTestArena && authorizedStudioPlaytest);
+  const showBattle = studioHudEditorPreviewRequested || battleStarted || (isStagePlaytest && (!studioPlaytestRequested || authorizedStudioPlaytest)) || (isStudioCharacterTestArena && authorizedStudioPlaytest);
   const [saveError, setSaveError] = useState(false);
 
   function togglePacket(id) {
