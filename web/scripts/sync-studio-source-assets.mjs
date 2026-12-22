@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -13,6 +13,8 @@ const webRoot = path.resolve(scriptDir, "..");
 const repoRoot = path.resolve(webRoot, "..");
 const localRegistryPath = path.join(webRoot, "game/data/studioAssetRegistry.json");
 const localStageConfigPath = path.join(webRoot, "game/data/stageEncounterConfig.json");
+const localBattleHudPath = path.join(webRoot, "game/data/battleHudLayouts.json");
+const localBattleHudAssetsPath = path.join(webRoot, "public/assets/studio/battle-hud");
 const sourceBranch = "studio/assets";
 
 function git(args, cwd = repoRoot, allowFailure = false) {
@@ -124,6 +126,25 @@ function sync() {
     const stageConfigChanged = JSON.stringify(branchStageConfig) !== JSON.stringify(localStageConfig);
     if (stageConfigChanged) writeFileSync(branchStageConfigPath, serializedStageConfig, "utf8");
 
+    const branchBattleHudPath = path.join(worktreePath, "web/game/data/battleHudLayouts.json");
+    let battleHudChanged = false;
+    if (existsSync(localBattleHudPath)) {
+      const localBattleHud = readFileSync(localBattleHudPath);
+      const previousBattleHud = existsSync(branchBattleHudPath) ? readFileSync(branchBattleHudPath) : null;
+      if (!previousBattleHud || !previousBattleHud.equals(localBattleHud)) {
+        mkdirSync(path.dirname(branchBattleHudPath), { recursive: true });
+        writeFileSync(branchBattleHudPath, localBattleHud);
+        battleHudChanged = true;
+      }
+    }
+    const branchBattleHudAssetsPath = path.join(worktreePath, "web/public/assets/studio/battle-hud");
+    if (existsSync(localBattleHudAssetsPath)) {
+      rmSync(branchBattleHudAssetsPath, { recursive: true, force: true });
+      mkdirSync(path.dirname(branchBattleHudAssetsPath), { recursive: true });
+      cpSync(localBattleHudAssetsPath, branchBattleHudAssetsPath, { recursive: true, force: true });
+      battleHudChanged = true;
+    }
+
     const branchRegistryPath = path.join(worktreePath, "web/game/data/studioAssetRegistry.json");
     const branchRegistry = readJson(branchRegistryPath, { version: 1, assets: [], deletedAssetIds: [] });
     const originalBranchAssets = JSON.stringify(Array.isArray(branchRegistry.assets) ? branchRegistry.assets : []);
@@ -224,6 +245,7 @@ function sync() {
     }
     const pathsToStage = [
       ...(stageConfigChanged ? ["web/game/data/stageEncounterConfig.json"] : []),
+      ...(battleHudChanged ? ["web/game/data/battleHudLayouts.json", "web/public/assets/studio/battle-hud"] : []),
       ...(registryChanged ? ["web/game/data/studioAssetRegistry.json"] : []),
       ...[...catalogChangedPaths],
       ...[...copiedPaths].map((assetPath) => "web/public/" + assetPath.replace(/^\/+/, ""))
@@ -237,7 +259,7 @@ function sync() {
 
     git(["commit", "-m", "studio: sync tested assets and stage config to source branch"], worktreePath);
     git(["push", "origin", "HEAD:refs/heads/" + sourceBranch], worktreePath);
-    process.stdout.write("Synced " + roots.length + " tested game asset(s), " + closure.length + " total asset record(s), " + copiedPaths.size + " file path(s), " + catalogChangedPaths.size + " catalog(s), and " + (stageConfigChanged ? "stage configuration" : "unchanged stage configuration") + " to origin/" + sourceBranch + ".\n");
+    process.stdout.write("Synced " + roots.length + " tested game asset(s), " + closure.length + " total asset record(s), " + copiedPaths.size + " file path(s), " + catalogChangedPaths.size + " catalog(s), and " + (stageConfigChanged ? "stage configuration" : "unchanged stage configuration") + ", " + (battleHudChanged ? "Battle HUD draft and images" : "unchanged Battle HUD draft") + " to origin/" + sourceBranch + ".\n");
   } finally {
     if (worktreeAdded) git(["worktree", "remove", "--force", worktreePath], repoRoot, true);
     if (branchCreated) git(["branch", "-D", tempBranch], repoRoot, true);
