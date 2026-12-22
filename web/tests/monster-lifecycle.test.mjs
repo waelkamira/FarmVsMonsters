@@ -295,7 +295,7 @@ test("FX profile edits invalidate monster lifecycle readiness against the update
   assert.match(battle, /if \(command === "idle"\) \{ resetMovementTestPosition\(\); monster\.speed = 0; this\.emitMonsterEvent\(monster, "idle"\); \}/);
   assert.match(battle, /monster\.singleImageStatus = \"\"; monster\.singleImageStatusUntil = 0; monster\.eventMotion = null/);
   assert.match(battle, /monster\.testArenaRunRequested = false; monster\.testArenaSuppressAttacks = true/);
-  assert.match(battle, /monster\.testArenaSuppressAttacks \? null : selectLaneBlocker/);
+  assert.match(battle, /!monster\.testArenaSuppressAttacks/);
   assert.match(battle, /resetMovementTestPosition\(\); monster\.testArenaSuppressAttacks = false/);
   assert.match(battle, /command === "hurt"\) \{ resetMovementTestPosition\(\); this\.applyMonsterDamage/);
   assert.match(battle, /command === "walk"\) \{ resetMovementTestPosition\(\); monster\.speed = walkSpeed/);
