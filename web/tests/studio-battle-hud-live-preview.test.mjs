@@ -111,3 +111,18 @@ test("HUD preview binds complete live plant cards and current stage counters", (
   assert.match(battle, /this\.battleMenuControl = trigger/);
   assert.match(battle, /audioBadge\.on\("pointerdown"/);
 });
+
+test("replacing plant artwork preserves the real card name, cost and interaction", () => {
+  assert.match(battle, /card\.setData\("plantArtwork", icon\)\.setData\("plantName", plantName\)\.setData\("plantCost", cost\)/);
+  assert.match(battle, /else if \(element\.id\.startsWith\("plant-card-"\)\)/);
+  assert.match(battle, /plantArtwork\?\.setVisible\(false\)/);
+  assert.match(battle, /target\.addAt\(image, Math\.max\(0, artworkIndex\)\)/);
+  assert.match(battle, /plantName\.setOrigin\(0\.5\)/);
+  assert.match(battle, /panel\.on\("pointerdown"/);
+});
+
+test("missing HUD binding warnings include the actual Phaser resolution reason", () => {
+  assert.match(editor, /item\.id\+" \("\+\(item\.reason\|\|"سبب غير محدد"\)\+"\)"/);
+  assert.match(battle, /No live Phaser object matched this HUD element/);
+  assert.match(battle, /The live Phaser object has no measurable bounds/);
+});
