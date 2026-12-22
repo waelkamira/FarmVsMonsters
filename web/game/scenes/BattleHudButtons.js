@@ -10,7 +10,6 @@ export const BATTLE_HUD_BUTTONS = Object.freeze([
   { key: "pauseControl", label: "pause", y: 52 },
   { key: "settingsControl", label: "settings", y: 124 },
   { key: "speedControl", label: "speed", y: 196 },
-  { key: "audioButton", label: "audio", y: 268 },
   { key: "collectionMenuControl", label: "farm-journal", y: 340 },
   { key: "inventoryControl", label: "inventory", y: 412 },
   { key: "quickPlantsButton", label: "plants", y: 484 },
@@ -44,7 +43,6 @@ export function layoutBattleHudButtons(scene) {
   }
   if (scene.audioMenu?.active) scene.audioMenu.setPosition(930, 350);
   scene.audioMenuBounds = { left: 770, right: 1080, top: 190, bottom: 480 };
-  scene.audioButtonBounds = { left: 1020, right: 1100, top: 0, bottom: 70 };
   return scene.battleMenuControl?.active ? ["battleMenuControl"] : [];
 }
 
@@ -189,18 +187,19 @@ function createAudioControls() {
     });
     this.input.on("pointerup", () => { this.activeAudioSlider = null; });
 
-    this.audioButton = this.add.container(1100, 27).setDepth(52);
-    const buttonHalo = this.add.circle(0, 2, 20, 0x123b25, 0.2);
-    const buttonBackground = this.add.circle(0, 0, 17, 0x65b77b, 0.78).setStrokeStyle(1.5, 0xf0fff0, 0.92);
-    const buttonHighlight = this.add.arc(0, -1, 13, 205, 335, false, 0xffffff, 0.28).setStrokeStyle(3, 0xffffff, 0.34);
+    // This compact speaker control is reparented into the settings button.
+    this.audioButton = this.add.container(0, 0).setDepth(52);
+    const buttonHalo = this.add.circle(0, 1, 10, 0x123b25, 0.3);
+    const buttonBackground = this.add.circle(0, 0, 9, 0x65b77b, 1).setStrokeStyle(1.2, 0xf0fff0, 1);
+    const buttonHighlight = this.add.arc(0, -1, 7, 205, 335, false, 0xffffff, 0.28).setStrokeStyle(1.5, 0xffffff, 0.34);
     const speaker = this.add.graphics();
     speaker.fillStyle(0x174b30, 1);
-    speaker.fillRoundedRect(-11, -6, 7, 12, 2);
-    speaker.fillTriangle(-5, -7, 5, -14, 5, 14);
-    speaker.fillTriangle(-5, 7, 5, 14, 5, -14);
-    speaker.lineStyle(2, 0x174b30, 1);
+    speaker.fillRoundedRect(-6, -3, 4, 6, 1);
+    speaker.fillTriangle(-3, -4, 3, -7, 3, 7);
+    speaker.fillTriangle(-3, 4, 3, 7, 3, -7);
+    speaker.lineStyle(1.2, 0x174b30, 1);
     speaker.beginPath();
-    speaker.arc(3, 0, 10, -0.85, 0.85, false);
+    speaker.arc(2, 0, 5, -0.85, 0.85, false);
     speaker.strokePath();
     this.audioButton.add([buttonHalo, buttonBackground, buttonHighlight, speaker]);
     setTouchTarget(buttonBackground);
@@ -217,7 +216,7 @@ function createAudioControls() {
         pointer.x <= this.audioMenuBounds.right &&
         pointer.y >= this.audioMenuBounds.top &&
         pointer.y <= this.audioMenuBounds.bottom;
-      const buttonBounds = this.audioButtonBounds;
+      const buttonBounds = this.audioButton?.getBounds?.();
       const inButton = buttonBounds && pointer.x >= buttonBounds.left &&
         pointer.x <= buttonBounds.right && pointer.y >= buttonBounds.top &&
         pointer.y <= buttonBounds.bottom;
@@ -413,6 +412,10 @@ function createSettingsControl() {
     glass.on("pointerover", () => button.setScale(1.07));
     glass.on("pointerout", () => button.setScale(1));
     glass.on("pointerdown", () => this.openSettingsMenu());
+    // Nest audio inside the settings button: the gear opens settings while
+    // the small speaker badge independently opens the sound controls.
+    this.audioButton.setPosition(14, 14).setDepth(2);
+    button.add(this.audioButton);
     this.settingsControl = button;
   }
 
