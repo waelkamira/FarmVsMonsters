@@ -89,7 +89,7 @@ test("Release Center explicitly syncs the browser draft and clears it only after
  assert.match(release,/await clearBattleHudDraft\(\)/);
  assert.match(release,/if\(!response\.ok\)throw Error/);
  assert.match(route,/export async function POST\(req\)/);
- assert.match(route,/writeGitTree\(body\.headSha,layouts,files\)/);
+ assert.match(route,/writeGitTree\(current\.headSha,layouts,files\)/);
  assert.match(route,/published:false/);
 });
 test("local Battle HUD drafts can reopen without GitHub and preserve saved plant cards when stage services are offline",()=>{
