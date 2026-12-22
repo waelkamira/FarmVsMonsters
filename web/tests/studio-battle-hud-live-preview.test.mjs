@@ -29,6 +29,17 @@ test("the editor shows the actual Phaser stage and updates its live layout witho
   assert.match(battle, /studioHudBackgroundVersion/);
 });
 
+test("Phaser preview startup failures are reported to the HUD editor and can be retried", () => {
+  assert.match(phaser, /farm-studio-battle-scene-error/);
+  assert.match(editor, /battleFrameError/);
+  assert.match(editor, /farm-studio-battle-scene-ready/);
+  assert.match(editor, /إعادة تشغيل المعاينة/);
+  assert.match(editor, /setTimeout/);
+});
+test("the real Phaser plant card displays its stage plant name alongside artwork and cost", () => {
+  assert.match(battle, /const plantName = this\.add\.text\(0, -42, String\(title \|\| type\)/);
+  assert.match(battle, /card\.add\(\[cardGlass, panel, icon, costBadge, cost, plantName/);
+});
 test("the HUD editor preview is a clean static composition with every assigned stage plant card", () => {
   assert.match(battle, /this\.isStudioHudEditorPreview = studioTestParams\.get\("studioHudEditor"\) === "1"/);
   assert.match(battle, /this\.isStudioPlaytest \|\| this\.isStudioHudEditorPreview/);
