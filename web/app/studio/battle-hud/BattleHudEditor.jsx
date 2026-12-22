@@ -9,11 +9,12 @@ const CATALOG=[
  ["energy","عداد الطاقة","⚡",150,36,160,52],["score","النقاط","✦",240,36,100,52],["health","صحة المزرعة","♥",350,36,110,52],
  ["wave","مؤشر الموجة","🏁",600,38,190,48],["monster-count","عداد الوحوش","👾",820,38,100,48],["stage-progress","تقدم المرحلة","◉",930,38,100,48],
  ["plant-tray","لوحة النباتات","🌿",560,150,520,132],
- ["menu","زر القائمة","☰",1060,38,58,58],["audio","زر الصوت","♫",1100,38,58,58],
+ ["menu","زر الإعدادات والصوت","⚙",1060,38,58,58],
  ["message","رسالة الحالة","▤",560,575,650,70],["instruction","شريط الإرشادات","ⓘ",560,646,650,36],["custom-button","زر تفاعلي جديد","＋",820,640,110,54],
 ["farmer","شخصية المزارع","🧑‍🌾",220,500,90,130]
 ].map(([id,label,icon,x,y,width,height])=>({id,label,icon,x,y,width,height,visible:true,opacity:1,rotation:0,z:10,asset:""}));
 const clone=v=>JSON.parse(JSON.stringify(v));
+const isLegacyStandaloneAudio=id=>id==="audio"||/^audio-\\d+$/.test(id);
 const plantElementId=id=>"plant-card-"+String(id).replace(/[^a-zA-Z0-9_-]/g,"-");
 function buildPlantCardElements(plants,existing=[]){
  const previous=existing.filter(item=>item.id.startsWith("plant-card-"));
@@ -62,7 +63,7 @@ export default function BattleHudEditor(){
    const sourceLayout=layoutPayload?(draftChangedStages.includes(String(n))?(draftLayout||remoteLayout):remoteLayout):(draftLayout||remoteLayout);
    const rawLayout=sourceLayout?.elements?.length||sourceLayout?.background?{...initial(),...sourceLayout}:{...initial(),stage:n};
    const elements=stageDataAvailable?[...(rawLayout.elements||[]).filter(item=>!item.id.startsWith("plant-card-")),...buildPlantCardElements(plants,rawLayout.elements||[])]:[...(rawLayout.elements||[])];
-   const layout={...rawLayout,elements:elements.filter(item=>item.id!=="battlefield")};
+   const layout={...rawLayout,elements:elements.filter(item=>item.id!=="battlefield"&&!isLegacyStandaloneAudio(item.id))};
    setDoc({...layout,stage:n,background:layout.background||""});
    setHeadSha(layoutPayload?.headSha||draft?.headSha||null);
    const mergedLayouts=layoutPayload?.layouts&&typeof layoutPayload.layouts==="object"?{...layoutPayload.layouts,...Object.fromEntries(draftChangedStages.filter(key=>draft?.layouts?.[key]).map(key=>[key,draft.layouts[key]]))}:(draft?.layouts||{[String(n)]:layout});setAllLayouts(mergedLayouts);
