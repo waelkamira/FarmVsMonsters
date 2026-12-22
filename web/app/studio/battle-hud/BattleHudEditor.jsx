@@ -26,7 +26,7 @@ function buildPlantCardElements(plants,existing=[]){
  });
 }
 async function readJsonResponse(response,fallback){const raw=await response.text();let value;try{value=raw?JSON.parse(raw):null;}catch{throw new Error(fallback+" (HTTP "+response.status+"): "+raw.slice(0,180));}if(!response.ok)throw new Error(value?.error||fallback+" (HTTP "+response.status+")");if(!value)throw new Error(fallback+" (HTTP "+response.status+"): استجابة فارغة");return value;}
-function initial(){return {version:1,stage:1,canvas:{width:W,height:H},background:"",elements:CATALOG.filter(x=>x.id!=="custom-button").map(x=>({...x}))};}
+function initial(){return {version:1,stage:1,canvas:{width:W,height:H},background:"",elements:CATALOG.filter(x=>!["custom-button","custom-image"].includes(x.id)).map(x=>({...x}))};}
 export default function BattleHudEditor(){
  const [stage,setStage]=useState(1),[doc,setDoc]=useState(initial),[plantCards,setPlantCards]=useState([]),[selected,setSelected]=useState("plant-tray"),[zoom,setZoom]=useState(0.7),[busy,setBusy]=useState(false),[notice,setNotice]=useState(""),[tab,setTab]=useState("properties"),[headSha,setHeadSha]=useState(null),[allLayouts,setAllLayouts]=useState({}),[ready,setReady]=useState(false),[previewMode,setPreviewMode]=useState(false),[battleFrameReady,setBattleFrameReady]=useState(false),[battleFrameError,setBattleFrameError]=useState(""),[battleFrameAttempt,setBattleFrameAttempt]=useState(0),[battleFrameBindings,setBattleFrameBindings]=useState([]),[battleFrameMissing,setBattleFrameMissing]=useState([]);
  const canvasRef=useRef(null),iframeRef=useRef(null),drag=useRef(null),fileRefs=useRef({}),nextElementId=useRef(0);
