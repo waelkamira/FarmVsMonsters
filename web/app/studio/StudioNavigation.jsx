@@ -29,6 +29,7 @@ const GROUPS = [
     links: [
       { href: "/studio/stages/plants", label: "نباتات المراحل", icon: "🌿" },
       { href: "/studio/battle-hud", label: "محرر شاشة المعركة", icon: "🎛️", featured: true },
+      { href: "/studio/battle-grid", label: "محرر هندسة الشبكة", icon: "⌗", featured: true },
       { href: "/studio/stages/monsters", label: "وحوش المراحل", icon: "👹" },
       { href: "/studio/stages/review", label: "مراجعة المراحل", icon: "✓" },
       { href: "/studio/testing", label: "اختبار الأصول", icon: "⌕" },
