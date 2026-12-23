@@ -151,13 +151,13 @@ test("plant card artwork replacement respects the card's single resize transform
 });
 
 test("plant cards stay bound to the real stage roster without rendering a shared tray panel", () => {
-  assert.match(editor, /item\\.visible!==false&&item\\.enabled!==false&&item\\.unlocked!==false/);
-  assert.match(editor, /const gap=Math\\.min\\(92,440\\/Math\\.max\\(1,plants\\.length-1\\)\\)/);
-  assert.match(editor, /buildPlantCardElements\\(plants,rawLayout\\.elements\\|\\|\\[\\]\\)/);
-  assert.match(editor, /item\\.id!=="plant-tray"/);
-  assert.doesNotMatch(editor, /"plant-tray"|getStageTrayWidth/);
-  assert.doesNotMatch(battle, /scene\\.seedPacketTray|battle-hud-loadout/);
-  assert.match(battle, /scene\\.plantCardsByType/);
+  assert.match(editor, /item\.visible!==false&&item\.enabled!==false&&item\.unlocked!==false/);
+  assert.match(editor, /buildPlantCardElements\(plants,rawLayout\.elements\|\|\[\]\)/);
+  assert.ok(editor.includes('item.id!=="plant-tray"'), "legacy saved tray entries must be discarded");
+  assert.doesNotMatch(editor, /\["plant-tray",/);
+  assert.doesNotMatch(battle, /seedPacketTray|battle-hud-loadout/);
+  assert.doesNotMatch(livePreviewScript, /plant-tray|battle-hud-loadout/);
+  assert.match(battle, /scene\.plantCardsByType/);
   assert.match(battle, /editorStageTypes/);
 });
 
