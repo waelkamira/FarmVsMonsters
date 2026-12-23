@@ -279,14 +279,16 @@ test("browser integration verifies every real plant texture remains visible unde
 
 
 test("uploaded HUD artwork preserves live text labels and values above the replacement image", () => {
-  assert.match(battle, /child\.type === "Text" \|\| child === scene\.energyValueText/);
+  assert.match(battle, /child\\.type === "Text" \\|\\| child === scene\\.energyValueText/);
   assert.match(battle, /Replace only the button face/);
-  assert.doesNotMatch(battle, /target\.getData\("studioLabel"\)\?\.setVisible\(false\)/);
+  assert.doesNotMatch(battle, /target\\.getData\\("studioLabel"\\)\\?\\.setVisible\\(false\\)/);
 });
 
 test("uploaded artwork replaces non-text Phaser HUD objects and restores their original visibility", () => {
-  assert.match(battle, /Rectangles and other non-text display objects cannot accept a\s+texture directly/);
-  assert.match(battle, /scene\.add\.image\(element\.x, element\.y, key\)/);
-  assert.match(battle, /studioArtworkVisibility/);\n  assert.match(battle, /setDisplaySize\\(baseline\\.width, baseline\\.height\\)/);\n  assert.match(battle, /target\\.getData\\("studioArtwork"\\)\\?\\.destroy\\?\\./);
-  assert.match(battle, /candidate\.type === "Text" \|\| candidate\.type === "Zone"/);
+  assert.match(battle, /Rectangles and other non-text display objects cannot accept a\\s+texture directly/);
+  assert.match(battle, /scene\\.add\\.image\\(target\\.x, target\\.y, key\\)/);
+  assert.match(battle, /studioArtworkVisibility/);
+  assert.match(battle, /setDisplaySize\\(baseline\\.width, baseline\\.height\\)/);
+  assert.match(battle, /target\\.getData\\("studioArtwork"\\)\\?\\.destroy\\?\\./);
+  assert.match(battle, /candidate\\.type === "Text" \\|\\| candidate\\.type === "Zone"/);
 });
