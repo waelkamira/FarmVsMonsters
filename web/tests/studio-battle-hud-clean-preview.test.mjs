@@ -41,3 +41,11 @@ test("obsolete symbolic HUD placeholders and fallback artwork styles are removed
  assert.match(css,/\.bh-properties input[^}]*width:100%/);
  assert.match(css,/\.bh-number-grid\{grid-template-columns:repeat\(2,minmax\(0,1fr\)\)\}/);
 });
+
+test("browser network regression ignores only aborted Phaser iframe navigations caused by stage switching",()=>{
+ const script=readFileSync(new URL("../scripts/test-battle-hud-live-preview.mjs",import.meta.url),"utf8");
+ assert.match(script,/failure === "net::ERR_ABORTED" && request\.isNavigationRequest\(\)/);
+ assert.match(script,/url\.pathname === "\/game" && url\.searchParams\.has\("stage"\)/);
+ assert.match(script,/if \(expectedStageSwitch\) expectedStageNavigationAborts\.push\(record\);/);
+ assert.match(script,/else requestFailures\.push\(record\);/);
+});

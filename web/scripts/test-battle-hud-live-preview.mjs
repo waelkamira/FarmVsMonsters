@@ -66,7 +66,21 @@ try {
   page.on("response", (response) => {
     if (response.status() >= 400) httpErrors.push({ status: response.status(), url: response.url() });
   });
-  page.on("requestfailed", (request) => requestFailures.push({ url: request.url(), failure: request.failure()?.errorText || "unknown" }));
+  const expectedStageNavigationAborts = [];
+  page.on("requestfailed", (request) => {
+    const failure = request.failure()?.errorText || "unknown";
+    let expectedStageSwitch = false;
+    if (failure === "net::ERR_ABORTED" && request.isNavigationRequest()) {
+      try {
+        const url = new URL(request.url());
+        expectedStageSwitch = url.pathname === "/game" && url.searchParams.has("stage") &&
+          url.searchParams.get("studioHudEditor") === "1";
+      } catch {}
+    }
+    const record = { url: request.url(), failure };
+    if (expectedStageSwitch) expectedStageNavigationAborts.push(record);
+    else requestFailures.push(record);
+  });
   page.on("console", (message) => {
     if (message.type() === "error") consoleErrors.push(message.text());
   });
