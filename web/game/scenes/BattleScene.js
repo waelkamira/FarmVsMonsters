@@ -442,7 +442,11 @@ async function applyStudioBattleHudLayout(scene, overrideLayout = null) {
                 else child.setVisible(false);
               }
             }
-            const image = scene.add.image(0, 0, key).setDisplaySize(element.width, element.height);
+            // The parent container is resized through scaleX/scaleY above.
+            // Keep the child artwork in the container's original local size so
+            // the editor resize is applied exactly once.
+            const image = scene.add.image(0, 0, key)
+              .setDisplaySize(baseline.width, baseline.height);
             target.addAt(image, 0);
             target.setData("studioArtwork", image);
           } else if (target.setTexture) {
@@ -451,9 +455,10 @@ async function applyStudioBattleHudLayout(scene, overrideLayout = null) {
             // Rectangles and other non-text display objects cannot accept a
             // texture directly. Replace their visual layer with a Phaser image
             // while keeping the separate live text and input targets intact.
-            const image = scene.add.image(element.x, element.y, key)
+            target.getData("studioArtwork")?.destroy?.();
+            const image = scene.add.image(target.x, target.y, key)
               .setDisplaySize(element.width, element.height)
-              .setDepth((Number(element.z) || 0) + 49.5);
+              .setDepth(49.5 + (Number(element.z) || 0));
             targets.forEach((candidate) => {
               if (candidate.type === "Text" || candidate.type === "Zone") return;
               if (!candidate.getData("studioArtworkVisibility")) {
