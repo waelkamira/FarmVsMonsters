@@ -4520,11 +4520,10 @@ export default class BattleScene extends Scene {
         ? PhaserMath.Clamp(plant.col, 0, COLUMNS - 1)
         : PhaserMath.Clamp(Math.floor(((plantLaneX + this.gridWidth / 2) / this.gridWidth) * COLUMNS), 0, COLUMNS - 1);
       const plantRangeStage = plantRangeToAttackRangeStage(studioProfile?.range ?? this.gridWidth);
-      // Stage 1 permits adjacent occupied cells (zero empty cells between
-      // them); each later stage permits one additional empty cell.
+      // Stage 1 is same-cell contact; stage 2 reaches across one empty cell.
       const maxColumnDelta = Number(studioProfile?.range) >= this.gridWidth
         ? COLUMNS - 1
-        : plantRangeStage;
+        : plantRangeStage === 1 ? 0 : plantRangeStage;
       const target = this.monsters
         .filter((monster) => {
           if (!monster?.alive || monster.charmed || monster.row !== plant.row ||
@@ -6604,7 +6603,7 @@ export default class BattleScene extends Scene {
       if (target && Number.isFinite(distance)) {
         const maxRange = Math.max(0, ...runtimeProfile.attacks
           .filter((attack) => attack.enabled !== false)
-          .map((attack) => Number(attack.rangeStage) || 1));
+          .map((attack) => Number(attack.rangeStage) === 1 ? 0 : Number(attack.rangeStage) || 1));
         const targetColumn = resolveTargetColumn(target);
         const columnGap = Math.abs(attackerColumn - targetColumn);
         const localUnitsPerCell = this.gridWidth / COLUMNS;
