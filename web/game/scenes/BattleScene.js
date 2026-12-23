@@ -6261,8 +6261,6 @@ export default class BattleScene extends Scene {
     const lanePixelStep = Math.max(0.01, Math.abs(
       this.monsterLanePoint(monster.localX + 1, monster.row).x - this.monsterLanePoint(monster.localX, monster.row).x
     ));
-    const CELL_W = this.cellWidth;
-    const gridCellWidthPx = lanePixelStep * CELL_W;
     const collision = resolveUnifiedCollisionBounds({
       frameWidthPx: frameMetrics.frameWidthPx,
       scale: frameMetrics.scaleX,
@@ -6281,6 +6279,11 @@ export default class BattleScene extends Scene {
     );
     const isCharmed = Boolean(statusModifiers.charmed);
     const attackerColumn = resolveGridColumn(monster.localX);
+    const attackerCell = this.cellPolygon(attackerColumn, monster.row);
+    const gridCellWidthPx = (
+      Math.hypot(attackerCell[1].x - attackerCell[0].x, attackerCell[1].y - attackerCell[0].y) +
+      Math.hypot(attackerCell[2].x - attackerCell[3].x, attackerCell[2].y - attackerCell[3].y)
+    ) * 0.5;
     const resolveTargetColumn = (candidate) => {
       if (Number.isInteger(candidate?.col)) return PhaserMath.Clamp(candidate.col, 0, COLUMNS - 1);
       const localX = isCharmed ? candidate?.localX : this.worldToLane(candidate).localX;
