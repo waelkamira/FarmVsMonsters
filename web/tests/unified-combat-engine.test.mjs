@@ -6,6 +6,7 @@ import {
   mirrorUnifiedAttackGeometry,
   mirrorUnifiedCollision,
   resolveUnifiedAttackRangePx,
+  resolveUnifiedGridAttackRangeUnits,
   resolveUnifiedCollisionBounds,
   resolveUnifiedEdgeDistance,
   resolveUnifiedGridCellDistance,
@@ -696,6 +697,9 @@ test("a mirrored direct attack uses mirrored geometry without changing its damag
 
 test("eight melee range stages represent zero through seven empty grid cells", () => {
   assert.equal(resolveUnifiedAttackRangePx(makeAttack({ rangeStage: 1 }), 160), 1);
+  assert.equal(resolveUnifiedGridAttackRangeUnits(makeAttack({ rangeStage: 1 })), 0.5, "stage 1 is strict same-cell contact");
+  assert.equal(resolveUnifiedGridAttackRangeUnits(makeAttack({ rangeStage: 2 })), 2, "one empty cell is represented by a two-column delta");
+  assert.equal(resolveUnifiedGridAttackRangeUnits(makeAttack({ rangeStage: 8 })), 8, "seven empty cells span eight columns");
   assert.equal(resolveUnifiedAttackRangePx(makeAttack({ rangeStage: 2 }), 160), 321, "one empty cell between occupied cells");
   assert.equal(resolveUnifiedAttackRangePx(makeAttack({ rangeStage: 4 }), 160), 641);
   assert.equal(resolveUnifiedAttackRangePx(makeAttack({ rangeStage: 7 }), 160), 1121);
@@ -717,6 +721,27 @@ test("eight melee range stages represent zero through seven empty grid cells", (
   });
   assert.equal(outside.events.some((event) => event.type === "attack-start"), false,
     "a gap beyond the authored contact tolerance must not trigger a melee attack");
+});
+
+test("normalized grid distance enforces each empty-cell stage at its exact column boundary", () => {
+  const stageTwo = makeAttack({
+    rangeStage: 2,
+    maxRange: resolveUnifiedGridAttackRangeUnits(makeAttack({ rangeStage: 2 }))
+  });
+  const profile = makeProfile([stageTwo]);
+  const target = { id: "plant-two-columns-away", alive: true };
+  const contact = advanceUnifiedCombat(createUnifiedCombatState(), {
+    profile, deltaMs: 1, target,
+    distance: resolveUnifiedGridCellDistance({ attackerColumn: 2, targetColumn: 4, cellSizePx: 1 })
+  });
+  assert.equal(contact.events.some((event) => event.type === "attack-start"), true,
+    "stage 2 reaches a target two columns away with one empty column between");
+  const beyond = advanceUnifiedCombat(createUnifiedCombatState(), {
+    profile, deltaMs: 1, target,
+    distance: resolveUnifiedGridCellDistance({ attackerColumn: 2, targetColumn: 5, cellSizePx: 1 })
+  });
+  assert.equal(beyond.events.some((event) => event.type === "attack-start"), false,
+    "stage 2 does not reach beyond its one-empty-cell boundary");
 });
 
 test("projectiles use the same eight grid-distance stages as direct attacks", () => {

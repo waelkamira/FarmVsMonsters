@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import calibration from "../game/data/farm-grid-calibration.json" with { type: "json" };
-import { cloneGridNodes, gridCellCenter, gridCellPolygon, validateGridNodes } from "../game/studio/battleGridMesh.mjs";
+import { cloneGridNodes, gridCellCenter, gridCellPolygon, resolveGridCellFromBoardCoordinates, validateGridNodes } from "../game/studio/battleGridMesh.mjs";
 
 test("accepts the authored 8x5 freeform calibration mesh", () => {
   assert.deepEqual(validateGridNodes(calibration.grid.controlPoints), { valid: true, reason: "" });
@@ -42,4 +42,24 @@ test("derives every planting-cell quadrilateral from the current edited grid lin
   assert.equal(polygon[2].y, calibration.grid.controlPoints[2][3].y + 11);
   assert.equal(gridCellPolygon(nodes, 3, 1)[3], nodes[2][3]);
   assert.equal(gridCellPolygon(nodes, 2, 2)[1], nodes[2][3]);
+});
+
+
+test("combat grid-cell resolution follows normalized calibrated coordinates with stable boundary ownership", () => {
+  assert.deepEqual(resolveGridCellFromBoardCoordinates({ u: 0.375, v: 0.6, inside: true }, 8, 5), {
+    col: 3, row: 3, inside: true
+  });
+  assert.deepEqual(resolveGridCellFromBoardCoordinates({ u: 0.5, v: 0.4, inside: true }, 8, 5, { col: 3, row: 1 }), {
+    col: 3, row: 1, inside: true
+  }, "the previous cell is retained inside the shared-edge hysteresis band");
+  assert.deepEqual(resolveGridCellFromBoardCoordinates({ u: 0.5004, v: 0.4, inside: true }, 8, 5, { col: 3, row: 1 }), {
+    col: 3, row: 1, inside: true
+  }, "sub-pixel movement inside the hysteresis band does not switch the combat cell");
+  assert.deepEqual(resolveGridCellFromBoardCoordinates({ u: 0.501, v: 0.4, inside: true }, 8, 5, { col: 3, row: 1 }), {
+    col: 4, row: 1, inside: true
+  }, "the column changes after the anchor moves beyond the shared-edge hysteresis band");
+  assert.deepEqual(resolveGridCellFromBoardCoordinates({ u: -0.2, v: 1.2, inside: false }, 8, 5), {
+    col: 0, row: 4, inside: false
+  }, "monsters outside the board are clamped to the nearest edge cell");
+  assert.throws(() => resolveGridCellFromBoardCoordinates({ u: NaN, v: 0 }, 8, 5), /INVALID_GRID_BOARD_COORDINATES/);
 });

@@ -335,6 +335,16 @@ export function resolveUnifiedAttackRangePx(attack, cellSizePx) {
   return stage === 1 ? 1 : stage * cellSizePx + 1;
 }
 
+export function resolveUnifiedGridAttackRangeUnits(attack) {
+  const stage = attack?.rangeStage;
+  if (!Number.isInteger(stage) || stage < 1 || stage > 8) {
+    throw new RangeError("INVALID_UNIFIED_ATTACK_RANGE_STAGE");
+  }
+  // Stage 1 is exact same-cell contact; stage 2 spans one empty cell, etc.
+  // These units are logical grid-column deltas, not pixels.
+  return stage === 1 ? 0.5 : stage;
+}
+
 export function resolveUnifiedTargetBodyBounds({ characterBounds, centerX, scaleX = 1, fallbackBounds } = {}) {
   const fallback = fallbackBounds && {
     centerX: fallbackBounds.centerX,

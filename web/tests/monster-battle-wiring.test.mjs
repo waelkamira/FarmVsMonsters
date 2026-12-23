@@ -236,7 +236,7 @@ test("Single Image direction control is rendered by the shared Atlas preview too
 test("Atlas assets register authored animations and the unified engine drives their attack timing", () => {
   assert.ok(scene.includes("registerStudioAtlasAnimations"));
   assert.ok(scene.includes("this.updateUnifiedCombatMonster(monster, delta, statusModifiers)"));
-  assert.ok(scene.includes("resolveUnifiedAttackRangePx"));
+  assert.ok(scene.includes("resolveUnifiedGridAttackRangeUnits"));
   assert.ok(scene.includes('resolveStudioAtlasAnimationName(asset, resolvedState)'));
   assert.ok(!scene.includes("this.updateAtlasCombatMonster(monster, delta, statusModifiers)"));
 });
