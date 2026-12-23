@@ -142,7 +142,7 @@ export default function BattleGridEditor() {
       <aside className="bge-preview">
         <h2>معاينة Phaser الحية</h2>
         <p>هذه المعاينة تستقبل نقاط الشبكة أثناء السحب. الحفظ يجعلها متاحة عند تشغيل المرحلة من اللعبة في هذا المتصفح.</p>
-        <div className="bge-frame"><iframe ref={frameRef} src={"/game?stage=" + stage + "&studioHudPreview=1&studioHudEditor=1"} title="معاينة ساحة المعركة الحية" /></div>
+        <div className="bge-frame"><iframe ref={frameRef} src={"/game?stage=" + stage + "&studioHudPreview=1&studioHudEditor=1"} title="معاينة ساحة المعركة الحية" onLoad={() => publish(nodes)} /></div>
         <div className="bge-legend"><span><i className="blue" /> نقطة تقاطع قابلة للسحب</span><span><i className="yellow" /> تحريك خط كامل</span><span><i className="orange" /> زاوية الشبكة</span></div>
         {saved && <p className="bge-saved">تم حفظ شبكة المرحلة محلياً.</p>}
       </aside>
