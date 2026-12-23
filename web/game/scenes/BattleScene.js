@@ -1600,11 +1600,16 @@ export default class BattleScene extends Scene {
   }
 
   gridToWorld(col, row, offsetX = 0, offsetY = 0) {
+    const topLeft = this.gridNodes[row][col];
+    const topRight = this.gridNodes[row][col + 1];
+    const bottomLeft = this.gridNodes[row + 1][col];
+    const cellWidth = Math.hypot(topRight.x - topLeft.x, topRight.y - topLeft.y) || 1;
+    const cellHeight = Math.hypot(bottomLeft.x - topLeft.x, bottomLeft.y - topLeft.y) || 1;
     return this.interpolateCell(
       col,
       row,
-      PhaserMath.Clamp(offsetX / this.cellWidth, 0, 1),
-      PhaserMath.Clamp(offsetY / this.cellHeight, 0, 1),
+      PhaserMath.Clamp(offsetX / cellWidth, 0, 1),
+      PhaserMath.Clamp(offsetY / cellHeight, 0, 1),
     );
   }
 
@@ -1664,25 +1669,24 @@ export default class BattleScene extends Scene {
 
 
   drawPlantingGrid() {
-    // Build the calibrated 8x5 mesh once, but keep it hidden in the game.
-    // Studio may reveal it temporarily while a real HUD element is being moved.
-    // Studio toggles it only while an element is being dragged or resized.
-    const wasVisible = this.plantingGrid?.active ? this.plantingGrid.visible : false;
+    // The editable stage mesh is the authoritative planting board.
+    // Keep it visible so the baked-in legacy soil seams cannot be mistaken for live cells.
+    const wasVisible = this.plantingGrid?.active ? this.plantingGrid.visible : true;
     if (this.plantingGrid?.active) this.plantingGrid.clear();
     else {
-      this.plantingGrid = this.add.graphics().setDepth(9.6).setVisible(false);
+      this.plantingGrid = this.add.graphics().setDepth(9.6).setVisible(true);
     }
     this.plantingGrid.setDepth(9.6).setVisible(wasVisible);
-    // Soft alternating meadow tiles make the playable cells readable while
-    // allowing the farm artwork to remain visible underneath every plant.
+    // Strong cell fills mask the old, baked-in soil seams in the background image.
+    // Every visible cell is therefore bounded by the current stage control points.
     for (let row = 0; row < LANES; row += 1) {
       for (let col = 0; col < COLUMNS; col += 1) {
         const polygon = this.cellPolygon(col, row);
-        this.plantingGrid.fillStyle((row + col) % 2 === 0 ? 0x9bdc4b : 0x6fb83b, 0.13);
+        this.plantingGrid.fillStyle((row + col) % 2 === 0 ? 0x285b24 : 0x39752b, 0.82);
         this.plantingGrid.fillPoints(polygon, true);
       }
     }
-    this.plantingGrid.lineStyle(2.1, 0x24451f, 0.72);
+    this.plantingGrid.lineStyle(3.2, 0xc8ff68, 0.98);
     for (let row = 0; row <= LANES; row += 1) {
       for (let col = 0; col < COLUMNS; col += 1) {
         const start = this.gridNodes[row][col];

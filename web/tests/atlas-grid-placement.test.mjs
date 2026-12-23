@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
 const gridCalibration = JSON.parse(read("../game/data/farm-grid-calibration.json"));
 const battleScene = read("../game/scenes/BattleScene.js");
+const battleGridEditor = read("../app/studio/battle-grid/BattleGridEditor.jsx");
 
 test("monster lane positions reuse calibrated cell-centroid paths without a second half-cell offset", () => {
   const method = battleScene.match(/monsterLanePoint\(localX, row\) \{([\s\S]*?)\n  \}/)?.[1] || "";
@@ -36,9 +37,31 @@ test("monster lane positions reuse calibrated cell-centroid paths without a seco
   assert.ok(Math.abs(centerY - lowerEdgeY) > 5, "test cell must distinguish its centroid from its lower edge");
 });
 
-test("the calibrated planting mesh is hidden during gameplay and can be toggled by the Studio editor", () => {
+test("gridToWorld offsets use the selected cell edge lengths instead of global average cell dimensions", () => {
+  const start = battleScene.indexOf("gridToWorld(col, row");
+  const end = battleScene.indexOf("gridCellCenter(col, row)", start);
+  const gridToWorld = battleScene.slice(start, end);
+  assert.ok(gridToWorld.includes("Math.hypot(topRight.x - topLeft.x, topRight.y - topLeft.y)"));
+  assert.ok(gridToWorld.includes("Math.hypot(bottomLeft.x - topLeft.x, bottomLeft.y - topLeft.y)"));
+});
+
+test("a failed stage-grid load blocks publishing and saving fallback calibration", () => {
+  assert.ok(battleGridEditor.includes("if (gridLoadError) return;"));
+  assert.ok(battleGridEditor.includes("disabled={!validation.valid || saving || Boolean(gridLoadError)}"));
+  assert.ok(battleGridEditor.includes("if (gridLoadError) { setNotice"));
+});
+
+test("an unconfigured stage explicitly identifies the calibration fallback instead of claiming saved geometry loaded", () => {
+  assert.match(battleGridEditor, /hasSavedStageGrid = validateGridNodes\(payload\.controlPoints, COLUMNS, ROWS\)\.valid/);
+  assert.match(battleGridEditor, /لا توجد شبكة مخصصة محفوظة لهذه المرحلة بعد/);
+  assert.match(battleGridEditor, /عدّل الشبكة ثم احفظها لتصبح هي المعتمدة في اللعبة/);
+});
+
+test("the calibrated planting mesh stays visible during gameplay and can be toggled by the Studio editor", () => {
   const drawGrid = battleScene.match(/drawPlantingGrid\(\) \{([\s\S]*?)\n  \}/)?.[1] || "";
-  assert.match(drawGrid, /this\.plantingGrid = this\.add\.graphics\(\)\.setDepth\(9\.6\)\.setVisible\(false\)/);
+  assert.match(drawGrid, /this\.plantingGrid = this\.add\.graphics\(\)\.setDepth\(9\.6\)\.setVisible\(true\)/);
+  assert.match(drawGrid, /this\.plantingGrid\.fillStyle\([^\n]*0\.82\)/);
+  assert.match(drawGrid, /lineStyle\(3\.2, 0xc8ff68, 0\.98\)/);
   assert.match(drawGrid, /this.gridNodes\[row\]\[col\]/);
   assert.match(drawGrid, /this.gridNodes\[row\]\[col \+ 1\]/);
   assert.match(drawGrid, /this.gridNodes\[row \+ 1\]\[col\]/);

@@ -20,6 +20,7 @@ export default function BattleGridEditor() {
   const [invalidReason, setInvalidReason] = useState("");
   const [saved, setSaved] = useState(false);
   const [serverSha, setServerSha] = useState(null);
+  const [gridLoadError, setGridLoadError] = useState("");
   const [saving, setSaving] = useState(false);
   const [draftSaving, setDraftSaving] = useState(false);
   const [backgroundName, setBackgroundName] = useState("");
@@ -35,13 +36,15 @@ export default function BattleGridEditor() {
   const validation = useMemo(() => validateGridNodes(nodes, COLUMNS, ROWS), [nodes]);
 
   const publish = useCallback((nextNodes, persist = false) => {
+    if (gridLoadError) return;
     const message = { type: "farm-studio-battle-grid", stage, controlPoints: nextNodes, persist };
     frameRef.current?.contentWindow?.postMessage(message, window.location.origin);
-  }, [stage]);
+  }, [gridLoadError, stage]);
 
   useEffect(() => {
     let active = true;
     setSaved(false);
+    setGridLoadError("");
     setInvalidReason("");
     setNotice("جارٍ تحميل هندسة المرحلة المحفوظة من Studio...");
     Promise.all([
@@ -56,7 +59,8 @@ export default function BattleGridEditor() {
     ]).then(([payload, stageConfig, hudPayload, draft]) => {
       if (!active) return;
       setServerSha(payload.sha || null);
-      const candidate = payload.controlPoints || calibration.grid.controlPoints;
+      const hasSavedStageGrid = validateGridNodes(payload.controlPoints, COLUMNS, ROWS).valid;
+      const candidate = hasSavedStageGrid ? payload.controlPoints : calibration.grid.controlPoints;
       const next = cloneGridNodes(candidate);
       const loadedNodes = validateGridNodes(next, COLUMNS, ROWS).valid ? next : cloneGridNodes(calibration.grid.controlPoints);
       initialNodesRef.current = cloneGridNodes(loadedNodes);
@@ -69,10 +73,15 @@ export default function BattleGridEditor() {
       setBackgroundName(useDraft ? (draftLayout.backgroundName || "خلفية محلية محفوظة") : "");
       setBackgroundDirty(false);
       setReleaseHeadSha(hudPayload?.headSha || draft?.headSha || null);
-      setNotice(useDraft ? "تم تحميل الخلفية المحلية المحفوظة للاختبار." : "تم تحميل هندسة الشبكة وخلفية المرحلة.");
+      setNotice(useDraft
+        ? "تم تحميل الخلفية المحلية المحفوظة للاختبار."
+        : hasSavedStageGrid
+          ? "تم تحميل شبكة المرحلة المحفوظة من Studio."
+          : "لا توجد شبكة مخصصة محفوظة لهذه المرحلة بعد؛ المعروض هو خط الأساس الأصلي. عدّل الشبكة ثم احفظها لتصبح هي المعتمدة في اللعبة.");
     }).catch((error) => {
       if (!active) return;
       setServerSha(null);
+      setGridLoadError(error.message || "تعذر تحميل هندسة المرحلة.");
       setNodes(cloneGridNodes(calibration.grid.controlPoints));
       setBackground("/assets/backgrounds/farm-battlefield-clean.svg");
       setBackgroundName("");
@@ -158,6 +167,7 @@ export default function BattleGridEditor() {
   const stopDrag = () => { dragRef.current = null; };
 
   const save = async (nextNodes = nodes) => {
+    if (gridLoadError) { setNotice("تعذر الحفظ لأن هندسة المرحلة لم تُحمّل من مصدر Studio. أعد تحميل الصفحة بعد إصلاح الاتصال."); return; }
     if (!validateGridNodes(nextNodes, COLUMNS, ROWS).valid || saving) return;
     setSaving(true);
     setSaved(false);
@@ -261,7 +271,7 @@ export default function BattleGridEditor() {
   return <main className="battle-grid-editor" dir="rtl">
     <header className="bge-header">
       <div><small>FARM VS MONSTERS · STUDIO</small><h1>محرر هندسة شبكة المعركة</h1><p>حدد العنصر الذي تريد تعديله؛ تظهر أدواته فقط لتبقى الشبكة واضحة.</p></div>
-      <div className="bge-actions"><Link href="/studio">العودة إلى Studio</Link><label>المرحلة <select value={stage} onChange={(event) => setStage(Number(event.target.value))}>{Array.from({ length: 100 }, (_, index) => <option key={index + 1} value={index + 1}>المرحلة {index + 1}</option>)}</select></label><button onClick={() => save()} disabled={!validation.valid || saving}>{saving ? "جارٍ الحفظ..." : "حفظ هندسة الشبكة"}</button><label className="bge-upload">تغيير خلفية الشاشة<input type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" onChange={(event) => { uploadBackground(event.target.files?.[0]); event.target.value = ""; }} /></label><button className="secondary" onClick={saveBackgroundDraft} disabled={draftSaving || !backgroundDirty}>{draftSaving ? "جارٍ الحفظ محلياً..." : "حفظ الخلفية محلياً"}</button><button className="secondary" onClick={testBackgroundInGame} disabled={draftSaving}>اختبار الخلفية في اللعبة</button><button className="secondary" onClick={() => setSelection(null)} disabled={!selection}>إلغاء التحديد</button><button className="secondary" onClick={reset}>إلغاء تعديلات الجلسة</button></div>
+      <div className="bge-actions"><Link href="/studio">العودة إلى Studio</Link><label>المرحلة <select value={stage} onChange={(event) => setStage(Number(event.target.value))}>{Array.from({ length: 100 }, (_, index) => <option key={index + 1} value={index + 1}>المرحلة {index + 1}</option>)}</select></label><button onClick={() => save()} disabled={!validation.valid || saving || Boolean(gridLoadError)}>{saving ? "جارٍ الحفظ..." : "حفظ هندسة الشبكة"}</button><label className="bge-upload">تغيير خلفية الشاشة<input type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" onChange={(event) => { uploadBackground(event.target.files?.[0]); event.target.value = ""; }} /></label><button className="secondary" onClick={saveBackgroundDraft} disabled={draftSaving || !backgroundDirty}>{draftSaving ? "جارٍ الحفظ محلياً..." : "حفظ الخلفية محلياً"}</button><button className="secondary" onClick={testBackgroundInGame} disabled={draftSaving}>اختبار الخلفية في اللعبة</button><button className="secondary" onClick={() => setSelection(null)} disabled={!selection}>إلغاء التحديد</button><button className="secondary" onClick={reset}>إلغاء تعديلات الجلسة</button></div>
     </header>
     <div className="bge-layout">
       <section className="bge-workarea">
@@ -272,7 +282,7 @@ export default function BattleGridEditor() {
             <svg ref={svgRef} viewBox={`0 0 ${WIDTH} ${HEIGHT}`} preserveAspectRatio="none" onPointerMove={moveDrag} onPointerUp={stopDrag} onPointerCancel={stopDrag} onLostPointerCapture={stopDrag}>
               {Array.from({ length: ROWS }, (_, row) => Array.from({ length: COLUMNS }, (_, col) => {
                 const polygon = gridCellPolygon(nodes, col, row);
-                return <polygon key={`cell-${row}-${col}`} data-grid-cell={`${row}-${col}`} points={polygon.map((point) => point.x + "," + point.y).join(" ")} fill="rgba(91, 190, 132, 0.055)" stroke="rgba(255, 255, 255, 0.18)" strokeWidth="1.25" strokeLinejoin="round" pointerEvents="none" />;
+                return <polygon key={`cell-${row}-${col}`} data-grid-cell={`${row}-${col}`} points={polygon.map((point) => point.x + "," + point.y).join(" ")} fill="rgba(31, 82, 31, 0.84)" stroke="rgba(205, 255, 104, 0.98)" strokeWidth="2.5" strokeLinejoin="round" pointerEvents="none" />;
               }))}
               {lines.map((line) => {
                 const index = line.kind === "row" ? line.row : line.col;
