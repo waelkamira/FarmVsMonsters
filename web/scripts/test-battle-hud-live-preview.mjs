@@ -330,12 +330,31 @@ try {
   await liveCanvas.evaluate((node) => { window.__hudCanvasPointerDowns = 0; node.addEventListener("pointerdown", () => { window.__hudCanvasPointerDowns += 1; }); });
   await liveCanvas.click({ position: { x: 1060 * previewScale, y: 30 * previewScale } });
   assert.equal(await liveCanvas.evaluate(() => window.__hudCanvasPointerDowns), 1, "the real Phaser canvas must receive settings-menu clicks in clean preview");
+  const settingsOpen = await liveFrame.contentFrame().locator("body").evaluate(() => {
+    const scene = window.__farmStudioBattleHudScene;
+    return { open: scene?.battleMenuOpen, visible: scene?.battleMenuLayer?.visible };
+  });
+  assert.deepEqual(settingsOpen, { open: true, visible: true }, "the actual settings menu must open inside the editor's clean preview");
+  await liveCanvas.click({ position: { x: 1060 * previewScale, y: 30 * previewScale } });
+  const settingsClosed = await liveFrame.contentFrame().locator("body").evaluate(() => {
+    const scene = window.__farmStudioBattleHudScene;
+    return { open: scene?.battleMenuOpen, visible: scene?.battleMenuLayer?.visible };
+  });
+  assert.deepEqual(settingsClosed, { open: false, visible: false }, "the actual settings menu must close again inside the editor");
   await liveCanvas.click({ position: { x: 1073 * previewScale, y: 17 * previewScale } });
-  assert.equal(await liveCanvas.evaluate(() => window.__hudCanvasPointerDowns), 2, "the real Phaser canvas must receive audio-control clicks in clean preview");
-  // The audio popover is deliberately opened above to verify its real control.
-  // Close it again so the clean-preview artifact represents the normal battle HUD.
+  assert.equal(await liveCanvas.evaluate(() => window.__hudCanvasPointerDowns), 3, "the real Phaser canvas must receive audio-control clicks in clean preview");
+  const audioOpen = await liveFrame.contentFrame().locator("body").evaluate(() => {
+    const scene = window.__farmStudioBattleHudScene;
+    return { open: scene?.audioMenuOpen, visible: scene?.audioMenu?.visible };
+  });
+  assert.deepEqual(audioOpen, { open: true, visible: true }, "the actual audio controls must open inside the editor's clean preview");
   await liveCanvas.click({ position: { x: 1073 * previewScale, y: 17 * previewScale } });
-  assert.equal(await liveCanvas.evaluate(() => window.__hudCanvasPointerDowns), 3, "the real audio control must also close its popover on a second click");
+  assert.equal(await liveCanvas.evaluate(() => window.__hudCanvasPointerDowns), 4, "the real audio control must receive the close click");
+  const audioClosed = await liveFrame.contentFrame().locator("body").evaluate(() => {
+    const scene = window.__farmStudioBattleHudScene;
+    return { open: scene?.audioMenuOpen, visible: scene?.audioMenu?.visible };
+  });
+  assert.deepEqual(audioClosed, { open: false, visible: false }, "the actual audio controls must close again inside the editor");
   await page.waitForTimeout(250);
   await page.screenshot({ path: new URL("stage-1-live-phaser-editor-clean-preview.png", outputDirectory).pathname, fullPage: false });
 
@@ -389,10 +408,20 @@ try {
   await page.locator(".bh-stage-unavailable").waitFor({ state: "visible", timeout: 10000 });
   assert.match(await page.locator(".bh-stage-top b").textContent(), /المرحلة 2/, "the editor heading must reflect the selected stage");
   assert.equal(await page.locator(".bh-live-battle").count(), 0, "an unconfigured stage must not display a fake or permanently loading Phaser scene");
+  assert.match(await page.locator(".bh-stage-unavailable").textContent(), /غير مهيأة/, "an unconfigured stage must be clearly identified");
   await page.screenshot({ path: new URL("stage-2-live-phaser-editor-preview.png", outputDirectory).pathname, fullPage: false });
+  await page.locator(".bh-toolbar select").selectOption("1");
+  await page.locator(".bh-live-battle").waitFor({ state: "visible", timeout: 30000 });
+  await page.waitForFunction(() =>
+    document.querySelector(".bh-stage-top span")?.textContent?.includes("اتصال Phaser جاهز"), null, { timeout: 30000 });
+  assert.match(await page.locator(".bh-stage-top b").textContent(), /المرحلة 1/, "returning from Stage 2 must restore the configured Stage 1 preview");
+  assert.equal(await page.locator(".bh-live-battle").count(), 1, "returning to Stage 1 must restore exactly one real Phaser iframe");
+  await page.screenshot({ path: new URL("stage-1-live-phaser-editor-after-stage-switch.png", outputDirectory).pathname, fullPage: false });
 
   assert.deepEqual(pageErrors, [], "browser reported uncaught JavaScript errors");
   assert.deepEqual(consoleErrors, [], "browser console reported errors while rendering real HUD elements: " + JSON.stringify({ httpErrors, requestFailures }));
+  assert.deepEqual(httpErrors, [], "browser received HTTP error responses: " + JSON.stringify(httpErrors));
+  assert.deepEqual(requestFailures, [], "browser had failed network requests: " + JSON.stringify(requestFailures));
   process.stdout.write("Live Battle HUD browser integration passed: Stage 1 Pumpkin texture/name/cost, energy 150, wave 2/5, defeated 0/8, settings/audio, real Phaser canvas, and screenshots.\n");
 } finally {
   await browser.close();

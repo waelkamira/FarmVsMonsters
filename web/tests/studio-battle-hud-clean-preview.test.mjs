@@ -14,3 +14,30 @@ test("the editor shows the live game instead of a symbolic battlefield guide",()
  assert.match(css,/\.bh-object\.bh-hit-target/);
  assert.match(css,/\.bh-object\.bh-preview-mode\{border-color:transparent!important;background:transparent!important/);
 });
+
+test("clean preview opens and closes the real settings and audio controls inside the editor",()=>{
+ const script=readFileSync(new URL("../scripts/test-battle-hud-live-preview.mjs",import.meta.url),"utf8");
+ assert.match(script,/actual settings menu must open inside the editor/);
+ assert.match(script,/actual settings menu must close again inside the editor/);
+ assert.match(script,/actual audio controls must open inside the editor/);
+ assert.match(script,/actual audio controls must close again inside the editor/);
+});
+
+test("stage switching validates both the unconfigured state and return to the real configured stage",()=>{
+ const script=readFileSync(new URL("../scripts/test-battle-hud-live-preview.mjs",import.meta.url),"utf8");
+ assert.match(script,/unconfigured stage must not display a fake or permanently loading Phaser scene/);
+ assert.match(script,/returning to Stage 1 must restore exactly one real Phaser iframe/);
+ assert.match(script,/stage-1-live-phaser-editor-after-stage-switch\\.png/);
+});
+
+test("browser integration fails on HTTP errors or failed network requests",()=>{
+ const script=readFileSync(new URL("../scripts/test-battle-hud-live-preview.mjs",import.meta.url),"utf8");
+ assert.match(script,/assert\.deepEqual\(httpErrors, \[\]/);
+ assert.match(script,/assert\.deepEqual\(requestFailures, \[\]/);
+});
+
+test("obsolete symbolic HUD placeholders and fallback artwork styles are removed",()=>{
+ assert.doesNotMatch(css,/bh-backdrop:before|bh-plant-card-art|bh-farmer-preview|bh-battlefield-guide|bh-guide-label/);
+ assert.match(css,/\.bh-properties input[^}]*width:100%/);
+ assert.match(css,/\.bh-number-grid\{grid-template-columns:repeat\(2,minmax\(0,1fr\)\)\}/);
+});
