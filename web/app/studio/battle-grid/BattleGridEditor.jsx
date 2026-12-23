@@ -114,6 +114,8 @@ export default function BattleGridEditor() {
     const result = validateGridNodes(next, COLUMNS, ROWS);
     if (result.valid) {
       setNodes(next);
+      setSaved(false);
+      setNotice("توجد تعديلات غير محفوظة على هندسة الشبكة.");
       setInvalidReason("");
     } else {
       setInvalidReason(result.reason);
