@@ -1767,14 +1767,14 @@ export default class BattleScene extends Scene {
 
 
   drawPlantingGrid() {
-    // The editable stage mesh is the authoritative planting board.
-    // Keep it visible so the baked-in legacy soil seams cannot be mistaken for live cells.
-    const wasVisible = this.plantingGrid?.active ? this.plantingGrid.visible : true;
+    // The calibrated mesh is an editor-only alignment aid. Gameplay uses its
+    // geometry for placement and combat calculations but never renders the lines.
+    const wasVisible = this.plantingGrid?.active ? this.plantingGrid.visible : false;
     if (this.plantingGrid?.active) this.plantingGrid.clear();
     else {
-      this.plantingGrid = this.add.graphics().setDepth(9.6).setVisible(true);
+      this.plantingGrid = this.add.graphics().setDepth(9.6).setVisible(false);
     }
-    this.plantingGrid.setDepth(9.6).setVisible(wasVisible);
+    this.plantingGrid.setDepth(9.6).setVisible(this.isStudioHudEditorPreview && wasVisible);
     // Strong cell fills mask the old, baked-in soil seams in the background image.
     // Every visible cell is therefore bounded by the current stage control points.
     for (let row = 0; row < LANES; row += 1) {
