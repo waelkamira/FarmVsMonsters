@@ -306,6 +306,22 @@ try {
   await page.waitForTimeout(300);
   assert.equal(await page.locator(".bh-object").count(), 0, "clean preview must remove editor hit areas and show the actual Phaser HUD");
   const liveFrame = page.locator(".bh-live-battle");
+  const waveProgress = await liveFrame.contentFrame().locator("body").evaluate(() => {
+    const scene = window.__farmStudioBattleHudScene;
+    if (!scene || !(scene.waveSize > 0)) throw new Error("live Phaser scene has no active wave progress state");
+    const original = scene.waveDefeatedMonsters || 0;
+    scene.waveDefeatedMonsters = Math.max(0, Math.min(scene.waveSize - 1, Math.ceil(scene.waveSize / 2)));
+    scene.refreshHud();
+    const partial = { fill: scene.waveProgressFill.displayWidth, marker: scene.waveProgressMarker.x };
+    scene.waveDefeatedMonsters = scene.waveSize;
+    scene.refreshHud();
+    const full = { fill: scene.waveProgressFill.displayWidth, marker: scene.waveProgressMarker.x };
+    scene.waveDefeatedMonsters = original;
+    scene.refreshHud();
+    return { partial, full };
+  });
+  assert.ok(waveProgress.partial.fill > 2 && waveProgress.partial.fill < 130, "wave progress fill must visually advance for partial defeats");
+  assert.ok(waveProgress.full.fill >= 129 && waveProgress.full.marker > waveProgress.partial.marker, "wave progress fill and marker must reach the end when the wave is cleared");
   assert.equal(await liveFrame.evaluate((node) => getComputedStyle(node).pointerEvents), "auto", "clean preview must route pointer input to the real Phaser iframe");
   const liveCanvas = liveFrame.contentFrame().locator("canvas");
   const liveCanvasBounds = await liveCanvas.boundingBox();
@@ -370,17 +386,9 @@ try {
 
   // Switching stages must reload the actual Phaser scene for the selected stage.
   await page.locator(".bh-toolbar select").selectOption("2");
-  await page.waitForFunction(() => document.querySelector(".bh-live-battle")?.dataset.stage === "2", null, { timeout: 10000 });
-  assert.match(await page.locator(".bh-live-battle").getAttribute("src"), /stage=2/, "the live Phaser iframe must navigate to the selected stage");
+  await page.locator(".bh-stage-unavailable").waitFor({ state: "visible", timeout: 10000 });
   assert.match(await page.locator(".bh-stage-top b").textContent(), /المرحلة 2/, "the editor heading must reflect the selected stage");
-  // A changed data-stage only proves that React updated the iframe attributes.
-  // Wait for the new Phaser scene's ready handshake before accepting a visual capture.
-  await page.waitForFunction(() =>
-    document.querySelector(".bh-stage-top span")?.textContent?.includes("اتصال Phaser جاهز"), null, { timeout: 30000 });
-  const stageTwoCanvas = page.locator(".bh-live-battle").contentFrame().locator("canvas");
-  await stageTwoCanvas.waitFor({ state: "visible", timeout: 30000 });
-  const stageTwoCanvasBounds = await stageTwoCanvas.boundingBox();
-  assert.ok(stageTwoCanvasBounds?.width > 0 && stageTwoCanvasBounds?.height > 0, "Stage 2 screenshot must contain the live Phaser canvas after its ready handshake");
+  assert.equal(await page.locator(".bh-live-battle").count(), 0, "an unconfigured stage must not display a fake or permanently loading Phaser scene");
   await page.screenshot({ path: new URL("stage-2-live-phaser-editor-preview.png", outputDirectory).pathname, fullPage: false });
 
   assert.deepEqual(pageErrors, [], "browser reported uncaught JavaScript errors");
