@@ -26,9 +26,9 @@ test("battlefield shows calibrated soil-cell boundaries without adding a baked s
   assert.match(drawGrid, /this\.plantingGrid = this\.add\.graphics\(\)\.setDepth\(9\.6\)/);
   assert.match(drawGrid, /this\.plantingGrid\.fillStyle\(/);
   assert.match(drawGrid, /this\.plantingGrid\.fillPoints\(polygon, true\)/);
-  assert.match(drawGrid, /GRID_NODES\[row\]\[col\]/);
-  assert.match(drawGrid, /GRID_NODES\[row\]\[col \+ 1\]/);
-  assert.match(drawGrid, /GRID_NODES\[row \+ 1\]\[col\]/);
+  assert.match(drawGrid, /this.gridNodes\[row\]\[col\]/);
+  assert.match(drawGrid, /this.gridNodes\[row\]\[col \+ 1\]/);
+  assert.match(drawGrid, /this.gridNodes\[row \+ 1\]\[col\]/);
   assert.match(drawGrid, /lineBetween\(/);
   assert.doesNotMatch(scene, /0x56351f|0xe7c36e, 0\.92\)\.setDepth\(40\)/);
   assert.match(scene, /this\.input\.on\("gameout"/);
