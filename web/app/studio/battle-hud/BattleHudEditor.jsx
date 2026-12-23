@@ -116,9 +116,13 @@ export default function BattleHudEditor(){
  useEffect(()=>{
   if(!battleFrameReady)return;
   iframeRef.current?.contentWindow?.postMessage({type:"farm-studio-battle-hud-layout",stage,layout:{...doc,stage}},window.location.origin);
-  // A freshly loaded frame always starts with the production-clean board.
-  iframeRef.current?.contentWindow?.postMessage({type:"farm-studio-battle-hud-editor-grid",stage,visible:false},window.location.origin);
  },[battleFrameReady,doc,stage]);
+ useEffect(()=>{
+  if(!battleFrameReady)return;
+  // A freshly loaded frame starts clean; do not tie this to document changes,
+  // because every pointer-move updates the document while a drag is active.
+  iframeRef.current?.contentWindow?.postMessage({type:"farm-studio-battle-hud-editor-grid",stage,visible:false},window.location.origin);
+ },[battleFrameReady,stage,battleFrameAttempt]);
  useEffect(()=>{
   if(previewMode)iframeRef.current?.contentWindow?.postMessage({type:"farm-studio-battle-hud-editor-grid",stage,visible:false},window.location.origin);
  },[previewMode,stage]);
