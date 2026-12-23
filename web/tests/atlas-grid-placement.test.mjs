@@ -38,15 +38,17 @@ test("monster lane positions reuse calibrated cell-centroid paths without a seco
 });
 
 test("gridToWorld offsets use the selected cell edge lengths instead of global average cell dimensions", () => {
-  const gridToWorld = battleScene.match(/gridToWorld\\(col, row, offsetX = 0, offsetY = 0\\) \\{([\\s\\S]*?)\\n  \\}/)?.[1] || "";
-  assert.match(gridToWorld, /Math\\.hypot\\(topRight\\.x - topLeft\\.x, topRight\\.y - topLeft\\.y\\)/);
-  assert.match(gridToWorld, /Math\\.hypot\\(bottomLeft\\.x - topLeft\\.x, bottomLeft\\.y - topLeft\\.y\\)/);
+  const start = battleScene.indexOf("gridToWorld(col, row");
+  const end = battleScene.indexOf("gridCellCenter(col, row)", start);
+  const gridToWorld = battleScene.slice(start, end);
+  assert.ok(gridToWorld.includes("Math.hypot(topRight.x - topLeft.x, topRight.y - topLeft.y)"));
+  assert.ok(gridToWorld.includes("Math.hypot(bottomLeft.x - topLeft.x, bottomLeft.y - topLeft.y)"));
 });
 
 test("a failed stage-grid load blocks publishing and saving fallback calibration", () => {
-  assert.match(battleGridEditor, /if \\(gridLoadError\\) return;/);
-  assert.match(battleGridEditor, /disabled=\\{!validation\\.valid \\|\\| saving \\|\\| Boolean\\(gridLoadError\\)\\}/);
-  assert.match(battleGridEditor, /if \\(gridLoadError\\) \\{ setNotice/);
+  assert.ok(battleGridEditor.includes("if (gridLoadError) return;"));
+  assert.ok(battleGridEditor.includes("disabled={!validation.valid || saving || Boolean(gridLoadError)}"));
+  assert.ok(battleGridEditor.includes("if (gridLoadError) { setNotice"));
 });
 
 test("the calibrated planting mesh stays visible during gameplay and can be toggled by the Studio editor", () => {
