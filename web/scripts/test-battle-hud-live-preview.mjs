@@ -257,6 +257,10 @@ try {
   assert.equal(await liveCanvas.evaluate(() => window.__hudCanvasPointerDowns), 1, "the real Phaser canvas must receive settings-menu clicks in clean preview");
   await liveCanvas.click({ position: { x: 1073 * previewScale, y: 17 * previewScale } });
   assert.equal(await liveCanvas.evaluate(() => window.__hudCanvasPointerDowns), 2, "the real Phaser canvas must receive audio-control clicks in clean preview");
+  // The audio popover is deliberately opened above to verify its real control.
+  // Close it again so the clean-preview artifact represents the normal battle HUD.
+  await liveCanvas.click({ position: { x: 1073 * previewScale, y: 17 * previewScale } });
+  assert.equal(await liveCanvas.evaluate(() => window.__hudCanvasPointerDowns), 3, "the real audio control must also close its popover on a second click");
   await page.waitForTimeout(250);
   await page.screenshot({ path: new URL("stage-1-live-phaser-editor-clean-preview.png", outputDirectory).pathname, fullPage: false });
 
