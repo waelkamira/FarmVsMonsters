@@ -59,7 +59,8 @@ export default function BattleGridEditor() {
     ]).then(([payload, stageConfig, hudPayload, draft]) => {
       if (!active) return;
       setServerSha(payload.sha || null);
-      const candidate = payload.controlPoints || calibration.grid.controlPoints;
+      const hasSavedStageGrid = validateGridNodes(payload.controlPoints, COLUMNS, ROWS).valid;
+      const candidate = hasSavedStageGrid ? payload.controlPoints : calibration.grid.controlPoints;
       const next = cloneGridNodes(candidate);
       const loadedNodes = validateGridNodes(next, COLUMNS, ROWS).valid ? next : cloneGridNodes(calibration.grid.controlPoints);
       initialNodesRef.current = cloneGridNodes(loadedNodes);
@@ -72,7 +73,11 @@ export default function BattleGridEditor() {
       setBackgroundName(useDraft ? (draftLayout.backgroundName || "خلفية محلية محفوظة") : "");
       setBackgroundDirty(false);
       setReleaseHeadSha(hudPayload?.headSha || draft?.headSha || null);
-      setNotice(useDraft ? "تم تحميل الخلفية المحلية المحفوظة للاختبار." : "تم تحميل هندسة الشبكة وخلفية المرحلة.");
+      setNotice(useDraft
+        ? "تم تحميل الخلفية المحلية المحفوظة للاختبار."
+        : hasSavedStageGrid
+          ? "تم تحميل شبكة المرحلة المحفوظة من Studio."
+          : "لا توجد شبكة مخصصة محفوظة لهذه المرحلة بعد؛ المعروض هو خط الأساس الأصلي. عدّل الشبكة ثم احفظها لتصبح هي المعتمدة في اللعبة.");
     }).catch((error) => {
       if (!active) return;
       setServerSha(null);
