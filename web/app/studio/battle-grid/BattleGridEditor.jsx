@@ -273,7 +273,11 @@ export default function BattleGridEditor() {
               {lines.map((line) => {
                 const index = line.kind === "row" ? line.row : line.col;
                 const active = selection?.type === "line" && selection.kind === line.kind && selection.index === index;
-                return <polyline key={line.kind + "-" + index} points={line.points.map((point) => point.x + "," + point.y).join(" ")} className={"bge-grid-line" + (active ? " is-selected" : "")} onClick={(event) => { event.stopPropagation(); setSelection(active ? null : { type: "line", kind: line.kind, index }); }} />;
+                const points = line.points.map((point) => point.x + "," + point.y).join(" ");
+                return <g key={line.kind + "-" + index} onClick={(event) => { event.stopPropagation(); setSelection(active ? null : { type: "line", kind: line.kind, index }); }}>
+                  <polyline points={points} className="bge-grid-line-hit" />
+                  <polyline points={points} className={"bge-grid-line" + (active ? " is-selected" : "")} />
+                </g>;
               })}
               {lines.filter((line) => selection?.type === "line" && selection.kind === line.kind && selection.index === (line.kind === "row" ? line.row : line.col)).map((line) => {
                 const midIndex = Math.floor(line.points.length / 2), mid = line.points[midIndex];
