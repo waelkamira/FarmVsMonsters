@@ -366,7 +366,7 @@ test("grid attack stages use normalized calibrated cell units without changing l
   const adapter = scene.slice(adapterStart, adapterEnd);
   assert.ok(adapter.includes("const attackerCell = this.resolveCombatGridCell(monster.x, monster.y, monster.combatGridCell)"));
   assert.ok(adapter.includes("cellSizePx: 1"), "combat range is measured in grid units rather than calibrated pixels");
-  assert.ok(adapter.includes("resolveUnifiedAttackRangePx({ ...usableAttack, rangeStage }, 1)"));
+  assert.ok(adapter.includes("resolveUnifiedGridAttackRangeUnits({ ...usableAttack, rangeStage })"));
   assert.ok(adapter.includes("collision.widthPx * 0.5 / lanePixelStep"));
   assert.ok(adapter.includes("const targetDirection = isCharmed ? 1 : -1"), "normal monsters must target forward; charmed monsters target opposing monsters");
   assert.ok(adapter.includes("direction: targetDirection"));
