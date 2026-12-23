@@ -4,7 +4,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import calibration from "../../../game/data/farm-grid-calibration.json";
-import { cloneGridNodes, validateGridNodes } from "../../../game/studio/battleGridMesh.mjs";
+import { cloneGridNodes, gridCellPolygon, validateGridNodes } from "../../../game/studio/battleGridMesh.mjs";
 import "./battle-grid-editor.css";
 import { loadBattleHudDraft, saveBattleHudDraft } from "../../../game/studio/battleHudDraftStore.mjs";
 
@@ -270,6 +270,10 @@ export default function BattleGridEditor() {
           <div className="bge-canvas">
             <img className="bge-background" src={background} alt="خلفية ساحة المعركة" draggable="false" />
             <svg ref={svgRef} viewBox={`0 0 ${WIDTH} ${HEIGHT}`} preserveAspectRatio="none" onPointerMove={moveDrag} onPointerUp={stopDrag} onPointerCancel={stopDrag} onLostPointerCapture={stopDrag}>
+              {Array.from({ length: ROWS }, (_, row) => Array.from({ length: COLUMNS }, (_, col) => {
+                const polygon = gridCellPolygon(nodes, col, row);
+                return <polygon key={`cell-${row}-${col}`} data-grid-cell={`${row}-${col}`} points={polygon.map((point) => point.x + "," + point.y).join(" ")} fill="rgba(91, 190, 132, 0.055)" stroke="rgba(255, 255, 255, 0.18)" strokeWidth="1.25" strokeLinejoin="round" pointerEvents="none" />;
+              }))}
               {lines.map((line) => {
                 const index = line.kind === "row" ? line.row : line.col;
                 const active = selection?.type === "line" && selection.kind === line.kind && selection.index === index;
