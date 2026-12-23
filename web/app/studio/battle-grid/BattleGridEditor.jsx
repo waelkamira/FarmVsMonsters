@@ -26,6 +26,8 @@ export default function BattleGridEditor() {
   const [backgroundDirty, setBackgroundDirty] = useState(false);
   const [releaseHeadSha, setReleaseHeadSha] = useState(null);
   const [background, setBackground] = useState("/assets/backgrounds/farm-battlefield-clean.svg");
+  const [selection, setSelection] = useState(null);
+  const initialNodesRef = useRef(cloneGridNodes(calibration.grid.controlPoints));
   const frameRef = useRef(null);
   const dragRef = useRef(null);
   const svgRef = useRef(null);
@@ -56,7 +58,10 @@ export default function BattleGridEditor() {
       setServerSha(payload.sha || null);
       const candidate = payload.controlPoints || calibration.grid.controlPoints;
       const next = cloneGridNodes(candidate);
-      setNodes(validateGridNodes(next, COLUMNS, ROWS).valid ? next : cloneGridNodes(calibration.grid.controlPoints));
+      const loadedNodes = validateGridNodes(next, COLUMNS, ROWS).valid ? next : cloneGridNodes(calibration.grid.controlPoints);
+      initialNodesRef.current = cloneGridNodes(loadedNodes);
+      setNodes(loadedNodes);
+      setSelection(null);
       const stageBackground = stageConfig?.stages?.[String(stage)]?.background;
       const draftLayout = draft?.layouts?.[String(stage)];
       const useDraft = (draft?.changedStages || []).map(String).includes(String(stage)) && typeof draftLayout?.background === "string" && draftLayout.background;
@@ -106,6 +111,7 @@ export default function BattleGridEditor() {
     event.stopPropagation();
     const point = toPoint(event);
     dragRef.current = { kind, row, col, start: point, original: cloneGridNodes(nodes) };
+    setSelection(kind === "point" ? { type: "point", row, col } : { type: "line", kind: kind === "row" || kind === "rotate-row" ? "row" : "column", index: kind === "row" || kind === "rotate-row" ? row : col });
     event.currentTarget.setPointerCapture?.(event.pointerId);
   };
 
@@ -234,11 +240,19 @@ export default function BattleGridEditor() {
   };
 
   const reset = () => {
-    const next = cloneGridNodes(calibration.grid.controlPoints);
+    const next = cloneGridNodes(initialNodesRef.current);
     setNodes(next);
+    setSelection(null);
     setSaved(false);
-    setNotice("أعيدت المعايرة الأصلية؛ احفظ التغيير لتطبيقه على المرحلة.");
+    setInvalidReason("");
+    setNotice("أُلغيت تعديلات الجلسة وعادت الشبكة إلى آخر نسخة حُمّلت من Studio.");
   };
+
+  useEffect(() => {
+    const clearSelection = (event) => { if (event.key === "Escape") setSelection(null); };
+    window.addEventListener("keydown", clearSelection);
+    return () => window.removeEventListener("keydown", clearSelection);
+  }, []);
 
   const lines = [];
   for (let row = 0; row <= ROWS; row += 1) lines.push({ kind: "row", row, points: nodes[row] });
@@ -247,17 +261,21 @@ export default function BattleGridEditor() {
   return <main className="battle-grid-editor" dir="rtl">
     <header className="bge-header">
       <div><small>FARM VS MONSTERS · STUDIO</small><h1>محرر هندسة شبكة المعركة</h1><p>شبكة حرة 8 × 5 فوق خلفية المرحلة، مع تحريك التقاطعات والخطوط كاملة.</p></div>
-      <div className="bge-actions"><Link href="/studio">العودة إلى Studio</Link><label>المرحلة <select value={stage} onChange={(event) => setStage(Number(event.target.value))}>{Array.from({ length: 100 }, (_, index) => <option key={index + 1} value={index + 1}>المرحلة {index + 1}</option>)}</select></label><button onClick={() => save()} disabled={!validation.valid || saving}>{saving ? "جارٍ الحفظ..." : "حفظ هندسة الشبكة"}</button><label className="bge-upload">تغيير خلفية الشاشة<input type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" onChange={(event) => { uploadBackground(event.target.files?.[0]); event.target.value = ""; }} /></label><button className="secondary" onClick={saveBackgroundDraft} disabled={draftSaving || !backgroundDirty}>{draftSaving ? "جارٍ الحفظ محلياً..." : "حفظ الخلفية محلياً"}</button><button className="secondary" onClick={testBackgroundInGame} disabled={draftSaving}>اختبار الخلفية في اللعبة</button><button className="secondary" onClick={reset}>استعادة المعايرة الأصلية</button></div>
+      <div className="bge-actions"><Link href="/studio">العودة إلى Studio</Link><label>المرحلة <select value={stage} onChange={(event) => setStage(Number(event.target.value))}>{Array.from({ length: 100 }, (_, index) => <option key={index + 1} value={index + 1}>المرحلة {index + 1}</option>)}</select></label><button onClick={() => save()} disabled={!validation.valid || saving}>{saving ? "جارٍ الحفظ..." : "حفظ هندسة الشبكة"}</button><label className="bge-upload">تغيير خلفية الشاشة<input type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" onChange={(event) => { uploadBackground(event.target.files?.[0]); event.target.value = ""; }} /></label><button className="secondary" onClick={saveBackgroundDraft} disabled={draftSaving || !backgroundDirty}>{draftSaving ? "جارٍ الحفظ محلياً..." : "حفظ الخلفية محلياً"}</button><button className="secondary" onClick={testBackgroundInGame} disabled={draftSaving}>اختبار الخلفية في اللعبة</button><button className="secondary" onClick={() => setSelection(null)} disabled={!selection}>إلغاء التحديد</button><button className="secondary" onClick={reset}>إلغاء تعديلات الجلسة</button></div>
     </header>
     <div className="bge-layout">
       <section className="bge-workarea">
-        <div className="bge-stage-title"><strong>معاينة الخلفية والشبكة · المرحلة {stage}</strong><span>الأزرق: تقاطع · الأخضر: تحريك الخط · البنفسجي: تدوير الخط · البرتقالي: زاوية</span></div>
+        <div className="bge-stage-title"><strong>معاينة الخلفية والشبكة · المرحلة {stage}</strong><span>حدد نقطة أو خطاً لإظهار أدواته فقط · Esc لإلغاء التحديد</span></div>
         <div className="bge-canvas-wrap">
           <div className="bge-canvas">
             <img className="bge-background" src={background} alt="خلفية ساحة المعركة" draggable="false" />
             <svg ref={svgRef} viewBox={`0 0 ${WIDTH} ${HEIGHT}`} preserveAspectRatio="none" onPointerMove={moveDrag} onPointerUp={stopDrag} onPointerCancel={stopDrag} onLostPointerCapture={stopDrag}>
-              {lines.map((line) => <polyline key={line.kind + "-" + (line.row ?? line.col)} points={line.points.map((point) => point.x + "," + point.y).join(" ")} className="bge-grid-line" />)}
               {lines.map((line) => {
+                const index = line.kind === "row" ? line.row : line.col;
+                const active = selection?.type === "line" && selection.kind === line.kind && selection.index === index;
+                return <polyline key={line.kind + "-" + index} points={line.points.map((point) => point.x + "," + point.y).join(" ")} className={"bge-grid-line" + (active ? " is-selected" : "")} onClick={(event) => { event.stopPropagation(); setSelection(active ? null : { type: "line", kind: line.kind, index }); }} />;
+              })}
+              {lines.filter((line) => selection?.type === "line" && selection.kind === line.kind && selection.index === (line.kind === "row" ? line.row : line.col)).map((line) => {
                 const midIndex = Math.floor(line.points.length / 2), mid = line.points[midIndex];
                 const before = line.points[Math.max(0, midIndex - 1)], after = line.points[Math.min(line.points.length - 1, midIndex + 1)];
                 const length = Math.hypot(after.x - before.x, after.y - before.y) || 1;
@@ -278,14 +296,15 @@ export default function BattleGridEditor() {
                   </g>
                 </g>;
               })}
-              {nodes.map((line, row) => line.map((point, col) => <g key={row + "-" + col} className="bge-point-control" onPointerDown={(event) => startDrag(event, "point", row, col)}>
+              {nodes.map((line, row) => line.map((point, col) => { const active = selection?.type === "point" && selection.row === row && selection.col === col; return <g key={row + "-" + col} className={"bge-point-control" + (active ? " is-selected" : "")} onPointerDown={(event) => startDrag(event, "point", row, col)}>
                 <circle cx={point.x} cy={point.y} r={(row === 0 || row === ROWS) && (col === 0 || col === COLUMNS) ? 13 : 7.5} className={(row === 0 || row === ROWS) && (col === 0 || col === COLUMNS) ? "bge-corner-handle" : "bge-point-handle"} />
                 <circle cx={point.x} cy={point.y} r="2.2" className="bge-point-center" />
-              </g>))}
+                {active && <circle cx={point.x} cy={point.y} r="17" className="bge-selected-point-ring" />}
+              </g>; }))}
             </svg>
           </div>
         </div>
-        <div className="bge-status" role="status">{invalidReason || notice}</div>{backgroundName && <p className="bge-background-name">الخلفية الحالية: {backgroundName}{backgroundDirty ? " · تعديل غير محفوظ محلياً" : ""}</p>}
+        <div className="bge-status" role="status">{selection?.type === "line" ? "تم تحديد " + (selection.kind === "row" ? "الصف " : "العمود ") + (selection.index + 1) + ". تظهر مقابض التحريك والتدوير لهذا الخط فقط." : selection?.type === "point" ? "تم تحديد نقطة التقاطع: صف " + (selection.row + 1) + "، عمود " + (selection.col + 1) + ". اسحبها لتعديل موضعها." : "الشبكة في وضع العرض الهادئ. حدد خطاً أو نقطة لإظهار أدوات التعديل."} {invalidReason || notice}</div>{backgroundName && <p className="bge-background-name">الخلفية الحالية: {backgroundName}{backgroundDirty ? " · تعديل غير محفوظ محلياً" : ""}</p>}
         {!validation.valid && <p className="bge-error">{validation.reason}</p>}
       </section>
       <aside className="bge-preview">
