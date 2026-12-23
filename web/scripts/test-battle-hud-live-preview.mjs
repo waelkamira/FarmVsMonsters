@@ -370,6 +370,7 @@ try {
   });
   assert.deepEqual(audioClosed, { open: false, visible: false }, "the actual audio controls must close again inside the editor");
   await page.waitForTimeout(250);
+  await page.evaluate(() => window.scrollTo(0, 0));
   await page.screenshot({ path: new URL("stage-1-live-phaser-editor-clean-preview.png", outputDirectory).pathname, fullPage: false });
 
   // Persist the edited real Phaser card, reload Studio, and verify the same
@@ -423,6 +424,7 @@ try {
   assert.match(await page.locator(".bh-stage-top b").textContent(), /المرحلة 2/, "the editor heading must reflect the selected stage");
   assert.equal(await page.locator(".bh-live-battle").count(), 0, "an unconfigured stage must not display a fake or permanently loading Phaser scene");
   assert.match(await page.locator(".bh-stage-unavailable").textContent(), /غير مهيأة/, "an unconfigured stage must be clearly identified");
+  await page.evaluate(() => window.scrollTo(0, 0));
   await page.screenshot({ path: new URL("stage-2-live-phaser-editor-preview.png", outputDirectory).pathname, fullPage: false });
   await page.locator(".bh-toolbar select").selectOption("1");
   await page.locator(".bh-live-battle").waitFor({ state: "visible", timeout: 30000 });
@@ -469,6 +471,9 @@ try {
   assert.ok(restoredSceneState.energy.visible && restoredSceneState.energy.text === "150" &&
     restoredSceneState.counters.every(item => item.visible && item.text),
   "returning to Stage 1 must restore all live HUD counter labels and values: " + JSON.stringify({ energy: restoredSceneState.energy, counters: restoredSceneState.counters }));
+  // Allow Phaser one full paint after its restored layout bindings arrive.
+  await page.waitForTimeout(250);
+  await page.evaluate(() => window.scrollTo(0, 0));
   await page.screenshot({ path: new URL("stage-1-live-phaser-editor-after-stage-switch.png", outputDirectory).pathname, fullPage: false });
 
   assert.deepEqual(pageErrors, [], "browser reported uncaught JavaScript errors");
