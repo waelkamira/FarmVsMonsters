@@ -6,6 +6,7 @@ import Link from "next/link";
 import calibration from "../../../game/data/farm-grid-calibration.json";
 import { cloneGridNodes, validateGridNodes } from "../../../game/studio/battleGridMesh.mjs";
 import "./battle-grid-editor.css";
+import { loadBattleHudDraft, saveBattleHudDraft } from "../../../game/studio/battleHudDraftStore.mjs";
 
 const WIDTH = calibration.gameplayCanvas.width;
 const HEIGHT = calibration.gameplayCanvas.height;
@@ -20,6 +21,10 @@ export default function BattleGridEditor() {
   const [saved, setSaved] = useState(false);
   const [serverSha, setServerSha] = useState(null);
   const [saving, setSaving] = useState(false);
+  const [draftSaving, setDraftSaving] = useState(false);
+  const [backgroundName, setBackgroundName] = useState("");
+  const [backgroundDirty, setBackgroundDirty] = useState(false);
+  const [releaseHeadSha, setReleaseHeadSha] = useState(null);
   const [background, setBackground] = useState("/assets/backgrounds/farm-battlefield-clean.svg");
   const frameRef = useRef(null);
   const dragRef = useRef(null);
@@ -43,21 +48,30 @@ export default function BattleGridEditor() {
         if (!response.ok) throw new Error(payload.error || "تعذر تحميل هندسة الشبكة.");
         return payload;
       }),
-      fetch("/api/studio/stage-encounters", { cache: "no-store" }).then((response) => response.ok ? response.json() : null).catch(() => null)
-    ]).then(([payload, stageConfig]) => {
+      fetch("/api/studio/stage-encounters", { cache: "no-store" }).then((response) => response.ok ? response.json() : null).catch(() => null),
+      fetch("/api/studio/battle-hud?stage=" + stage, { cache: "no-store", credentials: "same-origin" }).then((response) => response.ok ? response.json() : null).catch(() => null),
+      loadBattleHudDraft().catch(() => null)
+    ]).then(([payload, stageConfig, hudPayload, draft]) => {
       if (!active) return;
       setServerSha(payload.sha || null);
       const candidate = payload.controlPoints || calibration.grid.controlPoints;
       const next = cloneGridNodes(candidate);
       setNodes(validateGridNodes(next, COLUMNS, ROWS).valid ? next : cloneGridNodes(calibration.grid.controlPoints));
       const stageBackground = stageConfig?.stages?.[String(stage)]?.background;
-      setBackground(typeof stageBackground === "string" && stageBackground ? stageBackground : "/assets/backgrounds/farm-battlefield-clean.svg");
-      setNotice("تم تحميل هندسة الشبكة وخلفية المرحلة المحفوظة.");
+      const draftLayout = draft?.layouts?.[String(stage)];
+      const useDraft = (draft?.changedStages || []).map(String).includes(String(stage)) && typeof draftLayout?.background === "string" && draftLayout.background;
+      setBackground(useDraft ? draftLayout.background : (typeof stageBackground === "string" && stageBackground ? stageBackground : "/assets/backgrounds/farm-battlefield-clean.svg"));
+      setBackgroundName(useDraft ? (draftLayout.backgroundName || "خلفية محلية محفوظة") : "");
+      setBackgroundDirty(false);
+      setReleaseHeadSha(hudPayload?.headSha || draft?.headSha || null);
+      setNotice(useDraft ? "تم تحميل الخلفية المحلية المحفوظة للاختبار." : "تم تحميل هندسة الشبكة وخلفية المرحلة.");
     }).catch((error) => {
       if (!active) return;
       setServerSha(null);
       setNodes(cloneGridNodes(calibration.grid.controlPoints));
       setBackground("/assets/backgrounds/farm-battlefield-clean.svg");
+      setBackgroundName("");
+      setBackgroundDirty(false);
       setNotice(error.message + " عُرضت المعايرة الأصلية مؤقتاً.");
     });
     return () => { active = false; };
@@ -147,6 +161,65 @@ export default function BattleGridEditor() {
     }
   };
 
+  const uploadBackground = (file) => {
+    if (!file) return;
+    if (!file.type.startsWith("image/")) { setNotice("اختر ملف صورة صالحاً للخلفية."); return; }
+    if (file.size > 8 * 1024 * 1024) { setNotice("حجم الخلفية يجب ألا يتجاوز 8 ميغابايت."); return; }
+    const reader = new FileReader();
+    reader.onload = () => {
+      const value = String(reader.result || "");
+      const image = new Image();
+      image.onload = () => {
+        setBackground(value);
+        setBackgroundName(file.name);
+        setBackgroundDirty(true);
+        setSaved(false);
+        setNotice("تم تحميل الخلفية للمعاينة فقط. احفظها محلياً ثم اختبرها في اللعبة.");
+      };
+      image.onerror = () => setNotice("تعذر قراءة الصورة المختارة.");
+      image.src = value;
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const saveBackgroundDraft = async () => {
+    if (draftSaving) return;
+    setDraftSaving(true);
+    try {
+      const [previous, remote] = await Promise.all([
+        loadBattleHudDraft().catch(() => null),
+        fetch("/api/studio/battle-hud?stage=" + stage, { cache: "no-store", credentials: "same-origin" }).then(async (response) => {
+          const raw = await response.text();
+          let value = null; try { value = raw ? JSON.parse(raw) : null; } catch {}
+          if (!response.ok) throw new Error(value?.error || "تعذر قراءة تصميم المرحلة.");
+          return value;
+        })
+      ]);
+      const key = String(stage);
+      const changedStages = [...new Set([...(previous?.changedStages || []), key])];
+      const layouts = { ...(remote.layouts || {}), ...(previous?.layouts || {}) };
+      layouts[key] = { ...(remote.layout || {}), ...(previous?.layouts?.[key] || {}), version: 1, stage, background, backgroundName, canvas: { width: 1120, height: 680 }, elements: (previous?.layouts?.[key]?.elements || remote.layout?.elements || []) };
+      await saveBattleHudDraft({ version: 1, layouts, changedStages, headSha: remote.headSha || previous?.headSha || releaseHeadSha });
+      setReleaseHeadSha(remote.headSha || previous?.headSha || releaseHeadSha);
+      setBackgroundDirty(false);
+      setNotice("حُفظت الخلفية محلياً في هذا المتصفح فقط. لم تُرفع إلى فرع Studio أو للاعبين.");
+      return true;
+    } catch (error) {
+      setNotice(error.message || "تعذر حفظ الخلفية محلياً.");
+      return false;
+    } finally { setDraftSaving(false); }
+  };
+
+  const testBackgroundInGame = async () => {
+    const didSave = await saveBackgroundDraft();
+    if (!didSave) return;
+    const draft = await loadBattleHudDraft().catch(() => null);
+    if (!(draft?.changedStages || []).map(String).includes(String(stage))) return;
+    const testWindow = window.open("/game?stage=" + stage + "&studioHudPreview=1", "_blank");
+    if (!testWindow) setNotice("تم حفظ الخلفية محلياً. اسمح بفتح نافذة الاختبار ثم افتح اختبار اللعبة مجدداً.");
+    else setNotice("تم حفظ الخلفية محلياً وفتح اختبار اللعبة. لن تظهر للاعبين قبل مزامنتها ونشرها من مركز الإصدار.");
+  };
+
   const reset = () => {
     const next = cloneGridNodes(calibration.grid.controlPoints);
     setNodes(next);
@@ -161,14 +234,14 @@ export default function BattleGridEditor() {
   return <main className="battle-grid-editor" dir="rtl">
     <header className="bge-header">
       <div><small>FARM VS MONSTERS · STUDIO</small><h1>محرر هندسة شبكة المعركة</h1><p>شبكة حرة 8 × 5 فوق خلفية المرحلة، مع تحريك التقاطعات والخطوط كاملة.</p></div>
-      <div className="bge-actions"><Link href="/studio">العودة إلى Studio</Link><label>المرحلة <select value={stage} onChange={(event) => setStage(Number(event.target.value))}>{Array.from({ length: 100 }, (_, index) => <option key={index + 1} value={index + 1}>المرحلة {index + 1}</option>)}</select></label><button onClick={() => save()} disabled={!validation.valid || saving}>{saving ? "جارٍ الحفظ..." : "حفظ هندسة الشبكة"}</button><button className="secondary" onClick={reset}>استعادة المعايرة الأصلية</button></div>
+      <div className="bge-actions"><Link href="/studio">العودة إلى Studio</Link><label>المرحلة <select value={stage} onChange={(event) => setStage(Number(event.target.value))}>{Array.from({ length: 100 }, (_, index) => <option key={index + 1} value={index + 1}>المرحلة {index + 1}</option>)}</select></label><button onClick={() => save()} disabled={!validation.valid || saving}>{saving ? "جارٍ الحفظ..." : "حفظ هندسة الشبكة"}</button><label className="bge-upload">تغيير خلفية الشاشة<input type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" onChange={(event) => { uploadBackground(event.target.files?.[0]); event.target.value = ""; }} /></label><button className="secondary" onClick={saveBackgroundDraft} disabled={draftSaving || !backgroundDirty}>{draftSaving ? "جارٍ الحفظ محلياً..." : "حفظ الخلفية محلياً"}</button><button className="secondary" onClick={testBackgroundInGame} disabled={draftSaving}>اختبار الخلفية في اللعبة</button><button className="secondary" onClick={reset}>استعادة المعايرة الأصلية</button></div>
     </header>
     <div className="bge-layout">
       <section className="bge-workarea">
-        <div className="bge-stage-title"><strong>معاينة الخلفية والشبكة · المرحلة {stage}</strong><span>الأزرق: نقطة تقاطع · الأصفر: تحريك خط · البرتقالي: زاوية</span></div>
+        <div className="bge-stage-title"><strong>معاينة الخلفية والشبكة · المرحلة {stage}</strong><span>الأزرق: نقطة تقاطع · الأصفر: تحريك الخط كاملاً · البرتقالي: زاوية</span></div>
         <div className="bge-canvas-wrap">
           <div className="bge-canvas">
-            <img className="bge-background" src={background} alt="خلفية ساحة المزرعة المرجعية" draggable="false" />
+            <img className="bge-background" src={background} alt="خلفية ساحة المعركة" draggable="false" />
             <svg ref={svgRef} viewBox={`0 0 ${WIDTH} ${HEIGHT}`} preserveAspectRatio="none" onPointerMove={moveDrag} onPointerUp={stopDrag} onPointerCancel={stopDrag} onLostPointerCapture={stopDrag}>
               {lines.map((line) => <polyline key={line.kind + "-" + (line.row ?? line.col)} points={line.points.map((point) => point.x + "," + point.y).join(" ")} className="bge-grid-line" />)}
               {lines.map((line) => {
@@ -185,7 +258,7 @@ export default function BattleGridEditor() {
             </svg>
           </div>
         </div>
-        <div className="bge-status" role="status">{invalidReason || notice}</div>
+        <div className="bge-status" role="status">{invalidReason || notice}</div>{backgroundName && <p className="bge-background-name">الخلفية الحالية: {backgroundName}{backgroundDirty ? " · تعديل غير محفوظ محلياً" : ""}</p>}
         {!validation.valid && <p className="bge-error">{validation.reason}</p>}
       </section>
       <aside className="bge-preview">
