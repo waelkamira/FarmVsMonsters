@@ -60,7 +60,7 @@ import { createSeededRandom } from "../rules/seededRandom.mjs";
 import { normalizeSeedLoadout, MAX_SEED_PACKETS } from "../rules/seedLoadout.mjs";
 import { createCombatEventLog, appendCombatEvent } from "../rules/combatEventLog.mjs";
 import gridCalibration from "../data/farm-grid-calibration.json";
-import { loadStageGrid, validateGridNodes } from "../studio/battleGridMesh.mjs";
+import { gridCellCenter as getGridCellCenter, gridCellPolygon, loadStageGrid, validateGridNodes } from "../studio/battleGridMesh.mjs";
 import soundAssets from "../data/sound-assets.json";
 import effectSoundAssets from "../data/effect-sound-assets.json";
 import { EffectDirector, detectEffectQuality } from "../vfx/effects/EffectDirector.mjs";
@@ -1525,12 +1525,7 @@ export default class BattleScene extends Scene {
   }
 
   cellPolygon(col, row) {
-    return [
-      this.gridNodes[row][col],
-      this.gridNodes[row][col + 1],
-      this.gridNodes[row + 1][col + 1],
-      this.gridNodes[row + 1][col],
-    ];
+    return gridCellPolygon(this.gridNodes, col, row);
   }
 
   pointInPolygon(x, y, polygon) {
@@ -1614,23 +1609,7 @@ export default class BattleScene extends Scene {
   }
 
   gridCellCenter(col, row) {
-    const polygon = this.cellPolygon(col, row);
-    let twiceArea = 0;
-    let cx = 0;
-    let cy = 0;
-    for (let i = 0; i < polygon.length; i += 1) {
-      const current = polygon[i];
-      const next = polygon[(i + 1) % polygon.length];
-      const cross = current.x * next.y - next.x * current.y;
-      twiceArea += cross;
-      cx += (current.x + next.x) * cross;
-      cy += (current.y + next.y) * cross;
-    }
-    if (Math.abs(twiceArea) < 0.0001) {
-      return this.interpolateCell(col, row, 0.5, 0.5);
-    }
-    const areaFactor = 1 / (3 * twiceArea);
-    return { x: cx * areaFactor, y: cy * areaFactor };
+    return getGridCellCenter(this.gridNodes, col, row);
   }
 
   plantingCellCenter(col, row) {
