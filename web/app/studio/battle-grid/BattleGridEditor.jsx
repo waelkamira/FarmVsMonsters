@@ -46,6 +46,18 @@ export default function BattleGridEditor() {
     publish(nodes);
   }, [nodes, publish]);
 
+  useEffect(() => {
+    const handlePreviewReady = (event) => {
+      if (event.source !== frameRef.current?.contentWindow ||
+          event.origin !== window.location.origin ||
+          event.data?.type !== "farm-studio-battle-scene-ready" ||
+          Number(event.data.stage) !== stage) return;
+      publish(nodes);
+    };
+    window.addEventListener("message", handlePreviewReady);
+    return () => window.removeEventListener("message", handlePreviewReady);
+  }, [nodes, publish, stage]);
+
   const toPoint = (event) => {
     const rect = svgRef.current.getBoundingClientRect();
     return {
@@ -126,7 +138,7 @@ export default function BattleGridEditor() {
                 const mid = line.points[Math.floor(line.points.length / 2)];
                 return <g key={"handle-" + line.kind + "-" + (line.row ?? line.col)} className="bge-line-control" onPointerDown={(event) => startDrag(event, line.kind, line.row, line.col)}>
                   <circle cx={mid.x} cy={mid.y} r="11" className="bge-line-halo" />
-                  <rect x={mid.x - 4.5} y={mid.y - 15} width="9" height="30" rx="4.5" className="bge-line-handle" />
+                  <rect x={mid.x - 4.5} y={mid.y - 15} width="9" height="30" rx="4.5" transform={line.kind === "column" ? `rotate(90 ${mid.x} ${mid.y})` : undefined} className="bge-line-handle" />
                 </g>;
               })}
               {nodes.map((line, row) => line.map((point, col) => <g key={row + "-" + col} className="bge-point-control" onPointerDown={(event) => startDrag(event, "point", row, col)}>
