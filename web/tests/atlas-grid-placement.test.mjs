@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
 const gridCalibration = JSON.parse(read("../game/data/farm-grid-calibration.json"));
 const battleScene = read("../game/scenes/BattleScene.js");
+const battleGridEditor = read("../app/studio/battle-grid/BattleGridEditor.jsx");
 
 test("monster lane positions reuse calibrated cell-centroid paths without a second half-cell offset", () => {
   const method = battleScene.match(/monsterLanePoint\(localX, row\) \{([\s\S]*?)\n  \}/)?.[1] || "";
@@ -47,9 +48,9 @@ test("the edited stage mesh is visible over legacy background seams and uses act
 });
 
 test("a failed stage-grid load blocks publishing and saving fallback calibration", () => {
-  assert.match(battleScene, /if \\(gridLoadError\\) return;/);
-  assert.match(battleScene, /disabled=\\{!validation\\.valid \\|\\| saving \\|\\| Boolean\\(gridLoadError\\)\\}/);
-  assert.match(battleScene, /if \\(gridLoadError\\) \\{ setNotice/);
+  assert.match(battleGridEditor, /if \\(gridLoadError\\) return;/);
+  assert.match(battleGridEditor, /disabled=\\{!validation\\.valid \\|\\| saving \\|\\| Boolean\\(gridLoadError\\)\\}/);
+  assert.match(battleGridEditor, /if \\(gridLoadError\\) \\{ setNotice/);
 });
 
 test("the calibrated planting mesh is hidden during gameplay and can be toggled by the Studio editor", () => {
