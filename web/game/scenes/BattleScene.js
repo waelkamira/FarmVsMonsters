@@ -40,6 +40,7 @@ import {
   createUnifiedCombatState,
   mirrorUnifiedAttackGeometry,
   resolveUnifiedAttackRangePx,
+  resolveUnifiedGridAttackRangeUnits,
   resolveUnifiedCollisionBounds,
   resolveUnifiedEdgeDistance,
   resolveUnifiedGridCellDistance,
@@ -6381,7 +6382,7 @@ export default class BattleScene extends Scene {
           : attack;
         const rangeStage = usableAttack.rangeStage ?? 1;
         return rangeStage >= 1 && rangeStage <= 8
-          ? { ...usableAttack, rangeStage, cooldownMs, maxRange: resolveUnifiedAttackRangePx({ ...usableAttack, rangeStage }, 1) }
+          ? { ...usableAttack, rangeStage, cooldownMs, maxRange: resolveUnifiedGridAttackRangeUnits({ ...usableAttack, rangeStage }) }
           : { ...usableAttack, rangeStage, cooldownMs };
       })
     };
