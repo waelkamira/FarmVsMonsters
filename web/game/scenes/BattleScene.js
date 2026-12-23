@@ -5887,10 +5887,11 @@ export default class BattleScene extends Scene {
 
 
 
+    const SPAWN_LOCAL_X = this.spawnLocalX;
     monsterRecord = {
       combatId: `monster-${this.totalSpawnedMonsters + 1}`,
       kind: archetype,
-      row, x: spawn.x, y: spawn.y, localX: this.spawnLocalX, hp,
+      row, x: spawn.x, y: spawn.y, localX: SPAWN_LOCAL_X, hp,
       widthScale: profile.widthScale,
       heightScale: profile.heightScale,
       speed,
@@ -5924,7 +5925,7 @@ export default class BattleScene extends Scene {
       activeStatusEffects: {}, statusEffectModifiers: { speedMultiplier: 1, attackMultiplier: 1, scaleMultiplier: 1, pullStrength: 0, verticalOffset: 0, stunned: false, charmed: false },
       statusEffectVisualState: "", statusBaseScaleX: null, statusBaseScaleY: null, charmed: false,
       frozenAnimationKey: null, frozenSpriteSize: null, alive: true, view, dustTimer: 0,
-      replayMoveElapsedMs: 0, replayMoveStartLocalX: this.spawnLocalX, replayLastMovementTick: Math.floor(this.combatClockMs), replayLastBlockerCol: null,
+      replayMoveElapsedMs: 0, replayMoveStartLocalX: SPAWN_LOCAL_X, replayLastMovementTick: Math.floor(this.combatClockMs), replayLastBlockerCol: null,
       knockedPlants: new Set(),
       voiceCooldown: PhaserMath.Between(4200, 8500)
     };
@@ -6251,7 +6252,8 @@ export default class BattleScene extends Scene {
     const lanePixelStep = Math.max(0.01, Math.abs(
       this.monsterLanePoint(monster.localX + 1, monster.row).x - this.monsterLanePoint(monster.localX, monster.row).x
     ));
-    const gridCellWidthPx = lanePixelStep * this.cellWidth;
+    const CELL_W = this.cellWidth;
+    const gridCellWidthPx = lanePixelStep * CELL_W;
     const collision = resolveUnifiedCollisionBounds({
       frameWidthPx: frameMetrics.frameWidthPx,
       scale: frameMetrics.scaleX,
