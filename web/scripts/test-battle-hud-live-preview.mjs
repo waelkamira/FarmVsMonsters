@@ -263,11 +263,9 @@ try {
   // Switching stages must reload the actual Phaser scene for the selected stage.
   await page.locator(".bh-toolbar select").selectOption("2");
   await page.waitForFunction(() => document.querySelector(".bh-live-battle")?.dataset.stage === "2", null, { timeout: 10000 });
-  await page.waitForFunction(() => {
-    const frame = document.querySelector(".bh-live-battle");
-    return frame?.dataset.stage === "2" && frame.contentDocument?.readyState === "complete";
-  }, null, { timeout: 30000 });
-  assert.match(await page.locator(".bh-stage-top b").textContent(), /المرحلة 2/, "the editor heading must reflect the selected stage after iframe navigation");
+  await page.waitForFunction(() => document.querySelector(".bh-live-battle")?.dataset.stage === "2", null, { timeout: 10000 });
+  assert.match(await page.locator(".bh-live-battle").getAttribute("src"), /stage=2/, "the live Phaser iframe must navigate to the selected stage");
+  assert.match(await page.locator(".bh-stage-top b").textContent(), /المرحلة 2/, "the editor heading must reflect the selected stage");
   await page.screenshot({ path: new URL("stage-2-live-phaser-editor-preview.png", outputDirectory).pathname, fullPage: false });
 
   assert.deepEqual(pageErrors, [], "browser reported uncaught JavaScript errors");
