@@ -359,7 +359,7 @@ test("monster attacks share the eight grid-distance stages and missing projectil
 });
 
 
-test("grid attack stages scale from one calibrated horizontal board cell without changing lane-coordinate collision widths", async () => {
+test("grid attack stages use normalized calibrated cell units without changing lane-coordinate collision widths", async () => {
   const scene = await readFile(new URL("../game/scenes/BattleScene.js", import.meta.url), "utf8");
   const adapterStart = scene.indexOf("  updateUnifiedCombatMonster(monster");
   const adapterEnd = scene.indexOf("  updateMonsters(dt, delta) {", adapterStart);
@@ -370,6 +370,8 @@ test("grid attack stages scale from one calibrated horizontal board cell without
   assert.ok(adapter.includes("collision.widthPx * 0.5 / lanePixelStep"));
   assert.ok(adapter.includes("const targetDirection = isCharmed ? 1 : -1"), "normal monsters must target forward; charmed monsters target opposing monsters");
   assert.ok(adapter.includes("direction: targetDirection"));
+  assert.match(adapter, /if \(isCharmed\) \{[\s\S]*?distance - maxRange\) \/ lanePixelStep/,
+    "charmed monster-to-monster collision movement retains its pixel-based distance contract");
 });
 
 test("monster combat editor uses progressive disclosure instead of showing every advanced control at once", async () => {
