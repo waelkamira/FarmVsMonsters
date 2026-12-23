@@ -4,11 +4,12 @@ import { chromium } from "playwright";
 
 const webRoot = new URL("../", import.meta.url);
 const readJson = async (relativePath) => JSON.parse(await readFile(new URL(relativePath, webRoot), "utf8"));
-const [stageConfig, registry, publishedPlants, publishedMonsters] = await Promise.all([
+const [stageConfig, registry, publishedPlants, publishedMonsters, gridCalibration] = await Promise.all([
   readJson("game/data/stageEncounterConfig.json"),
   readJson("game/data/studioAssetRegistry.json"),
   readJson("public/assets/studio-plant-catalog.json"),
-  readJson("public/assets/studio-monster-catalog.json")
+  readJson("public/assets/studio-monster-catalog.json"),
+  readJson("game/data/farm-grid-calibration.json")
 ]);
 const stagePlants = stageConfig.stages["1"].plants.filter((plant) =>
   plant.visible !== false && plant.enabled !== false && plant.unlocked !== false
@@ -82,6 +83,16 @@ try {
         : { version: 1, assets: registry.assets };
     return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(payload) });
   });
+  await page.route("**/api/studio/battle-grid**", (route) => route.fulfill({
+    status: 200,
+    contentType: "application/json",
+    body: JSON.stringify({
+      stage: 1,
+      controlPoints: gridCalibration.grid.controlPoints,
+      sha: "visual-regression-grid-fixture",
+      storage: "local"
+    })
+  }));
   await page.route("**/api/studio/battle-hud?stage=*", (route) => {
     const stage = Number(new URL(route.request().url()).searchParams.get("stage")) || 1;
     return route.fulfill({
