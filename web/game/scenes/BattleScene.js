@@ -60,7 +60,7 @@ import { createSeededRandom } from "../rules/seededRandom.mjs";
 import { normalizeSeedLoadout, MAX_SEED_PACKETS } from "../rules/seedLoadout.mjs";
 import { createCombatEventLog, appendCombatEvent } from "../rules/combatEventLog.mjs";
 import gridCalibration from "../data/farm-grid-calibration.json";
-import { gridCellCenter as getGridCellCenter, gridCellPolygon, loadStageGrid, validateGridNodes } from "../studio/battleGridMesh.mjs";
+import { gridCellCenter as getGridCellCenter, gridCellPolygon, loadStageGrid, resolveGridCellFromBoardCoordinates, validateGridNodes } from "../studio/battleGridMesh.mjs";
 import soundAssets from "../data/sound-assets.json";
 import effectSoundAssets from "../data/effect-sound-assets.json";
 import { EffectDirector, detectEffectQuality } from "../vfx/effects/EffectDirector.mjs";
@@ -1600,26 +1600,12 @@ export default class BattleScene extends Scene {
   }
 
   resolveCombatGridCell(x, y, previousCell = null) {
-    const coordinates = this.boardCoordinates(x, y);
-    const resolveAxis = (normalized, count, previousIndex) => {
-      const position = normalized * count;
-      const boundary = Math.round(position);
-      // Keep the previous cell while the anchor is within a tiny normalized
-      // band around a shared edge. This prevents floating-point frame jitter
-      // from repeatedly switching the combat lane/cell.
-      if (Number.isInteger(previousIndex) &&
-          previousIndex >= 0 && previousIndex < count &&
-          Math.abs(position - boundary) <= 0.0005 &&
-          (previousIndex === boundary - 1 || previousIndex === boundary)) {
-        return previousIndex;
-      }
-      return PhaserMath.Clamp(Math.floor(position + 1e-8), 0, count - 1);
-    };
-    return {
-      col: resolveAxis(coordinates.u, COLUMNS, previousCell?.col),
-      row: resolveAxis(coordinates.v, LANES, previousCell?.row),
-      inside: coordinates.inside === true
-    };
+    return resolveGridCellFromBoardCoordinates(
+      this.boardCoordinates(x, y),
+      COLUMNS,
+      LANES,
+      previousCell
+    );
   }
 
   gridToWorld(col, row, offsetX = 0, offsetY = 0) {
