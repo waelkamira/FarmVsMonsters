@@ -75,3 +75,10 @@ test("saved HUD geometry is compared at a stable top-of-page viewport after relo
  const scrollReset=script.lastIndexOf("window.scrollTo(0, 0)",measurement);
  assert.ok(scrollReset >= 0 && scrollReset < measurement, "reset scroll before measuring the geometry that is compared after reload");
 });
+
+test("stage restoration diagnostics include real texture dimensions and a completed Phaser paint",()=>{
+ const script=readFileSync(new URL("../scripts/test-battle-hud-live-preview.mjs",import.meta.url),"utf8");
+ assert.match(script,/sourceWidth: source\?\.naturalWidth/);
+ assert.match(script,/sourceWidth: scene\.cavemanVisual/);
+ assert.match(script,/requestAnimationFrame\(\(\) => requestAnimationFrame\(resolve\)\)/);
+});

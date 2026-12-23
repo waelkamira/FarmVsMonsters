@@ -445,18 +445,19 @@ try {
       const artwork = card.getData("plantArtwork");
       const name = card.getData("plantName");
       const cost = card.getData("plantCost");
+      const source = artwork?.texture?.getSourceImage?.();
       return {
         type,
         containerVisible: card.visible,
         containerAlpha: card.alpha,
-        artwork: { visible: artwork?.visible, alpha: artwork?.alpha, texture: artwork?.texture?.key, textureExists: artwork?.texture?.key ? scene.textures.exists(artwork.texture.key) : false },
+        artwork: { visible: artwork?.visible, alpha: artwork?.alpha, texture: artwork?.texture?.key, textureExists: artwork?.texture?.key ? scene.textures.exists(artwork.texture.key) : false, displayWidth: artwork?.displayWidth, displayHeight: artwork?.displayHeight, sourceWidth: source?.naturalWidth || source?.width || 0, sourceHeight: source?.naturalHeight || source?.height || 0 },
         name: { visible: name?.visible, alpha: name?.alpha, text: name?.text },
         cost: { visible: cost?.visible, alpha: cost?.alpha, text: cost?.text }
       };
     });
     return {
       stage: scene.stageNumber,
-      farmer: { visible: scene.caveman?.visible, alpha: scene.caveman?.alpha, spriteVisible: scene.cavemanVisual?.visible, texture: scene.cavemanVisual?.texture?.key, textureExists: scene.textures.exists(scene.cavemanVisual?.texture?.key || "") },
+      farmer: { visible: scene.caveman?.visible, alpha: scene.caveman?.alpha, spriteVisible: scene.cavemanVisual?.visible, spriteAlpha: scene.cavemanVisual?.alpha, texture: scene.cavemanVisual?.texture?.key, textureExists: scene.textures.exists(scene.cavemanVisual?.texture?.key || ""), displayWidth: scene.cavemanVisual?.displayWidth, displayHeight: scene.cavemanVisual?.displayHeight, sourceWidth: scene.cavemanVisual?.texture?.getSourceImage?.()?.naturalWidth || 0, sourceHeight: scene.cavemanVisual?.texture?.getSourceImage?.()?.naturalHeight || 0 },
       energy: { visible: scene.energyValueText?.visible, alpha: scene.energyValueText?.alpha, text: scene.energyValueText?.text },
       counters: (scene.hudValueTexts || []).map(item => ({ visible: item.visible, alpha: item.alpha, text: item.text })),
       cards
@@ -473,8 +474,10 @@ try {
   assert.ok(restoredSceneState.energy.visible && restoredSceneState.energy.text === "150" &&
     restoredSceneState.counters.every(item => item.visible && item.text),
   "returning to Stage 1 must restore all live HUD counter labels and values: " + JSON.stringify({ energy: restoredSceneState.energy, counters: restoredSceneState.counters }));
-  // Allow Phaser one full paint after its restored layout bindings arrive.
-  await page.waitForTimeout(250);
+  // Wait for the iframe renderer to paint the restored objects before capturing pixels.
+  await page.locator(".bh-live-battle").contentFrame().locator("canvas").evaluate(node =>
+    new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  await page.waitForTimeout(500);
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.screenshot({ path: new URL("stage-1-live-phaser-editor-after-stage-switch.png", outputDirectory).pathname, fullPage: false });
 
