@@ -17,7 +17,7 @@ const token = () => process.env.STUDIO_GITHUB_TOKEN || "";
 const authorized = (req) => verifyStudioSession(process.env.STUDIO_SESSION_SECRET || "", req.cookies.get(COOKIE)?.value || "");
 const stageOf = (value) => Number.isInteger(Number(value)) && Number(value) >= 1 && Number(value) <= 100 ? Number(value) : 0;
 const headers = () => ({ Authorization: "Bearer " + token(), Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28", "Content-Type": "application/json" });
-async function github(url, options = {}) {
+async function github(url, options = {}, allow404 = false) {
   const response = await fetch("https://api.github.com/repos/" + repo() + url, { ...options, headers: headers(), cache: "no-store", signal: AbortSignal.timeout(12000) });
   const raw = await response.text();
   let data = null;
@@ -34,9 +34,9 @@ async function readState() {
   const ref = await github("/git/ref/heads/" + encodeURIComponent(branch()));
   const headSha = ref?.object?.sha;
   if (!headSha) throw new Error("Studio branch was not found.");
-  const meta = await github("/contents/" + FILE + "?ref=" + encodeURIComponent(headSha));
-  const value = JSON.parse(Buffer.from(meta.content || "", "base64").toString("utf8"));
-  return { value, sha: meta.sha, headSha, driver: "github" };
+  const meta = await github("/contents/" + FILE + "?ref=" + encodeURIComponent(headSha), {}, true);
+  const value = meta ? JSON.parse(Buffer.from(meta.content || "", "base64").toString("utf8")) : DEFAULT;
+  return { value, sha: meta?.sha || null, headSha, driver: "github" };
 }
 export async function GET(req) {
   const stage = stageOf(new URL(req.url).searchParams.get("stage") || 1);
