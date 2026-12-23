@@ -51,6 +51,12 @@ test("a failed stage-grid load blocks publishing and saving fallback calibration
   assert.ok(battleGridEditor.includes("if (gridLoadError) { setNotice"));
 });
 
+test("an unconfigured stage explicitly identifies the calibration fallback instead of claiming saved geometry loaded", () => {
+  assert.match(battleGridEditor, /hasSavedStageGrid = validateGridNodes\(payload\.controlPoints, COLUMNS, ROWS\)\.valid/);
+  assert.match(battleGridEditor, /لا توجد شبكة مخصصة محفوظة لهذه المرحلة بعد/);
+  assert.match(battleGridEditor, /عدّل الشبكة ثم احفظها لتصبح هي المعتمدة في اللعبة/);
+});
+
 test("the calibrated planting mesh stays visible during gameplay and can be toggled by the Studio editor", () => {
   const drawGrid = battleScene.match(/drawPlantingGrid\(\) \{([\s\S]*?)\n  \}/)?.[1] || "";
   assert.match(drawGrid, /this\.plantingGrid = this\.add\.graphics\(\)\.setDepth\(9\.6\)\.setVisible\(true\)/);
