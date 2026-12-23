@@ -300,6 +300,8 @@ try {
       Math.abs(parseFloat(style.width) / zoom - width) < 2 &&
       Math.abs(parseFloat(style.height) / zoom - height) < 2;
   }, { x: editorGeometry[0], y: editorGeometry[1], width: editorGeometry[2], height: editorGeometry[3], zoom: editorZoom }, { timeout: 10000 });
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.waitForTimeout(100);
   const afterResize = await pumpkinHandle.boundingBox();
   assert.ok(afterResize.width > beforeResize.width + 18 && afterResize.height > beforeResize.height + 10, "resize must update the real Phaser card bounds");
   assert.equal(await pumpkinHandle.getAttribute("data-plant-texture"), "studio-plant-testing-p009", "resizing must preserve the real plant texture");
