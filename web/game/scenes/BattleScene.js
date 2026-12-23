@@ -381,6 +381,13 @@ async function applyStudioBattleHudLayout(scene, overrideLayout = null) {
             }
             target.setData("studioOriginalArtworkState", null);
           }
+          if (new URLSearchParams(window.location.search).get("studioHudEditor") === "1" && window.parent !== window) {
+            window.parent.postMessage({
+              type: "farm-studio-battle-hud-artwork-restored",
+              stage: scene.stageNumber,
+              elementId: element.id
+            }, window.location.origin);
+          }
         }
         target.setPosition(element.x + (originalPosition.x - baseline.centerX), element.y + (originalPosition.y - baseline.centerY));
         const emptyEditorStatusMessage = scene.isStudioHudEditorPreview &&
@@ -470,6 +477,14 @@ async function applyStudioBattleHudLayout(scene, overrideLayout = null) {
               candidate.setVisible(false);
             });
             target.setData("studioArtwork", image);
+          }
+          if (new URLSearchParams(window.location.search).get("studioHudEditor") === "1" && window.parent !== window) {
+            window.parent.postMessage({
+              type: "farm-studio-battle-hud-artwork-applied",
+              stage: scene.stageNumber,
+              elementId: element.id,
+              textureKey: key
+            }, window.location.origin);
           }
         };
         if (scene.textures.exists(key)) applyTexture();
