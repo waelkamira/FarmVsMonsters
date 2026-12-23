@@ -68,3 +68,10 @@ test("visual screenshots wait for the Phaser paint and reset the editor viewport
  assert.match(script,/Allow Phaser one full paint after its restored layout bindings arrive/);
  assert.match(script,/await page\.waitForTimeout\(250\);\n  await page\.evaluate\(\(\) => window\.scrollTo\(0, 0\)\);\n  await page\.screenshot\(\{ path: new URL\("stage-1-live-phaser-editor-after-stage-switch/);
 });
+
+test("saved HUD geometry is compared at a stable top-of-page viewport after reload",()=>{
+ const script=readFileSync(new URL("../scripts/test-battle-hud-live-preview.mjs",import.meta.url),"utf8");
+ const measurement=script.indexOf("const afterResize = await pumpkinHandle.boundingBox()");
+ const scrollReset=script.lastIndexOf("window.scrollTo(0, 0)",measurement);
+ assert.ok(scrollReset >= 0 && scrollReset < measurement, "reset scroll before measuring the geometry that is compared after reload");
+});
