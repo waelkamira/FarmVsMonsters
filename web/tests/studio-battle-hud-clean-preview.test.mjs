@@ -27,7 +27,7 @@ test("stage switching validates both the unconfigured state and return to the re
  const script=readFileSync(new URL("../scripts/test-battle-hud-live-preview.mjs",import.meta.url),"utf8");
  assert.match(script,/unconfigured stage must not display a fake or permanently loading Phaser scene/);
  assert.match(script,/returning to Stage 1 must restore exactly one real Phaser iframe/);
- assert.match(script,/stage-1-live-phaser-editor-after-stage-switch\\.png/);
+ assert.match(script,/stage-1-live-phaser-editor-after-stage-switch\.png/);
 });
 
 test("browser integration fails on HTTP errors or failed network requests",()=>{
