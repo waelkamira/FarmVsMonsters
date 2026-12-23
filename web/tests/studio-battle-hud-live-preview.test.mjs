@@ -276,3 +276,10 @@ test("browser integration verifies every real plant texture remains visible unde
   assert.match(livePreviewScript, /clean preview must remove editor hit areas and show the actual Phaser HUD/);
   assert.match(livePreviewScript, /stage-1-live-phaser-editor-clean-preview\.png/);
 });
+
+
+test("uploaded HUD artwork preserves live text labels and values above the replacement image", () => {
+  assert.match(battle, /child\.type === "Text" \|\| child === scene\.energyValueText/);
+  assert.match(battle, /Replace only the button face/);
+  assert.doesNotMatch(battle, /target\.getData\("studioLabel"\)\?\.setVisible\(false\)/);
+});
