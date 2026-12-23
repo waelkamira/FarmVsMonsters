@@ -247,7 +247,7 @@ try {
   await page.waitForTimeout(300);
   assert.equal(await page.locator(".bh-object").count(), 0, "clean preview must remove editor hit areas and show the actual Phaser HUD");
   const liveFrame = page.locator(".bh-live-battle");
-  const waveProgress = await liveFrame.contentFrame().evaluate(() => {
+  const waveProgress = await liveFrame.contentFrame().locator("body").evaluate(() => {
     const scene = window.__farmStudioBattleHudScene;
     if (!scene || !(scene.waveSize > 0)) throw new Error("live Phaser scene has no active wave progress state");
     const original = scene.waveDefeatedMonsters || 0;
