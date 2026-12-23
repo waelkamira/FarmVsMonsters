@@ -8,7 +8,7 @@ const game=readFileSync(new URL("../app/game/page.js",import.meta.url),"utf8");
 const phaser=readFileSync(new URL("../game/PhaserGame.jsx",import.meta.url),"utf8");
 const manifest=readFileSync(new URL("../public/assets/asset-manifest.json",import.meta.url),"utf8");
 test("the Studio preview embeds the real production Phaser scene and its stage assets",()=>{
- assert.match(editor,/className="bh-live-battle"/);
+ assert.match(editor,/className=\{"bh-live-battle"/);
  assert.match(editor,/studioHudPreview=1/);
  assert.match(editor,/farm-studio-battle-hud-layout/);
  assert.match(css,/\.bh-live-battle/);
@@ -21,5 +21,5 @@ test("plant cards and farmer are rendered by the game rather than editor stand-i
  assert.match(editor,/plant-card-/);
  assert.match(editor,/\["farmer","شخصية المزارع"/);
  assert.doesNotMatch(editor,/bh-plant-card-art|bh-plant-card-cost|bh-farmer-preview/);
- assert.match(editor,/className="bh-live-battle"/);
+ assert.match(editor,/className=\{"bh-live-battle"/);
 });
