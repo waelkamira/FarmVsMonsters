@@ -292,3 +292,13 @@ test("uploaded artwork replaces non-text Phaser HUD objects and restores their o
   assert.match(battle, /target\\.getData\\("studioArtwork"\\)\\?\\.destroy\\?\\./);
   assert.match(battle, /candidate\\.type === "Text" \\|\\| candidate\\.type === "Zone"/);
 });
+
+
+test("browser integration uploads HUD artwork through Studio and verifies Phaser apply and restore acknowledgements", () => {
+  assert.match(livePreviewScript, /setInputFiles/);
+  assert.match(livePreviewScript, /farm-studio-battle-hud-artwork-applied/);
+  assert.match(livePreviewScript, /farm-studio-battle-hud-artwork-restored/);
+  assert.match(battle, /farm-studio-battle-hud-artwork-applied/);
+  assert.match(battle, /farm-studio-battle-hud-artwork-restored/);
+  assert.match(livePreviewScript, /uploaded energy artwork must preserve the live energy value/);
+});
