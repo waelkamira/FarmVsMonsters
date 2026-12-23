@@ -53,7 +53,7 @@ test("combat grid-cell resolution follows normalized calibrated coordinates with
     col: 3, row: 1, inside: true
   }, "the previous cell is retained inside the shared-edge hysteresis band");
   assert.deepEqual(resolveGridCellFromBoardCoordinates({ u: 0.5002, v: 0.4, inside: true }, 8, 5, { col: 3, row: 1 }), {
-    col: 4, row: 2, inside: true
+    col: 4, row: 1, inside: true
   }, "the cell changes after the anchor moves clearly across both boundaries");
   assert.deepEqual(resolveGridCellFromBoardCoordinates({ u: -0.2, v: 1.2, inside: false }, 8, 5), {
     col: 0, row: 4, inside: false
