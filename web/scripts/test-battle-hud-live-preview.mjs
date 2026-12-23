@@ -249,10 +249,13 @@ try {
   const liveFrame = page.locator(".bh-live-battle");
   assert.equal(await liveFrame.evaluate((node) => getComputedStyle(node).pointerEvents), "auto", "clean preview must route pointer input to the real Phaser iframe");
   const liveCanvas = liveFrame.contentFrame().locator("canvas");
+  const liveCanvasBounds = await liveCanvas.boundingBox();
+  assert.ok(liveCanvasBounds?.width > 0, "the real Phaser canvas must have measurable preview bounds");
+  const previewScale = liveCanvasBounds.width / 1120;
   await liveCanvas.evaluate((node) => { window.__hudCanvasPointerDowns = 0; node.addEventListener("pointerdown", () => { window.__hudCanvasPointerDowns += 1; }); });
-  await liveCanvas.click({ position: { x: 1060, y: 30 } });
+  await liveCanvas.click({ position: { x: 1060 * previewScale, y: 30 * previewScale } });
   assert.equal(await liveCanvas.evaluate(() => window.__hudCanvasPointerDowns), 1, "the real Phaser canvas must receive settings-menu clicks in clean preview");
-  await liveCanvas.click({ position: { x: 1073, y: 17 } });
+  await liveCanvas.click({ position: { x: 1073 * previewScale, y: 17 * previewScale } });
   assert.equal(await liveCanvas.evaluate(() => window.__hudCanvasPointerDowns), 2, "the real Phaser canvas must receive audio-control clicks in clean preview");
   await page.waitForTimeout(250);
   await page.screenshot({ path: new URL("stage-1-live-phaser-editor-clean-preview.png", outputDirectory).pathname, fullPage: false });
