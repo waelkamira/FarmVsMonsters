@@ -153,7 +153,7 @@ test("plant card artwork replacement respects the card's single resize transform
 test("stage preview includes only unlocked visible plants and sizes the tray for the real roster", () => {
   assert.match(editor, /item\.visible!==false&&item\.enabled!==false&&item\.unlocked!==false/);
   assert.match(editor, /const stageTrayGap=Math\.min\(92,440\/Math\.max\(1,plants\.length-1\)\)/);
-  assert.match(editor, /const stageTrayWidth=Math\.max\(500,Math\.max\(0,plants\.length-1\)\*stageTrayGap\+104\)/);
+  assert.match(editor, /const stageTrayWidth=Math\.max\(380,Math\.max\(0,plants\.length-1\)\*stageTrayGap\+104\)/);
   assert.match(editor, /!hasSavedLayout&&item\.id==="plant-tray"/);
   assert.match(battle, /editorStageTypes/);
 });
@@ -251,7 +251,9 @@ test("battle preview does not request the unused decorative HUD asset that retur
 
 
 test("saved HUD layouts cannot display an empty status message background in editor preview", () => {
-  assert.match(battle, /emptyEditorStatusMessage = scene\.isStudioHudEditorPreview && element\.id === "message" && !String\(target\.text \|\| ""\)\.trim\(\)/);
+  assert.match(battle, /emptyEditorStatusMessage = scene\.isStudioHudEditorPreview &&/);
+  assert.match(battle, /element\.id === "message" && !String\(target\.text \|\| ""\)\.trim\(\)/);
+  assert.match(battle, /element\.id === "instruction"/);
   assert.match(battle, /setVisible\(element\.visible !== false && !emptyEditorStatusMessage\)/);
 });
 
