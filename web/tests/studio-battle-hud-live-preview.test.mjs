@@ -283,3 +283,10 @@ test("uploaded HUD artwork preserves live text labels and values above the repla
   assert.match(battle, /Replace only the button face/);
   assert.doesNotMatch(battle, /target\.getData\("studioLabel"\)\?\.setVisible\(false\)/);
 });
+
+test("uploaded artwork replaces non-text Phaser HUD objects and restores their original visibility", () => {
+  assert.match(battle, /Rectangles and other non-text display objects cannot accept a\s+texture directly/);
+  assert.match(battle, /scene\.add\.image\(element\.x, element\.y, key\)/);
+  assert.match(battle, /studioArtworkVisibility/);
+  assert.match(battle, /candidate\.type === "Text" \|\| candidate\.type === "Zone"/);
+});
