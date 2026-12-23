@@ -17,7 +17,10 @@ export default function BattleGridEditor() {
   const [nodes, setNodes] = useState(() => cloneGridNodes(calibration.grid.controlPoints));
   const [notice, setNotice] = useState("اسحب أي نقطة زرقاء لتعديل تقاطع منفرد، أو المقبض الأصفر لتحريك الخط كاملاً.");
   const [invalidReason, setInvalidReason] = useState("");
-  const [saved, setSaved] = useState(false);\n  const [serverSha, setServerSha] = useState(null);\n  const [saving, setSaving] = useState(false);\n  const [background, setBackground] = useState("/assets/backgrounds/farm-battlefield-clean.svg");
+  const [saved, setSaved] = useState(false);
+  const [serverSha, setServerSha] = useState(null);
+  const [saving, setSaving] = useState(false);
+  const [background, setBackground] = useState("/assets/backgrounds/farm-battlefield-clean.svg");
   const frameRef = useRef(null);
   const dragRef = useRef(null);
   const svgRef = useRef(null);
