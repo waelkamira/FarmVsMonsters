@@ -276,3 +276,28 @@ test("browser integration verifies every real plant texture remains visible unde
   assert.match(livePreviewScript, /clean preview must remove editor hit areas and show the actual Phaser HUD/);
   assert.match(livePreviewScript, /stage-1-live-phaser-editor-clean-preview\.png/);
 });
+
+
+test("uploaded HUD artwork preserves live text labels and values above the replacement image", () => {
+  assert.ok(battle.includes('child.type === "Text" || child === scene.energyValueText'));
+  assert.ok(battle.includes("Replace only the button face"));
+  assert.ok(!battle.includes('target.getData("studioLabel")?.setVisible(false)'));
+});
+
+test("uploaded artwork replaces non-text Phaser HUD objects and restores their original visibility", () => {
+  assert.ok(battle.includes("Rectangles and other non-text display objects cannot accept a"));
+  assert.ok(battle.includes("scene.add.image(target.x, target.y, key)"));
+  assert.ok(battle.includes("studioArtworkVisibility"));
+  assert.ok(battle.includes("setDisplaySize(baseline.width, baseline.height)"));
+  assert.ok(battle.includes('target.getData("studioArtwork")?.destroy?.()'));
+  assert.ok(battle.includes('candidate.type === "Text" || candidate.type === "Zone"'));
+});
+
+test("browser integration uploads HUD artwork through Studio and verifies Phaser apply and restore acknowledgements", () => {
+  assert.ok(livePreviewScript.includes("setInputFiles"));
+  assert.ok(livePreviewScript.includes("farm-studio-battle-hud-artwork-applied"));
+  assert.ok(livePreviewScript.includes("farm-studio-battle-hud-artwork-restored"));
+  assert.ok(battle.includes("farm-studio-battle-hud-artwork-applied"));
+  assert.ok(battle.includes("farm-studio-battle-hud-artwork-restored"));
+  assert.ok(livePreviewScript.includes("uploaded energy artwork must preserve the live energy value"));
+});

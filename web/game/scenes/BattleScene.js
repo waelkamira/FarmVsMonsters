@@ -359,6 +359,12 @@ async function applyStudioBattleHudLayout(scene, overrideLayout = null) {
         const originalPosition = baseline.targets[targetIndex];
         
         if (!element.asset) {
+          targets.forEach((candidate) => {
+            const visibility = candidate.getData("studioArtworkVisibility");
+            if (!visibility) return;
+            candidate.setVisible(visibility.visible).setAlpha(visibility.alpha);
+            candidate.setData("studioArtworkVisibility", null);
+          });
           const originalArtwork = target.getData("studioOriginalArtworkState");
           if (originalArtwork) {
             target.getData("studioArtwork")?.destroy?.();
@@ -369,8 +375,18 @@ async function applyStudioBattleHudLayout(scene, overrideLayout = null) {
               });
             } else if (originalArtwork.textureKey && target.setTexture) {
               target.setTexture(originalArtwork.textureKey, originalArtwork.frame);
+              target.setVisible(originalArtwork.visible !== false).setAlpha(originalArtwork.alpha ?? 1);
+            } else if (originalArtwork.visible != null) {
+              target.setVisible(originalArtwork.visible).setAlpha(originalArtwork.alpha ?? 1);
             }
             target.setData("studioOriginalArtworkState", null);
+          }
+          if (new URLSearchParams(window.location.search).get("studioHudEditor") === "1" && window.parent !== window) {
+            window.parent.postMessage({
+              type: "farm-studio-battle-hud-artwork-restored",
+              stage: scene.stageNumber,
+              elementId: element.id
+            }, window.location.origin);
           }
         }
         target.setPosition(element.x + (originalPosition.x - baseline.centerX), element.y + (originalPosition.y - baseline.centerY));
@@ -398,7 +414,12 @@ async function applyStudioBattleHudLayout(scene, overrideLayout = null) {
         if (!target.getData("studioOriginalArtworkState")) {
           const originalArtwork = target.type === "Container"
             ? { children: (target.list || []).map(child => ({ child, visible: child.visible, alpha: child.alpha })) }
-            : { textureKey: target.texture?.key, frame: target.frame?.name };
+            : {
+              textureKey: target.texture?.key,
+              frame: target.frame?.name,
+              visible: target.visible,
+              alpha: target.alpha
+            };
           target.setData("studioOriginalArtworkState", originalArtwork);
         }
         const applyTexture = () => {
@@ -407,8 +428,9 @@ async function applyStudioBattleHudLayout(scene, overrideLayout = null) {
             target.getData("studioArtwork")?.destroy?.();
             const custom = element.id.startsWith("custom-button-");
             if (custom) {
+              // Replace only the button face. Keep the live label above the
+              // uploaded artwork and retain the existing interactive hit zone.
               target.getData("studioFace")?.setVisible(false);
-              target.getData("studioLabel")?.setVisible(false);
             } else if (element.id.startsWith("plant-card-")) {
               const plantArtwork = target.getData("plantArtwork");
               plantArtwork?.setVisible(false);
@@ -421,15 +443,49 @@ async function applyStudioBattleHudLayout(scene, overrideLayout = null) {
               return;
             } else {
               for (const child of [...(target.list || [])]) {
-                if (child === target.getData("studioHit") || child.type === "Zone") continue;
+                if (child === target.getData("studioHit") || child.type === "Zone" ||
+                    child.type === "Text" || child === scene.energyValueText) continue;
                 if (child.input) child.setAlpha(0);
                 else child.setVisible(false);
               }
             }
-            const image = scene.add.image(0, 0, key).setDisplaySize(element.width, element.height);
+            // The parent container is resized through scaleX/scaleY above.
+            // Keep the child artwork in the container's original local size so
+            // the editor resize is applied exactly once.
+            const image = scene.add.image(0, 0, key)
+              .setDisplaySize(baseline.width, baseline.height);
             target.addAt(image, 0);
             target.setData("studioArtwork", image);
-          } else if (target.setTexture) target.setTexture(key).setDisplaySize(element.width, element.height);
+          } else if (target.setTexture) {
+            target.setTexture(key).setDisplaySize(element.width, element.height);
+          } else {
+            // Rectangles and other non-text display objects cannot accept a
+            // texture directly. Replace their visual layer with a Phaser image
+            // while keeping the separate live text and input targets intact.
+            target.getData("studioArtwork")?.destroy?.();
+            const image = scene.add.image(target.x, target.y, key)
+              .setDisplaySize(element.width, element.height)
+              .setDepth(49.5 + (Number(element.z) || 0));
+            targets.forEach((candidate) => {
+              if (candidate.type === "Text" || candidate.type === "Zone") return;
+              if (!candidate.getData("studioArtworkVisibility")) {
+                candidate.setData("studioArtworkVisibility", {
+                  visible: candidate.visible,
+                  alpha: candidate.alpha
+                });
+              }
+              candidate.setVisible(false);
+            });
+            target.setData("studioArtwork", image);
+          }
+          if (new URLSearchParams(window.location.search).get("studioHudEditor") === "1" && window.parent !== window) {
+            window.parent.postMessage({
+              type: "farm-studio-battle-hud-artwork-applied",
+              stage: scene.stageNumber,
+              elementId: element.id,
+              textureKey: key
+            }, window.location.origin);
+          }
         };
         if (scene.textures.exists(key)) applyTexture();
         else if (element.asset.startsWith("data:image/")) { scene.textures.once("add", (addedKey, texture) => { if ((texture?.key || addedKey) === key) applyTexture(); }); scene.textures.addBase64(key, element.asset); }
