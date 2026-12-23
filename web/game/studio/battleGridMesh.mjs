@@ -40,8 +40,12 @@ export function validateGridNodes(nodes, columns = 8, rows = 5) {
   }
   return { valid: true, reason: "" };
 }
+export function gridCellPolygon(nodes, col, row) {
+  return [nodes[row][col], nodes[row][col + 1], nodes[row + 1][col + 1], nodes[row + 1][col]];
+}
+
 export function gridCellCenter(nodes, col, row) {
-  const polygon = [nodes[row][col], nodes[row][col + 1], nodes[row + 1][col + 1], nodes[row + 1][col]];
+  const polygon = gridCellPolygon(nodes, col, row);
   let twiceArea = 0, cx = 0, cy = 0;
   for (let i = 0; i < polygon.length; i += 1) {
     const current = polygon[i], next = polygon[(i + 1) % polygon.length];
