@@ -11,6 +11,7 @@ export function validateGridNodes(nodes, columns = 8, rows = 5) {
     return { valid: false, reason: "تحتوي الشبكة على إحداثيات غير صالحة." };
   }
   let winding = 0;
+  const cross = (a, b, c) => (b.x - a.x) * (c.y - b.y) - (b.y - a.y) * (c.x - b.x);
   for (let row = 0; row < rows; row += 1) {
     for (let col = 0; col < columns; col += 1) {
       const polygon = [nodes[row][col], nodes[row][col + 1], nodes[row + 1][col + 1], nodes[row + 1][col]];
@@ -23,11 +24,9 @@ export function validateGridNodes(nodes, columns = 8, rows = 5) {
       const sign = Math.sign(twiceArea);
       if (winding && sign !== winding) return { valid: false, reason: "هذا التعديل يقلب إحدى الخلايا أو يسبب تقاطعاً في الشبكة." };
       winding = sign;
-      const edges = [[polygon[0], polygon[1]], [polygon[1], polygon[2]], [polygon[2], polygon[3]], [polygon[3], polygon[0]]];
-      const cross = (a, b, c) => (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
-      if (cross(edges[0][0], edges[0][1], edges[1][1]) * cross(edges[2][0], edges[2][1], edges[3][1]) >= 0 ||
-          cross(edges[1][0], edges[1][1], edges[2][1]) * cross(edges[3][0], edges[3][1], edges[0][1]) >= 0) {
-        return { valid: false, reason: "يجب أن تبقى حدود كل خلية رباعية غير متقاطعة." };
+      const turns = polygon.map((point, index) => cross(point, polygon[(index + 1) % 4], polygon[(index + 2) % 4]));
+      if (turns.some((turn) => Math.abs(turn) < 0.001 || Math.sign(turn) !== sign)) {
+        return { valid: false, reason: "يجب أن تبقى حدود كل خلية رباعية محدبة وغير متقاطعة." };
       }
     }
   }
@@ -43,7 +42,6 @@ export function validateGridNodes(nodes, columns = 8, rows = 5) {
   }
   return { valid: true, reason: "" };
 }
-
 export function gridCellCenter(nodes, col, row) {
   const polygon = [nodes[row][col], nodes[row][col + 1], nodes[row + 1][col + 1], nodes[row + 1][col]];
   let twiceArea = 0, cx = 0, cy = 0;
