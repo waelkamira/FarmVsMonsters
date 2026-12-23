@@ -364,7 +364,8 @@ test("grid attack stages scale from one calibrated horizontal board cell without
   const adapterStart = scene.indexOf("  updateUnifiedCombatMonster(monster");
   const adapterEnd = scene.indexOf("  updateMonsters(dt, delta) {", adapterStart);
   const adapter = scene.slice(adapterStart, adapterEnd);
-  assert.ok(adapter.includes("const attackerCell = this.cellPolygon(attackerColumn, monster.row)"));\n  assert.ok(adapter.includes("const gridCellWidthPx = ("));
+  assert.ok(adapter.includes("const attackerCell = this.cellPolygon(attackerColumn, monster.row)"));
+  assert.ok(adapter.includes("const gridCellWidthPx = ("));
   assert.ok(adapter.includes("resolveUnifiedAttackRangePx({ ...usableAttack, rangeStage }, gridCellWidthPx)"));
   assert.ok(adapter.includes("collision.widthPx * 0.5 / lanePixelStep"));
   assert.ok(adapter.includes("const targetDirection = isCharmed ? 1 : -1"), "normal monsters must target forward; charmed monsters target opposing monsters");
