@@ -359,6 +359,12 @@ async function applyStudioBattleHudLayout(scene, overrideLayout = null) {
         const originalPosition = baseline.targets[targetIndex];
         
         if (!element.asset) {
+          targets.forEach((candidate) => {
+            const visibility = candidate.getData("studioArtworkVisibility");
+            if (!visibility) return;
+            candidate.setVisible(visibility.visible).setAlpha(visibility.alpha);
+            candidate.setData("studioArtworkVisibility", null);
+          });
           const originalArtwork = target.getData("studioOriginalArtworkState");
           if (originalArtwork) {
             target.getData("studioArtwork")?.destroy?.();
@@ -448,7 +454,16 @@ async function applyStudioBattleHudLayout(scene, overrideLayout = null) {
             const image = scene.add.image(element.x, element.y, key)
               .setDisplaySize(element.width, element.height)
               .setDepth((Number(element.z) || 0) + 49.5);
-            target.setVisible(false);
+            targets.forEach((candidate) => {
+              if (candidate.type === "Text" || candidate.type === "Zone") return;
+              if (!candidate.getData("studioArtworkVisibility")) {
+                candidate.setData("studioArtworkVisibility", {
+                  visible: candidate.visible,
+                  alpha: candidate.alpha
+                });
+              }
+              candidate.setVisible(false);
+            });
             target.setData("studioArtwork", image);
           }
         };
