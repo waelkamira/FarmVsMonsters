@@ -266,9 +266,24 @@ try {
 
   // Persist the edited real Phaser card, reload Studio, and verify the same
   // position and dimensions are restored from the browser's durable draft.
-  await page.getByRole("button", { name: "حفظ مسودة Studio" }).click();
-  await page.waitForFunction(() =>
-    document.querySelector(".bh-notice")?.textContent?.includes("تم حفظ المسودة المحلية"), null, { timeout: 10000 });
+  const saveButton = page.getByRole("button", { name: "حفظ مسودة Studio" });
+  assert.equal(await saveButton.isEnabled(), true, "Studio save must be enabled after entering clean preview");
+  await saveButton.click();
+  try {
+    await page.waitForFunction(() =>
+      Boolean(document.querySelector(".bh-notice")?.textContent?.trim()), null, { timeout: 10000 });
+  } catch (error) {
+    const saveDiagnostic = await page.evaluate(() => ({
+      notice: document.querySelector(".bh-notice")?.textContent || null,
+      saveDisabled: document.querySelector(".bh-head button")?.disabled ?? null,
+      toolbarText: document.querySelector(".bh-toolbar")?.innerText?.slice(0, 1200) || null
+    }));
+    console.error("Battle HUD draft save diagnostic", JSON.stringify(saveDiagnostic));
+    await page.screenshot({ path: new URL("stage-1-live-phaser-save-diagnostic.png", outputDirectory).pathname, fullPage: false }).catch(() => {});
+    throw error;
+  }
+  const saveNotice = await page.locator(".bh-notice").textContent();
+  assert.match(saveNotice || "", /تم حفظ المسودة المحلية/, "Studio draft save failed: " + (saveNotice || "no notice"));
   await page.reload({ waitUntil: "domcontentloaded" });
   await page.locator(".bh-live-battle").waitFor({ state: "visible", timeout: 30000 });
   await page.waitForFunction(() =>
