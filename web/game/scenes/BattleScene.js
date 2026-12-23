@@ -1599,6 +1599,29 @@ export default class BattleScene extends Scene {
     return { u, v, inside: false };
   }
 
+  resolveCombatGridCell(x, y, previousCell = null) {
+    const coordinates = this.boardCoordinates(x, y);
+    const resolveAxis = (normalized, count, previousIndex) => {
+      const position = normalized * count;
+      const boundary = Math.round(position);
+      // Keep the previous cell while the anchor is within a tiny normalized
+      // band around a shared edge. This prevents floating-point frame jitter
+      // from repeatedly switching the combat lane/cell.
+      if (Number.isInteger(previousIndex) &&
+          previousIndex >= 0 && previousIndex < count &&
+          Math.abs(position - boundary) <= 0.0005 &&
+          (previousIndex === boundary - 1 || previousIndex === boundary)) {
+        return previousIndex;
+      }
+      return PhaserMath.Clamp(Math.floor(position + 1e-8), 0, count - 1);
+    };
+    return {
+      col: resolveAxis(coordinates.u, COLUMNS, previousCell?.col),
+      row: resolveAxis(coordinates.v, LANES, previousCell?.row),
+      inside: coordinates.inside === true
+    };
+  }
+
   gridToWorld(col, row, offsetX = 0, offsetY = 0) {
     const topLeft = this.gridNodes[row][col];
     const topRight = this.gridNodes[row][col + 1];
@@ -4511,18 +4534,18 @@ export default class BattleScene extends Scene {
         ? PhaserMath.Clamp(plant.col, 0, COLUMNS - 1)
         : PhaserMath.Clamp(Math.floor(((plantLaneX + this.gridWidth / 2) / this.gridWidth) * COLUMNS), 0, COLUMNS - 1);
       const plantRangeStage = plantRangeToAttackRangeStage(studioProfile?.range ?? this.gridWidth);
+      // Stage 1 permits adjacent occupied cells (zero empty cells between
+      // them); each later stage permits one additional empty cell.
       const maxColumnDelta = Number(studioProfile?.range) >= this.gridWidth
         ? COLUMNS - 1
-        : plantRangeStage === 1 ? 0 : plantRangeStage;
+        : plantRangeStage;
       const target = this.monsters
         .filter((monster) => {
           if (!monster?.alive || monster.charmed || monster.row !== plant.row ||
               monster.localX > this.gridWidth / 2) return false;
-          const monsterColumn = PhaserMath.Clamp(
-            Math.floor(((monster.localX + this.gridWidth / 2) / this.gridWidth) * COLUMNS),
-            0,
-            COLUMNS - 1
-          );
+          const monsterCell = this.resolveCombatGridCell(monster.x, monster.y, monster.combatGridCell);
+          monster.combatGridCell = monsterCell;
+          const monsterColumn = monsterCell.col;
           const sameCell = monsterColumn === plantColumn;
           if (!sameCell && monster.localX < plantLaneX) return false;
           if (Math.abs(monsterColumn - plantColumn) > maxColumnDelta) return false;
@@ -6252,22 +6275,17 @@ export default class BattleScene extends Scene {
       y: frameMetrics.centerY
     }).localX;
     const attackerHalfWidth = collision.widthPx * 0.5 / lanePixelStep;
-    const resolveGridColumn = (localX) => PhaserMath.Clamp(
-      Math.floor(((localX + this.gridWidth / 2) / this.gridWidth) * COLUMNS),
-      0,
-      COLUMNS - 1
-    );
     const isCharmed = Boolean(statusModifiers.charmed);
-    const attackerColumn = resolveGridColumn(monster.localX);
-    const attackerCell = this.cellPolygon(attackerColumn, monster.row);
-    const gridCellWidthPx = (
-      Math.hypot(attackerCell[1].x - attackerCell[0].x, attackerCell[1].y - attackerCell[0].y) +
-      Math.hypot(attackerCell[2].x - attackerCell[3].x, attackerCell[2].y - attackerCell[3].y)
-    ) * 0.5;
+    // monster.x/y are the lane-ground anchor produced by monsterLanePoint,
+    // not the visual sprite center (which may move due to Atlas trim/offsets).
+    const attackerCell = this.resolveCombatGridCell(monster.x, monster.y, monster.combatGridCell);
+    monster.combatGridCell = attackerCell;
+    const attackerColumn = attackerCell.col;
     const resolveTargetColumn = (candidate) => {
-      if (Number.isInteger(candidate?.col)) return PhaserMath.Clamp(candidate.col, 0, COLUMNS - 1);
-      const localX = isCharmed ? candidate?.localX : this.worldToLane(candidate).localX;
-      return resolveGridColumn(localX);
+      if (!isCharmed && Number.isInteger(candidate?.col)) return PhaserMath.Clamp(candidate.col, 0, COLUMNS - 1);
+      const targetCell = this.resolveCombatGridCell(candidate?.x, candidate?.y, candidate?.combatGridCell);
+      candidate.combatGridCell = targetCell;
+      return targetCell.col;
     };
     const combatTargets = isCharmed
       ? this.monsters.filter((candidate) => candidate !== monster && candidate.alive &&
@@ -6304,10 +6322,10 @@ export default class BattleScene extends Scene {
       const horizontalCellDistance = resolveUnifiedGridCellDistance({
         attackerColumn,
         targetColumn,
-        cellSizePx: gridCellWidthPx
+        cellSizePx: 1
       });
       if (profile.targeting?.laneOnly !== false) return horizontalCellDistance;
-      const verticalCellDistance = Math.abs((Number(candidate.row) || 0) - monster.row) * gridCellWidthPx;
+      const verticalCellDistance = Math.abs((Number(candidate.row) || 0) - monster.row);
       return Math.hypot(horizontalCellDistance, verticalCellDistance);
     };
     const laneOnly = profile.targeting?.laneOnly !== false;
@@ -6377,7 +6395,7 @@ export default class BattleScene extends Scene {
           : attack;
         const rangeStage = usableAttack.rangeStage ?? 1;
         return rangeStage >= 1 && rangeStage <= 8
-          ? { ...usableAttack, rangeStage, cooldownMs, maxRange: resolveUnifiedAttackRangePx({ ...usableAttack, rangeStage }, gridCellWidthPx) }
+          ? { ...usableAttack, rangeStage, cooldownMs, maxRange: resolveUnifiedAttackRangePx({ ...usableAttack, rangeStage }, 1) }
           : { ...usableAttack, rangeStage, cooldownMs };
       })
     };
@@ -6598,13 +6616,19 @@ export default class BattleScene extends Scene {
       const proposedLocalX = isCharmed ? -movementStep.localX : movementStep.localX;
       let moveLocal = Math.abs(proposedLocalX - monster.localX);
       if (target && Number.isFinite(distance)) {
-        const maxRange = Math.max(0, ...runtimeProfile.attacks.filter((attack) => attack.enabled !== false).map((attack) => attack.maxRange));
+        const maxRange = Math.max(0, ...runtimeProfile.attacks
+          .filter((attack) => attack.enabled !== false)
+          .map((attack) => Number(attack.rangeStage) || 1));
+        const targetColumn = resolveTargetColumn(target);
+        const columnGap = Math.abs(attackerColumn - targetColumn);
+        const localUnitsPerCell = this.gridWidth / COLUMNS;
         if (state.phase === "attacking" && profile.movement.stopWhenAttacking === false) {
-          moveLocal = Math.min(moveLocal, distance / lanePixelStep);
+          const targetLocalX = isCharmed ? target.localX : this.worldToLane(target).localX;
+          moveLocal = Math.min(moveLocal, Math.abs(targetLocalX - monster.localX));
         } else if (distance > maxRange) {
-          moveLocal = Math.min(moveLocal, (distance - maxRange) / lanePixelStep);
+          moveLocal = Math.min(moveLocal, Math.max(0, columnGap - maxRange) * localUnitsPerCell);
         } else if (state.phase !== "attacking" && profile.movement.onAllOnCooldown === "advance") {
-          moveLocal = Math.min(moveLocal, distance / lanePixelStep);
+          moveLocal = Math.min(moveLocal, Math.max(0, columnGap) * localUnitsPerCell);
         } else {
           moveLocal = 0;
         }
