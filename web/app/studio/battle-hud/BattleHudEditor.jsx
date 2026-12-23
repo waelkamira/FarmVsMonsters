@@ -43,7 +43,7 @@ export default function BattleHudEditor(){
  const update=useCallback((id,patch)=>setDoc(d=>({...d,elements:d.elements.map(e=>e.id===id?{...e,...patch}:e)})),[]);
  const moveLayer=useCallback((id,direction)=>setDoc(d=>{const ordered=[...d.elements].sort((a,b)=>(Number(b.z)||0)-(Number(a.z)||0));const from=ordered.findIndex(item=>item.id===id);const to=from+direction;if(from<0||to<0||to>=ordered.length)return d;const [moved]=ordered.splice(from,1);ordered.splice(to,0,moved);const depths=new Map(ordered.map((item,index)=>[item.id,(ordered.length-index)*10]));return {...d,elements:d.elements.map(item=>({...item,z:depths.get(item.id)}))};}),[]);
  const load=useCallback(async(n)=>{
-  setReady(false);setBusy(true);setNotice("");setBattleFrameReady(false);setBattleFrameError("");setPreviewMode(false);
+  setReady(false);setBusy(true);setNotice("");setBattleFrameReady(false);setBattleFrameError("");setBattleFrameBindings([]);setBattleFrameMissing([]);setPreviewMode(false);
   try{
    const draft=await loadBattleHudDraft().catch(()=>null);
    const responses=await Promise.allSettled([
