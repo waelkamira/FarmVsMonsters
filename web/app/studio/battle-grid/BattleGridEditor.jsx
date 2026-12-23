@@ -203,13 +203,16 @@ export default function BattleGridEditor() {
       setReleaseHeadSha(remote.headSha || previous?.headSha || releaseHeadSha);
       setBackgroundDirty(false);
       setNotice("حُفظت الخلفية محلياً في هذا المتصفح فقط. لم تُرفع إلى فرع Studio أو للاعبين.");
+      return true;
     } catch (error) {
       setNotice(error.message || "تعذر حفظ الخلفية محلياً.");
+      return false;
     } finally { setDraftSaving(false); }
   };
 
   const testBackgroundInGame = async () => {
-    await saveBackgroundDraft();
+    const didSave = await saveBackgroundDraft();
+    if (!didSave) return;
     const draft = await loadBattleHudDraft().catch(() => null);
     if (!(draft?.changedStages || []).map(String).includes(String(stage))) return;
     const testWindow = window.open("/game?stage=" + stage + "&studioHudPreview=1", "_blank");
