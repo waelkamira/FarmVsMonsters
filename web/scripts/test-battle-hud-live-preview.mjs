@@ -288,6 +288,18 @@ try {
     document.querySelector(".bh-stage-top span")?.textContent?.includes("اتصال Phaser جاهز"), null, { timeout: 30000 });
   const persistedPumpkin = page.locator('.bh-object[data-plant-id="p009"]');
   await persistedPumpkin.waitFor({ state: "visible", timeout: 10000 });
+  // The iframe ready handshake can precede its first postMessage layout
+  // application. Wait until the real Phaser binding reflects the saved
+  // geometry rather than sampling its initial default card dimensions.
+  await page.waitForFunction(({ x, y, width, height }) => {
+    const element = document.querySelector('.bh-object[data-plant-id="p009"]');
+    const bounds = element?.getBoundingClientRect();
+    return bounds &&
+      Math.abs(bounds.x - x) < 3 &&
+      Math.abs(bounds.y - y) < 3 &&
+      Math.abs(bounds.width - width) < 3 &&
+      Math.abs(bounds.height - height) < 3;
+  }, afterResize, { timeout: 10000 });
   const persistedBounds = await persistedPumpkin.boundingBox();
   assert.ok(persistedBounds, "saved Pumpkin card must be restored in the editor after reload");
   assert.ok(Math.abs(persistedBounds.x - afterResize.x) < 3, "saved Pumpkin X position must survive a full editor reload");
