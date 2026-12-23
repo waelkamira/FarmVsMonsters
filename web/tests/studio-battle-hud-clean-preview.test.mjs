@@ -66,7 +66,8 @@ test("stage round-trip validates real farmer, plant art, plant labels, and live 
 test("visual screenshots wait for the Phaser paint and reset the editor viewport to the top",()=>{
  const script=readFileSync(new URL("../scripts/test-battle-hud-live-preview.mjs",import.meta.url),"utf8");
  assert.match(script,/Wait for the iframe renderer to paint the restored objects before capturing pixels/);
- assert.match(script,/await page\.waitForTimeout\(250\);\n  await page\.evaluate\(\(\) => window\.scrollTo\(0, 0\)\);\n  await page\.screenshot\(\{ path: new URL\("stage-1-live-phaser-editor-after-stage-switch/);
+ assert.match(script,/await page\.locator\("\.bh-live-battle"\)\.contentFrame\(\)\.locator\("canvas"\)\.evaluate\(node =>/);
+ assert.match(script,/await page\.waitForTimeout\(500\);\n  await page\.evaluate\(\(\) => window\.scrollTo\(0, 0\)\);/);
 });
 
 test("saved HUD geometry is compared at a stable top-of-page viewport after reload",()=>{
