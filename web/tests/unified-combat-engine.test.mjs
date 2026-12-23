@@ -721,6 +721,27 @@ test("eight melee range stages represent zero through seven empty grid cells", (
     "a gap beyond the authored contact tolerance must not trigger a melee attack");
 });
 
+test("normalized grid distance enforces each empty-cell stage at its exact column boundary", () => {
+  const stageTwo = makeAttack({
+    rangeStage: 2,
+    maxRange: resolveUnifiedAttackRangePx(makeAttack({ rangeStage: 2 }), 1)
+  });
+  const profile = makeProfile([stageTwo]);
+  const target = { id: "plant-two-columns-away", alive: true };
+  const contact = advanceUnifiedCombat(createUnifiedCombatState(), {
+    profile, deltaMs: 1, target,
+    distance: resolveUnifiedGridCellDistance({ attackerColumn: 2, targetColumn: 4, cellSizePx: 1 })
+  });
+  assert.equal(contact.events.some((event) => event.type === "attack-start"), true,
+    "stage 2 reaches a target two columns away with one empty column between");
+  const beyond = advanceUnifiedCombat(createUnifiedCombatState(), {
+    profile, deltaMs: 1, target,
+    distance: resolveUnifiedGridCellDistance({ attackerColumn: 2, targetColumn: 5, cellSizePx: 1 })
+  });
+  assert.equal(beyond.events.some((event) => event.type === "attack-start"), false,
+    "stage 2 does not reach beyond its one-empty-cell boundary");
+});
+
 test("projectiles use the same eight grid-distance stages as direct attacks", () => {
   assert.doesNotThrow(() => validateUnifiedCombatProfile(makeProfile([makeAttack({ rangeStage: 8 })])));
   assert.doesNotThrow(() => validateUnifiedCombatProfile(makeProfile([makeAttack({ rangeStage: 2, means: "projectile", projectile: { id: "shot" } })])));
