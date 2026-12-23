@@ -279,26 +279,25 @@ test("browser integration verifies every real plant texture remains visible unde
 
 
 test("uploaded HUD artwork preserves live text labels and values above the replacement image", () => {
-  assert.match(battle, /child\\.type === "Text" \\|\\| child === scene\\.energyValueText/);
-  assert.match(battle, /Replace only the button face/);
-  assert.doesNotMatch(battle, /target\\.getData\\("studioLabel"\\)\\?\\.setVisible\\(false\\)/);
+  assert.ok(battle.includes('child.type === "Text" || child === scene.energyValueText'));
+  assert.ok(battle.includes("Replace only the button face"));
+  assert.ok(!battle.includes('target.getData("studioLabel")?.setVisible(false)'));
 });
 
 test("uploaded artwork replaces non-text Phaser HUD objects and restores their original visibility", () => {
-  assert.match(battle, /Rectangles and other non-text display objects cannot accept a\\s+texture directly/);
-  assert.match(battle, /scene\\.add\\.image\\(target\\.x, target\\.y, key\\)/);
-  assert.match(battle, /studioArtworkVisibility/);
-  assert.match(battle, /setDisplaySize\\(baseline\\.width, baseline\\.height\\)/);
-  assert.match(battle, /target\\.getData\\("studioArtwork"\\)\\?\\.destroy\\?\\./);
-  assert.match(battle, /candidate\\.type === "Text" \\|\\| candidate\\.type === "Zone"/);
+  assert.ok(battle.includes("Rectangles and other non-text display objects cannot accept a"));
+  assert.ok(battle.includes("scene.add.image(target.x, target.y, key)"));
+  assert.ok(battle.includes("studioArtworkVisibility"));
+  assert.ok(battle.includes("setDisplaySize(baseline.width, baseline.height)"));
+  assert.ok(battle.includes('target.getData("studioArtwork")?.destroy?.()'));
+  assert.ok(battle.includes('candidate.type === "Text" || candidate.type === "Zone"'));
 });
 
-
 test("browser integration uploads HUD artwork through Studio and verifies Phaser apply and restore acknowledgements", () => {
-  assert.match(livePreviewScript, /setInputFiles/);
-  assert.match(livePreviewScript, /farm-studio-battle-hud-artwork-applied/);
-  assert.match(livePreviewScript, /farm-studio-battle-hud-artwork-restored/);
-  assert.match(battle, /farm-studio-battle-hud-artwork-applied/);
-  assert.match(battle, /farm-studio-battle-hud-artwork-restored/);
-  assert.match(livePreviewScript, /uploaded energy artwork must preserve the live energy value/);
+  assert.ok(livePreviewScript.includes("setInputFiles"));
+  assert.ok(livePreviewScript.includes("farm-studio-battle-hud-artwork-applied"));
+  assert.ok(livePreviewScript.includes("farm-studio-battle-hud-artwork-restored"));
+  assert.ok(battle.includes("farm-studio-battle-hud-artwork-applied"));
+  assert.ok(battle.includes("farm-studio-battle-hud-artwork-restored"));
+  assert.ok(livePreviewScript.includes("uploaded energy artwork must preserve the live energy value"));
 });
