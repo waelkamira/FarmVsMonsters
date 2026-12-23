@@ -72,7 +72,7 @@ export default function BattleHudEditor(){
    const hasSavedLayout=Boolean(sourceLayout?.elements?.length||sourceLayout?.background);
    const rawLayout=hasSavedLayout?{...initial(),...sourceLayout}:{...initial(),stage:n};
    const stageTrayGap=Math.min(92,440/Math.max(1,plants.length-1));
-   const stageTrayWidth=Math.max(500,Math.max(0,plants.length-1)*stageTrayGap+104);
+   const stageTrayWidth=Math.max(380,Math.max(0,plants.length-1)*stageTrayGap+104);
    const elements=(stageDataAvailable?[...(rawLayout.elements||[]).filter(item=>!item.id.startsWith("plant-card-")),...buildPlantCardElements(plants,rawLayout.elements||[])]:[...(rawLayout.elements||[])]).map(item=>!hasSavedLayout&&item.id==="plant-tray"?{...item,width:stageTrayWidth}:item);
    const layout={...rawLayout,elements:elements.filter(item=>item.id!=="battlefield"&&!isLegacyStandaloneAudio(item.id))};
    setDoc({...layout,stage:n,background:layout.background||""});
@@ -116,11 +116,16 @@ export default function BattleHudEditor(){
  useEffect(()=>{
   if(!battleFrameReady)return;
   iframeRef.current?.contentWindow?.postMessage({type:"farm-studio-battle-hud-layout",stage,layout:{...doc,stage}},window.location.origin);
+  // A freshly loaded frame always starts with the production-clean board.
+  iframeRef.current?.contentWindow?.postMessage({type:"farm-studio-battle-hud-editor-grid",stage,visible:false},window.location.origin);
  },[battleFrameReady,doc,stage]);
+ useEffect(()=>{
+  if(previewMode)iframeRef.current?.contentWindow?.postMessage({type:"farm-studio-battle-hud-editor-grid",stage,visible:false},window.location.origin);
+ },[previewMode,stage]);
  const boundElementById=new Map(battleFrameBindings.map(item=>[item.id,item]));
-  const pointerDown=(e,item,mode="move")=>{e.preventDefault();e.stopPropagation();setSelected(item.id);drag.current={id:item.id,mode,x:e.clientX,y:e.clientY,originX:item.x,originY:item.y,originWidth:item.width,originHeight:item.height,scale:canvasRef.current.clientWidth/W};e.currentTarget.setPointerCapture?.(e.pointerId);};
+  const pointerDown=(e,item,mode="move")=>{e.preventDefault();e.stopPropagation();setSelected(item.id);iframeRef.current?.contentWindow?.postMessage({type:"farm-studio-battle-hud-editor-grid",stage,visible:true},window.location.origin);drag.current={id:item.id,mode,x:e.clientX,y:e.clientY,originX:item.x,originY:item.y,originWidth:item.width,originHeight:item.height,scale:canvasRef.current.clientWidth/W};e.currentTarget.setPointerCapture?.(e.pointerId);};
  const pointerMove=e=>{if(!drag.current)return;const d=drag.current,dx=(e.clientX-d.x)/d.scale,dy=(e.clientY-d.y)/d.scale;if(d.mode==="resize")update(d.id,{width:Math.round(Math.max(24,d.originWidth+dx)),height:Math.round(Math.max(24,d.originHeight+dy))});else update(d.id,{x:Math.round(Math.max(0,Math.min(W,d.originX+dx))),y:Math.round(Math.max(0,Math.min(H,d.originY+dy)))});};
- const pointerUp=()=>{drag.current=null;};
+ const pointerUp=()=>{drag.current=null;iframeRef.current?.contentWindow?.postMessage({type:"farm-studio-battle-hud-editor-grid",stage,visible:false},window.location.origin);};
  const add=(base)=>{let id;do{nextElementId.current+=1;id=base.id+"-"+nextElementId.current;}while(doc.elements.some(item=>item.id===id));const copy={...base,id,label:base.label+" (جديد)",x:W/2,y:H/2,action:base.id==="custom-button"?"pause":undefined};setDoc(d=>({...d,elements:[...d.elements,copy]}));setSelected(copy.id);};
  const upload=async(id,file)=>{if(!file)return;const reader=new FileReader();reader.onload=()=>update(id,{asset:String(reader.result),assetName:file.name});reader.readAsDataURL(file);};
  const uploadBackground=file=>{if(!file)return;const reader=new FileReader();reader.onload=()=>setDoc(d=>({...d,background:String(reader.result),backgroundName:file.name}));reader.readAsDataURL(file);};
