@@ -66,3 +66,36 @@ export function loadStageGrid(_stage, fallbackNodes) {
   // Studio API. Never let a stale browser-local draft override that source.
   return cloneGridNodes(fallbackNodes);
 }
+export function resolveGridCellFromBoardCoordinates(
+  coordinates,
+  columns = 8,
+  rows = 5,
+  previousCell = null,
+  boundaryEpsilon = 0.0005
+) {
+  const u = Number(coordinates?.u);
+  const v = Number(coordinates?.v);
+  if (!Number.isFinite(u) || !Number.isFinite(v) ||
+      !Number.isInteger(columns) || columns < 1 ||
+      !Number.isInteger(rows) || rows < 1 ||
+      !Number.isFinite(boundaryEpsilon) || boundaryEpsilon < 0) {
+    throw new RangeError("INVALID_GRID_BOARD_COORDINATES");
+  }
+  const resolveAxis = (normalized, count, previousIndex) => {
+    const position = normalized * count;
+    const boundary = Math.round(position);
+    // Retain the prior cell only inside a very narrow shared-edge band.
+    if (Number.isInteger(previousIndex) &&
+        previousIndex >= 0 && previousIndex < count &&
+        Math.abs(position - boundary) <= boundaryEpsilon &&
+        (previousIndex === boundary - 1 || previousIndex === boundary)) {
+      return previousIndex;
+    }
+    return Math.max(0, Math.min(count - 1, Math.floor(position + 1e-8)));
+  };
+  return {
+    col: resolveAxis(u, columns, previousCell?.col),
+    row: resolveAxis(v, rows, previousCell?.row),
+    inside: coordinates?.inside === true
+  };
+}
