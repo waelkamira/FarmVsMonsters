@@ -1646,23 +1646,21 @@ export default class BattleScene extends Scene {
   }
 
   lanePoint(localX, row) {
-    // A monster lane must pass through the CENTERS of the soil cells,
-    // not along either horizontal grid edge. Use the same polygon-area
-    // centroids used for planting, then interpolate between adjacent cells.
-    // localX remains a normalized board coordinate so plants, monsters and
-    // projectiles continue to share one perspective lane system.
+    // Map the normalized board coordinate onto this row's actual left/right
+    // boundaries, then interpolate through the real cell centroids. This keeps
+    // monster paths aligned with arbitrarily spaced freeform mesh columns.
     const safeRow = PhaserMath.Clamp(Math.floor(row), 0, LANES - 1);
     const u = (localX + this.gridWidth / 2) / this.gridWidth;
-    const centerIndex = u * COLUMNS - 0.5;
-    // Keep a valid adjacent-cell segment, but allow the interpolation
-    // factor to extend beyond either edge. This is essential for positions
-    // outside the board (the caveman's safe return point and monster entry).
-    const leftCol = Math.floor(centerIndex);
-    const aCol = PhaserMath.Clamp(leftCol, 0, COLUMNS - 2);
-    const bCol = aCol + 1;
-    const blend = centerIndex - aCol;
-    const a = this.gridCellCenter(aCol, safeRow);
-    const b = this.gridCellCenter(bCol, safeRow);
+    const leftEdge = this.gridNodes[safeRow][0].x;
+    const rightEdge = this.gridNodes[safeRow][COLUMNS].x;
+    const targetX = PhaserMath.Linear(leftEdge, rightEdge, u);
+    const centers = Array.from({ length: COLUMNS }, (_, col) => this.gridCellCenter(col, safeRow));
+    let aCol = 0;
+    while (aCol < COLUMNS - 2 && targetX > centers[aCol + 1].x) aCol += 1;
+    const a = centers[aCol];
+    const b = centers[aCol + 1];
+    const span = b.x - a.x;
+    const blend = Math.abs(span) > 0.0001 ? (targetX - a.x) / span : 0;
     return {
       x: PhaserMath.Linear(a.x, b.x, blend),
       y: PhaserMath.Linear(a.y, b.y, blend),
