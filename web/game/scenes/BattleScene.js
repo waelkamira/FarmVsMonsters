@@ -142,7 +142,9 @@ async function applyStudioBattleHudLayout(scene, overrideLayout = null) {
           scene.plants?.forEach((plant) => {
             if (Number.isInteger(plant.col) && Number.isInteger(plant.row) && plant.sprite?.active) {
               const anchor = scene.plantingCellCenter(plant.col, plant.row);
-              plant.sprite.setPosition(anchor.x, anchor.y);
+              plant.x = anchor.x;
+              plant.y = anchor.y;
+              plant.view?.setPosition(anchor.x, anchor.y);
             }
           });
         }
