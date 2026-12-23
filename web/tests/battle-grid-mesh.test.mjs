@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import calibration from "../game/data/farm-grid-calibration.json" with { type: "json" };
-import { cloneGridNodes, gridCellCenter, loadStageGrid, validateGridNodes } from "../game/studio/battleGridMesh.mjs";
+import { cloneGridNodes, gridCellCenter, validateGridNodes } from "../game/studio/battleGridMesh.mjs";
 
 test("accepts the authored 8x5 freeform calibration mesh", () => {
   assert.deepEqual(validateGridNodes(calibration.grid.controlPoints), { valid: true, reason: "" });
