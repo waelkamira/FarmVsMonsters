@@ -36,5 +36,7 @@ test("the real Phaser canvas is centered in the available Studio preview area", 
 
 test("the default plant tray fits the number of real stage cards instead of reserving a fixed oversized dock", () => {
   assert.match(battle, /const trayWidth = Math\.max\(380, \(selectedPlantOptions\.length - 1\) \* fittedPacketGap \+ 104\)/);
-  assert.match(editor, /const stageTrayWidth=Math\.max\(380,/);
+  assert.match(editor, /function getStageTrayWidth\(plants\)/);
+  assert.match(editor, /Number\(item\.width\)===500/);
+  assert.match(editor, /getStageTrayWidth\(plantCards\)/);
 });
