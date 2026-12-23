@@ -16,7 +16,7 @@ const ROWS = calibration.grid.rows;
 export default function BattleGridEditor() {
   const [stage, setStage] = useState(1);
   const [nodes, setNodes] = useState(() => cloneGridNodes(calibration.grid.controlPoints));
-  const [notice, setNotice] = useState("اسحب أي نقطة زرقاء لتعديل تقاطع منفرد، أو المقبض الأصفر لتحريك الخط كاملاً.");
+  const [notice, setNotice] = useState("اسحب النقاط الزرقاء لتعديل التقاطعات. استخدم المقبض الأخضر لتحريك الخط، والمقبض البنفسجي لتدويره.");
   const [invalidReason, setInvalidReason] = useState("");
   const [saved, setSaved] = useState(false);
   const [serverSha, setServerSha] = useState(null);
@@ -118,12 +118,25 @@ export default function BattleGridEditor() {
     const next = cloneGridNodes(drag.original);
     if (drag.kind === "point") {
       next[drag.row][drag.col] = { x: drag.original[drag.row][drag.col].x + dx, y: drag.original[drag.row][drag.col].y + dy };
-    } else if (drag.kind === "row") {
-      next[drag.row] = next[drag.row].map((node) => ({ x: node.x + dx, y: node.y + dy }));
-    } else {
-      for (let row = 0; row <= ROWS; row += 1) {
-        next[row][drag.col] = { x: drag.original[row][drag.col].x + dx, y: drag.original[row][drag.col].y + dy };
-      }
+    } else if (drag.kind === "row" || drag.kind === "column") {
+      const points = drag.kind === "row" ? drag.original[drag.row] : drag.original.map((line) => line[drag.col]);
+      points.forEach((original, index) => {
+        const moved = { x: original.x + dx, y: original.y + dy };
+        if (drag.kind === "row") next[drag.row][index] = moved;
+        else next[index][drag.col] = moved;
+      });
+    } else if (drag.kind === "rotate-row" || drag.kind === "rotate-column") {
+      const points = drag.kind === "rotate-row" ? drag.original[drag.row] : drag.original.map((line) => line[drag.col]);
+      const center = points.reduce((sum, item) => ({ x: sum.x + item.x / points.length, y: sum.y + item.y / points.length }), { x: 0, y: 0 });
+      const startAngle = Math.atan2(drag.start.y - center.y, drag.start.x - center.x);
+      const currentAngle = Math.atan2(point.y - center.y, point.x - center.x);
+      const angle = currentAngle - startAngle, cos = Math.cos(angle), sin = Math.sin(angle);
+      points.forEach((original, index) => {
+        const x = original.x - center.x, y = original.y - center.y;
+        const rotated = { x: center.x + x * cos - y * sin, y: center.y + x * sin + y * cos };
+        if (drag.kind === "rotate-row") next[drag.row][index] = rotated;
+        else next[index][drag.col] = rotated;
+      });
     }
     const result = validateGridNodes(next, COLUMNS, ROWS);
     if (result.valid) {
@@ -238,17 +251,31 @@ export default function BattleGridEditor() {
     </header>
     <div className="bge-layout">
       <section className="bge-workarea">
-        <div className="bge-stage-title"><strong>معاينة الخلفية والشبكة · المرحلة {stage}</strong><span>الأزرق: نقطة تقاطع · الأصفر: تحريك الخط كاملاً · البرتقالي: زاوية</span></div>
+        <div className="bge-stage-title"><strong>معاينة الخلفية والشبكة · المرحلة {stage}</strong><span>الأزرق: تقاطع · الأخضر: تحريك الخط · البنفسجي: تدوير الخط · البرتقالي: زاوية</span></div>
         <div className="bge-canvas-wrap">
           <div className="bge-canvas">
             <img className="bge-background" src={background} alt="خلفية ساحة المعركة" draggable="false" />
             <svg ref={svgRef} viewBox={`0 0 ${WIDTH} ${HEIGHT}`} preserveAspectRatio="none" onPointerMove={moveDrag} onPointerUp={stopDrag} onPointerCancel={stopDrag} onLostPointerCapture={stopDrag}>
               {lines.map((line) => <polyline key={line.kind + "-" + (line.row ?? line.col)} points={line.points.map((point) => point.x + "," + point.y).join(" ")} className="bge-grid-line" />)}
               {lines.map((line) => {
-                const mid = line.points[Math.floor(line.points.length / 2)];
-                return <g key={"handle-" + line.kind + "-" + (line.row ?? line.col)} className="bge-line-control" onPointerDown={(event) => startDrag(event, line.kind, line.row, line.col)}>
-                  <circle cx={mid.x} cy={mid.y} r="11" className="bge-line-halo" />
-                  <rect x={mid.x - 4.5} y={mid.y - 15} width="9" height="30" rx="4.5" transform={line.kind === "column" ? `rotate(90 ${mid.x} ${mid.y})` : undefined} className="bge-line-handle" />
+                const midIndex = Math.floor(line.points.length / 2), mid = line.points[midIndex];
+                const before = line.points[Math.max(0, midIndex - 1)], after = line.points[Math.min(line.points.length - 1, midIndex + 1)];
+                const length = Math.hypot(after.x - before.x, after.y - before.y) || 1;
+                const nx = -(after.y - before.y) / length, ny = (after.x - before.x) / length;
+                const side = line.kind === "row" ? (line.row % 2 === 0 ? -1 : 1) : (line.col % 2 === 0 ? 1 : -1);
+                const moveX = mid.x + nx * side * 34, moveY = mid.y + ny * side * 34;
+                const rotateX = mid.x + nx * side * 76, rotateY = mid.y + ny * side * 76;
+                const rotateKind = line.kind === "row" ? "rotate-row" : "rotate-column";
+                return <g key={"handle-" + line.kind + "-" + (line.row ?? line.col)}>
+                  <path d={`M ${mid.x} ${mid.y} L ${moveX} ${moveY} M ${moveX} ${moveY} L ${rotateX} ${rotateY}`} className="bge-handle-connector" />
+                  <g className="bge-line-control bge-translate-control" onPointerDown={(event) => startDrag(event, line.kind, line.row, line.col)}>
+                    <circle cx={moveX} cy={moveY} r="17" className="bge-translate-halo" />
+                    <path d={`M ${moveX - 8} ${moveY} h16 M ${moveX} ${moveY - 8} v16`} className="bge-translate-symbol" />
+                  </g>
+                  <g className="bge-line-control bge-rotate-control" onPointerDown={(event) => startDrag(event, rotateKind, line.row, line.col)}>
+                    <circle cx={rotateX} cy={rotateY} r="18" className="bge-rotate-halo" />
+                    <path d={`M ${rotateX - 8} ${rotateY + 2} a9 9 0 1 1 4 7 M ${rotateX - 8} ${rotateY + 2} l1 -7 M ${rotateX - 8} ${rotateY + 2} l7 1`} className="bge-rotate-symbol" />
+                  </g>
                 </g>;
               })}
               {nodes.map((line, row) => line.map((point, col) => <g key={row + "-" + col} className="bge-point-control" onPointerDown={(event) => startDrag(event, "point", row, col)}>
@@ -265,7 +292,7 @@ export default function BattleGridEditor() {
         <h2>معاينة Phaser الحية</h2>
         <p>هذه المعاينة تستقبل نقاط الشبكة أثناء السحب. الحفظ يكتب الهندسة إلى مصدر بيانات Studio للمرحلة، وتقرأها اللعبة عند تشغيلها.</p>
         <div className="bge-frame"><iframe ref={frameRef} src={"/game?stage=" + stage + "&studioHudPreview=1&studioHudEditor=1"} title="معاينة ساحة المعركة الحية" onLoad={() => publish(nodes)} /></div>
-        <div className="bge-legend"><span><i className="blue" /> نقطة تقاطع قابلة للسحب</span><span><i className="yellow" /> تحريك خط كامل</span><span><i className="orange" /> زاوية الشبكة</span></div>
+        <div className="bge-legend"><span><i className="blue" /> نقطة تقاطع قابلة للسحب</span><span><i className="green" /> تحريك خط كامل</span><span><i className="purple" /> تدوير الخط</span><span><i className="orange" /> زاوية الشبكة</span></div>
         {saved && <p className="bge-saved">تم حفظ شبكة المرحلة في مصدر Studio.</p>}
       </aside>
     </div>
