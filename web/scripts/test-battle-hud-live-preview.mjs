@@ -236,6 +236,19 @@ try {
     const bounds = element?.getBoundingClientRect();
     return bounds && bounds.width > width + 18 && bounds.height > height + 10;
   }, { width: beforeResize.width, height: beforeResize.height }, { timeout: 10000 });
+  const editorGeometry = await page.locator(".bh-number-grid input").evaluateAll((inputs) =>
+    inputs.slice(0, 4).map((input) => Number(input.value))
+  );
+  const editorZoom = Number(await page.locator(".bh-toolbar input[type='range']").inputValue());
+  await page.waitForFunction(({ x, y, width, height, zoom }) => {
+    const element = document.querySelector('.bh-object[data-plant-id="p009"]');
+    if (!element || !zoom) return false;
+    const style = element.style;
+    return Math.abs(parseFloat(style.left) / zoom - x) < 8 &&
+      Math.abs(parseFloat(style.top) / zoom - y) < 8 &&
+      Math.abs(parseFloat(style.width) / zoom - width) < 2 &&
+      Math.abs(parseFloat(style.height) / zoom - height) < 2;
+  }, { x: editorGeometry[0], y: editorGeometry[1], width: editorGeometry[2], height: editorGeometry[3], zoom: editorZoom }, { timeout: 10000 });
   const afterResize = await pumpkinHandle.boundingBox();
   assert.ok(afterResize.width > beforeResize.width + 18 && afterResize.height > beforeResize.height + 10, "resize must update the real Phaser card bounds");
   assert.equal(await pumpkinHandle.getAttribute("data-plant-texture"), "studio-plant-testing-p009", "resizing must preserve the real plant texture");

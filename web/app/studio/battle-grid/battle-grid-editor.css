@@ -7,3 +7,19 @@
 .bge-rotate-symbol{fill:none;stroke:#2b1045;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke;pointer-events:none}
 .bge-translate-control:active .bge-translate-halo,.bge-rotate-control:active .bge-rotate-halo{stroke:#fff;stroke-width:4}
 .bge-legend .green{background:#20e39a}.bge-legend .purple{background:#c77dff}
+
+/* Calm selection-first editing: no permanent line handles. */
+.bge-grid-line{cursor:pointer;pointer-events:stroke;transition:stroke-width .12s ease,opacity .12s ease}
+.bge-grid-line.is-selected{stroke:#ffe36a;stroke-width:3.5;filter:drop-shadow(0 0 4px #18242d)}
+.bge-point-control{cursor:grab}
+.bge-point-control.is-selected .bge-point-handle,.bge-point-control.is-selected .bge-corner-handle{stroke:#fff;stroke-width:3.5}
+.bge-selected-point-ring{fill:none;stroke:#fff;stroke-width:2;stroke-dasharray:3 3;vector-effect:non-scaling-stroke;pointer-events:none}
+.bge-translate-control,.bge-rotate-control{cursor:grab}
+
+.bge-grid-line-hit{fill:none;stroke:transparent;stroke-width:20;pointer-events:stroke;cursor:pointer;vector-effect:non-scaling-stroke}
+.bge-grid-line{pointer-events:none}
+
+/* Keep intersection handles hidden until the user targets a point. */
+.bge-point-hit{fill:transparent;stroke:none;pointer-events:all;cursor:grab}
+.bge-point-handle,.bge-corner-handle,.bge-point-center{opacity:0;transition:opacity .12s ease}
+.bge-point-control:hover .bge-point-handle,.bge-point-control:hover .bge-corner-handle,.bge-point-control:hover .bge-point-center,.bge-point-control.is-selected .bge-point-handle,.bge-point-control.is-selected .bge-corner-handle,.bge-point-control.is-selected .bge-point-center{opacity:1}
