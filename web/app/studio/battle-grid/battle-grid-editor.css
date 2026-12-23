@@ -15,3 +15,6 @@
 .bge-point-control.is-selected .bge-point-handle,.bge-point-control.is-selected .bge-corner-handle{stroke:#fff;stroke-width:3.5}
 .bge-selected-point-ring{fill:none;stroke:#fff;stroke-width:2;stroke-dasharray:3 3;vector-effect:non-scaling-stroke;pointer-events:none}
 .bge-translate-control,.bge-rotate-control{cursor:grab}
+
+.bge-grid-line-hit{fill:none;stroke:transparent;stroke-width:20;pointer-events:stroke;cursor:pointer;vector-effect:non-scaling-stroke}
+.bge-grid-line{pointer-events:none}
