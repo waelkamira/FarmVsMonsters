@@ -1912,7 +1912,7 @@ export default class BattleScene extends Scene {
       // One centered seed tray replaces the old split/edge-mounted plant banks.
       // Its bounds grow with the selected loadout, while the top HUD remains clear.
       const fittedPacketGap = Math.min(packetGap, 440 / Math.max(1, selectedPlantOptions.length - 1));
-      const trayWidth = Math.max(500, (selectedPlantOptions.length - 1) * fittedPacketGap + 104);
+      const trayWidth = Math.max(380, (selectedPlantOptions.length - 1) * fittedPacketGap + 104);
       this.seedPacketTray = this.add.image(560, SEED_PACKET_ROW_Y, "battle-hud-loadout")
         .setDisplaySize(trayWidth, 132).setDepth(43);
       const packetStartX = 560 - ((selectedPlantOptions.length - 1) * fittedPacketGap) / 2;
