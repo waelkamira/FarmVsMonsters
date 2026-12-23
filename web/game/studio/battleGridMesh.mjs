@@ -1,5 +1,3 @@
-export const BATTLE_GRID_STORAGE_PREFIX = "farm-vs-monsters-battle-grid-stage-";
-
 export function cloneGridNodes(nodes) {
   return nodes.map((row) => row.map(({ x, y }) => ({ x: Number(x), y: Number(y) })));
 }
@@ -59,15 +57,8 @@ export function gridCellCenter(nodes, col, row) {
   return { x: cx / (3 * twiceArea), y: cy / (3 * twiceArea) };
 }
 
-export function loadStageGrid(stage, fallbackNodes) {
-  if (typeof window === "undefined") return cloneGridNodes(fallbackNodes);
-  try {
-    const raw = window.localStorage.getItem(BATTLE_GRID_STORAGE_PREFIX + Number(stage));
-    if (!raw) return cloneGridNodes(fallbackNodes);
-    const parsed = JSON.parse(raw);
-    const candidate = parsed?.controlPoints || parsed;
-    return validateGridNodes(candidate).valid ? cloneGridNodes(candidate) : cloneGridNodes(fallbackNodes);
-  } catch {
-    return cloneGridNodes(fallbackNodes);
-  }
+export function loadStageGrid(_stage, fallbackNodes) {
+  // Durable stage geometry is loaded by Phaser's preload queue from the
+  // Studio API. Never let a stale browser-local draft override that source.
+  return cloneGridNodes(fallbackNodes);
 }
