@@ -123,6 +123,18 @@ async function applyStudioBattleHudLayout(scene, overrideLayout = null) {
       window.addEventListener("message", handler);
       scene.studioHudLayoutMessageHandler = handler;
       scene.events.once("shutdown", () => window.removeEventListener("message", handler));
+      const gridHandler = (event) => {
+        if (event.source !== window.parent || event.origin !== window.location.origin ||
+            event.data?.type !== "farm-studio-battle-hud-editor-grid" ||
+            Number(event.data.stage) !== Number(scene.stageNumber) || !scene.isStudioHudEditorPreview) return;
+        scene.plantingGrid?.setVisible(event.data.visible === true);
+        // The hover cell is gameplay feedback, not part of the editor's placement grid.
+        scene.plantingPreview?.clear?.();
+        scene.plantingPreview?.setVisible(false);
+      };
+      window.addEventListener("message", gridHandler);
+      scene.studioHudEditorGridMessageHandler = gridHandler;
+      scene.events.once("shutdown", () => window.removeEventListener("message", gridHandler));
     }
     let payload = null;
     if (!overrideLayout) {
@@ -340,7 +352,8 @@ async function applyStudioBattleHudLayout(scene, overrideLayout = null) {
           }
         }
         target.setPosition(element.x + (originalPosition.x - baseline.centerX), element.y + (originalPosition.y - baseline.centerY));
-        const emptyEditorStatusMessage = scene.isStudioHudEditorPreview && element.id === "message" && !String(target.text || "").trim();
+        const emptyEditorStatusMessage = scene.isStudioHudEditorPreview &&
+          (element.id === "message" && !String(target.text || "").trim() || element.id === "instruction");
         target.setVisible(element.visible !== false && !emptyEditorStatusMessage).setAlpha(Number.isFinite(element.opacity) ? element.opacity : 1);
         target.setRotation((Number(element.rotation) || 0) * Math.PI / 180);
         target.setDepth(50 + (Number(element.z) || 0));
@@ -1641,7 +1654,9 @@ export default class BattleScene extends Scene {
     // Keep the calibrated soil mesh visible at all times so players can read
     // the 8x5 planting cells before selecting a seed. These lines sit below
     // plant artwork and the stronger active-cell preview.
-    this.plantingGrid = this.add.graphics().setDepth(9.6);
+    // The full board mesh is an editor alignment aid, never permanent game artwork.
+    // Studio toggles it only while an element is being dragged or resized.
+    this.plantingGrid = this.add.graphics().setDepth(9.6).setVisible(false);
     // Soft alternating meadow tiles make the playable cells readable while
     // allowing the farm artwork to remain visible underneath every plant.
     for (let row = 0; row < LANES; row += 1) {
@@ -1667,6 +1682,7 @@ export default class BattleScene extends Scene {
       }
     }
     this.plantingPreview = this.add.graphics().setDepth(9.7);
+    if (this.isStudioHudEditorPreview) this.plantingPreview.setVisible(false);
     this.plantingPreviewCell = null;
   }
 
