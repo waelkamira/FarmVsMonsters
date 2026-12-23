@@ -17,6 +17,11 @@ test("Studio shows the alignment grid only while a real Phaser element is being 
   assert.match(editor, /type:"farm-studio-battle-hud-editor-grid",stage,visible:true/);
   assert.match(editor, /type:"farm-studio-battle-hud-editor-grid",stage,visible:false/);
   assert.match(editor, /onPointerDown=\{ev=>pointerDown\(ev,e,"resize"\)\}/);
+  const layoutEffectStart = editor.lastIndexOf("useEffect(()=>{", editor.indexOf('type:"farm-studio-battle-hud-layout"'));
+  const layoutEffectEnd = editor.indexOf(" },[battleFrameReady,doc,stage]);", layoutEffectStart);
+  const layoutEffect = editor.slice(layoutEffectStart, layoutEffectEnd);
+  assert.doesNotMatch(layoutEffect, /farm-studio-battle-hud-editor-grid/);
+  assert.match(editor, /\},\[battleFrameReady,stage,battleFrameAttempt\]\)/);
 });
 
 test("editor-only instruction and empty message panels do not leak into the live preview", () => {
@@ -31,5 +36,7 @@ test("the real Phaser canvas is centered in the available Studio preview area", 
 
 test("the default plant tray fits the number of real stage cards instead of reserving a fixed oversized dock", () => {
   assert.match(battle, /const trayWidth = Math\.max\(380, \(selectedPlantOptions\.length - 1\) \* fittedPacketGap \+ 104\)/);
-  assert.match(editor, /const stageTrayWidth=Math\.max\(380,/);
+  assert.match(editor, /function getStageTrayWidth\(plants\)/);
+  assert.match(editor, /Number\(item\.width\)===500/);
+  assert.match(editor, /getStageTrayWidth\(plantCards\)/);
 });

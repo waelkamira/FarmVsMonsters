@@ -16,7 +16,7 @@ const stagePlants = stageConfig.stages["1"].plants.filter((plant) =>
 const testingPlants = registry.assets.filter((asset) => asset.type === "plant" && ["testing", "draft"].includes(asset.status));
 const testingMonsters = registry.assets.filter((asset) => asset.type === "monster" && ["testing", "draft"].includes(asset.status));
 const gap = Math.min(92, 440 / Math.max(1, stagePlants.length - 1));
-const stageTrayWidth = Math.max(500, Math.max(0, stagePlants.length - 1) * gap + 104);
+const stageTrayWidth = Math.max(380, Math.max(0, stagePlants.length - 1) * gap + 104);
 const catalog = [
   ["energy", "الطاقة", 82, 30, 124, 42],
   ["score", "العملات", 214, 30, 88, 42],
