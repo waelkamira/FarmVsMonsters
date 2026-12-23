@@ -428,8 +428,20 @@ try {
   await page.locator(".bh-live-battle").waitFor({ state: "visible", timeout: 30000 });
   await page.waitForFunction(() =>
     document.querySelector(".bh-stage-top span")?.textContent?.includes("اتصال Phaser جاهز"), null, { timeout: 30000 });
+  await page.waitForFunction(() => {
+    const scene = document.querySelector(".bh-live-battle")?.contentWindow?.__farmStudioBattleHudScene;
+    const cards = scene?.studioHudElementBindings?.filter(element => element.id.startsWith("plant-card-")) || [];
+    return cards.length === 4 && cards.every(card => card.plantTextureKey && card.plantArtworkVisible);
+  }, null, { timeout: 30000 });
   assert.match(await page.locator(".bh-stage-top b").textContent(), /المرحلة 1/, "returning from Stage 2 must restore the configured Stage 1 preview");
   assert.equal(await page.locator(".bh-live-battle").count(), 1, "returning to Stage 1 must restore exactly one real Phaser iframe");
+  const restoredPlantCards = await page.locator(".bh-live-battle").contentFrame().locator("body").evaluate(() => {
+    const scene = window.__farmStudioBattleHudScene;
+    return scene.studioHudElementBindings.filter(element => element.id.startsWith("plant-card-"))
+      .map(element => ({ id: element.id, texture: element.plantTextureKey, visible: element.plantArtworkVisible }));
+  });
+  assert.equal(restoredPlantCards.length, 4, "returning to Stage 1 must restore all four real plant cards");
+  assert.ok(restoredPlantCards.every(card => card.texture && card.visible), "returning to Stage 1 must restore every plant texture, not just empty card frames");
   await page.screenshot({ path: new URL("stage-1-live-phaser-editor-after-stage-switch.png", outputDirectory).pathname, fullPage: false });
 
   assert.deepEqual(pageErrors, [], "browser reported uncaught JavaScript errors");

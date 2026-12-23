@@ -49,3 +49,9 @@ test("browser network regression ignores only aborted Phaser iframe navigations 
  assert.match(script,/if \(expectedStageSwitch\) expectedStageNavigationAborts\.push\(record\);/);
  assert.match(script,/else requestFailures\.push\(record\);/);
 });
+
+test("returning to a configured stage waits for every real plant texture before accepting the preview",()=>{
+ const script=readFileSync(new URL("../scripts/test-battle-hud-live-preview.mjs",import.meta.url),"utf8");
+ assert.match(script,/cards\.length === 4 && cards\.every\(card => card\.plantTextureKey && card\.plantArtworkVisible\)/);
+ assert.match(script,/returning to Stage 1 must restore every plant texture/);
+});
