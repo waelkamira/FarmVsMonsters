@@ -60,6 +60,7 @@ import { createSeededRandom } from "../rules/seededRandom.mjs";
 import { normalizeSeedLoadout, MAX_SEED_PACKETS } from "../rules/seedLoadout.mjs";
 import { createCombatEventLog, appendCombatEvent } from "../rules/combatEventLog.mjs";
 import gridCalibration from "../data/farm-grid-calibration.json";
+import { loadStageGrid, validateGridNodes } from "../studio/battleGridMesh.mjs";
 import soundAssets from "../data/sound-assets.json";
 import effectSoundAssets from "../data/effect-sound-assets.json";
 import { EffectDirector, detectEffectQuality } from "../vfx/effects/EffectDirector.mjs";
@@ -96,13 +97,6 @@ import {
 
 const LANES = gridCalibration.grid.rows;
 const COLUMNS = gridCalibration.grid.columns;
-const GRID_NODES = gridCalibration.grid.controlPoints;
-const GRID_WIDTH = GRID_NODES[0][COLUMNS].x - GRID_NODES[0][0].x;
-const GRID_HEIGHT = GRID_NODES[LANES][0].y - GRID_NODES[0][0].y;
-const GRID_CENTER_X = (GRID_NODES[0][0].x + GRID_NODES[LANES][COLUMNS].x) / 2;
-const GRID_CENTER_Y = (GRID_NODES[0][0].y + GRID_NODES[LANES][0].y) / 2;
-const CELL_W = GRID_WIDTH / COLUMNS;
-const CELL_H = GRID_HEIGHT / LANES;
 const REFERENCE_CELL_SIZE = 160;
 const CHARACTER_CELL_OCCUPANCY = 0.72;
 // Keep seed packets clear of the top HUD while moving them slightly upward.
@@ -135,6 +129,33 @@ async function applyStudioBattleHudLayout(scene, overrideLayout = null) {
       window.addEventListener("message", gridHandler);
       scene.studioHudEditorGridMessageHandler = gridHandler;
       scene.events.once("shutdown", () => window.removeEventListener("message", gridHandler));
+      const meshHandler = (event) => {
+        if (event.source !== window.parent || event.origin !== window.location.origin ||
+            event.data?.type !== "farm-studio-battle-grid" ||
+            Number(event.data.stage) !== Number(scene.stageNumber) || !scene.isStudioHudEditorPreview) return;
+        const candidate = event.data.controlPoints;
+        if (!validateGridNodes(candidate, COLUMNS, LANES).valid) return;
+        scene.gridNodes = candidate.map((line) => line.map((point) => ({ x: Number(point.x), y: Number(point.y) })));
+        scene.laneYs = Array.from({ length: LANES }, (_, row) => Array.from({ length: COLUMNS }, (_, col) => scene.gridCellCenter(col, row).y).reduce((sum, y) => sum + y, 0) / COLUMNS);
+        scene.drawPlantingGrid();
+        scene.plants?.forEach((plant) => {
+          if (!Number.isInteger(plant.col) || !Number.isInteger(plant.row) || !plant.view?.active) return;
+          const anchor = scene.plantingCellCenter(plant.col, plant.row);
+          plant.x = anchor.x;
+          plant.y = anchor.y;
+          plant.view.setPosition(anchor.x, anchor.y);
+        });
+        scene.monsters?.forEach((monster) => {
+          if (!Number.isInteger(monster.row) || !Number.isFinite(monster.localX) || !monster.view?.active) return;
+          const anchor = scene.monsterLanePoint(monster.localX, monster.row);
+          monster.x = anchor.x;
+          monster.y = anchor.y;
+          monster.view.setPosition(anchor.x, anchor.y + (monster.statusEffectModifiers?.verticalOffset || 0));
+        });
+      };
+      window.addEventListener("message", meshHandler);
+      scene.studioBattleGridMessageHandler = meshHandler;
+      scene.events.once("shutdown", () => window.removeEventListener("message", meshHandler));
     }
     let payload = null;
     if (!overrideLayout) {
@@ -481,7 +502,6 @@ async function applyStudioBattleHudLayout(scene, overrideLayout = null) {
 const MONSTER_TIER_TINTS = { standard: 0xffffff };
 const HOME_LOCAL_X = -300;
 const CAVEMAN_RETURN_SPEED = 420;
-const SPAWN_LOCAL_X = GRID_WIDTH / 2 + 28;
 
 function getLanePerspectiveScale(laneYs, row) {
   const rowIndex = PhaserMath.Clamp(Number(row) || 0, 0, laneYs.length - 1);
@@ -508,7 +528,23 @@ function getAtlasFrameDurationsMs(animation, fallbackFps) {
 export default class BattleScene extends Scene {
   constructor() { super("BattleScene"); }
 
+  get gridWidth() {
+    const nodes = this.gridNodes || gridCalibration.grid.controlPoints;
+    return nodes[0][COLUMNS].x - nodes[0][0].x;
+  }
+
+  get gridHeight() {
+    const nodes = this.gridNodes || gridCalibration.grid.controlPoints;
+    return nodes[LANES][0].y - nodes[0][0].y;
+  }
+
+  get cellWidth() { return this.gridWidth / COLUMNS; }
+  get cellHeight() { return this.gridHeight / LANES; }
+  get spawnLocalX() { return this.gridWidth / 2 + 28; }
+
   preload() {
+    const gridStage = Math.max(1, Math.min(100, Number(new URLSearchParams(window.location.search).get("stage")) || 1));
+    this.load.json("battle-grid-layout", "/api/studio/battle-grid?stage=" + gridStage);
     // Observe the existing preload queue without changing asset keys, URLs,
     // spritesheet frame boundaries, or load order. Optional groups can migrate
     // to loadGroup() incrementally after their dependencies are documented.
@@ -812,6 +848,10 @@ export default class BattleScene extends Scene {
     this.isPaused = false;
     const requestedStage = Number(new URLSearchParams(window.location.search).get("stage"));
     this.stageNumber = Number.isInteger(requestedStage) ? Math.max(1, Math.min(100, requestedStage)) : 1;
+    const remoteGridNodes = this.cache.json.get("battle-grid-layout")?.controlPoints;
+    this.gridNodes = validateGridNodes(remoteGridNodes, COLUMNS, LANES).valid
+      ? remoteGridNodes.map((line) => line.map((point) => ({ x: Number(point.x), y: Number(point.y) })))
+      : loadStageGrid(this.stageNumber, gridCalibration.grid.controlPoints);
     const studioTestParams = new URLSearchParams(window.location.search);
     this.isStudioPlaytest = studioTestParams.get("studioPlaytest") === "1";
     this.isStudioHudEditorPreview = studioTestParams.get("studioHudEditor") === "1";
@@ -1349,7 +1389,7 @@ export default class BattleScene extends Scene {
     this.farmerFootstepCooldownMs = 0;
     this.nextProjectileAim = "head";
     this.collectingEnergyToken = false;
-    this.laneYs = Array.from({ length: LANES }, (_, row) => this.gridCellCenter(0, row).y);
+    this.laneYs = Array.from({ length: LANES }, (_, row) => Array.from({ length: COLUMNS }, (_, col) => this.gridCellCenter(col, row).y).reduce((sum, y) => sum + y, 0) / COLUMNS);
     this.emergencyMode = false;
     this.hasPlantedDefender = false;
     this.facing = 1;
@@ -1455,10 +1495,10 @@ export default class BattleScene extends Scene {
     // Keep the mesh exact inside the board, but extrapolate beyond its outer
     // perimeter so monsters can enter from the right and approach the house.
     if (u < 0 || u > 1 || v < 0 || v > 1) {
-      const tl = GRID_NODES[0][0];
-      const tr = GRID_NODES[0][COLUMNS];
-      const br = GRID_NODES[LANES][COLUMNS];
-      const bl = GRID_NODES[LANES][0];
+      const tl = this.gridNodes[0][0];
+      const tr = this.gridNodes[0][COLUMNS];
+      const br = this.gridNodes[LANES][COLUMNS];
+      const bl = this.gridNodes[LANES][0];
       return {
         x: (1-u)*(1-v)*tl.x + u*(1-v)*tr.x + u*v*br.x + (1-u)*v*bl.x,
         y: (1-u)*(1-v)*tl.y + u*(1-v)*tr.y + u*v*br.y + (1-u)*v*bl.y,
@@ -1474,10 +1514,10 @@ export default class BattleScene extends Scene {
   }
 
   interpolateCell(col, row, u, v) {
-    const tl = GRID_NODES[row][col];
-    const tr = GRID_NODES[row][col + 1];
-    const br = GRID_NODES[row + 1][col + 1];
-    const bl = GRID_NODES[row + 1][col];
+    const tl = this.gridNodes[row][col];
+    const tr = this.gridNodes[row][col + 1];
+    const br = this.gridNodes[row + 1][col + 1];
+    const bl = this.gridNodes[row + 1][col];
     return {
       x: (1-u)*(1-v)*tl.x + u*(1-v)*tr.x + u*v*br.x + (1-u)*v*bl.x,
       y: (1-u)*(1-v)*tl.y + u*(1-v)*tr.y + u*v*br.y + (1-u)*v*bl.y,
@@ -1486,10 +1526,10 @@ export default class BattleScene extends Scene {
 
   cellPolygon(col, row) {
     return [
-      GRID_NODES[row][col],
-      GRID_NODES[row][col + 1],
-      GRID_NODES[row + 1][col + 1],
-      GRID_NODES[row + 1][col],
+      this.gridNodes[row][col],
+      this.gridNodes[row][col + 1],
+      this.gridNodes[row + 1][col + 1],
+      this.gridNodes[row + 1][col],
     ];
   }
 
@@ -1534,10 +1574,10 @@ export default class BattleScene extends Scene {
 
     // Outside-board coordinates are still needed for monster approach/departure.
     // Use the outer mesh boundary as a stable extrapolation for lane movement only.
-    const tl = GRID_NODES[0][0];
-    const tr = GRID_NODES[0][COLUMNS];
-    const br = GRID_NODES[LANES][COLUMNS];
-    const bl = GRID_NODES[LANES][0];
+    const tl = this.gridNodes[0][0];
+    const tr = this.gridNodes[0][COLUMNS];
+    const br = this.gridNodes[LANES][COLUMNS];
+    const bl = this.gridNodes[LANES][0];
     let u = (x - bl.x) / (br.x - bl.x || 1);
     let v = (y - tl.y) / (bl.y - tl.y || 1);
     for (let i = 0; i < 10; i += 1) {
@@ -1568,8 +1608,8 @@ export default class BattleScene extends Scene {
     return this.interpolateCell(
       col,
       row,
-      PhaserMath.Clamp(offsetX / CELL_W, 0, 1),
-      PhaserMath.Clamp(offsetY / CELL_H, 0, 1),
+      PhaserMath.Clamp(offsetX / this.cellWidth, 0, 1),
+      PhaserMath.Clamp(offsetY / this.cellHeight, 0, 1),
     );
   }
 
@@ -1610,17 +1650,12 @@ export default class BattleScene extends Scene {
   }
 
   lanePoint(localX, row) {
-    // A monster lane must pass through the CENTERS of the soil cells,
-    // not along either horizontal grid edge. Use the same polygon-area
-    // centroids used for planting, then interpolate between adjacent cells.
-    // localX remains a normalized board coordinate so plants, monsters and
-    // projectiles continue to share one perspective lane system.
+    // localX is a logical board coordinate: each column keeps its identity
+    // while the actual cell-centroid positions may be irregular. Interpolate
+    // between adjacent real centroids rather than assuming equal screen widths.
     const safeRow = PhaserMath.Clamp(Math.floor(row), 0, LANES - 1);
-    const u = (localX + GRID_WIDTH / 2) / GRID_WIDTH;
+    const u = (localX + this.gridWidth / 2) / this.gridWidth;
     const centerIndex = u * COLUMNS - 0.5;
-    // Keep a valid adjacent-cell segment, but allow the interpolation
-    // factor to extend beyond either edge. This is essential for positions
-    // outside the board (the caveman's safe return point and monster entry).
     const leftCol = Math.floor(centerIndex);
     const aCol = PhaserMath.Clamp(leftCol, 0, COLUMNS - 2);
     const bCol = aCol + 1;
@@ -1643,8 +1678,8 @@ export default class BattleScene extends Scene {
   worldToLane(point) {
     const { u, v } = this.boardCoordinates(point.x, point.y);
     return {
-      localX: u * GRID_WIDTH - GRID_WIDTH / 2,
-      localY: v * GRID_HEIGHT - GRID_HEIGHT / 2,
+      localX: u * this.gridWidth - this.gridWidth / 2,
+      localY: v * this.gridHeight - this.gridHeight / 2,
     };
   }
 
@@ -1653,7 +1688,12 @@ export default class BattleScene extends Scene {
     // Build the calibrated 8x5 mesh once, but keep it hidden in the game.
     // Studio may reveal it temporarily while a real HUD element is being moved.
     // Studio toggles it only while an element is being dragged or resized.
-    this.plantingGrid = this.add.graphics().setDepth(9.6).setVisible(false);
+    const wasVisible = this.plantingGrid?.active ? this.plantingGrid.visible : false;
+    if (this.plantingGrid?.active) this.plantingGrid.clear();
+    else {
+      this.plantingGrid = this.add.graphics().setDepth(9.6).setVisible(false);
+    }
+    this.plantingGrid.setDepth(9.6).setVisible(wasVisible);
     // Soft alternating meadow tiles make the playable cells readable while
     // allowing the farm artwork to remain visible underneath every plant.
     for (let row = 0; row < LANES; row += 1) {
@@ -1666,19 +1706,19 @@ export default class BattleScene extends Scene {
     this.plantingGrid.lineStyle(2.1, 0x24451f, 0.72);
     for (let row = 0; row <= LANES; row += 1) {
       for (let col = 0; col < COLUMNS; col += 1) {
-        const start = GRID_NODES[row][col];
-        const end = GRID_NODES[row][col + 1];
+        const start = this.gridNodes[row][col];
+        const end = this.gridNodes[row][col + 1];
         this.plantingGrid.lineBetween(start.x, start.y, end.x, end.y);
       }
     }
     for (let col = 0; col <= COLUMNS; col += 1) {
       for (let row = 0; row < LANES; row += 1) {
-        const start = GRID_NODES[row][col];
-        const end = GRID_NODES[row + 1][col];
+        const start = this.gridNodes[row][col];
+        const end = this.gridNodes[row + 1][col];
         this.plantingGrid.lineBetween(start.x, start.y, end.x, end.y);
       }
     }
-    this.plantingPreview = this.add.graphics().setDepth(9.7);
+    if (!this.plantingPreview?.active) this.plantingPreview = this.add.graphics().setDepth(9.7);
     if (this.isStudioHudEditorPreview) this.plantingPreview.setVisible(false);
     this.plantingPreviewCell = null;
   }
@@ -3724,8 +3764,8 @@ export default class BattleScene extends Scene {
     const startBoard = this.boardCoordinates(this.caveman.x, this.caveman.y);
     const targetBoard = this.boardCoordinates(x, y);
     const routeLength = Math.hypot(
-      (targetBoard.u - startBoard.u) * GRID_WIDTH,
-      (targetBoard.v - startBoard.v) * GRID_HEIGHT
+      (targetBoard.u - startBoard.u) * this.gridWidth,
+      (targetBoard.v - startBoard.v) * this.gridHeight
     );
     this.plantingTarget = {
       col, row, x, y, type: this.selectedPlant,
@@ -3887,7 +3927,7 @@ export default class BattleScene extends Scene {
     // Do not let the return movement overlap the planting pose. Start the
     // sprint only after the planting animation has completed and the farmer
     // has returned to his normal upright posture.
-    const safePosition = returnPosition || this.lanePoint(-GRID_WIDTH / 2 - 48, row);
+    const safePosition = returnPosition || this.lanePoint(-this.gridWidth / 2 - 48, row);
     this.returnTarget = null;
     const beginReturnSprint = () => {
       if (!this.caveman?.active || this.gameOver) return;
@@ -4473,7 +4513,7 @@ export default class BattleScene extends Scene {
       }
       const config = studioProfile ? {
         cooldownMs: Number(studioProfile.cooldownMs) || 0,
-        range: Number(studioProfile.range) || GRID_WIDTH,
+        range: Number(studioProfile.range) || this.gridWidth,
         projectileDamage: Number(studioProfile.damage) || 0
       } : null;
       if (!config) continue;
@@ -4486,17 +4526,17 @@ export default class BattleScene extends Scene {
       // Every shooter is lane-locked: it never targets an adjacent row.
       const plantColumn = Number.isInteger(plant.col)
         ? PhaserMath.Clamp(plant.col, 0, COLUMNS - 1)
-        : PhaserMath.Clamp(Math.floor(((plantLaneX + GRID_WIDTH / 2) / GRID_WIDTH) * COLUMNS), 0, COLUMNS - 1);
-      const plantRangeStage = plantRangeToAttackRangeStage(studioProfile?.range ?? GRID_WIDTH);
-      const maxColumnDelta = Number(studioProfile?.range) >= GRID_WIDTH
+        : PhaserMath.Clamp(Math.floor(((plantLaneX + this.gridWidth / 2) / this.gridWidth) * COLUMNS), 0, COLUMNS - 1);
+      const plantRangeStage = plantRangeToAttackRangeStage(studioProfile?.range ?? this.gridWidth);
+      const maxColumnDelta = Number(studioProfile?.range) >= this.gridWidth
         ? COLUMNS - 1
         : plantRangeStage === 1 ? 0 : plantRangeStage;
       const target = this.monsters
         .filter((monster) => {
           if (!monster?.alive || monster.charmed || monster.row !== plant.row ||
-              monster.localX > GRID_WIDTH / 2) return false;
+              monster.localX > this.gridWidth / 2) return false;
           const monsterColumn = PhaserMath.Clamp(
-            Math.floor(((monster.localX + GRID_WIDTH / 2) / GRID_WIDTH) * COLUMNS),
+            Math.floor(((monster.localX + this.gridWidth / 2) / this.gridWidth) * COLUMNS),
             0,
             COLUMNS - 1
           );
@@ -4902,7 +4942,7 @@ export default class BattleScene extends Scene {
         if (monster.hp <= 0) { this.damageMonsterIfNeeded(monster); return; }
       }
       if (binding.knockbackDistance > 0 && Number.isFinite(monster.localX)) {
-        const nextLocalX = Math.max(-GRID_WIDTH / 2, Math.min(SPAWN_LOCAL_X,
+        const nextLocalX = Math.max(-this.gridWidth / 2, Math.min(this.spawnLocalX,
           monster.localX + binding.knockbackDirection * binding.knockbackDistance));
         const point = this.monsterLanePoint(nextLocalX, monster.row);
         monster.localX = nextLocalX; monster.x = point.x; monster.y = point.y;
@@ -5693,7 +5733,7 @@ export default class BattleScene extends Scene {
     };
     const hp = profile.hp;
     const speed = profile.speed;
-    const spawn = this.monsterLanePoint(SPAWN_LOCAL_X, row);
+    const spawn = this.monsterLanePoint(this.spawnLocalX, row);
     const view = this.add.container(spawn.x, spawn.y).setDepth(10 + spawn.y / 1000);
     const perspectiveScale = getLanePerspectiveScale(this.laneYs, row);
     const monsterSizeFactor = PhaserMath.Clamp((Number(studioMonster.combat?.sizePercent) || 100) / 100, 0.25, 10);
@@ -5853,6 +5893,7 @@ export default class BattleScene extends Scene {
 
 
 
+    const SPAWN_LOCAL_X = this.spawnLocalX;
     monsterRecord = {
       combatId: `monster-${this.totalSpawnedMonsters + 1}`,
       kind: archetype,
@@ -5927,7 +5968,7 @@ export default class BattleScene extends Scene {
     this.startEntityEffects(monsterRecord, this.effectIdsForMonster(monsterRecord), monsterRecord.view, -1);
     this.recordCombatEvent("monster_spawned", {
       monsterId: monsterRecord.combatId, wave: this.wave, spawnIndex, row, archetype,
-      hp, speed, localX: SPAWN_LOCAL_X
+      hp, speed, localX: this.spawnLocalX
     });
     return true;
   }
@@ -6217,7 +6258,6 @@ export default class BattleScene extends Scene {
     const lanePixelStep = Math.max(0.01, Math.abs(
       this.monsterLanePoint(monster.localX + 1, monster.row).x - this.monsterLanePoint(monster.localX, monster.row).x
     ));
-    const gridCellWidthPx = lanePixelStep * CELL_W;
     const collision = resolveUnifiedCollisionBounds({
       frameWidthPx: frameMetrics.frameWidthPx,
       scale: frameMetrics.scaleX,
@@ -6230,12 +6270,17 @@ export default class BattleScene extends Scene {
     }).localX;
     const attackerHalfWidth = collision.widthPx * 0.5 / lanePixelStep;
     const resolveGridColumn = (localX) => PhaserMath.Clamp(
-      Math.floor(((localX + GRID_WIDTH / 2) / GRID_WIDTH) * COLUMNS),
+      Math.floor(((localX + this.gridWidth / 2) / this.gridWidth) * COLUMNS),
       0,
       COLUMNS - 1
     );
     const isCharmed = Boolean(statusModifiers.charmed);
     const attackerColumn = resolveGridColumn(monster.localX);
+    const attackerCell = this.cellPolygon(attackerColumn, monster.row);
+    const gridCellWidthPx = (
+      Math.hypot(attackerCell[1].x - attackerCell[0].x, attackerCell[1].y - attackerCell[0].y) +
+      Math.hypot(attackerCell[2].x - attackerCell[3].x, attackerCell[2].y - attackerCell[3].y)
+    ) * 0.5;
     const resolveTargetColumn = (candidate) => {
       if (Number.isInteger(candidate?.col)) return PhaserMath.Clamp(candidate.col, 0, COLUMNS - 1);
       const localX = isCharmed ? candidate?.localX : this.worldToLane(candidate).localX;
@@ -6585,7 +6630,7 @@ export default class BattleScene extends Scene {
       if (moveLocal > 0) {
         const previousLocalX = monster.localX;
         monster.localX = isCharmed
-          ? Math.min(GRID_WIDTH / 2, monster.localX + moveLocal)
+          ? Math.min(this.gridWidth / 2, monster.localX + moveLocal)
           // The calibrated board width is measured from its narrow top edge.
           // Its left edge is not the farmhouse boundary: monsters must leave
           // the grid and reach HOME_LOCAL_X to trigger the breach/game-over.

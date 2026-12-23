@@ -1,0 +1,200 @@
+"use client";
+/* eslint-disable react-hooks/set-state-in-effect */
+
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
+import calibration from "../../../game/data/farm-grid-calibration.json";
+import { cloneGridNodes, validateGridNodes } from "../../../game/studio/battleGridMesh.mjs";
+import "./battle-grid-editor.css";
+
+const WIDTH = calibration.gameplayCanvas.width;
+const HEIGHT = calibration.gameplayCanvas.height;
+const COLUMNS = calibration.grid.columns;
+const ROWS = calibration.grid.rows;
+
+export default function BattleGridEditor() {
+  const [stage, setStage] = useState(1);
+  const [nodes, setNodes] = useState(() => cloneGridNodes(calibration.grid.controlPoints));
+  const [notice, setNotice] = useState("اسحب أي نقطة زرقاء لتعديل تقاطع منفرد، أو المقبض الأصفر لتحريك الخط كاملاً.");
+  const [invalidReason, setInvalidReason] = useState("");
+  const [saved, setSaved] = useState(false);
+  const [serverSha, setServerSha] = useState(null);
+  const [saving, setSaving] = useState(false);
+  const [background, setBackground] = useState("/assets/backgrounds/farm-battlefield-clean.svg");
+  const frameRef = useRef(null);
+  const dragRef = useRef(null);
+  const svgRef = useRef(null);
+
+  const validation = useMemo(() => validateGridNodes(nodes, COLUMNS, ROWS), [nodes]);
+
+  const publish = useCallback((nextNodes, persist = false) => {
+    const message = { type: "farm-studio-battle-grid", stage, controlPoints: nextNodes, persist };
+    frameRef.current?.contentWindow?.postMessage(message, window.location.origin);
+  }, [stage]);
+
+  useEffect(() => {
+    let active = true;
+    setSaved(false);
+    setInvalidReason("");
+    setNotice("جارٍ تحميل هندسة المرحلة المحفوظة من Studio...");
+    Promise.all([
+      fetch("/api/studio/battle-grid?stage=" + stage, { cache: "no-store" }).then(async (response) => {
+        const payload = await response.json();
+        if (!response.ok) throw new Error(payload.error || "تعذر تحميل هندسة الشبكة.");
+        return payload;
+      }),
+      fetch("/api/studio/stage-encounters", { cache: "no-store" }).then((response) => response.ok ? response.json() : null).catch(() => null)
+    ]).then(([payload, stageConfig]) => {
+      if (!active) return;
+      setServerSha(payload.sha || null);
+      const candidate = payload.controlPoints || calibration.grid.controlPoints;
+      const next = cloneGridNodes(candidate);
+      setNodes(validateGridNodes(next, COLUMNS, ROWS).valid ? next : cloneGridNodes(calibration.grid.controlPoints));
+      const stageBackground = stageConfig?.stages?.[String(stage)]?.background;
+      setBackground(typeof stageBackground === "string" && stageBackground ? stageBackground : "/assets/backgrounds/farm-battlefield-clean.svg");
+      setNotice("تم تحميل هندسة الشبكة وخلفية المرحلة المحفوظة.");
+    }).catch((error) => {
+      if (!active) return;
+      setServerSha(null);
+      setNodes(cloneGridNodes(calibration.grid.controlPoints));
+      setBackground("/assets/backgrounds/farm-battlefield-clean.svg");
+      setNotice(error.message + " عُرضت المعايرة الأصلية مؤقتاً.");
+    });
+    return () => { active = false; };
+  }, [stage]);
+
+  useEffect(() => {
+    publish(nodes);
+  }, [nodes, publish]);
+
+  useEffect(() => {
+    const handlePreviewReady = (event) => {
+      if (event.source !== frameRef.current?.contentWindow ||
+          event.origin !== window.location.origin ||
+          event.data?.type !== "farm-studio-battle-scene-ready" ||
+          Number(event.data.stage) !== stage) return;
+      publish(nodes);
+    };
+    window.addEventListener("message", handlePreviewReady);
+    return () => window.removeEventListener("message", handlePreviewReady);
+  }, [nodes, publish, stage]);
+
+  const toPoint = (event) => {
+    const rect = svgRef.current.getBoundingClientRect();
+    return {
+      x: (event.clientX - rect.left) * WIDTH / rect.width,
+      y: (event.clientY - rect.top) * HEIGHT / rect.height
+    };
+  };
+
+  const startDrag = (event, kind, row, col) => {
+    event.preventDefault();
+    event.stopPropagation();
+    const point = toPoint(event);
+    dragRef.current = { kind, row, col, start: point, original: cloneGridNodes(nodes) };
+    event.currentTarget.setPointerCapture?.(event.pointerId);
+  };
+
+  const moveDrag = (event) => {
+    const drag = dragRef.current;
+    if (!drag) return;
+    const point = toPoint(event);
+    const dx = point.x - drag.start.x;
+    const dy = point.y - drag.start.y;
+    const next = cloneGridNodes(drag.original);
+    if (drag.kind === "point") {
+      next[drag.row][drag.col] = { x: drag.original[drag.row][drag.col].x + dx, y: drag.original[drag.row][drag.col].y + dy };
+    } else if (drag.kind === "row") {
+      next[drag.row] = next[drag.row].map((node) => ({ x: node.x + dx, y: node.y + dy }));
+    } else {
+      for (let row = 0; row <= ROWS; row += 1) {
+        next[row][drag.col] = { x: drag.original[row][drag.col].x + dx, y: drag.original[row][drag.col].y + dy };
+      }
+    }
+    const result = validateGridNodes(next, COLUMNS, ROWS);
+    if (result.valid) {
+      setNodes(next);
+      setSaved(false);
+      setNotice("توجد تعديلات غير محفوظة على هندسة الشبكة.");
+      setInvalidReason("");
+    } else {
+      setInvalidReason(result.reason);
+    }
+  };
+
+  const stopDrag = () => { dragRef.current = null; };
+
+  const save = async (nextNodes = nodes) => {
+    if (!validateGridNodes(nextNodes, COLUMNS, ROWS).valid || saving) return;
+    setSaving(true);
+    setSaved(false);
+    try {
+      const response = await fetch("/api/studio/battle-grid", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ stage, controlPoints: nextNodes, sha: serverSha })
+      });
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload.error || "تعذر حفظ هندسة الشبكة.");
+      setServerSha(payload.sha || null);
+      publish(nextNodes, true);
+      setSaved(true);
+      setNotice("تم حفظ هندسة الشبكة على مصدر Studio الدائم لهذه المرحلة.");
+    } catch (error) {
+      setNotice(error.message || "تعذر حفظ هندسة الشبكة.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const reset = () => {
+    const next = cloneGridNodes(calibration.grid.controlPoints);
+    setNodes(next);
+    setSaved(false);
+    setNotice("أعيدت المعايرة الأصلية؛ احفظ التغيير لتطبيقه على المرحلة.");
+  };
+
+  const lines = [];
+  for (let row = 0; row <= ROWS; row += 1) lines.push({ kind: "row", row, points: nodes[row] });
+  for (let col = 0; col <= COLUMNS; col += 1) lines.push({ kind: "column", col, points: nodes.map((line) => line[col]) });
+
+  return <main className="battle-grid-editor" dir="rtl">
+    <header className="bge-header">
+      <div><small>FARM VS MONSTERS · STUDIO</small><h1>محرر هندسة شبكة المعركة</h1><p>شبكة حرة 8 × 5 فوق خلفية المرحلة، مع تحريك التقاطعات والخطوط كاملة.</p></div>
+      <div className="bge-actions"><Link href="/studio">العودة إلى Studio</Link><label>المرحلة <select value={stage} onChange={(event) => setStage(Number(event.target.value))}>{Array.from({ length: 100 }, (_, index) => <option key={index + 1} value={index + 1}>المرحلة {index + 1}</option>)}</select></label><button onClick={() => save()} disabled={!validation.valid || saving}>{saving ? "جارٍ الحفظ..." : "حفظ هندسة الشبكة"}</button><button className="secondary" onClick={reset}>استعادة المعايرة الأصلية</button></div>
+    </header>
+    <div className="bge-layout">
+      <section className="bge-workarea">
+        <div className="bge-stage-title"><strong>معاينة الخلفية والشبكة · المرحلة {stage}</strong><span>الأزرق: نقطة تقاطع · الأصفر: تحريك خط · البرتقالي: زاوية</span></div>
+        <div className="bge-canvas-wrap">
+          <div className="bge-canvas">
+            <img className="bge-background" src={background} alt="خلفية ساحة المزرعة المرجعية" draggable="false" />
+            <svg ref={svgRef} viewBox={`0 0 ${WIDTH} ${HEIGHT}`} preserveAspectRatio="none" onPointerMove={moveDrag} onPointerUp={stopDrag} onPointerCancel={stopDrag} onLostPointerCapture={stopDrag}>
+              {lines.map((line) => <polyline key={line.kind + "-" + (line.row ?? line.col)} points={line.points.map((point) => point.x + "," + point.y).join(" ")} className="bge-grid-line" />)}
+              {lines.map((line) => {
+                const mid = line.points[Math.floor(line.points.length / 2)];
+                return <g key={"handle-" + line.kind + "-" + (line.row ?? line.col)} className="bge-line-control" onPointerDown={(event) => startDrag(event, line.kind, line.row, line.col)}>
+                  <circle cx={mid.x} cy={mid.y} r="11" className="bge-line-halo" />
+                  <rect x={mid.x - 4.5} y={mid.y - 15} width="9" height="30" rx="4.5" transform={line.kind === "column" ? `rotate(90 ${mid.x} ${mid.y})` : undefined} className="bge-line-handle" />
+                </g>;
+              })}
+              {nodes.map((line, row) => line.map((point, col) => <g key={row + "-" + col} className="bge-point-control" onPointerDown={(event) => startDrag(event, "point", row, col)}>
+                <circle cx={point.x} cy={point.y} r={(row === 0 || row === ROWS) && (col === 0 || col === COLUMNS) ? 13 : 7.5} className={(row === 0 || row === ROWS) && (col === 0 || col === COLUMNS) ? "bge-corner-handle" : "bge-point-handle"} />
+                <circle cx={point.x} cy={point.y} r="2.2" className="bge-point-center" />
+              </g>))}
+            </svg>
+          </div>
+        </div>
+        <div className="bge-status" role="status">{invalidReason || notice}</div>
+        {!validation.valid && <p className="bge-error">{validation.reason}</p>}
+      </section>
+      <aside className="bge-preview">
+        <h2>معاينة Phaser الحية</h2>
+        <p>هذه المعاينة تستقبل نقاط الشبكة أثناء السحب. الحفظ يكتب الهندسة إلى مصدر بيانات Studio للمرحلة، وتقرأها اللعبة عند تشغيلها.</p>
+        <div className="bge-frame"><iframe ref={frameRef} src={"/game?stage=" + stage + "&studioHudPreview=1&studioHudEditor=1"} title="معاينة ساحة المعركة الحية" onLoad={() => publish(nodes)} /></div>
+        <div className="bge-legend"><span><i className="blue" /> نقطة تقاطع قابلة للسحب</span><span><i className="yellow" /> تحريك خط كامل</span><span><i className="orange" /> زاوية الشبكة</span></div>
+        {saved && <p className="bge-saved">تم حفظ شبكة المرحلة في مصدر Studio.</p>}
+      </aside>
+    </div>
+  </main>;
+}

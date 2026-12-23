@@ -39,9 +39,9 @@ test("monster lane positions reuse calibrated cell-centroid paths without a seco
 test("the calibrated planting mesh is hidden during gameplay and can be toggled by the Studio editor", () => {
   const drawGrid = battleScene.match(/drawPlantingGrid\(\) \{([\s\S]*?)\n  \}/)?.[1] || "";
   assert.match(drawGrid, /this\.plantingGrid = this\.add\.graphics\(\)\.setDepth\(9\.6\)\.setVisible\(false\)/);
-  assert.match(drawGrid, /GRID_NODES\[row\]\[col\]/);
-  assert.match(drawGrid, /GRID_NODES\[row\]\[col \+ 1\]/);
-  assert.match(drawGrid, /GRID_NODES\[row \+ 1\]\[col\]/);
+  assert.match(drawGrid, /this.gridNodes\[row\]\[col\]/);
+  assert.match(drawGrid, /this.gridNodes\[row\]\[col \+ 1\]/);
+  assert.match(drawGrid, /this.gridNodes\[row \+ 1\]\[col\]/);
   assert.match(drawGrid, /lineBetween\(/);
   assert.match(battleScene, /farm-studio-battle-hud-editor-grid/);
   assert.match(battleScene, /scene\.plantingGrid\?\.setVisible\(event\.data\.visible === true\)/);
