@@ -129,14 +129,16 @@ export function createDefaultUnifiedMonsterCombatProfile(asset = {}, options = {
   const defaultProjectileRange = hasExplicitDefaultProjectileRange
     ? Math.max(1, Number(asset.combat.projectileRange))
     : 1;
-  const defaultProjectileRangeStage = 1;
+  const defaultProjectileRangeStage = hasExplicitDefaultProjectileRange
+    ? plantRangeToAttackRangeStage(defaultProjectileRange)
+    : 1;
   if (asset.combat?.mode === "projectile" && hasSavedProjectile &&
       !configuredAttacks.some((attack) => attack.means === "projectile")) {
     configuredAttacks.push({
       id: "primary-projectile",
       atlasAnimation: attackAnimationName,
       enabled: true,
-      range: defaultProjectileRangeStage === 1 ? "close" : "long",
+      range: defaultProjectileRangeStage === 1 ? "close" : defaultProjectileRangeStage <= 4 ? "medium" : "long",
       rangeStage: defaultProjectileRangeStage,
       means: "projectile",
       minRange: 0,
