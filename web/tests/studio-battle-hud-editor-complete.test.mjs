@@ -48,3 +48,15 @@ test("HUD editor and runtime support independently movable uploaded custom image
  assert.match(battle,/target\.addAt\(image,\s*0\)/);
  assert.match(battle,/!element\.id\.startsWith\(\"custom-image-\"\)/);
 });
+
+test("uploaded HUD artwork stays aligned and reports successful live application",()=>{
+ assert.match(battle,/studioArtworkIsOverlay/);
+ assert.match(battle,/externalArtwork\s*\.setPosition\(target\.x,\s*target\.y\)/);
+ assert.match(battle,/\.setDisplaySize\(element\.width,\s*element\.height\)/);
+ assert.match(battle,/\.setVisible\(element\.visible !== false\)/);
+ assert.match(battle,/image\.onerror/);
+ assert.match(battle,/Uploaded HUD image failed to decode/);
+ assert.match(editor,/farm-studio-battle-hud-artwork-applied/);
+ assert.match(editor,/تم تطبيق الصورة على عنصر المعركة/);
+ assert.match(editor,/تعذر تحميل الصورة داخل المعركة/);
+});
