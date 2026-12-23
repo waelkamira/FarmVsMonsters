@@ -386,7 +386,14 @@ async function applyStudioBattleHudLayout(scene, overrideLayout = null) {
       });
       if (typeof element.asset === "string" && (element.asset.startsWith("data:image/") || element.asset.startsWith("/assets/") || element.asset.startsWith("/api/studio/battle-hud?asset="))) {
         const target = targets[0];
-        const key = "studio-battle-hud-" + scene.stageNumber + "-" + element.id;
+        // Give every distinct uploaded image its own texture key. Reusing an element-only
+        // key makes Phaser keep displaying the first upload when that element is replaced.
+        let assetHash = 2166136261;
+        for (let index = 0; index < element.asset.length; index += 1) {
+          assetHash ^= element.asset.charCodeAt(index);
+          assetHash = Math.imul(assetHash, 16777619);
+        }
+        const key = "studio-battle-hud-" + scene.stageNumber + "-" + element.id + "-" + (assetHash >>> 0).toString(36);
         target.setData("studioArtworkSource", element.asset);
         if (!target.getData("studioOriginalArtworkState")) {
           const originalArtwork = target.type === "Container"
