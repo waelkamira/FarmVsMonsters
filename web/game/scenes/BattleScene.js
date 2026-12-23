@@ -368,7 +368,7 @@ async function applyStudioBattleHudLayout(scene, overrideLayout = null) {
           const originalArtwork = target.getData("studioOriginalArtworkState");
           if (originalArtwork) {
             target.getData("studioArtwork")?.destroy?.();
-            target.setData("studioArtwork", null).setData("studioArtworkSource", "");
+            target.setData("studioArtwork", null).setData("studioArtworkSource", "").setData("studioArtworkIsOverlay", false);
             if (Array.isArray(originalArtwork.children)) {
               originalArtwork.children.forEach(({ child, visible, alpha }) => {
                 if (child?.active) child.setVisible(visible).setAlpha(alpha);
@@ -395,6 +395,16 @@ async function applyStudioBattleHudLayout(scene, overrideLayout = null) {
         target.setVisible(element.visible !== false && !emptyEditorStatusMessage).setAlpha(Number.isFinite(element.opacity) ? element.opacity : 1);
         target.setRotation((Number(element.rotation) || 0) * Math.PI / 180);
         target.setDepth(50 + (Number(element.z) || 0));
+        const externalArtwork = target.getData("studioArtwork");
+        if (target.getData("studioArtworkIsOverlay") && externalArtwork?.active) {
+          externalArtwork
+            .setPosition(target.x, target.y)
+            .setDisplaySize(element.width, element.height)
+            .setRotation((Number(element.rotation) || 0) * Math.PI / 180)
+            .setAlpha(Number.isFinite(element.opacity) ? element.opacity : 1)
+            .setVisible(element.visible !== false)
+            .setDepth(49.5 + (Number(element.z) || 0));
+        }
         if (target.setDisplaySize && element.id === "battlefield") target.setDisplaySize(element.width, element.height);
         else if (target.setScale && !element.id.startsWith("custom-button-") && element.id !== "custom-image" && !element.id.startsWith("custom-image-")) {
           target.setScale(originalPosition.scaleX * scaleX, originalPosition.scaleY * scaleY);
@@ -440,6 +450,14 @@ async function applyStudioBattleHudLayout(scene, overrideLayout = null) {
               const artworkIndex = plantArtwork ? target.list.indexOf(plantArtwork) + 1 : 1;
               target.addAt(image, Math.max(0, artworkIndex));
               target.setData("studioArtwork", image);
+              if (new URLSearchParams(window.location.search).get("studioHudEditor") === "1" && window.parent !== window) {
+                window.parent.postMessage({
+                  type: "farm-studio-battle-hud-artwork-applied",
+                  stage: scene.stageNumber,
+                  elementId: element.id,
+                  textureKey: key
+                }, window.location.origin);
+              }
               return;
             } else {
               for (const child of [...(target.list || [])]) {
@@ -476,7 +494,7 @@ async function applyStudioBattleHudLayout(scene, overrideLayout = null) {
               }
               candidate.setVisible(false);
             });
-            target.setData("studioArtwork", image);
+            target.setData("studioArtwork", image).setData("studioArtworkIsOverlay", true);
           }
           if (new URLSearchParams(window.location.search).get("studioHudEditor") === "1" && window.parent !== window) {
             window.parent.postMessage({
@@ -488,18 +506,25 @@ async function applyStudioBattleHudLayout(scene, overrideLayout = null) {
           }
         };
         if (scene.textures.exists(key)) applyTexture();
-        else if (element.asset.startsWith("data:image/")) { scene.textures.once("add", (addedKey, texture) => { if ((texture?.key || addedKey) === key) applyTexture(); }); scene.textures.addBase64(key, element.asset); }
         else {
+          // Decode every uploaded image through the same browser Image path.
+          // Phaser's addBase64 queue can outlive rapid edits and race later uploads.
           const image = new Image();
-          image.onload = () => { if (!scene.sys?.isActive()) return; if (!scene.textures.exists(key)) scene.textures.addImage(key, image); applyTexture(); };
+          image.onload = () => {
+            if (!scene.sys?.isActive() || target.getData("studioArtworkSource") !== element.asset) return;
+            if (!scene.textures.exists(key)) scene.textures.addImage(key, image);
+            applyTexture();
+          };
           image.onerror = () => {
-            const message = "Uploaded HUD image failed to load for element " + element.id + " in stage " + scene.stageNumber + ".";
+            if (target.getData("studioArtworkSource") !== element.asset) return;
+            const message = "Uploaded HUD image failed to decode for element " + element.id + " in stage " + scene.stageNumber + ".";
             console.error("[BattleHUD] " + message);
             if (new URLSearchParams(window.location.search).get("studioHudEditor") === "1" && window.parent !== window) {
               window.parent.postMessage({
                 type: "farm-studio-battle-scene-error",
                 stage: scene.stageNumber,
                 phase: "asset-load",
+                elementId: element.id,
                 message
               }, window.location.origin);
             }

@@ -187,7 +187,7 @@ test("missing stage plant textures and uploaded HUD image decode failures reach 
   assert.match(battle, /phase: "plant-assets"/);
   assert.match(battle, /Stage plants are missing loaded Studio textures/);
   assert.match(battle, /phase: "asset-load"/);
-  assert.match(battle, /Uploaded HUD image failed to load/);
+  assert.match(battle, /Uploaded HUD image failed to decode/);
   assert.match(editor, /farm-studio-battle-scene-error/);
 });
 
