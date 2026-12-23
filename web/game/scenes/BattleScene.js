@@ -166,7 +166,7 @@ async function applyStudioBattleHudLayout(scene, overrideLayout = null) {
       }
     }
     if (applyVersion !== scene.studioHudLayoutApplyVersion) return;
-    const elements = Array.isArray(activeLayout.elements) ? activeLayout.elements : [];
+    const elements = Array.isArray(activeLayout.elements) ? activeLayout.elements.filter(element => element?.id !== "plant-tray") : [];
     const backgroundAsset = activeLayout.background;
     const reportStudioHudError = (phase, message) => {
       if (!studioPreview || new URLSearchParams(window.location.search).get("studioHudEditor") !== "1" || window.parent === window) return;
