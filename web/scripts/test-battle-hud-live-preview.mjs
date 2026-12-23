@@ -66,7 +66,21 @@ try {
   page.on("response", (response) => {
     if (response.status() >= 400) httpErrors.push({ status: response.status(), url: response.url() });
   });
-  page.on("requestfailed", (request) => requestFailures.push({ url: request.url(), failure: request.failure()?.errorText || "unknown" }));
+  const expectedStageNavigationAborts = [];
+  page.on("requestfailed", (request) => {
+    const failure = request.failure()?.errorText || "unknown";
+    let expectedStageSwitch = false;
+    if (failure === "net::ERR_ABORTED" && request.isNavigationRequest()) {
+      try {
+        const url = new URL(request.url());
+        expectedStageSwitch = url.pathname === "/game" && url.searchParams.has("stage") &&
+          url.searchParams.get("studioHudEditor") === "1";
+      } catch {}
+    }
+    const record = { url: request.url(), failure };
+    if (expectedStageSwitch) expectedStageNavigationAborts.push(record);
+    else requestFailures.push(record);
+  });
   page.on("console", (message) => {
     if (message.type() === "error") consoleErrors.push(message.text());
   });
@@ -286,6 +300,8 @@ try {
       Math.abs(parseFloat(style.width) / zoom - width) < 2 &&
       Math.abs(parseFloat(style.height) / zoom - height) < 2;
   }, { x: editorGeometry[0], y: editorGeometry[1], width: editorGeometry[2], height: editorGeometry[3], zoom: editorZoom }, { timeout: 10000 });
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.waitForTimeout(100);
   const afterResize = await pumpkinHandle.boundingBox();
   assert.ok(afterResize.width > beforeResize.width + 18 && afterResize.height > beforeResize.height + 10, "resize must update the real Phaser card bounds");
   assert.equal(await pumpkinHandle.getAttribute("data-plant-texture"), "studio-plant-testing-p009", "resizing must preserve the real plant texture");
@@ -330,13 +346,33 @@ try {
   await liveCanvas.evaluate((node) => { window.__hudCanvasPointerDowns = 0; node.addEventListener("pointerdown", () => { window.__hudCanvasPointerDowns += 1; }); });
   await liveCanvas.click({ position: { x: 1060 * previewScale, y: 30 * previewScale } });
   assert.equal(await liveCanvas.evaluate(() => window.__hudCanvasPointerDowns), 1, "the real Phaser canvas must receive settings-menu clicks in clean preview");
+  const settingsOpen = await liveFrame.contentFrame().locator("body").evaluate(() => {
+    const scene = window.__farmStudioBattleHudScene;
+    return { open: scene?.battleMenuOpen, visible: scene?.battleMenuLayer?.visible };
+  });
+  assert.deepEqual(settingsOpen, { open: true, visible: true }, "the actual settings menu must open inside the editor's clean preview");
+  await liveCanvas.click({ position: { x: 1060 * previewScale, y: 30 * previewScale } });
+  const settingsClosed = await liveFrame.contentFrame().locator("body").evaluate(() => {
+    const scene = window.__farmStudioBattleHudScene;
+    return { open: scene?.battleMenuOpen, visible: scene?.battleMenuLayer?.visible };
+  });
+  assert.deepEqual(settingsClosed, { open: false, visible: false }, "the actual settings menu must close again inside the editor");
   await liveCanvas.click({ position: { x: 1073 * previewScale, y: 17 * previewScale } });
-  assert.equal(await liveCanvas.evaluate(() => window.__hudCanvasPointerDowns), 2, "the real Phaser canvas must receive audio-control clicks in clean preview");
-  // The audio popover is deliberately opened above to verify its real control.
-  // Close it again so the clean-preview artifact represents the normal battle HUD.
+  assert.equal(await liveCanvas.evaluate(() => window.__hudCanvasPointerDowns), 3, "the real Phaser canvas must receive audio-control clicks in clean preview");
+  const audioOpen = await liveFrame.contentFrame().locator("body").evaluate(() => {
+    const scene = window.__farmStudioBattleHudScene;
+    return { open: scene?.audioMenuOpen, visible: scene?.audioMenu?.visible };
+  });
+  assert.deepEqual(audioOpen, { open: true, visible: true }, "the actual audio controls must open inside the editor's clean preview");
   await liveCanvas.click({ position: { x: 1073 * previewScale, y: 17 * previewScale } });
-  assert.equal(await liveCanvas.evaluate(() => window.__hudCanvasPointerDowns), 3, "the real audio control must also close its popover on a second click");
+  assert.equal(await liveCanvas.evaluate(() => window.__hudCanvasPointerDowns), 4, "the real audio control must receive the close click");
+  const audioClosed = await liveFrame.contentFrame().locator("body").evaluate(() => {
+    const scene = window.__farmStudioBattleHudScene;
+    return { open: scene?.audioMenuOpen, visible: scene?.audioMenu?.visible };
+  });
+  assert.deepEqual(audioClosed, { open: false, visible: false }, "the actual audio controls must close again inside the editor");
   await page.waitForTimeout(250);
+  await page.evaluate(() => window.scrollTo(0, 0));
   await page.screenshot({ path: new URL("stage-1-live-phaser-editor-clean-preview.png", outputDirectory).pathname, fullPage: false });
 
   // Persist the edited real Phaser card, reload Studio, and verify the same
@@ -376,7 +412,7 @@ try {
       Math.abs(bounds.y - y) < 3 &&
       Math.abs(bounds.width - width) < 3 &&
       Math.abs(bounds.height - height) < 3;
-  }, afterResize, { timeout: 10000 });
+  }, afterResize, { timeout: 30000 });
   const persistedBounds = await persistedPumpkin.boundingBox();
   assert.ok(persistedBounds, "saved Pumpkin card must be restored in the editor after reload");
   assert.ok(Math.abs(persistedBounds.x - afterResize.x) < 3, "saved Pumpkin X position must survive a full editor reload");
@@ -389,10 +425,67 @@ try {
   await page.locator(".bh-stage-unavailable").waitFor({ state: "visible", timeout: 10000 });
   assert.match(await page.locator(".bh-stage-top b").textContent(), /المرحلة 2/, "the editor heading must reflect the selected stage");
   assert.equal(await page.locator(".bh-live-battle").count(), 0, "an unconfigured stage must not display a fake or permanently loading Phaser scene");
+  assert.match(await page.locator(".bh-stage-unavailable").textContent(), /غير مهيأة/, "an unconfigured stage must be clearly identified");
+  await page.evaluate(() => window.scrollTo(0, 0));
   await page.screenshot({ path: new URL("stage-2-live-phaser-editor-preview.png", outputDirectory).pathname, fullPage: false });
+  await page.locator(".bh-toolbar select").selectOption("1");
+  await page.locator(".bh-live-battle").waitFor({ state: "visible", timeout: 30000 });
+  await page.waitForFunction(() =>
+    document.querySelector(".bh-stage-top span")?.textContent?.includes("اتصال Phaser جاهز"), null, { timeout: 30000 });
+  await page.waitForFunction(() => {
+    const scene = document.querySelector(".bh-live-battle")?.contentWindow?.__farmStudioBattleHudScene;
+    const cards = scene?.studioHudElementBindings?.filter(element => element.id.startsWith("plant-card-")) || [];
+    return cards.length === 4 && cards.every(card => card.plantTextureKey && card.plantArtworkVisible);
+  }, null, { timeout: 30000 });
+  assert.match(await page.locator(".bh-stage-top b").textContent(), /المرحلة 1/, "returning from Stage 2 must restore the configured Stage 1 preview");
+  assert.equal(await page.locator(".bh-live-battle").count(), 1, "returning to Stage 1 must restore exactly one real Phaser iframe");
+  const restoredSceneState = await page.locator(".bh-live-battle").contentFrame().locator("body").evaluate(() => {
+    const scene = window.__farmStudioBattleHudScene;
+    const cards = Object.entries(scene.plantCardsByType || {}).map(([type, card]) => {
+      const artwork = card.getData("plantArtwork");
+      const name = card.getData("plantName");
+      const cost = card.getData("plantCost");
+      const source = artwork?.texture?.getSourceImage?.();
+      return {
+        type,
+        containerVisible: card.visible,
+        containerAlpha: card.alpha,
+        artwork: { visible: artwork?.visible, alpha: artwork?.alpha, texture: artwork?.texture?.key, textureExists: artwork?.texture?.key ? scene.textures.exists(artwork.texture.key) : false, displayWidth: artwork?.displayWidth, displayHeight: artwork?.displayHeight, sourceWidth: source?.naturalWidth || source?.width || 0, sourceHeight: source?.naturalHeight || source?.height || 0 },
+        name: { visible: name?.visible, alpha: name?.alpha, text: name?.text },
+        cost: { visible: cost?.visible, alpha: cost?.alpha, text: cost?.text }
+      };
+    });
+    return {
+      stage: scene.stageNumber,
+      farmer: { visible: scene.caveman?.visible, alpha: scene.caveman?.alpha, spriteVisible: scene.cavemanVisual?.visible, spriteAlpha: scene.cavemanVisual?.alpha, texture: scene.cavemanVisual?.texture?.key, textureExists: scene.textures.exists(scene.cavemanVisual?.texture?.key || ""), displayWidth: scene.cavemanVisual?.displayWidth, displayHeight: scene.cavemanVisual?.displayHeight, sourceWidth: scene.cavemanVisual?.texture?.getSourceImage?.()?.naturalWidth || 0, sourceHeight: scene.cavemanVisual?.texture?.getSourceImage?.()?.naturalHeight || 0 },
+      energy: { visible: scene.energyValueText?.visible, alpha: scene.energyValueText?.alpha, text: scene.energyValueText?.text },
+      counters: (scene.hudValueTexts || []).map(item => ({ visible: item.visible, alpha: item.alpha, text: item.text })),
+      cards
+    };
+  });
+  process.stdout.write("Restored Stage 1 visual state: " + JSON.stringify(restoredSceneState) + "\\n");
+  assert.equal(restoredSceneState.cards.length, 4, "returning to Stage 1 must restore all four real plant cards: " + JSON.stringify(restoredSceneState));
+  assert.ok(restoredSceneState.cards.every(card => card.containerVisible && card.containerAlpha > 0.5 &&
+    card.artwork.visible && card.artwork.alpha > 0.5 && card.artwork.textureExists &&
+    card.name.visible && card.name.alpha > 0.5 && card.cost.visible && card.cost.alpha > 0.5),
+  "returning to Stage 1 must restore complete visible plant artwork, names, and costs: " + JSON.stringify(restoredSceneState.cards));
+  assert.ok(restoredSceneState.farmer.visible && restoredSceneState.farmer.spriteVisible &&
+    restoredSceneState.farmer.textureExists, "returning to Stage 1 must restore the real farmer sprite: " + JSON.stringify(restoredSceneState.farmer));
+  assert.ok(restoredSceneState.energy.visible && restoredSceneState.energy.text === "150" &&
+    restoredSceneState.counters.every(item => item.visible && item.text),
+  "returning to Stage 1 must restore all live HUD counter labels and values: " + JSON.stringify({ energy: restoredSceneState.energy, counters: restoredSceneState.counters }));
+  // Wait for the iframe renderer to paint the restored objects before capturing pixels.
+  await page.locator(".bh-live-battle").contentFrame().locator("canvas").evaluate(node =>
+    new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  await page.waitForTimeout(500);
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.screenshot({ path: new URL("stage-1-live-phaser-editor-after-stage-switch.png", outputDirectory).pathname, fullPage: false });
+  await page.locator(".bh-live-battle").contentFrame().locator("canvas").screenshot({ path: new URL("stage-1-live-phaser-editor-after-stage-switch-canvas.png", outputDirectory).pathname });
 
   assert.deepEqual(pageErrors, [], "browser reported uncaught JavaScript errors");
   assert.deepEqual(consoleErrors, [], "browser console reported errors while rendering real HUD elements: " + JSON.stringify({ httpErrors, requestFailures }));
+  assert.deepEqual(httpErrors, [], "browser received HTTP error responses: " + JSON.stringify(httpErrors));
+  assert.deepEqual(requestFailures, [], "browser had failed network requests: " + JSON.stringify(requestFailures));
   process.stdout.write("Live Battle HUD browser integration passed: Stage 1 Pumpkin texture/name/cost, energy 150, wave 2/5, defeated 0/8, settings/audio, real Phaser canvas, and screenshots.\n");
 } finally {
   await browser.close();
