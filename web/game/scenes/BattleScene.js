@@ -1686,7 +1686,9 @@ export default class BattleScene extends Scene {
     // Studio toggles it only while an element is being dragged or resized.
     const wasVisible = this.plantingGrid?.active ? this.plantingGrid.visible : false;
     if (this.plantingGrid?.active) this.plantingGrid.clear();
-    else this.plantingGrid = this.add.graphics();
+    else {
+      this.plantingGrid = this.add.graphics().setDepth(9.6).setVisible(false);
+    }
     this.plantingGrid.setDepth(9.6).setVisible(wasVisible);
     // Soft alternating meadow tiles make the playable cells readable while
     // allowing the farm artwork to remain visible underneath every plant.
