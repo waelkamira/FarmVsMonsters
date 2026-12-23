@@ -331,8 +331,9 @@ export function resolveUnifiedAttackRangePx(attack, cellSizePx) {
     throw new RangeError("INVALID_UNIFIED_ATTACK_RANGE_STAGE");
   }
   // Stage 1 is strict same-cell contact. Stages 2–8 allow one through
-  // seven completely empty cells between the occupied monster/plant cells.
-  return stage === 1 ? 1 : stage * cellSizePx + 1;
+  // seven empty cells. Combat passes cellSizePx=1 so range is grid units,
+  // independent of the current mesh's pixel dimensions.
+  return stage === 1 ? cellSizePx * 0.5 : stage * cellSizePx;
 }
 
 export function resolveUnifiedTargetBodyBounds({ characterBounds, centerX, scaleX = 1, fallbackBounds } = {}) {
