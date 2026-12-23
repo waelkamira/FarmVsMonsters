@@ -83,3 +83,9 @@ test("stage restoration diagnostics include real texture dimensions and a comple
  assert.match(script,/sourceWidth: scene\.cavemanVisual/);
  assert.match(script,/requestAnimationFrame\(\(\) => requestAnimationFrame\(resolve\)\)/);
 });
+
+test("stage round-trip captures the actual Phaser canvas separately from the editor page",()=>{
+ const script=readFileSync(new URL("../scripts/test-battle-hud-live-preview.mjs",import.meta.url),"utf8");
+ assert.match(script,/stage-1-live-phaser-editor-after-stage-switch-canvas\.png/);
+ assert.match(script,/\.bh-live-battle"\)\.contentFrame\(\)\.locator\("canvas"\)\.screenshot/);
+});

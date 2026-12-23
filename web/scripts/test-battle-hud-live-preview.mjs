@@ -480,6 +480,7 @@ try {
   await page.waitForTimeout(500);
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.screenshot({ path: new URL("stage-1-live-phaser-editor-after-stage-switch.png", outputDirectory).pathname, fullPage: false });
+  await page.locator(".bh-live-battle").contentFrame().locator("canvas").screenshot({ path: new URL("stage-1-live-phaser-editor-after-stage-switch-canvas.png", outputDirectory).pathname });
 
   assert.deepEqual(pageErrors, [], "browser reported uncaught JavaScript errors");
   assert.deepEqual(consoleErrors, [], "browser console reported errors while rendering real HUD elements: " + JSON.stringify({ httpErrors, requestFailures }));
