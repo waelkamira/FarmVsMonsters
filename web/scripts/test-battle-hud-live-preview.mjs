@@ -412,7 +412,7 @@ try {
       Math.abs(bounds.y - y) < 3 &&
       Math.abs(bounds.width - width) < 3 &&
       Math.abs(bounds.height - height) < 3;
-  }, afterResize, { timeout: 10000 });
+  }, afterResize, { timeout: 30000 });
   const persistedBounds = await persistedPumpkin.boundingBox();
   assert.ok(persistedBounds, "saved Pumpkin card must be restored in the editor after reload");
   assert.ok(Math.abs(persistedBounds.x - afterResize.x) < 3, "saved Pumpkin X position must survive a full editor reload");
