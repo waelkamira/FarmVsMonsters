@@ -39,7 +39,6 @@ import {
   advanceUnifiedCombat,
   createUnifiedCombatState,
   mirrorUnifiedAttackGeometry,
-  resolveUnifiedAttackRangePx,
   resolveUnifiedGridAttackRangeUnits,
   resolveUnifiedCollisionBounds,
   resolveUnifiedEdgeDistance,
