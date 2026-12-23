@@ -16,7 +16,7 @@ const ROWS = calibration.grid.rows;
 export default function BattleGridEditor() {
   const [stage, setStage] = useState(1);
   const [nodes, setNodes] = useState(() => cloneGridNodes(calibration.grid.controlPoints));
-  const [notice, setNotice] = useState("اسحب النقاط الزرقاء لتعديل التقاطعات. استخدم المقبض الأخضر لتحريك الخط، والمقبض البنفسجي لتدويره.");
+  const [notice, setNotice] = useState("حدد خطاً أو نقطة لإظهار أدوات تعديلها.");
   const [invalidReason, setInvalidReason] = useState("");
   const [saved, setSaved] = useState(false);
   const [serverSha, setServerSha] = useState(null);
@@ -260,7 +260,7 @@ export default function BattleGridEditor() {
 
   return <main className="battle-grid-editor" dir="rtl">
     <header className="bge-header">
-      <div><small>FARM VS MONSTERS · STUDIO</small><h1>محرر هندسة شبكة المعركة</h1><p>شبكة حرة 8 × 5 فوق خلفية المرحلة، مع تحريك التقاطعات والخطوط كاملة.</p></div>
+      <div><small>FARM VS MONSTERS · STUDIO</small><h1>محرر هندسة شبكة المعركة</h1><p>حدد العنصر الذي تريد تعديله؛ تظهر أدواته فقط لتبقى الشبكة واضحة.</p></div>
       <div className="bge-actions"><Link href="/studio">العودة إلى Studio</Link><label>المرحلة <select value={stage} onChange={(event) => setStage(Number(event.target.value))}>{Array.from({ length: 100 }, (_, index) => <option key={index + 1} value={index + 1}>المرحلة {index + 1}</option>)}</select></label><button onClick={() => save()} disabled={!validation.valid || saving}>{saving ? "جارٍ الحفظ..." : "حفظ هندسة الشبكة"}</button><label className="bge-upload">تغيير خلفية الشاشة<input type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" onChange={(event) => { uploadBackground(event.target.files?.[0]); event.target.value = ""; }} /></label><button className="secondary" onClick={saveBackgroundDraft} disabled={draftSaving || !backgroundDirty}>{draftSaving ? "جارٍ الحفظ محلياً..." : "حفظ الخلفية محلياً"}</button><button className="secondary" onClick={testBackgroundInGame} disabled={draftSaving}>اختبار الخلفية في اللعبة</button><button className="secondary" onClick={() => setSelection(null)} disabled={!selection}>إلغاء التحديد</button><button className="secondary" onClick={reset}>إلغاء تعديلات الجلسة</button></div>
     </header>
     <div className="bge-layout">
@@ -301,6 +301,7 @@ export default function BattleGridEditor() {
                 </g>;
               })}
               {nodes.map((line, row) => line.map((point, col) => { const active = selection?.type === "point" && selection.row === row && selection.col === col; return <g key={row + "-" + col} className={"bge-point-control" + (active ? " is-selected" : "")} onPointerDown={(event) => startDrag(event, "point", row, col)}>
+                <circle cx={point.x} cy={point.y} r="16" className="bge-point-hit" />
                 <circle cx={point.x} cy={point.y} r={(row === 0 || row === ROWS) && (col === 0 || col === COLUMNS) ? 13 : 7.5} className={(row === 0 || row === ROWS) && (col === 0 || col === COLUMNS) ? "bge-corner-handle" : "bge-point-handle"} />
                 <circle cx={point.x} cy={point.y} r="2.2" className="bge-point-center" />
                 {active && <circle cx={point.x} cy={point.y} r="17" className="bge-selected-point-ring" />}
@@ -315,7 +316,7 @@ export default function BattleGridEditor() {
         <h2>معاينة Phaser الحية</h2>
         <p>هذه المعاينة تستقبل نقاط الشبكة أثناء السحب. الحفظ يكتب الهندسة إلى مصدر بيانات Studio للمرحلة، وتقرأها اللعبة عند تشغيلها.</p>
         <div className="bge-frame"><iframe ref={frameRef} src={"/game?stage=" + stage + "&studioHudPreview=1&studioHudEditor=1"} title="معاينة ساحة المعركة الحية" onLoad={() => publish(nodes)} /></div>
-        <div className="bge-legend"><span><i className="blue" /> نقطة تقاطع قابلة للسحب</span><span><i className="green" /> تحريك خط كامل</span><span><i className="purple" /> تدوير الخط</span><span><i className="orange" /> زاوية الشبكة</span></div>
+        <div className="bge-legend"><span><i className="blue" /> حدد نقطة التقاطع لتعديلها</span><span><i className="green" /> تحريك خط كامل</span><span><i className="purple" /> تدوير الخط</span><span><i className="orange" /> زاوية الشبكة</span></div>
         {saved && <p className="bge-saved">تم حفظ شبكة المرحلة في مصدر Studio.</p>}
       </aside>
     </div>
