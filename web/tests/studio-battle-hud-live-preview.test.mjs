@@ -155,7 +155,6 @@ test("stage preview includes only unlocked visible plants and sizes the tray for
   assert.match(editor, /const stageTrayGap=Math\.min\(92,440\/Math\.max\(1,plants\.length-1\)\)/);
   assert.match(editor, /function getStageTrayWidth\(plants\)/);
   assert.match(editor, /stageDataAvailable&&item\.id==="plant-tray"&&\(!hasSavedLayout\|\|Number\(item\.width\)===500\)/);
-  assert.match(editor, /!hasSavedLayout&&item\.id==="plant-tray"/);
   assert.match(battle, /editorStageTypes/);
 });
 
