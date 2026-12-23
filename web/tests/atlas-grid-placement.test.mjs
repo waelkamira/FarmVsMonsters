@@ -36,6 +36,22 @@ test("monster lane positions reuse calibrated cell-centroid paths without a seco
   assert.ok(Math.abs(centerY - lowerEdgeY) > 5, "test cell must distinguish its centroid from its lower edge");
 });
 
+test("the edited stage mesh is visible over legacy background seams and uses actual per-cell geometry", () => {
+  const drawGrid = battleScene.match(/drawPlantingGrid\\(\\) \\{([\\s\\S]*?)\\n  \\}/)?.[1] || "";
+  assert.match(drawGrid, /setVisible\\(true\\)/);
+  assert.match(drawGrid, /fillStyle\\([^\\n]*0\\.82\\)/);
+  assert.match(drawGrid, /lineStyle\\(3\\.2, 0xc8ff68, 0\\.98\\)/);
+  const gridToWorld = battleScene.match(/gridToWorld\\(col, row, offsetX = 0, offsetY = 0\\) \\{([\\s\\S]*?)\\n  \\}/)?.[1] || "";
+  assert.match(gridToWorld, /Math\\.hypot\\(topRight\\.x - topLeft\\.x, topRight\\.y - topLeft\\.y\\)/);
+  assert.match(gridToWorld, /Math\\.hypot\\(bottomLeft\\.x - topLeft\\.x, bottomLeft\\.y - topLeft\\.y\\)/);
+});
+
+test("a failed stage-grid load blocks publishing and saving fallback calibration", () => {
+  assert.match(battleScene, /if \\(gridLoadError\\) return;/);
+  assert.match(battleScene, /disabled=\\{!validation\\.valid \\|\\| saving \\|\\| Boolean\\(gridLoadError\\)\\}/);
+  assert.match(battleScene, /if \\(gridLoadError\\) \\{ setNotice/);
+});
+
 test("the calibrated planting mesh is hidden during gameplay and can be toggled by the Studio editor", () => {
   const drawGrid = battleScene.match(/drawPlantingGrid\(\) \{([\s\S]*?)\n  \}/)?.[1] || "";
   assert.match(drawGrid, /this\.plantingGrid = this\.add\.graphics\(\)\.setDepth\(9\.6\)\.setVisible\(true\)/);
