@@ -541,3 +541,33 @@ test("destroy with unload false preserves shared audio ownership for a later sce
   firstManager.destroy();
   nextManager.destroy();
 });
+
+
+test("texture and audio assets may share a key and release only their own cache namespace", async () => {
+  const scene = createScene();
+  const manager = new PhaserAssetManager(scene, {
+    manifest: {
+      groups: {
+        artwork: [{ key: "shared-identity", url: "/assets/plants/shared.png", type: "image" }],
+        sounds: [{ key: "shared-identity", url: "/assets/audio/shared.ogg", type: "audio" }]
+      }
+    }
+  });
+
+  await manager.loadGroup("artwork");
+  await manager.loadGroup("sounds");
+
+  assert.equal(scene.textures.exists("shared-identity"), true);
+  assert.equal(scene.cache.audio.exists("shared-identity"), true);
+  assert.equal(scene.load.startCount, 2);
+
+  manager.releaseGroup("artwork");
+  assert.equal(scene.textures.exists("shared-identity"), false);
+  assert.equal(scene.cache.audio.exists("shared-identity"), true);
+
+  manager.releaseGroup("sounds");
+  assert.equal(scene.textures.exists("shared-identity"), false);
+  assert.equal(scene.cache.audio.exists("shared-identity"), false);
+  assert.equal(manager.getStats().referencedAssets, 0);
+  manager.destroy();
+});
