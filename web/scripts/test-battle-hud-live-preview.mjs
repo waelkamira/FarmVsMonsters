@@ -302,15 +302,46 @@ try {
   // The iframe ready handshake can precede its first postMessage layout
   // application. Wait until the real Phaser binding reflects the saved
   // geometry rather than sampling its initial default card dimensions.
-  await page.waitForFunction(({ x, y, width, height }) => {
-    const element = document.querySelector('.bh-object[data-plant-id="p009"]');
-    const bounds = element?.getBoundingClientRect();
-    return bounds &&
-      Math.abs(bounds.x - x) < 3 &&
-      Math.abs(bounds.y - y) < 3 &&
-      Math.abs(bounds.width - width) < 3 &&
-      Math.abs(bounds.height - height) < 3;
-  }, afterResize, { timeout: 10000 });
+  try {
+    await page.waitForFunction(({ x, y, width, height }) => {
+      const element = document.querySelector('.bh-object[data-plant-id="p009"]');
+      const bounds = element?.getBoundingClientRect();
+      return bounds &&
+        Math.abs(bounds.x - x) < 3 &&
+        Math.abs(bounds.y - y) < 3 &&
+        Math.abs(bounds.width - width) < 3 &&
+        Math.abs(bounds.height - height) < 3;
+    }, afterResize, { timeout: 10000 });
+  } catch (error) {
+    const restoreDiagnostic = await page.evaluate(async () => {
+      const element = document.querySelector('.bh-object[data-plant-id="p009"]');
+      const bounds = element?.getBoundingClientRect();
+      const style = element ? { left: element.style.left, top: element.style.top, width: element.style.width, height: element.style.height } : null;
+      const frame = document.querySelector(".bh-live-battle");
+      const draft = await new Promise((resolve) => {
+        const request = indexedDB.open("farm-vs-monsters-studio", 1);
+        request.onerror = () => resolve({ error: request.error?.message || "open failed" });
+        request.onsuccess = () => {
+          const db = request.result;
+          if (!db.objectStoreNames.contains("drafts")) { db.close(); resolve({ error: "draft store missing" }); return; }
+          const get = db.transaction("drafts", "readonly").objectStore("drafts").get("battle-hud");
+          get.onerror = () => { const message = get.error?.message || "read failed"; db.close(); resolve({ error: message }); };
+          get.onsuccess = () => { const payload = get.result?.payload; db.close(); const item = payload?.layouts?.["1"]?.elements?.find((entry) => entry.id === "plant-card-p009"); resolve(item || null); };
+        };
+      });
+      return {
+        bounds: bounds ? { x: bounds.x, y: bounds.y, width: bounds.width, height: bounds.height } : null,
+        style, draft, stageStatus: document.querySelector(".bh-stage-top span")?.textContent || null,
+        notice: document.querySelector(".bh-notice")?.textContent || null,
+        frameSrc: frame?.src || null, frameReadyState: frame?.contentDocument?.readyState || null,
+        plantTexture: element?.dataset.plantTexture || null,
+        bindingsCount: document.querySelectorAll(".bh-object").length
+      };
+    });
+    console.error("Battle HUD draft restore diagnostic", JSON.stringify({ expected: afterResize, actual: restoreDiagnostic, pageErrors, consoleErrors, requestFailures, httpErrors }));
+    await page.screenshot({ path: new URL("stage-1-live-phaser-restore-diagnostic.png", outputDirectory).pathname, fullPage: false }).catch(() => {});
+    throw error;
+  }
   const persistedBounds = await persistedPumpkin.boundingBox();
   assert.ok(persistedBounds, "saved Pumpkin card must be restored in the editor after reload");
   assert.ok(Math.abs(persistedBounds.x - afterResize.x) < 3, "saved Pumpkin X position must survive a full editor reload");
