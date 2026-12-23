@@ -287,6 +287,6 @@ test("uploaded HUD artwork preserves live text labels and values above the repla
 test("uploaded artwork replaces non-text Phaser HUD objects and restores their original visibility", () => {
   assert.match(battle, /Rectangles and other non-text display objects cannot accept a\s+texture directly/);
   assert.match(battle, /scene\.add\.image\(element\.x, element\.y, key\)/);
-  assert.match(battle, /studioArtworkVisibility/);
+  assert.match(battle, /studioArtworkVisibility/);\n  assert.match(battle, /setDisplaySize\\(baseline\\.width, baseline\\.height\\)/);\n  assert.match(battle, /target\\.getData\\("studioArtwork"\\)\\?\\.destroy\\?\\./);
   assert.match(battle, /candidate\.type === "Text" \|\| candidate\.type === "Zone"/);
 });
