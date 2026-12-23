@@ -407,8 +407,9 @@ async function applyStudioBattleHudLayout(scene, overrideLayout = null) {
             target.getData("studioArtwork")?.destroy?.();
             const custom = element.id.startsWith("custom-button-");
             if (custom) {
+              // Replace only the button face. Keep the live label above the
+              // uploaded artwork and retain the existing interactive hit zone.
               target.getData("studioFace")?.setVisible(false);
-              target.getData("studioLabel")?.setVisible(false);
             } else if (element.id.startsWith("plant-card-")) {
               const plantArtwork = target.getData("plantArtwork");
               plantArtwork?.setVisible(false);
@@ -421,7 +422,8 @@ async function applyStudioBattleHudLayout(scene, overrideLayout = null) {
               return;
             } else {
               for (const child of [...(target.list || [])]) {
-                if (child === target.getData("studioHit") || child.type === "Zone") continue;
+                if (child === target.getData("studioHit") || child.type === "Zone" ||
+                    child.type === "Text" || child === scene.energyValueText) continue;
                 if (child.input) child.setAlpha(0);
                 else child.setVisible(false);
               }
