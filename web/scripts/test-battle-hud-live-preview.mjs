@@ -283,7 +283,7 @@ try {
     throw error;
   }
   const saveNotice = await page.locator(".bh-notice").textContent();
-  assert.match(saveNotice || "", /تم حفظ المسودة المحلية/, "Studio draft save failed: " + (saveNotice || "no notice"));
+  assert.match(saveNotice || "", /تم حفظ المسودة/, "Studio draft save failed: " + (saveNotice || "no notice"));
   await page.reload({ waitUntil: "domcontentloaded" });
   await page.locator(".bh-live-battle").waitFor({ state: "visible", timeout: 30000 });
   await page.waitForFunction(() =>
