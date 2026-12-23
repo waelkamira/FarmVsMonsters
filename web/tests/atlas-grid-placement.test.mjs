@@ -68,3 +68,13 @@ test("monster sizePercent is applied once by the runtime profile before lane ren
   assert.match(spawn, /const finalScaleY = profile\.heightScale/);
   assert.doesNotMatch(spawn, /gameScaleFactor|monsterScale \* profile\.(?:width|height)Scale/);
 });
+
+test("gameplay cell polygons and centers use the same live mesh geometry as Studio", () => {
+  assert.match(battleScene, /import \{[^}]*gridCellCenter as getGridCellCenter, gridCellPolygon[^}]*\} from "\.\.\/studio\/battleGridMesh\.mjs"/);
+  const polygonMethod = battleScene.match(/cellPolygon\(col, row\) \{([\s\S]*?)\n  \}/)?.[1] || "";
+  const centerMethod = battleScene.match(/gridCellCenter\(col, row\) \{([\s\S]*?)\n  \}/)?.[1] || "";
+  assert.match(polygonMethod, /return gridCellPolygon\(this\.gridNodes, col, row\)/);
+  assert.match(centerMethod, /return getGridCellCenter\(this\.gridNodes, col, row\)/);
+  assert.match(battleScene, /this\.gridNodes = validateGridNodes\(remoteGridNodes, COLUMNS, LANES\)\.valid/);
+  assert.match(battleScene, /if \(this\.pointInPolygon\(x, y, this\.cellPolygon\(col, row\)\)\) return \{ col, row \}/);
+});

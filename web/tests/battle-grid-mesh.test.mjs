@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import calibration from "../game/data/farm-grid-calibration.json" with { type: "json" };
-import { cloneGridNodes, gridCellCenter, validateGridNodes } from "../game/studio/battleGridMesh.mjs";
+import { cloneGridNodes, gridCellCenter, gridCellPolygon, validateGridNodes } from "../game/studio/battleGridMesh.mjs";
 
 test("accepts the authored 8x5 freeform calibration mesh", () => {
   assert.deepEqual(validateGridNodes(calibration.grid.controlPoints), { valid: true, reason: "" });
@@ -31,4 +31,15 @@ test("clones mesh coordinates without sharing point objects", () => {
   const copy = cloneGridNodes(calibration.grid.controlPoints);
   copy[0][0].x += 10;
   assert.notEqual(copy[0][0].x, calibration.grid.controlPoints[0][0].x);
+});
+
+test("derives every planting-cell quadrilateral from the current edited grid lines", () => {
+  const nodes = cloneGridNodes(calibration.grid.controlPoints);
+  nodes[2][3] = { x: nodes[2][3].x + 7, y: nodes[2][3].y + 11 };
+  const polygon = gridCellPolygon(nodes, 2, 1);
+  assert.deepEqual(polygon, [nodes[1][2], nodes[1][3], nodes[2][3], nodes[2][2]]);
+  assert.equal(polygon[2].x, calibration.grid.controlPoints[2][3].x + 7);
+  assert.equal(polygon[2].y, calibration.grid.controlPoints[2][3].y + 11);
+  assert.equal(gridCellPolygon(nodes, 3, 1)[3], nodes[2][3]);
+  assert.equal(gridCellPolygon(nodes, 2, 2)[1], nodes[2][3]);
 });
