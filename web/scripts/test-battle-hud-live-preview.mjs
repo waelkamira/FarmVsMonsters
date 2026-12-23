@@ -84,16 +84,18 @@ try {
         : { version: 1, assets: registry.assets };
     return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(payload) });
   });
-  await page.route(/\/api\/studio\/battle-hud\?stage=1(?:&|$)/, (route) =>
-    route.fulfill({
+  await page.route("**/api/studio/battle-hud?stage=*", (route) => {
+    const stage = Number(new URL(route.request().url()).searchParams.get("stage")) || 1;
+    return route.fulfill({
       status: 200,
       contentType: "application/json",
       body: JSON.stringify({
         headSha: "visual-regression-fixture",
-        layout: { version: 1, stage: 1, canvas: { width: 1120, height: 680 }, background: "", elements: [] },
+        layout: { version: 1, stage, canvas: { width: 1120, height: 680 }, background: "", elements: [] },
         layouts: {}
       })
-    }));
+    });
+  });
   await page.route("**/assets/studio-plant-catalog.json", (route) =>
     route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(publishedPlants) }));
   await page.route("**/assets/studio-monster-catalog.json", (route) =>
@@ -244,7 +246,27 @@ try {
   await page.getByRole("button", { name: "معاينة بدون علامات التحرير" }).click();
   await page.waitForTimeout(300);
   assert.equal(await page.locator(".bh-object").count(), 0, "clean preview must remove editor hit areas and show the actual Phaser HUD");
+  const liveFrame = page.locator(".bh-live-battle");
+  assert.equal(await liveFrame.evaluate((node) => getComputedStyle(node).pointerEvents), "auto", "clean preview must route pointer input to the real Phaser iframe");
+  const liveCanvas = liveFrame.contentFrame().locator("canvas");
+  const liveCanvasBounds = await liveCanvas.boundingBox();
+  assert.ok(liveCanvasBounds?.width > 0, "the real Phaser canvas must have measurable preview bounds");
+  const previewScale = liveCanvasBounds.width / 1120;
+  await liveCanvas.evaluate((node) => { window.__hudCanvasPointerDowns = 0; node.addEventListener("pointerdown", () => { window.__hudCanvasPointerDowns += 1; }); });
+  await liveCanvas.click({ position: { x: 1060 * previewScale, y: 30 * previewScale } });
+  assert.equal(await liveCanvas.evaluate(() => window.__hudCanvasPointerDowns), 1, "the real Phaser canvas must receive settings-menu clicks in clean preview");
+  await liveCanvas.click({ position: { x: 1073 * previewScale, y: 17 * previewScale } });
+  assert.equal(await liveCanvas.evaluate(() => window.__hudCanvasPointerDowns), 2, "the real Phaser canvas must receive audio-control clicks in clean preview");
+  await page.waitForTimeout(250);
   await page.screenshot({ path: new URL("stage-1-live-phaser-editor-clean-preview.png", outputDirectory).pathname, fullPage: false });
+
+  // Switching stages must reload the actual Phaser scene for the selected stage.
+  await page.locator(".bh-toolbar select").selectOption("2");
+  await page.waitForFunction(() => document.querySelector(".bh-live-battle")?.dataset.stage === "2", null, { timeout: 10000 });
+  await page.waitForFunction(() => document.querySelector(".bh-live-battle")?.dataset.stage === "2", null, { timeout: 10000 });
+  assert.match(await page.locator(".bh-live-battle").getAttribute("src"), /stage=2/, "the live Phaser iframe must navigate to the selected stage");
+  assert.match(await page.locator(".bh-stage-top b").textContent(), /المرحلة 2/, "the editor heading must reflect the selected stage");
+  await page.screenshot({ path: new URL("stage-2-live-phaser-editor-preview.png", outputDirectory).pathname, fullPage: false });
 
   assert.deepEqual(pageErrors, [], "browser reported uncaught JavaScript errors");
   assert.deepEqual(consoleErrors, [], "browser console reported errors while rendering real HUD elements: " + JSON.stringify({ httpErrors, requestFailures }));

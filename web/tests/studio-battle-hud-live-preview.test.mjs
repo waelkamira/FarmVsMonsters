@@ -25,7 +25,7 @@ test("stage background fills the game canvas and battlefield guide no longer mov
   assert.doesNotMatch(battle, /battlefield:\s*\[scene\.farmBackground\]/);
 });
 test("the editor shows the actual Phaser stage and updates its live layout without symbolic stand-ins", () => {
-  assert.match(editor, /className="bh-live-battle"/);
+  assert.match(editor, /className=\{"bh-live-battle"/);
   assert.match(editor, /studioHudPreview=1/);
   assert.match(editor, /farm-studio-battle-hud-layout/);
   assert.match(editor, /H=680/);
