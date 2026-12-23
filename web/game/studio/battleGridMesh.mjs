@@ -71,7 +71,7 @@ export function resolveGridCellFromBoardCoordinates(
   columns = 8,
   rows = 5,
   previousCell = null,
-  boundaryEpsilon = 0.0005
+  boundaryEpsilon = 0.005
 ) {
   const u = Number(coordinates?.u);
   const v = Number(coordinates?.v);
