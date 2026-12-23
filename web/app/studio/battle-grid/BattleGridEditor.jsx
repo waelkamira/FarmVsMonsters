@@ -119,7 +119,7 @@ export default function BattleGridEditor() {
         <div className="bge-stage-title"><strong>معاينة الخلفية والشبكة · المرحلة {stage}</strong><span>الأزرق: نقطة تقاطع · الأصفر: تحريك خط · البرتقالي: زاوية</span></div>
         <div className="bge-canvas-wrap">
           <div className="bge-canvas">
-            <img className="bge-background" src="/calibration/farm-grid-reference.png" alt="خلفية ساحة المزرعة المرجعية" draggable="false" />
+            <img className="bge-background" src="/assets/backgrounds/farm-battlefield-clean.svg" alt="خلفية ساحة المزرعة المرجعية" draggable="false" />
             <svg ref={svgRef} viewBox={`0 0 ${WIDTH} ${HEIGHT}`} preserveAspectRatio="none" onPointerMove={moveDrag} onPointerUp={stopDrag} onPointerCancel={stopDrag} onLostPointerCapture={stopDrag}>
               {lines.map((line) => <polyline key={line.kind + "-" + (line.row ?? line.col)} points={line.points.map((point) => point.x + "," + point.y).join(" ")} className="bge-grid-line" />)}
               {lines.map((line) => {
