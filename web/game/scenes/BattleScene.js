@@ -531,7 +531,6 @@ export default class BattleScene extends Scene {
     this.load.image("hud-settings-button", "/assets/items/ui/Round wooden settings button with golden gear.png");
     this.load.image("hud-speed-button", "/assets/items/ui/Round wooden speed button with fast-forward symbol.png");
     this.load.image("hud-health-icon", "/assets/items/ui/Cute farm-house health icon.png");
-    this.load.image("battle-hud-loadout", "/assets/battle-hud/loadout-dock.svg");
     this.load.image("battle-hud-card-ready", "/assets/battle-hud/plant-card-ready.svg");
     this.load.image("battle-hud-card-selected", "/assets/battle-hud/plant-card-selected.svg");
     this.load.image("battle-hud-card-locked", "/assets/battle-hud/plant-card-locked.svg");
