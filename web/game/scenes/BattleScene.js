@@ -136,7 +136,7 @@ async function applyStudioBattleHudLayout(scene, overrideLayout = null) {
         const candidate = event.data.controlPoints;
         if (!validateGridNodes(candidate, COLUMNS, LANES).valid) return;
         scene.gridNodes = candidate.map((line) => line.map((point) => ({ x: Number(point.x), y: Number(point.y) })));
-        scene.laneYs = Array.from({ length: LANES }, (_, row) => scene.gridCellCenter(0, row).y);
+        scene.laneYs = Array.from({ length: LANES }, (_, row) => Array.from({ length: COLUMNS }, (_, col) => scene.gridCellCenter(col, row).y).reduce((sum, y) => sum + y, 0) / COLUMNS);
         scene.drawPlantingGrid();
         scene.plants?.forEach((plant) => {
           if (!Number.isInteger(plant.col) || !Number.isInteger(plant.row) || !plant.view?.active) return;
@@ -1389,7 +1389,7 @@ export default class BattleScene extends Scene {
     this.farmerFootstepCooldownMs = 0;
     this.nextProjectileAim = "head";
     this.collectingEnergyToken = false;
-    this.laneYs = Array.from({ length: LANES }, (_, row) => this.gridCellCenter(0, row).y);
+    this.laneYs = Array.from({ length: LANES }, (_, row) => Array.from({ length: COLUMNS }, (_, col) => this.gridCellCenter(col, row).y).reduce((sum, y) => sum + y, 0) / COLUMNS);
     this.emergencyMode = false;
     this.hasPlantedDefender = false;
     this.facing = 1;
