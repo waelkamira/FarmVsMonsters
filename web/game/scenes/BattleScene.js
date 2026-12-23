@@ -369,6 +369,9 @@ async function applyStudioBattleHudLayout(scene, overrideLayout = null) {
               });
             } else if (originalArtwork.textureKey && target.setTexture) {
               target.setTexture(originalArtwork.textureKey, originalArtwork.frame);
+              target.setVisible(originalArtwork.visible !== false).setAlpha(originalArtwork.alpha ?? 1);
+            } else if (originalArtwork.visible != null) {
+              target.setVisible(originalArtwork.visible).setAlpha(originalArtwork.alpha ?? 1);
             }
             target.setData("studioOriginalArtworkState", null);
           }
@@ -398,7 +401,12 @@ async function applyStudioBattleHudLayout(scene, overrideLayout = null) {
         if (!target.getData("studioOriginalArtworkState")) {
           const originalArtwork = target.type === "Container"
             ? { children: (target.list || []).map(child => ({ child, visible: child.visible, alpha: child.alpha })) }
-            : { textureKey: target.texture?.key, frame: target.frame?.name };
+            : {
+              textureKey: target.texture?.key,
+              frame: target.frame?.name,
+              visible: target.visible,
+              alpha: target.alpha
+            };
           target.setData("studioOriginalArtworkState", originalArtwork);
         }
         const applyTexture = () => {
@@ -431,7 +439,18 @@ async function applyStudioBattleHudLayout(scene, overrideLayout = null) {
             const image = scene.add.image(0, 0, key).setDisplaySize(element.width, element.height);
             target.addAt(image, 0);
             target.setData("studioArtwork", image);
-          } else if (target.setTexture) target.setTexture(key).setDisplaySize(element.width, element.height);
+          } else if (target.setTexture) {
+            target.setTexture(key).setDisplaySize(element.width, element.height);
+          } else {
+            // Rectangles and other non-text display objects cannot accept a
+            // texture directly. Replace their visual layer with a Phaser image
+            // while keeping the separate live text and input targets intact.
+            const image = scene.add.image(element.x, element.y, key)
+              .setDisplaySize(element.width, element.height)
+              .setDepth((Number(element.z) || 0) + 49.5);
+            target.setVisible(false);
+            target.setData("studioArtwork", image);
+          }
         };
         if (scene.textures.exists(key)) applyTexture();
         else if (element.asset.startsWith("data:image/")) { scene.textures.once("add", (addedKey, texture) => { if ((texture?.key || addedKey) === key) applyTexture(); }); scene.textures.addBase64(key, element.asset); }
