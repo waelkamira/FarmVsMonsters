@@ -12,7 +12,7 @@ test("the editor shows the live game instead of a symbolic battlefield guide",()
  assert.match(editor,/className=\{"bh-live-battle"/);
  assert.doesNotMatch(editor,/bh-battlefield-guide|مساحة المعركة · حدود إرشادية فقط/);
  assert.match(css,/\.bh-object\.bh-hit-target/);
- assert.match(css,/\.bh-object\.bh-preview-mode\{border-color:transparent!important;background:transparent!important/);
+ assert.match(css,/\.bh-object\.bh-hit-target\.bh-preview-mode\{pointer-events:none!important;border-color:transparent!important;background:transparent!important/);
 });
 
 test("clean preview opens and closes the real settings and audio controls inside the editor",()=>{
