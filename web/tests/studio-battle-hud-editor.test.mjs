@@ -49,5 +49,5 @@ test("audio is only exposed inside the settings control and legacy standalone au
  assert.match(editor,/const isLegacyStandaloneAudio=id=>id==="audio"\|\|id\.startsWith\("audio-"\)/);
  assert.match(editor,/item\.id!=="battlefield"&&!isLegacyStandaloneAudio\(item\.id\)/);
  assert.ok(editor.includes("const mergedLayouts=Object.fromEntries(Object.entries(mergedLayoutsRaw)"));
- assert.ok(editor.includes("filter(item=>!isLegacyStandaloneAudio(item.id))"));
+ assert.ok(editor.includes("filter(item=>item.id!==\\\"plant-tray\\\"&&!isLegacyStandaloneAudio(item.id))"));
 });
