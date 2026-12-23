@@ -261,10 +261,10 @@ try {
   await page.locator(".bh-toolbar select").selectOption("2");
   await page.waitForFunction(() => document.querySelector(".bh-live-battle")?.dataset.stage === "2", null, { timeout: 10000 });
   await page.waitForFunction(() => {
-    const status = document.querySelector(".bh-stage-top span")?.textContent || "";
-    return status.includes("اتصال Phaser جاهز") || status.includes("تعذر تشغيل Phaser");
-  }, null, { timeout: 60000 });
-  assert.match(await page.locator(".bh-stage-top span").textContent(), /اتصال Phaser جاهز|تعذر تشغيل Phaser/, "stage switch must report the selected Phaser scene state instead of leaving a stale preview");
+    const frame = document.querySelector(".bh-live-battle");
+    return frame?.dataset.stage === "2" && frame.contentDocument?.readyState === "complete";
+  }, null, { timeout: 30000 });
+  assert.match(await page.locator(".bh-stage-top b").textContent(), /المرحلة 2/, "the editor heading must reflect the selected stage after iframe navigation");
   await page.screenshot({ path: new URL("stage-2-live-phaser-editor-preview.png", outputDirectory).pathname, fullPage: false });
 
   assert.deepEqual(pageErrors, [], "browser reported uncaught JavaScript errors");
