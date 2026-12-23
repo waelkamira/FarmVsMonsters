@@ -89,3 +89,9 @@ test("stage round-trip captures the actual Phaser canvas separately from the edi
  assert.match(script,/stage-1-live-phaser-editor-after-stage-switch-canvas\.png/);
  assert.match(script,/\.bh-live-battle"\)\.contentFrame\(\)\.locator\("canvas"\)\.screenshot/);
 });
+
+test("selected and hovered HUD elements use outline-only overlays without obscuring live artwork",()=>{
+ assert.match(css,/\.bh-object\.bh-hit-target:hover\{[^}]*background:transparent!important;box-shadow:none!important/);
+ assert.match(css,/\.bh-object\.bh-hit-target\.selected\{[^}]*background:transparent!important;box-shadow:none!important;filter:none!important;backdrop-filter:none!important/);
+ assert.match(css,/\.bh-object\.bh-hit-target\.bh-preview-mode\{pointer-events:none!important;border-color:transparent!important;background:transparent!important;box-shadow:none!important/);
+});
