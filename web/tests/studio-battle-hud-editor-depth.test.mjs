@@ -17,6 +17,9 @@ test("Studio shows the alignment grid only while a real Phaser element is being 
   assert.match(editor, /type:"farm-studio-battle-hud-editor-grid",stage,visible:true/);
   assert.match(editor, /type:"farm-studio-battle-hud-editor-grid",stage,visible:false/);
   assert.match(editor, /onPointerDown=\{ev=>pointerDown\(ev,e,"resize"\)\}/);
+  const layoutEffect = editor.slice(editor.indexOf('type:"farm-studio-battle-hud-layout"'), editor.indexOf("const boundElementById"));
+  assert.doesNotMatch(layoutEffect, /farm-studio-battle-hud-editor-grid/);
+  assert.match(editor, /\},\[battleFrameReady,stage,battleFrameAttempt\]\)/);
 });
 
 test("editor-only instruction and empty message panels do not leak into the live preview", () => {
