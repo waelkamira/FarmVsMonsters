@@ -695,12 +695,14 @@ test("a mirrored direct attack uses mirrored geometry without changing its damag
 
 
 test("eight melee range stages represent zero through seven empty grid cells", () => {
-  assert.equal(resolveUnifiedAttackRangePx(makeAttack({ rangeStage: 1 }), 160), 1);
-  assert.equal(resolveUnifiedAttackRangePx(makeAttack({ rangeStage: 2 }), 160), 321, "one empty cell between occupied cells");
-  assert.equal(resolveUnifiedAttackRangePx(makeAttack({ rangeStage: 4 }), 160), 641);
-  assert.equal(resolveUnifiedAttackRangePx(makeAttack({ rangeStage: 7 }), 160), 1121);
-  assert.equal(resolveUnifiedAttackRangePx(makeAttack({ rangeStage: 8 }), 160), 1281, "seven empty cells");
-  assert.equal(resolveUnifiedAttackRangePx(makeAttack({ rangeStage: 8, means: "projectile" }), 160), 1281, "projectile attacks use the same seven-empty-cell range");
+  assert.equal(resolveUnifiedAttackRangePx(makeAttack({ rangeStage: 1 }), 160), 80, "stage 1 remains restricted to the same occupied cell");
+  assert.equal(resolveUnifiedAttackRangePx(makeAttack({ rangeStage: 1 }), 1), 0.5, "normalized grid units avoid pixel-size assumptions");
+  assert.equal(resolveUnifiedAttackRangePx(makeAttack({ rangeStage: 2 }), 1), 2, "one empty cell is represented by a two-column delta");
+  assert.equal(resolveUnifiedAttackRangePx(makeAttack({ rangeStage: 2 }), 160), 320, "one empty cell between occupied cells");
+  assert.equal(resolveUnifiedAttackRangePx(makeAttack({ rangeStage: 4 }), 160), 640);
+  assert.equal(resolveUnifiedAttackRangePx(makeAttack({ rangeStage: 7 }), 160), 1120);
+  assert.equal(resolveUnifiedAttackRangePx(makeAttack({ rangeStage: 8 }), 160), 1280, "seven empty cells");
+  assert.equal(resolveUnifiedAttackRangePx(makeAttack({ rangeStage: 8, means: "projectile" }), 160), 1280, "projectile attacks use the same seven-empty-cell range");
   assert.equal(resolveUnifiedAttackRangePx(makeAttack(), 160), 65, "legacy pixel ranges remain compatible");
   assert.throws(() => resolveUnifiedAttackRangePx(makeAttack({ rangeStage: 2 }), 0), /INVALID_UNIFIED_ATTACK_RANGE_STAGE/);
 
@@ -722,7 +724,7 @@ test("eight melee range stages represent zero through seven empty grid cells", (
 test("projectiles use the same eight grid-distance stages as direct attacks", () => {
   assert.doesNotThrow(() => validateUnifiedCombatProfile(makeProfile([makeAttack({ rangeStage: 8 })])));
   assert.doesNotThrow(() => validateUnifiedCombatProfile(makeProfile([makeAttack({ rangeStage: 2, means: "projectile", projectile: { id: "shot" } })])));
-  assert.equal(resolveUnifiedAttackRangePx(makeAttack({ rangeStage: 2, means: "projectile" }), 160), 321);
+  assert.equal(resolveUnifiedAttackRangePx(makeAttack({ rangeStage: 2, means: "projectile" }), 160), 320);
 });
 
 
