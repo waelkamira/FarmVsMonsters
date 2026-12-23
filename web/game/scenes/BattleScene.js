@@ -6245,8 +6245,8 @@ export default class BattleScene extends Scene {
     if (!profile || !monster?.alive || !monster.view?.active) return;
     const state = monster.unifiedCombatState || (monster.unifiedCombatState = createUnifiedCombatState());
     const frameMetrics = this.getUnifiedMonsterFrameMetrics(monster);
-    // localX is measured in calibrated board-pixel coordinates; derive one
-    // actual grid-cell width at this lane position for the authored range stages.
+    // Pixel-to-lane conversion is used only for sprite collision bounds.
+    // Authored attack range is resolved separately from calibrated grid cells.
     const lanePixelStep = Math.max(0.01, Math.abs(
       this.monsterLanePoint(monster.localX + 1, monster.row).x - this.monsterLanePoint(monster.localX, monster.row).x
     ));
