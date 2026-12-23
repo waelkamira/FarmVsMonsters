@@ -147,6 +147,7 @@ async function applyStudioBattleHudLayout(scene, overrideLayout = null) {
         });
         scene.monsters?.forEach((monster) => {
           if (!Number.isInteger(monster.row) || !Number.isFinite(monster.localX) || !monster.view?.active) return;
+          monster.combatGridCell = null;
           const anchor = scene.monsterLanePoint(monster.localX, monster.row);
           monster.x = anchor.x;
           monster.y = anchor.y;
