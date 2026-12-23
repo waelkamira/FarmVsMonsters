@@ -1,5 +1,6 @@
 import { validateUnifiedCombatProfile } from "../rules/unifiedCombatEngine.mjs";
 import { normalizeStudioMonsterProjectile } from "./monsterProfiles.mjs";
+import { plantRangeToAttackRangeStage } from "./attackRangeCells.mjs";
 
 export function createDefaultUnifiedMonsterCombatProfile(asset = {}, options = {}) {
   const id = String(asset.id || "monster-id");
@@ -73,9 +74,13 @@ export function createDefaultUnifiedMonsterCombatProfile(asset = {}, options = {
     const maxRange = isProjectile
       ? Math.max(1, hasExplicitProjectileRange ? Number(rawProjectileRange) : 1)
       : Math.max(1, Number(raw.maxRange) || Number(raw.range) || 65);
+    // Preserve legacy authored projectile distances as grid-cell stages.
+    // An explicit Studio rangeStage always takes precedence.
     const rangeStage = hasExplicitRangeStage
       ? Math.max(1, Math.min(8, Math.floor(Number(raw.rangeStage))))
-      : 1;
+      : isProjectile && hasExplicitProjectileRange
+        ? plantRangeToAttackRangeStage(Number(rawProjectileRange))
+        : 1;
     const rawDamage = Number(raw.damage);
     const rawDamageMultiplier = Number(raw.damageMultiplier);
     const clip = {
@@ -124,14 +129,16 @@ export function createDefaultUnifiedMonsterCombatProfile(asset = {}, options = {
   const defaultProjectileRange = hasExplicitDefaultProjectileRange
     ? Math.max(1, Number(asset.combat.projectileRange))
     : 1;
-  const defaultProjectileRangeStage = 1;
+  const defaultProjectileRangeStage = hasExplicitDefaultProjectileRange
+    ? plantRangeToAttackRangeStage(defaultProjectileRange)
+    : 1;
   if (asset.combat?.mode === "projectile" && hasSavedProjectile &&
       !configuredAttacks.some((attack) => attack.means === "projectile")) {
     configuredAttacks.push({
       id: "primary-projectile",
       atlasAnimation: attackAnimationName,
       enabled: true,
-      range: defaultProjectileRangeStage === 1 ? "close" : "long",
+      range: defaultProjectileRangeStage === 1 ? "close" : defaultProjectileRangeStage <= 4 ? "medium" : "long",
       rangeStage: defaultProjectileRangeStage,
       means: "projectile",
       minRange: 0,

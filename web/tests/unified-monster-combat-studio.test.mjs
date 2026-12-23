@@ -89,9 +89,25 @@ test("legacy Studio monster melee and projectile settings migrate into the unifi
   assert.equal(meleeAndProjectile.attacks[0].damage, 60);
   assert.equal(meleeAndProjectile.attacks[0].cooldownMs, 900);
   assert.equal(meleeAndProjectile.attacks[1].means, "projectile");
-  assert.equal(meleeAndProjectile.attacks[1].rangeStage, 1, "an implicit projectile attack defaults to contact range");
+  assert.equal(meleeAndProjectile.attacks[1].rangeStage, 6, "legacy 760px projectile range migrates to six cell stages");
   assert.equal(meleeAndProjectile.attacks[1].maxRange, 760);
   assert.equal(meleeAndProjectile.attacks[1].projectile.key, "studio-projectile-shared-shot");
+});
+
+test("legacy projectile pixel ranges migrate to grid-cell stages unless a stage is explicitly authored", () => {
+  const legacy = createDefaultUnifiedMonsterCombatProfile({
+    ...monster,
+    combat: { mode: "projectile", projectileRange: 500, projectile: { id: "shot-id", path: "/assets/projectiles/shot.webp" } },
+    projectileTextureKey: "studio-projectile-shot"
+  });
+  assert.equal(legacy.attacks[0].rangeStage, 4);
+  const explicit = createDefaultUnifiedMonsterCombatProfile({
+    ...monster,
+    combat: { mode: "projectile", projectile: { id: "shot-id", path: "/assets/projectiles/shot.webp" } },
+    projectileTextureKey: "studio-projectile-shot",
+    monsterBehavior: { attacks: [{ id: "authored-stage", kind: "projectile", rangeStage: 2, projectile: { range: 760 } }] }
+  });
+  assert.equal(explicit.attacks[0].rangeStage, 2, "the Studio cell selector takes precedence over legacy pixel distance");
 });
 
 test("a projectile monster with no explicit attack list defaults to contact range", () => {
