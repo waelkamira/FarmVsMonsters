@@ -138,16 +138,20 @@ async function applyStudioBattleHudLayout(scene, overrideLayout = null) {
         scene.gridNodes = candidate.map((line) => line.map((point) => ({ x: Number(point.x), y: Number(point.y) })));
         scene.laneYs = Array.from({ length: LANES }, (_, row) => scene.gridCellCenter(0, row).y);
         scene.drawPlantingGrid();
-        if (event.data.persist === true) {
-          scene.plants?.forEach((plant) => {
-            if (Number.isInteger(plant.col) && Number.isInteger(plant.row) && plant.sprite?.active) {
-              const anchor = scene.plantingCellCenter(plant.col, plant.row);
-              plant.x = anchor.x;
-              plant.y = anchor.y;
-              plant.view?.setPosition(anchor.x, anchor.y);
-            }
-          });
-        }
+        scene.plants?.forEach((plant) => {
+          if (!Number.isInteger(plant.col) || !Number.isInteger(plant.row) || !plant.view?.active) return;
+          const anchor = scene.plantingCellCenter(plant.col, plant.row);
+          plant.x = anchor.x;
+          plant.y = anchor.y;
+          plant.view.setPosition(anchor.x, anchor.y);
+        });
+        scene.monsters?.forEach((monster) => {
+          if (!Number.isInteger(monster.row) || !Number.isFinite(monster.localX) || !monster.view?.active) return;
+          const anchor = scene.monsterLanePoint(monster.localX, monster.row);
+          monster.x = anchor.x;
+          monster.y = anchor.y;
+          monster.view.setPosition(anchor.x, anchor.y + (monster.statusEffectModifiers?.verticalOffset || 0));
+        });
       };
       window.addEventListener("message", meshHandler);
       scene.studioBattleGridMessageHandler = meshHandler;
