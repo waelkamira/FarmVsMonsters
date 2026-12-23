@@ -1650,21 +1650,18 @@ export default class BattleScene extends Scene {
   }
 
   lanePoint(localX, row) {
-    // Map the normalized board coordinate onto this row's actual left/right
-    // boundaries, then interpolate through the real cell centroids. This keeps
-    // monster paths aligned with arbitrarily spaced freeform mesh columns.
+    // localX is a logical board coordinate: each column keeps its identity
+    // while the actual cell-centroid positions may be irregular. Interpolate
+    // between adjacent real centroids rather than assuming equal screen widths.
     const safeRow = PhaserMath.Clamp(Math.floor(row), 0, LANES - 1);
     const u = (localX + this.gridWidth / 2) / this.gridWidth;
-    const leftEdge = this.gridNodes[safeRow][0].x;
-    const rightEdge = this.gridNodes[safeRow][COLUMNS].x;
-    const targetX = PhaserMath.Linear(leftEdge, rightEdge, u);
-    const centers = Array.from({ length: COLUMNS }, (_, col) => this.gridCellCenter(col, safeRow));
-    let aCol = 0;
-    while (aCol < COLUMNS - 2 && targetX > centers[aCol + 1].x) aCol += 1;
-    const a = centers[aCol];
-    const b = centers[aCol + 1];
-    const span = b.x - a.x;
-    const blend = Math.abs(span) > 0.0001 ? (targetX - a.x) / span : 0;
+    const centerIndex = u * COLUMNS - 0.5;
+    const leftCol = Math.floor(centerIndex);
+    const aCol = PhaserMath.Clamp(leftCol, 0, COLUMNS - 2);
+    const bCol = aCol + 1;
+    const blend = centerIndex - aCol;
+    const a = this.gridCellCenter(aCol, safeRow);
+    const b = this.gridCellCenter(bCol, safeRow);
     return {
       x: PhaserMath.Linear(a.x, b.x, blend),
       y: PhaserMath.Linear(a.y, b.y, blend),
