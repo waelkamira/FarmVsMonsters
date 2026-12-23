@@ -803,6 +803,12 @@ export default class BattleScene extends Scene {
     const studioTestParams = new URLSearchParams(window.location.search);
     this.isStudioPlaytest = studioTestParams.get("studioPlaytest") === "1";
     this.isStudioHudEditorPreview = studioTestParams.get("studioHudEditor") === "1";
+    if (this.isStudioHudEditorPreview && typeof window !== "undefined") {
+      window.__farmStudioBattleHudScene = this;
+      this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+        if (window.__farmStudioBattleHudScene === this) delete window.__farmStudioBattleHudScene;
+      });
+    }
     this.studioTestTarget = resolveStudioTestTarget(studioTestParams);
     this.studioTestType = this.studioTestTarget.type;
     this.studioTestId = this.studioTestTarget.assetId;
