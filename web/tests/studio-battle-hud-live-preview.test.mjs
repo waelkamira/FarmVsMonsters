@@ -153,7 +153,8 @@ test("plant card artwork replacement respects the card's single resize transform
 test("stage preview includes only unlocked visible plants and sizes the tray for the real roster", () => {
   assert.match(editor, /item\.visible!==false&&item\.enabled!==false&&item\.unlocked!==false/);
   assert.match(editor, /const stageTrayGap=Math\.min\(92,440\/Math\.max\(1,plants\.length-1\)\)/);
-  assert.match(editor, /const stageTrayWidth=Math\.max\(380,Math\.max\(0,plants\.length-1\)\*stageTrayGap\+104\)/);
+  assert.match(editor, /function getStageTrayWidth\(plants\)/);
+  assert.match(editor, /stageDataAvailable&&item\.id==="plant-tray"&&\(!hasSavedLayout\|\|Number\(item\.width\)===500\)/);
   assert.match(editor, /!hasSavedLayout&&item\.id==="plant-tray"/);
   assert.match(battle, /editorStageTypes/);
 });
