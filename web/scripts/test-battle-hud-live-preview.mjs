@@ -435,13 +435,40 @@ try {
   }, null, { timeout: 30000 });
   assert.match(await page.locator(".bh-stage-top b").textContent(), /المرحلة 1/, "returning from Stage 2 must restore the configured Stage 1 preview");
   assert.equal(await page.locator(".bh-live-battle").count(), 1, "returning to Stage 1 must restore exactly one real Phaser iframe");
-  const restoredPlantCards = await page.locator(".bh-live-battle").contentFrame().locator("body").evaluate(() => {
+  const restoredSceneState = await page.locator(".bh-live-battle").contentFrame().locator("body").evaluate(() => {
     const scene = window.__farmStudioBattleHudScene;
-    return scene.studioHudElementBindings.filter(element => element.id.startsWith("plant-card-"))
-      .map(element => ({ id: element.id, texture: element.plantTextureKey, visible: element.plantArtworkVisible }));
+    const cards = Object.entries(scene.plantCardsByType || {}).map(([type, card]) => {
+      const artwork = card.getData("plantArtwork");
+      const name = card.getData("plantName");
+      const cost = card.getData("plantCost");
+      return {
+        type,
+        containerVisible: card.visible,
+        containerAlpha: card.alpha,
+        artwork: { visible: artwork?.visible, alpha: artwork?.alpha, texture: artwork?.texture?.key, textureExists: artwork?.texture?.key ? scene.textures.exists(artwork.texture.key) : false },
+        name: { visible: name?.visible, alpha: name?.alpha, text: name?.text },
+        cost: { visible: cost?.visible, alpha: cost?.alpha, text: cost?.text }
+      };
+    });
+    return {
+      stage: scene.stageNumber,
+      farmer: { visible: scene.caveman?.visible, alpha: scene.caveman?.alpha, spriteVisible: scene.cavemanVisual?.visible, texture: scene.cavemanVisual?.texture?.key, textureExists: scene.textures.exists(scene.cavemanVisual?.texture?.key || "") },
+      energy: { visible: scene.energyValueText?.visible, alpha: scene.energyValueText?.alpha, text: scene.energyValueText?.text },
+      counters: (scene.hudValueTexts || []).map(item => ({ visible: item.visible, alpha: item.alpha, text: item.text })),
+      cards
+    };
   });
-  assert.equal(restoredPlantCards.length, 4, "returning to Stage 1 must restore all four real plant cards");
-  assert.ok(restoredPlantCards.every(card => card.texture && card.visible), "returning to Stage 1 must restore every plant texture, not just empty card frames");
+  process.stdout.write("Restored Stage 1 visual state: " + JSON.stringify(restoredSceneState) + "\\n");
+  assert.equal(restoredSceneState.cards.length, 4, "returning to Stage 1 must restore all four real plant cards: " + JSON.stringify(restoredSceneState));
+  assert.ok(restoredSceneState.cards.every(card => card.containerVisible && card.containerAlpha > 0.5 &&
+    card.artwork.visible && card.artwork.alpha > 0.5 && card.artwork.textureExists &&
+    card.name.visible && card.name.alpha > 0.5 && card.cost.visible && card.cost.alpha > 0.5),
+  "returning to Stage 1 must restore complete visible plant artwork, names, and costs: " + JSON.stringify(restoredSceneState.cards));
+  assert.ok(restoredSceneState.farmer.visible && restoredSceneState.farmer.spriteVisible &&
+    restoredSceneState.farmer.textureExists, "returning to Stage 1 must restore the real farmer sprite: " + JSON.stringify(restoredSceneState.farmer));
+  assert.ok(restoredSceneState.energy.visible && restoredSceneState.energy.text === "150" &&
+    restoredSceneState.counters.every(item => item.visible && item.text),
+  "returning to Stage 1 must restore all live HUD counter labels and values: " + JSON.stringify({ energy: restoredSceneState.energy, counters: restoredSceneState.counters }));
   await page.screenshot({ path: new URL("stage-1-live-phaser-editor-after-stage-switch.png", outputDirectory).pathname, fullPage: false });
 
   assert.deepEqual(pageErrors, [], "browser reported uncaught JavaScript errors");

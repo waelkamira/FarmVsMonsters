@@ -55,3 +55,10 @@ test("returning to a configured stage waits for every real plant texture before 
  assert.match(script,/cards\.length === 4 && cards\.every\(card => card\.plantTextureKey && card\.plantArtworkVisible\)/);
  assert.match(script,/returning to Stage 1 must restore every plant texture/);
 });
+
+test("stage round-trip validates real farmer, plant art, plant labels, and live HUD values",()=>{
+ const script=readFileSync(new URL("../scripts/test-battle-hud-live-preview.mjs",import.meta.url),"utf8");
+ assert.match(script,/real farmer sprite/);
+ assert.match(script,/complete visible plant artwork, names, and costs/);
+ assert.match(script,/all live HUD counter labels and values/);
+});
