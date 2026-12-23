@@ -6602,21 +6602,36 @@ export default class BattleScene extends Scene {
       const proposedLocalX = isCharmed ? -movementStep.localX : movementStep.localX;
       let moveLocal = Math.abs(proposedLocalX - monster.localX);
       if (target && Number.isFinite(distance)) {
-        const maxRange = Math.max(0, ...runtimeProfile.attacks
-          .filter((attack) => attack.enabled !== false)
-          .map((attack) => Number(attack.rangeStage) === 1 ? 0 : Number(attack.rangeStage) || 1));
-        const targetColumn = resolveTargetColumn(target);
-        const columnGap = Math.abs(attackerColumn - targetColumn);
-        const localUnitsPerCell = this.gridWidth / COLUMNS;
-        if (state.phase === "attacking" && profile.movement.stopWhenAttacking === false) {
-          const targetLocalX = isCharmed ? target.localX : this.worldToLane(target).localX;
-          moveLocal = Math.min(moveLocal, Math.abs(targetLocalX - monster.localX));
-        } else if (distance > maxRange) {
-          moveLocal = Math.min(moveLocal, Math.max(0, columnGap - maxRange) * localUnitsPerCell);
-        } else if (state.phase !== "attacking" && profile.movement.onAllOnCooldown === "advance") {
-          moveLocal = Math.min(moveLocal, Math.max(0, columnGap) * localUnitsPerCell);
+        if (isCharmed) {
+          const maxRange = Math.max(0, ...runtimeProfile.attacks
+            .filter((attack) => attack.enabled !== false)
+            .map((attack) => Number(attack.maxRange) || 0));
+          if (state.phase === "attacking" && profile.movement.stopWhenAttacking === false) {
+            moveLocal = Math.min(moveLocal, Math.abs(target.localX - monster.localX));
+          } else if (distance > maxRange) {
+            moveLocal = Math.min(moveLocal, (distance - maxRange) / lanePixelStep);
+          } else if (state.phase !== "attacking" && profile.movement.onAllOnCooldown === "advance") {
+            moveLocal = Math.min(moveLocal, distance / lanePixelStep);
+          } else {
+            moveLocal = 0;
+          }
         } else {
-          moveLocal = 0;
+          const maxRange = Math.max(0, ...runtimeProfile.attacks
+            .filter((attack) => attack.enabled !== false)
+            .map((attack) => Number(attack.rangeStage) === 1 ? 0 : Number(attack.rangeStage) || 1));
+          const targetColumn = resolveTargetColumn(target);
+          const columnGap = Math.abs(attackerColumn - targetColumn);
+          const localUnitsPerCell = this.gridWidth / COLUMNS;
+          if (state.phase === "attacking" && profile.movement.stopWhenAttacking === false) {
+            const targetLocalX = this.worldToLane(target).localX;
+            moveLocal = Math.min(moveLocal, Math.abs(targetLocalX - monster.localX));
+          } else if (distance > maxRange) {
+            moveLocal = Math.min(moveLocal, Math.max(0, columnGap - maxRange) * localUnitsPerCell);
+          } else if (state.phase !== "attacking" && profile.movement.onAllOnCooldown === "advance") {
+            moveLocal = Math.min(moveLocal, Math.max(0, columnGap) * localUnitsPerCell);
+          } else {
+            moveLocal = 0;
+          }
         }
       }
       this.updateMonsterMovementEvent(monster, moveLocal > 0);
