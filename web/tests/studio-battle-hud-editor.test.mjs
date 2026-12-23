@@ -38,7 +38,7 @@ test("editor preview is the real battle scene with transparent element hit targe
 test("battle runtime applies stage-specific positions and card artwork",()=>{
  assert.match(battle,/applyStudioBattleHudLayout\(this\)/);
  assert.match(battle,/\/api\/studio\/battle-hud\?stage=/);
- assert.match(battle,/scene\.seedPacketTray/);
+ assert.doesNotMatch(battle,/seedPacketTray|battle-hud-loadout/);
  assert.match(battle,/scene\.plantCardsByType/);
  assert.match(battle,/scene\.battleMenuControl/);
 });
@@ -47,7 +47,7 @@ test("audio is only exposed inside the settings control and legacy standalone au
  assert.doesNotMatch(editor,/\["audio","زر الصوت"/);
  assert.match(editor,/\["menu","زر الإعدادات والصوت","⚙"/);
  assert.match(editor,/const isLegacyStandaloneAudio=id=>id==="audio"\|\|id\.startsWith\("audio-"\)/);
- assert.match(editor,/item\.id!=="battlefield"&&!isLegacyStandaloneAudio\(item\.id\)/);
+ assert.match(editor,/item\.id!=="battlefield"&&item\.id!=="plant-tray"&&!isLegacyStandaloneAudio\(item\.id\)/);
  assert.ok(editor.includes("const mergedLayouts=Object.fromEntries(Object.entries(mergedLayoutsRaw)"));
- assert.ok(editor.includes("filter(item=>!isLegacyStandaloneAudio(item.id))"));
+ assert.ok(editor.includes('filter(item=>item.id!=="plant-tray"&&!isLegacyStandaloneAudio(item.id))'));
 });

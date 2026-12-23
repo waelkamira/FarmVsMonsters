@@ -166,7 +166,7 @@ async function applyStudioBattleHudLayout(scene, overrideLayout = null) {
       }
     }
     if (applyVersion !== scene.studioHudLayoutApplyVersion) return;
-    const elements = Array.isArray(activeLayout.elements) ? activeLayout.elements : [];
+    const elements = Array.isArray(activeLayout.elements) ? activeLayout.elements.filter(element => element?.id !== "plant-tray") : [];
     const backgroundAsset = activeLayout.background;
     const reportStudioHudError = (phase, message) => {
       if (!studioPreview || new URLSearchParams(window.location.search).get("studioHudEditor") !== "1" || window.parent === window) return;
@@ -259,7 +259,7 @@ async function applyStudioBattleHudLayout(scene, overrideLayout = null) {
       defeated: [scene.hudCounterFrames?.[3], scene.hudCounterHighlights?.[3], scene.hudLabelTexts?.[3], scene.hudValueTexts?.[3]],
       wave: [scene.waveProgressFrame, scene.waveProgressTrack, scene.waveProgressFill, scene.waveProgressMarker, scene.waveProgressLabel],
       "monster-count": [scene.waveIcon, scene.waveBadge, scene.waveNumberLabel, scene.waveText],
-      "plant-tray": [scene.seedPacketTray], instruction: [scene.battleInstructionHint], message: [scene.messageText],
+      instruction: [scene.battleInstructionHint], message: [scene.messageText],
       farmer: [scene.caveman], menu: [scene.battleMenuControl], audio: []
     };
     const plantCards = Object.values(scene.plantCardsByType || {});
@@ -357,7 +357,7 @@ async function applyStudioBattleHudLayout(scene, overrideLayout = null) {
         target.setVisible(element.visible !== false && !emptyEditorStatusMessage).setAlpha(Number.isFinite(element.opacity) ? element.opacity : 1);
         target.setRotation((Number(element.rotation) || 0) * Math.PI / 180);
         target.setDepth(50 + (Number(element.z) || 0));
-        if (target.setDisplaySize && ["plant-tray", "battlefield"].includes(element.id)) target.setDisplaySize(element.width, element.height);
+        if (target.setDisplaySize && element.id === "battlefield") target.setDisplaySize(element.width, element.height);
         else if (target.setScale && !element.id.startsWith("custom-button-") && element.id !== "custom-image" && !element.id.startsWith("custom-image-")) {
           target.setScale(originalPosition.scaleX * scaleX, originalPosition.scaleY * scaleY);
         }
@@ -531,7 +531,6 @@ export default class BattleScene extends Scene {
     this.load.image("hud-settings-button", "/assets/items/ui/Round wooden settings button with golden gear.png");
     this.load.image("hud-speed-button", "/assets/items/ui/Round wooden speed button with fast-forward symbol.png");
     this.load.image("hud-health-icon", "/assets/items/ui/Cute farm-house health icon.png");
-    this.load.image("battle-hud-loadout", "/assets/battle-hud/loadout-dock.svg");
     this.load.image("battle-hud-card-ready", "/assets/battle-hud/plant-card-ready.svg");
     this.load.image("battle-hud-card-selected", "/assets/battle-hud/plant-card-selected.svg");
     this.load.image("battle-hud-card-locked", "/assets/battle-hud/plant-card-locked.svg");
@@ -1907,12 +1906,8 @@ export default class BattleScene extends Scene {
     const selectedPlantOptions = plantOptions.filter((plant) => selectedTypes.includes(plant.type));
     const packetGap = 92;
     if (selectedPlantOptions.length > 0) {
-      // One centered seed tray replaces the old split/edge-mounted plant banks.
-      // Its bounds grow with the selected loadout, while the top HUD remains clear.
+      // Plant cards remain independent interactive HUD elements; no shared tray panel is rendered.
       const fittedPacketGap = Math.min(packetGap, 440 / Math.max(1, selectedPlantOptions.length - 1));
-      const trayWidth = Math.max(380, (selectedPlantOptions.length - 1) * fittedPacketGap + 104);
-      this.seedPacketTray = this.add.image(560, SEED_PACKET_ROW_Y, "battle-hud-loadout")
-        .setDisplaySize(trayWidth, 132).setDepth(43);
       const packetStartX = 560 - ((selectedPlantOptions.length - 1) * fittedPacketGap) / 2;
       selectedPlantOptions.forEach((plant, index) => {
         this.plantCardsByType[plant.type] = this.createPlantCard(

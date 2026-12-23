@@ -62,25 +62,20 @@ test("battle information is aligned on one top row while plant cards remain inde
 });
 
 
-test("seed packets sit inside the raised ornamental top loadout dock", async () => {
+test("plant cards remain interactive without a shared ornamental tray panel", async () => {
   const { readFileSync } = await import("node:fs");
   const scene = readFileSync(new URL("../game/scenes/BattleScene.js", import.meta.url), "utf8");
   assert.match(scene, /const SEED_PACKET_ROW_Y = 144/);
-  assert.match(scene, /this\.load\.image\("battle-hud-loadout", "\/assets\/battle-hud\/loadout-dock\.svg"\)/);
-  assert.match(scene, /this\.seedPacketTray = this\.add\.image\(560, SEED_PACKET_ROW_Y, "battle-hud-loadout"\)/);
-  assert.match(scene, /\.setDisplaySize\(trayWidth, 132\)\.setDepth\(43\)/);
+  assert.doesNotMatch(scene, /battle-hud-loadout|seedPacketTray/);
   assert.match(scene, /const fittedPacketGap = Math\.min\(packetGap, 440 \/ Math\.max\(1, selectedPlantOptions\.length - 1\)\)/);
   assert.match(scene, /const packetStartX = 560 - \(\(selectedPlantOptions\.length - 1\) \* fittedPacketGap\) \/ 2/);
+  assert.match(scene, /this\.plantCardsByType\[plant\.type\] = this\.createPlantCard/);
   assert.match(scene, /plant\.image,\s*SEED_PACKET_ROW_Y/);
   assert.match(scene, /this\.load\.image\("battle-hud-card-ready"/);
   assert.match(scene, /this\.load\.image\("battle-hud-card-selected"/);
   assert.match(scene, /const cardFrameKey = locked \? "battle-hud-card-locked" : "battle-hud-card-ready"/);
   assert.match(scene, /frame\.setTexture\(frameKey\)/);
   assert.doesNotMatch(scene, /const packetX = 77|battle-hud-plant-list/);
-  const dockTop = 144 - 66;
-  const hudBottom = 30 + 42 / 2;
-  assert.ok(dockTop > hudBottom, "loadout dock must not overlap the top information rail");
-  assert.ok(144 + 63 <= 144 + 66, "plant artwork and cost badges must remain inside the dock");
 });
 
 

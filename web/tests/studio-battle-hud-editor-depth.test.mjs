@@ -34,9 +34,10 @@ test("the real Phaser canvas is centered in the available Studio preview area", 
   assert.match(editor, /className=\{\"bh-live-battle\"/);
 });
 
-test("the default plant tray fits the number of real stage cards instead of reserving a fixed oversized dock", () => {
-  assert.match(battle, /const trayWidth = Math\.max\(380, \(selectedPlantOptions\.length - 1\) \* fittedPacketGap \+ 104\)/);
-  assert.match(editor, /function getStageTrayWidth\(plants\)/);
-  assert.match(editor, /Number\(item\.width\)===500/);
-  assert.match(editor, /getStageTrayWidth\(plantCards\)/);
+test("real stage plant cards render independently without a shared tray dock", () => {
+  assert.doesNotMatch(battle, /trayWidth|seedPacketTray|battle-hud-loadout/);
+  assert.match(battle, /this\.plantCardsByType\[plant\.type\] = this\.createPlantCard/);
+  assert.match(editor, /buildPlantCardElements\(plants,rawLayout\.elements\|\|\[\]\)/);
+  assert.match(editor, /setSelected\(plants\.length\?plantElementId\(plants\[0\]\.id\):""\)/);
+  assert.match(editor, /item\.id!=="plant-tray"/);
 });

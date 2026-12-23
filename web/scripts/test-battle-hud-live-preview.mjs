@@ -16,7 +16,6 @@ const stagePlants = stageConfig.stages["1"].plants.filter((plant) =>
 const testingPlants = registry.assets.filter((asset) => asset.type === "plant" && ["testing", "draft"].includes(asset.status));
 const testingMonsters = registry.assets.filter((asset) => asset.type === "monster" && ["testing", "draft"].includes(asset.status));
 const gap = Math.min(92, 440 / Math.max(1, stagePlants.length - 1));
-const stageTrayWidth = Math.max(380, Math.max(0, stagePlants.length - 1) * gap + 104);
 const catalog = [
   ["energy", "الطاقة", 82, 30, 124, 42],
   ["score", "العملات", 214, 30, 88, 42],
@@ -25,7 +24,6 @@ const catalog = [
   ["defeated", "الوحوش المهزومة", 506, 30, 96, 42],
   ["wave", "مؤشر تقدم الموجة", 680, 30, 170, 38],
   ["monster-count", "عداد الموجة", 875, 30, 87, 38],
-  ["plant-tray", "لوحة بطاقات النباتات", 560, 144, stageTrayWidth, 132],
   ["menu", "زر الإعدادات والصوت", 1060, 30, 42, 42],
   ["message", "رسالة الحالة", 560, 575, 650, 70],
   ["instruction", "إرشادات المعركة", 560, 646, 650, 36],
@@ -290,6 +288,18 @@ try {
     document.querySelector(".bh-stage-top span")?.textContent?.includes("اتصال Phaser جاهز"), null, { timeout: 30000 });
   const persistedPumpkin = page.locator('.bh-object[data-plant-id="p009"]');
   await persistedPumpkin.waitFor({ state: "visible", timeout: 10000 });
+  // The iframe ready handshake can precede its first postMessage layout
+  // application. Wait until the real Phaser binding reflects the saved
+  // geometry rather than sampling its initial default card dimensions.
+  await page.waitForFunction(({ x, y, width, height }) => {
+    const element = document.querySelector('.bh-object[data-plant-id="p009"]');
+    const bounds = element?.getBoundingClientRect();
+    return bounds &&
+      Math.abs(bounds.x - x) < 3 &&
+      Math.abs(bounds.y - y) < 3 &&
+      Math.abs(bounds.width - width) < 3 &&
+      Math.abs(bounds.height - height) < 3;
+  }, afterResize, { timeout: 10000 });
   const persistedBounds = await persistedPumpkin.boundingBox();
   assert.ok(persistedBounds, "saved Pumpkin card must be restored in the editor after reload");
   assert.ok(Math.abs(persistedBounds.x - afterResize.x) < 3, "saved Pumpkin X position must survive a full editor reload");
