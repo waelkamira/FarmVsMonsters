@@ -26,6 +26,7 @@ test("HUD layers can select, hide, show, and reorder the actual Phaser depth", (
   assert.match(editor, /moveLayer\(item\.id,1\)/);
   assert.match(scene, /target\.setDepth\(50 \+ \(Number\(element\.z\) \|\| 0\)\)/);
   assert.match(css, /\.bh-layer-row/);
+  assert.match(css, /\.bh-object\.bh-hit-target\{[^}]*background:transparent!important/);
 });
 
 test("unconfigured stages show an explicit status instead of a permanently loading fake battle scene", () => {
