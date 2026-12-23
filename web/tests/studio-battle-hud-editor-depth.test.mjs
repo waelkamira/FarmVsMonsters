@@ -28,3 +28,8 @@ test("the real Phaser canvas is centered in the available Studio preview area", 
   assert.match(css, /\.bh-viewport\{display:flex;justify-content:safe center/);
   assert.match(editor, /className=\{\"bh-live-battle\"/);
 });
+
+test("the default plant tray fits the number of real stage cards instead of reserving a fixed oversized dock", () => {
+  assert.match(battle, /const trayWidth = Math\.max\(380, \(selectedPlantOptions\.length - 1\) \* fittedPacketGap \+ 104\)/);
+  assert.match(editor, /const stageTrayWidth=Math\.max\(380,/);
+});
