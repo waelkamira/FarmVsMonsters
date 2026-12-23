@@ -1,5 +1,6 @@
 import { validateUnifiedCombatProfile } from "../rules/unifiedCombatEngine.mjs";
 import { normalizeStudioMonsterProjectile } from "./monsterProfiles.mjs";
+import { plantRangeToAttackRangeStage } from "./attackRangeCells.mjs";
 
 export function createDefaultUnifiedMonsterCombatProfile(asset = {}, options = {}) {
   const id = String(asset.id || "monster-id");
@@ -73,9 +74,13 @@ export function createDefaultUnifiedMonsterCombatProfile(asset = {}, options = {
     const maxRange = isProjectile
       ? Math.max(1, hasExplicitProjectileRange ? Number(rawProjectileRange) : 1)
       : Math.max(1, Number(raw.maxRange) || Number(raw.range) || 65);
+    // Preserve legacy authored projectile distances as grid-cell stages.
+    // An explicit Studio rangeStage always takes precedence.
     const rangeStage = hasExplicitRangeStage
       ? Math.max(1, Math.min(8, Math.floor(Number(raw.rangeStage))))
-      : 1;
+      : isProjectile && hasExplicitProjectileRange
+        ? plantRangeToAttackRangeStage(Number(rawProjectileRange))
+        : 1;
     const rawDamage = Number(raw.damage);
     const rawDamageMultiplier = Number(raw.damageMultiplier);
     const clip = {
