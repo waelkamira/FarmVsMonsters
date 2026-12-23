@@ -30,7 +30,7 @@ test("battle HUD layouts are authenticated and versioned on the Studio source br
  assert.match(route,/battleHudLayouts\.json/);
 });
 test("editor preview is the real battle scene with transparent element hit targets",()=>{
- assert.match(editor,/className="bh-live-battle"/);
+ assert.match(editor,/className=\{"bh-live-battle"/);
  assert.match(editor,/farm-studio-battle-hud-layout/);
  assert.match(editor,/H=680/);
  assert.doesNotMatch(editor,/bh-plant-card-art|bh-farmer-preview/);
