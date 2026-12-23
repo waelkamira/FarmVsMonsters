@@ -35,7 +35,8 @@ test("battle runtime applies layouts after creating the farmer and preserves gro
  assert.match(battle,/studio-battle-hud-/);
  assert.match(battle,/assetHash\s*=\s*2166136261/);
  assert.match(battle,/assetHash >>> 0\)\.toString\("?\s*36\)?/);
- assert.match(battle,/textures\.once\("add"/);
+ assert.match(battle,/image\.onload/);
+ assert.match(battle,/image\.src = element\.asset/);
  assert.match(battle,/invoke\[element\.action\]/);
 });
 
