@@ -7,8 +7,9 @@ const battle = read("game/scenes/BattleScene.js");
 const editor = read("app/studio/battle-hud/BattleHudEditor.jsx");
 const css = read("app/studio/battle-hud/battle-hud-editor.css");
 
-test("the authoritative planting mesh stays visible in gameplay and clean previews", () => {
-  assert.match(battle, /this\.plantingGrid = this\.add\.graphics\(\)\.setDepth\(9\.6\)\.setVisible\(true\)/);
+test("the planting mesh is hidden by default and can only be shown in the Studio editor", () => {
+  assert.match(battle, /this\.plantingGrid = this\.add\.graphics\(\)\.setDepth\(9\.6\)\.setVisible\(false\)/);
+  assert.match(battle, /this\.isStudioHudEditorPreview && wasVisible/);
   assert.match(battle, /scene\.plantingGrid\?\.setVisible\(event\.data\.visible === true\)/);
   assert.match(battle, /!scene\.isStudioHudEditorPreview\) return/);
 });
