@@ -4,7 +4,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import calibration from "../../../game/data/farm-grid-calibration.json";
-import { BATTLE_GRID_STORAGE_PREFIX, cloneGridNodes, validateGridNodes } from "../../../game/studio/battleGridMesh.mjs";
+import { cloneGridNodes, validateGridNodes } from "../../../game/studio/battleGridMesh.mjs";
 import "./battle-grid-editor.css";
 
 const WIDTH = calibration.gameplayCanvas.width;
@@ -17,7 +17,7 @@ export default function BattleGridEditor() {
   const [nodes, setNodes] = useState(() => cloneGridNodes(calibration.grid.controlPoints));
   const [notice, setNotice] = useState("اسحب أي نقطة زرقاء لتعديل تقاطع منفرد، أو المقبض الأصفر لتحريك الخط كاملاً.");
   const [invalidReason, setInvalidReason] = useState("");
-  const [saved, setSaved] = useState(false);
+  const [saved, setSaved] = useState(false);\n  const [serverSha, setServerSha] = useState(null);\n  const [saving, setSaving] = useState(false);
   const frameRef = useRef(null);
   const dragRef = useRef(null);
   const svgRef = useRef(null);
@@ -30,17 +30,28 @@ export default function BattleGridEditor() {
   }, [stage]);
 
   useEffect(() => {
-    try {
-      const raw = window.localStorage.getItem(BATTLE_GRID_STORAGE_PREFIX + stage);
-      const candidate = raw ? JSON.parse(raw) : calibration.grid.controlPoints;
-      const next = cloneGridNodes(candidate?.controlPoints || candidate);
-      if (validateGridNodes(next, COLUMNS, ROWS).valid) setNodes(next);
-      else setNodes(cloneGridNodes(calibration.grid.controlPoints));
-    } catch {
-      setNodes(cloneGridNodes(calibration.grid.controlPoints));
-    }
-    setInvalidReason("");
+    let active = true;
     setSaved(false);
+    setInvalidReason("");
+    setNotice("جارٍ تحميل هندسة المرحلة المحفوظة من Studio...");
+    fetch("/api/studio/battle-grid?stage=" + stage, { cache: "no-store" })
+      .then(async (response) => {
+        const payload = await response.json();
+        if (!response.ok) throw new Error(payload.error || "تعذر تحميل هندسة الشبكة.");
+        if (!active) return;
+        setServerSha(payload.sha || null);
+        const candidate = payload.controlPoints || calibration.grid.controlPoints;
+        const next = cloneGridNodes(candidate);
+        setNodes(validateGridNodes(next, COLUMNS, ROWS).valid ? next : cloneGridNodes(calibration.grid.controlPoints));
+        setNotice("تم تحميل هندسة الشبكة المحفوظة لهذه المرحلة.");
+      })
+      .catch((error) => {
+        if (!active) return;
+        setServerSha(null);
+        setNodes(cloneGridNodes(calibration.grid.controlPoints));
+        setNotice(error.message + " عُرضت المعايرة الأصلية مؤقتاً.");
+      });
+    return () => { active = false; };
   }, [stage]);
 
   useEffect(() => {
@@ -102,20 +113,34 @@ export default function BattleGridEditor() {
 
   const stopDrag = () => { dragRef.current = null; };
 
-  const save = () => {
-    if (!validation.valid) return;
-    window.localStorage.setItem(BATTLE_GRID_STORAGE_PREFIX + stage, JSON.stringify({ version: 1, stage, columns: COLUMNS, rows: ROWS, controlPoints: nodes }));
-    publish(nodes, true);
-    setSaved(true);
-    setNotice("تم حفظ هندسة الشبكة لهذه المرحلة في هذا المتصفح، وستستخدمها ساحة المعركة عند تشغيل المرحلة.");
+  const save = async (nextNodes = nodes) => {
+    if (!validateGridNodes(nextNodes, COLUMNS, ROWS).valid || saving) return;
+    setSaving(true);
+    setSaved(false);
+    try {
+      const response = await fetch("/api/studio/battle-grid", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ stage, controlPoints: nextNodes, sha: serverSha })
+      });
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload.error || "تعذر حفظ هندسة الشبكة.");
+      setServerSha(payload.sha || null);
+      publish(nextNodes, true);
+      setSaved(true);
+      setNotice("تم حفظ هندسة الشبكة على مصدر Studio الدائم لهذه المرحلة.");
+    } catch (error) {
+      setNotice(error.message || "تعذر حفظ هندسة الشبكة.");
+    } finally {
+      setSaving(false);
+    }
   };
 
   const reset = () => {
     const next = cloneGridNodes(calibration.grid.controlPoints);
     setNodes(next);
-    window.localStorage.removeItem(BATTLE_GRID_STORAGE_PREFIX + stage);
     setSaved(false);
-    setNotice("أعيدت الشبكة إلى معايرة المشروع الأصلية.");
+    setNotice("أعيدت المعايرة الأصلية؛ احفظ التغيير لتطبيقه على المرحلة.");
   };
 
   const lines = [];
@@ -125,7 +150,7 @@ export default function BattleGridEditor() {
   return <main className="battle-grid-editor" dir="rtl">
     <header className="bge-header">
       <div><small>FARM VS MONSTERS · STUDIO</small><h1>محرر هندسة شبكة المعركة</h1><p>شبكة حرة 8 × 5 فوق خلفية المرحلة، مع تحريك التقاطعات والخطوط كاملة.</p></div>
-      <div className="bge-actions"><Link href="/studio">العودة إلى Studio</Link><label>المرحلة <select value={stage} onChange={(event) => setStage(Number(event.target.value))}>{Array.from({ length: 100 }, (_, index) => <option key={index + 1} value={index + 1}>المرحلة {index + 1}</option>)}</select></label><button onClick={save} disabled={!validation.valid}>حفظ هندسة الشبكة</button><button className="secondary" onClick={reset}>استعادة المعايرة الأصلية</button></div>
+      <div className="bge-actions"><Link href="/studio">العودة إلى Studio</Link><label>المرحلة <select value={stage} onChange={(event) => setStage(Number(event.target.value))}>{Array.from({ length: 100 }, (_, index) => <option key={index + 1} value={index + 1}>المرحلة {index + 1}</option>)}</select></label><button onClick={() => save()} disabled={!validation.valid || saving}>{saving ? "جارٍ الحفظ..." : "حفظ هندسة الشبكة"}</button><button className="secondary" onClick={reset}>استعادة المعايرة الأصلية</button></div>
     </header>
     <div className="bge-layout">
       <section className="bge-workarea">
@@ -154,10 +179,10 @@ export default function BattleGridEditor() {
       </section>
       <aside className="bge-preview">
         <h2>معاينة Phaser الحية</h2>
-        <p>هذه المعاينة تستقبل نقاط الشبكة أثناء السحب. الحفظ يجعلها متاحة عند تشغيل المرحلة من اللعبة في هذا المتصفح.</p>
+        <p>هذه المعاينة تستقبل نقاط الشبكة أثناء السحب. الحفظ يكتب الهندسة إلى مصدر بيانات Studio للمرحلة، وتقرأها اللعبة عند تشغيلها.</p>
         <div className="bge-frame"><iframe ref={frameRef} src={"/game?stage=" + stage + "&studioHudPreview=1&studioHudEditor=1"} title="معاينة ساحة المعركة الحية" onLoad={() => publish(nodes)} /></div>
         <div className="bge-legend"><span><i className="blue" /> نقطة تقاطع قابلة للسحب</span><span><i className="yellow" /> تحريك خط كامل</span><span><i className="orange" /> زاوية الشبكة</span></div>
-        {saved && <p className="bge-saved">تم حفظ شبكة المرحلة محلياً.</p>}
+        {saved && <p className="bge-saved">تم حفظ شبكة المرحلة في مصدر Studio.</p>}
       </aside>
     </div>
   </main>;
