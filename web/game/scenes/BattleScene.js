@@ -539,6 +539,8 @@ export default class BattleScene extends Scene {
   get spawnLocalX() { return this.gridWidth / 2 + 28; }
 
   preload() {
+    const gridStage = Math.max(1, Math.min(100, Number(new URLSearchParams(window.location.search).get("stage")) || 1));
+    this.load.json("battle-grid-layout", "/api/studio/battle-grid?stage=" + gridStage);
     // Observe the existing preload queue without changing asset keys, URLs,
     // spritesheet frame boundaries, or load order. Optional groups can migrate
     // to loadGroup() incrementally after their dependencies are documented.
@@ -842,7 +844,10 @@ export default class BattleScene extends Scene {
     this.isPaused = false;
     const requestedStage = Number(new URLSearchParams(window.location.search).get("stage"));
     this.stageNumber = Number.isInteger(requestedStage) ? Math.max(1, Math.min(100, requestedStage)) : 1;
-    this.gridNodes = loadStageGrid(this.stageNumber, gridCalibration.grid.controlPoints);
+    const remoteGridNodes = this.cache.json.get("battle-grid-layout")?.controlPoints;
+    this.gridNodes = validateGridNodes(remoteGridNodes, COLUMNS, LANES).valid
+      ? remoteGridNodes.map((line) => line.map((point) => ({ x: Number(point.x), y: Number(point.y) })))
+      : loadStageGrid(this.stageNumber, gridCalibration.grid.controlPoints);
     const studioTestParams = new URLSearchParams(window.location.search);
     this.isStudioPlaytest = studioTestParams.get("studioPlaytest") === "1";
     this.isStudioHudEditorPreview = studioTestParams.get("studioHudEditor") === "1";
