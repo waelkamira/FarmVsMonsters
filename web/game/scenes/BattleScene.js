@@ -1651,10 +1651,8 @@ export default class BattleScene extends Scene {
 
 
   drawPlantingGrid() {
-    // Keep the calibrated soil mesh visible at all times so players can read
-    // the 8x5 planting cells before selecting a seed. These lines sit below
-    // plant artwork and the stronger active-cell preview.
-    // The full board mesh is an editor alignment aid, never permanent game artwork.
+    // Build the calibrated 8x5 mesh once, but keep it hidden in the game.
+    // Studio may reveal it temporarily while a real HUD element is being moved.
     // Studio toggles it only while an element is being dragged or resized.
     this.plantingGrid = this.add.graphics().setDepth(9.6).setVisible(false);
     // Soft alternating meadow tiles make the playable cells readable while
