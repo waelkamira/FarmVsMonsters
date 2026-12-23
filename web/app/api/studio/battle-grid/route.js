@@ -90,7 +90,7 @@ export async function PUT(req) {
       method: "PUT",
       body: JSON.stringify({
         message: "studio: save stage " + stage + " freeform battle grid",
-        content: Buffer.from(JSON.stringify(value, null, 2) + "\\n").toString("base64"),
+        content: Buffer.from(JSON.stringify(value, null, 2) + "\n").toString("base64"),
         ...(current?.sha ? { sha: current.sha } : {}),
         branch: branch()
       })
