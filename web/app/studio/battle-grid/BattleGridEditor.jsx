@@ -17,7 +17,7 @@ export default function BattleGridEditor() {
   const [nodes, setNodes] = useState(() => cloneGridNodes(calibration.grid.controlPoints));
   const [notice, setNotice] = useState("اسحب أي نقطة زرقاء لتعديل تقاطع منفرد، أو المقبض الأصفر لتحريك الخط كاملاً.");
   const [invalidReason, setInvalidReason] = useState("");
-  const [saved, setSaved] = useState(false);\n  const [serverSha, setServerSha] = useState(null);\n  const [saving, setSaving] = useState(false);
+  const [saved, setSaved] = useState(false);\n  const [serverSha, setServerSha] = useState(null);\n  const [saving, setSaving] = useState(false);\n  const [background, setBackground] = useState("/assets/backgrounds/farm-battlefield-clean.svg");
   const frameRef = useRef(null);
   const dragRef = useRef(null);
   const svgRef = useRef(null);
@@ -34,23 +34,29 @@ export default function BattleGridEditor() {
     setSaved(false);
     setInvalidReason("");
     setNotice("جارٍ تحميل هندسة المرحلة المحفوظة من Studio...");
-    fetch("/api/studio/battle-grid?stage=" + stage, { cache: "no-store" })
-      .then(async (response) => {
+    Promise.all([
+      fetch("/api/studio/battle-grid?stage=" + stage, { cache: "no-store" }).then(async (response) => {
         const payload = await response.json();
         if (!response.ok) throw new Error(payload.error || "تعذر تحميل هندسة الشبكة.");
-        if (!active) return;
-        setServerSha(payload.sha || null);
-        const candidate = payload.controlPoints || calibration.grid.controlPoints;
-        const next = cloneGridNodes(candidate);
-        setNodes(validateGridNodes(next, COLUMNS, ROWS).valid ? next : cloneGridNodes(calibration.grid.controlPoints));
-        setNotice("تم تحميل هندسة الشبكة المحفوظة لهذه المرحلة.");
-      })
-      .catch((error) => {
-        if (!active) return;
-        setServerSha(null);
-        setNodes(cloneGridNodes(calibration.grid.controlPoints));
-        setNotice(error.message + " عُرضت المعايرة الأصلية مؤقتاً.");
-      });
+        return payload;
+      }),
+      fetch("/api/studio/stage-encounters", { cache: "no-store" }).then((response) => response.ok ? response.json() : null).catch(() => null)
+    ]).then(([payload, stageConfig]) => {
+      if (!active) return;
+      setServerSha(payload.sha || null);
+      const candidate = payload.controlPoints || calibration.grid.controlPoints;
+      const next = cloneGridNodes(candidate);
+      setNodes(validateGridNodes(next, COLUMNS, ROWS).valid ? next : cloneGridNodes(calibration.grid.controlPoints));
+      const stageBackground = stageConfig?.stages?.[String(stage)]?.background;
+      setBackground(typeof stageBackground === "string" && stageBackground ? stageBackground : "/assets/backgrounds/farm-battlefield-clean.svg");
+      setNotice("تم تحميل هندسة الشبكة وخلفية المرحلة المحفوظة.");
+    }).catch((error) => {
+      if (!active) return;
+      setServerSha(null);
+      setNodes(cloneGridNodes(calibration.grid.controlPoints));
+      setBackground("/assets/backgrounds/farm-battlefield-clean.svg");
+      setNotice(error.message + " عُرضت المعايرة الأصلية مؤقتاً.");
+    });
     return () => { active = false; };
   }, [stage]);
 
@@ -157,7 +163,7 @@ export default function BattleGridEditor() {
         <div className="bge-stage-title"><strong>معاينة الخلفية والشبكة · المرحلة {stage}</strong><span>الأزرق: نقطة تقاطع · الأصفر: تحريك خط · البرتقالي: زاوية</span></div>
         <div className="bge-canvas-wrap">
           <div className="bge-canvas">
-            <img className="bge-background" src="/assets/backgrounds/farm-battlefield-clean.svg" alt="خلفية ساحة المزرعة المرجعية" draggable="false" />
+            <img className="bge-background" src={background} alt="خلفية ساحة المزرعة المرجعية" draggable="false" />
             <svg ref={svgRef} viewBox={`0 0 ${WIDTH} ${HEIGHT}`} preserveAspectRatio="none" onPointerMove={moveDrag} onPointerUp={stopDrag} onPointerCancel={stopDrag} onLostPointerCapture={stopDrag}>
               {lines.map((line) => <polyline key={line.kind + "-" + (line.row ?? line.col)} points={line.points.map((point) => point.x + "," + point.y).join(" ")} className="bge-grid-line" />)}
               {lines.map((line) => {
