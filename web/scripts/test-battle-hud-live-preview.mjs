@@ -302,15 +302,35 @@ try {
   // The iframe ready handshake can precede its first postMessage layout
   // application. Wait until the real Phaser binding reflects the saved
   // geometry rather than sampling its initial default card dimensions.
-  await page.waitForFunction(({ x, y, width, height }) => {
-    const element = document.querySelector('.bh-object[data-plant-id="p009"]');
-    const bounds = element?.getBoundingClientRect();
-    return bounds &&
-      Math.abs(bounds.x - x) < 3 &&
-      Math.abs(bounds.y - y) < 3 &&
-      Math.abs(bounds.width - width) < 3 &&
-      Math.abs(bounds.height - height) < 3;
-  }, afterResize, { timeout: 10000 });
+  try {
+    await page.waitForFunction(({ x, y, width, height }) => {
+      const element = document.querySelector('.bh-object[data-plant-id="p009"]');
+      const bounds = element?.getBoundingClientRect();
+      return bounds &&
+        Math.abs(bounds.x - x) < 3 &&
+        Math.abs(bounds.y - y) < 3 &&
+        Math.abs(bounds.width - width) < 3 &&
+        Math.abs(bounds.height - height) < 3;
+    }, afterResize, { timeout: 10000 });
+  } catch (error) {
+    const restoreDiagnostic = await page.evaluate(() => {
+      const element = document.querySelector('.bh-object[data-plant-id="p009"]');
+      const bounds = element?.getBoundingClientRect();
+      const frame = document.querySelector('.bh-live-battle');
+      return {
+        notice: document.querySelector('.bh-notice')?.textContent || null,
+        stageStatus: document.querySelector('.bh-stage-top')?.innerText || null,
+        actual: bounds ? { x: bounds.x, y: bounds.y, width: bounds.width, height: bounds.height } : null,
+        style: element?.getAttribute('style') || null,
+        attributes: element ? { id: element.dataset.plantId, texture: element.dataset.plantTexture, artworkVisible: element.dataset.plantArtworkVisible } : null,
+        iframeSrc: frame?.getAttribute('src') || null,
+        iframeReady: Boolean(frame?.contentWindow)
+      };
+    });
+    console.error("Battle HUD draft restore diagnostic", JSON.stringify({ expected: afterResize, actual: restoreDiagnostic }));
+    await page.screenshot({ path: new URL("stage-1-live-phaser-restore-diagnostic.png", outputDirectory).pathname, fullPage: false }).catch(() => {});
+    throw error;
+  }
   const persistedBounds = await persistedPumpkin.boundingBox();
   assert.ok(persistedBounds, "saved Pumpkin card must be restored in the editor after reload");
   assert.ok(Math.abs(persistedBounds.x - afterResize.x) < 3, "saved Pumpkin X position must survive a full editor reload");
