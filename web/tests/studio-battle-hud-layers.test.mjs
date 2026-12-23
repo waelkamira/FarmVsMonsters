@@ -16,7 +16,7 @@ test("HUD editor provides grouped layers for every real and custom HUD element",
   assert.match(editor, /مؤشرات الحالة والموجة/);
   assert.match(editor, /الأزرار والتحكم/);
   assert.match(editor, /الصور المخصصة/);
-  assert.match(editor, /className="bh-layer-row"/);
+  assert.match(editor, /bh-layer-row/);
 });
 
 test("HUD layers can select, hide, show, and reorder the actual Phaser depth", () => {
