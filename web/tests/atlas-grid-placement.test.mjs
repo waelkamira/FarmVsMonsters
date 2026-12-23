@@ -57,9 +57,10 @@ test("an unconfigured stage explicitly identifies the calibration fallback inste
   assert.match(battleGridEditor, /عدّل الشبكة ثم احفظها لتصبح هي المعتمدة في اللعبة/);
 });
 
-test("the calibrated planting mesh stays visible during gameplay and can be toggled by the Studio editor", () => {
+test("the calibrated planting mesh stays hidden in gameplay and is available only as a Studio alignment aid", () => {
   const drawGrid = battleScene.match(/drawPlantingGrid\(\) \{([\s\S]*?)\n  \}/)?.[1] || "";
-  assert.match(drawGrid, /this\.plantingGrid = this\.add\.graphics\(\)\.setDepth\(9\.6\)\.setVisible\(true\)/);
+  assert.match(drawGrid, /this\.plantingGrid = this\.add\.graphics\(\)\.setDepth\(9\.6\)\.setVisible\(false\)/);
+  assert.match(drawGrid, /this\.isStudioHudEditorPreview && wasVisible/);
   assert.match(drawGrid, /this\.plantingGrid\.fillStyle\([^\n]*0\.82\)/);
   assert.match(drawGrid, /lineStyle\(3\.2, 0xc8ff68, 0\.98\)/);
   assert.match(drawGrid, /this.gridNodes\[row\]\[col\]/);
