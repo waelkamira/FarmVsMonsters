@@ -946,7 +946,7 @@ export default class BattleScene extends Scene {
     this.isStudioHudEditorPreview = studioTestParams.get("studioHudEditor") === "1";
     if (this.isStudioHudEditorPreview && typeof window !== "undefined") {
       window.__farmStudioBattleHudScene = this;
-      this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.events.once("shutdown", () => {
         if (window.__farmStudioBattleHudScene === this) delete window.__farmStudioBattleHudScene;
       });
     }
