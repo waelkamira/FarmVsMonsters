@@ -272,7 +272,7 @@ export default function BattleGridEditor() {
             <svg ref={svgRef} viewBox={`0 0 ${WIDTH} ${HEIGHT}`} preserveAspectRatio="none" onPointerMove={moveDrag} onPointerUp={stopDrag} onPointerCancel={stopDrag} onLostPointerCapture={stopDrag}>
               {Array.from({ length: ROWS }, (_, row) => Array.from({ length: COLUMNS }, (_, col) => {
                 const polygon = gridCellPolygon(nodes, col, row);
-                return <polygon key={`cell-${row}-${col}`} data-grid-cell={`${row}-${col}`} points={polygon.map((point) => point.x + "," + point.y).join(" ")} fill="rgba(91, 190, 132, 0.055)" stroke="rgba(255, 255, 255, 0.18)" strokeWidth="1.25" strokeLinejoin="round" pointerEvents="none" />;
+                return <polygon key={`cell-${row}-${col}`} data-grid-cell={`${row}-${col}`} points={polygon.map((point) => point.x + "," + point.y).join(" ")} fill="rgba(31, 82, 31, 0.84)" stroke="rgba(205, 255, 104, 0.98)" strokeWidth="2.5" strokeLinejoin="round" pointerEvents="none" />;
               }))}
               {lines.map((line) => {
                 const index = line.kind === "row" ? line.row : line.col;
