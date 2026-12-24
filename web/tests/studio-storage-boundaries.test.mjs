@@ -17,6 +17,7 @@ const assetsRoute = readFileSync(new URL("../app/api/studio/assets/route.js", im
 const stageRoute = readFileSync(new URL("../app/api/studio/stage-encounters/route.js", import.meta.url), "utf8");
 const testingRoute = readFileSync(new URL("../app/api/studio/testing/route.js", import.meta.url), "utf8");
 const stageReleaseRoute = readFileSync(new URL("../app/api/studio/stage-release/route.js", import.meta.url), "utf8");
+const releaseCenterRoute = readFileSync(new URL("../app/api/studio/release-center/route.js", import.meta.url), "utf8");
 
 test("asset Manifest and Audit generation is explicit, not an automatic dev/build side effect", () => {
   const packageJson = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
@@ -483,19 +484,17 @@ test("atomic writer preserves uploaded binary asset bytes", async () => {
 });
 
 
-test("stage source sync carries local drafts to Studio then dispatches the player publish workflow", () => {
+test("Studio source sync stores private drafts while only Release Center dispatches player publication", () => {
   const syncScript = readFileSync(new URL("../scripts/sync-studio-source-assets.mjs", import.meta.url), "utf8");
   assert.match(syncScript, /localStageConfigPath/);
   assert.match(syncScript, /stageConfigChanged/);
   assert.ok(syncScript.includes("web/game/data/stageEncounterConfig.json"));
   assert.ok(!syncScript.includes("if (!roots.length)"));
-  assert.ok(stageReleaseRoute.includes("scripts/sync-studio-source-assets.mjs"));
-  assert.ok(stageReleaseRoute.includes('branch:"main"'));
-  assert.ok(stageReleaseRoute.includes("actions/workflows/studio-release.yml/dispatches"));
-  assert.ok(stageReleaseRoute.includes('operation:"publish"'));
-  assert.ok(stageReleaseRoute.includes("source_sha:source.sha"));
   assert.ok(stageReleaseRoute.includes('const SOURCE_BRANCH=process.env.STUDIO_GITHUB_BRANCH||"studio/assets"'));
-  assert.doesNotMatch(stageReleaseRoute, /method:"PUT"/);
+  assert.match(stageReleaseRoute,/code:"RELEASE_CENTER_ONLY"/);
+  assert.doesNotMatch(stageReleaseRoute,/scripts\/sync-studio-source-assets\.mjs|studio-release\.yml\/dispatches/);
+  assert.match(releaseCenterRoute,/actions\/workflows\/studio-release\.yml\/dispatches/);
+  assert.match(releaseCenterRoute,/operation/);
 });
 
 
@@ -569,4 +568,18 @@ test("every local registry mutation uses a content snapshot and reports stale wr
   assert.match(assetsRoute, /writeLocalRegistryAtomically/);
   assert.doesNotMatch(assetsRoute, /saveLocalRegistry\([^,)]*\)/);
   assert.match(assetsRoute, /STUDIO_WRITE_CONFLICT.*409/);
+});
+
+test("battle grid local drafts are included in Studio source sync with per-stage conflict protection", () => {
+  const syncScript = readFileSync(new URL("../scripts/sync-studio-source-assets.mjs", import.meta.url), "utf8");
+  const gridRoute = readFileSync(new URL("../app/api/studio/battle-grid/route.js", import.meta.url), "utf8");
+  const gridEditor = readFileSync(new URL("../app/studio/battle-grid/BattleGridEditor.jsx", import.meta.url), "utf8");
+  const merge = readFileSync(new URL("../game/studio/battleGridSync.mjs", import.meta.url), "utf8");
+  assert.match(syncScript, /localBattleGridPath/);
+  assert.match(syncScript, /mergeBattleGridLayouts/);
+  assert.match(syncScript, /web\/game\/data\/battleGridLayouts\.json/);
+  assert.match(gridRoute, /writeLocalJsonAtomically/);
+  assert.match(gridEditor, /fetch\("\/api\/studio\/source-sync"/);
+  assert.match(gridEditor, /لم تُنشر للاعبين/);
+  assert.match(merge, /both local Studio and studio\/assets changed this stage/);
 });

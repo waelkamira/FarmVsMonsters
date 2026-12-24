@@ -29,30 +29,16 @@ test("stage review compares the local draft against studio/assets, not productio
  assert.doesNotMatch(api,/branch:RELEASE_BRANCH/);
 });
 
-test("stage review release invokes strict asset and file-integrity gates before source synchronization",()=>{
+test("stage review has no publish action and routes all player releases through Release Center",()=>{
  const api=read("app/api/studio/stage-release/route.js");
  const page=read("app/studio/stages/review/StageReleaseReviewClient.jsx");
- assert.match(api,/studio\/assets/);
- assert.match(api,/studioAssetRegistry\.json/);
- assert.match(api,/evaluateStageReleaseGate/);
- assert.match(api,/auditStudioStoredFiles/);
- assert.match(api,/gate\.eligible/);
- assert.match(api,/STAGE_RELEASE_BLOCKED/);
- assert.match(api,/scripts\/sync-studio-source-assets\.mjs/);
- assert.match(api,/studio-release\.yml\/dispatches/);
- assert.match(api,/source_sha:source\.sha/);
- assert.match(api,/stages:\{\.\.\.draft\.stages,\[stageId\]:\{\.\.\.stage,published:true\}\}/);
- assert.match(api,/atomicWriteFile\(stageConfigPath,JSON\.stringify\(updated,null,2\)/);
- assert.match(api,/تمت مزامنة تعديلات Studio وبدأ التحقق التلقائي/);
- assert.match(api,/missingPlants/);
- assert.match(api,/missingMonsters/);
- assert.doesNotMatch(api,/usable=asset=>asset&&\["testing","published","approved"\]/);
- assert.doesNotMatch(api,/production catalog/);
- assert.doesNotMatch(api,/method:"PUT"/);
- assert.match(page,/نشر المرحلة للاعبين/);
- assert.match(page,/لن تتغير نسخة اللاعبين/);
- assert.match(page,/confirmedTested:tested,confirmedReport:reviewed/);
- assert.doesNotMatch(page,/expectedReleaseSha/);
+ assert.match(api,/code:"RELEASE_CENTER_ONLY"/);
+ assert.match(api,/status:410/);
+ assert.doesNotMatch(api,/studio-release\.yml\/dispatches/);
+ assert.match(page,/مركز إصدار جميع تعديلات Studio/);
+ assert.match(page,/href="\/studio\/release"/);
+ assert.match(page,/المسودة لم تُنشر/);
+ assert.doesNotMatch(page,/نشر المرحلة للاعبين|publishStage|confirmedTested/);
 });
 
 test("stage review resolves newly created local assets from the Studio registry",()=>{
@@ -62,14 +48,7 @@ test("stage review resolves newly created local assets from the Studio registry"
  assert.match(api,/studio-background-catalog\.json/);
 });
 
-test("stage release review displays server blocker details instead of hiding the asset-level causes",()=>{
+test("stage review no longer exposes stage-specific publish blockers because it cannot publish",()=>{
  const page=read("app/studio/stages/review/StageReleaseReviewClient.jsx");
- const css=read("app/studio/stages/review/review.css");
- assert.match(page,/setReleaseIssues\(Array\.isArray\(d\.details\)\?d\.details:\[\]\)/);
- assert.match(page,/releaseIssues\.map/);
- assert.match(page,/issue\.code/);
- assert.match(page,/issue\.assetId/);
- assert.match(page,/issue\.targetId/);
- assert.match(page,/issue\.message/);
- assert.match(css,/\.sr-release-issues/);
+ assert.doesNotMatch(page,/releaseIssues|setReleaseIssues|publishStage/);
 });

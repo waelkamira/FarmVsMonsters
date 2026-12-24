@@ -5,6 +5,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { assetOwnedPaths } from "../game/studio/assetDeletion.mjs";
 import { safeAssetPath } from "../game/studio/assetReadiness.mjs";
+import { mergeBattleGridLayouts } from "../game/studio/battleGridSync.mjs";
 import { createStudioCatalogRecord } from "../game/studio/catalogRecords.mjs";
 import { ensureStudioLibrarySortOrders, sortStudioAssetsByLibraryOrder } from "../game/studio/studioAssetOrdering.mjs";
 
@@ -14,6 +15,7 @@ const repoRoot = path.resolve(webRoot, "..");
 const localRegistryPath = path.join(webRoot, "game/data/studioAssetRegistry.json");
 const localStageConfigPath = path.join(webRoot, "game/data/stageEncounterConfig.json");
 const localBattleHudPath = path.join(webRoot, "game/data/battleHudLayouts.json");
+const localBattleGridPath = path.join(webRoot, "game/data/battleGridLayouts.json");
 const localBattleHudAssetsPath = path.join(webRoot, "public/assets/studio/battle-hud");
 const sourceBranch = "studio/assets";
 
@@ -125,6 +127,23 @@ function sync() {
     const serializedStageConfig = JSON.stringify(localStageConfig, null, 2) + "\n";
     const stageConfigChanged = JSON.stringify(branchStageConfig) !== JSON.stringify(localStageConfig);
     if (stageConfigChanged) writeFileSync(branchStageConfigPath, serializedStageConfig, "utf8");
+
+    const branchBattleGridPath = path.join(worktreePath, "web/game/data/battleGridLayouts.json");
+    let battleGridChanged = false;
+    if (existsSync(localBattleGridPath)) {
+      const localBattleGrid = readJson(localBattleGridPath, null);
+      const remoteBattleGrid = readJson(branchBattleGridPath, { version: 1, stages: {} });
+      const baseBattleGridText = git(["show", "origin/main:web/game/data/battleGridLayouts.json"], repoRoot, true);
+      const baseBattleGrid = baseBattleGridText ? JSON.parse(baseBattleGridText) : { version: 1, stages: {} };
+      const mergedBattleGrid = mergeBattleGridLayouts({ base: baseBattleGrid, local: localBattleGrid, remote: remoteBattleGrid });
+      const serializedBattleGrid = JSON.stringify(mergedBattleGrid, null, 2) + "\n";
+      const previousBattleGrid = existsSync(branchBattleGridPath) ? readFileSync(branchBattleGridPath, "utf8") : null;
+      if (previousBattleGrid !== serializedBattleGrid) {
+        mkdirSync(path.dirname(branchBattleGridPath), { recursive: true });
+        writeFileSync(branchBattleGridPath, serializedBattleGrid, "utf8");
+        battleGridChanged = true;
+      }
+    }
 
     const branchBattleHudPath = path.join(worktreePath, "web/game/data/battleHudLayouts.json");
     let battleHudChanged = false;
@@ -245,6 +264,7 @@ function sync() {
     const pathsToStage = [
       ...(stageConfigChanged ? ["web/game/data/stageEncounterConfig.json"] : []),
       ...(battleHudChanged ? ["web/game/data/battleHudLayouts.json", "web/public/assets/studio/battle-hud"] : []),
+      ...(battleGridChanged ? ["web/game/data/battleGridLayouts.json"] : []),
       ...(registryChanged ? ["web/game/data/studioAssetRegistry.json"] : []),
       ...[...catalogChangedPaths],
       ...[...copiedPaths].map((assetPath) => "web/public/" + assetPath.replace(/^\/+/, ""))
@@ -258,7 +278,7 @@ function sync() {
 
     git(["commit", "-m", "studio: sync tested assets and stage config to source branch"], worktreePath);
     git(["push", "origin", "HEAD:refs/heads/" + sourceBranch], worktreePath);
-    process.stdout.write("Synced " + roots.length + " tested game asset(s), " + closure.length + " total asset record(s), " + copiedPaths.size + " file path(s), " + catalogChangedPaths.size + " catalog(s), and " + (stageConfigChanged ? "stage configuration" : "unchanged stage configuration") + ", " + (battleHudChanged ? "Battle HUD draft and images" : "unchanged Battle HUD draft") + " to origin/" + sourceBranch + ".\n");
+    process.stdout.write("Synced " + roots.length + " tested game asset(s), " + closure.length + " total asset record(s), " + copiedPaths.size + " file path(s), " + catalogChangedPaths.size + " catalog(s), and " + (stageConfigChanged ? "stage configuration" : "unchanged stage configuration") + ", " + (battleHudChanged ? "Battle HUD draft and images" : "unchanged Battle HUD draft") + ", " + (battleGridChanged ? "battle grid layout" : "unchanged battle grid layout") + " to origin/" + sourceBranch + ".\n");
   } finally {
     if (worktreeAdded) git(["worktree", "remove", "--force", worktreePath], repoRoot, true);
     if (branchCreated) git(["branch", "-D", tempBranch], repoRoot, true);
