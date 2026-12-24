@@ -359,8 +359,8 @@ test("stage config development storage ignores GitHub environment settings",()=>
  assert.match(api,/function getStorageDriver\(\)/);
  assert.match(api,/return getStudioStorageDriver\(\)/);
  assert.match(api,/const driver=getStorageDriver\(\)/);
- assert.match(api,/if\(driver==="github"\)/);
- assert.match(api,/writeStageEncounterGitHub/);
+ assert.match(api,/if\(driver!=="local"\)/);
+ assert.doesNotMatch(api,/writeStageEncounterGitHub|writeGithub\(/);
  assert.match(api,/config:saved\.config/);
  assert.doesNotMatch(api,/const verified=await readGithub\(workingBranch\(\)\)/);
 });
@@ -377,7 +377,7 @@ test("production stage config cannot silently fall back to the stale local campa
  const store=read("game/studio/stageEncounterGitHubStore.mjs");
  assert.match(api,/return getStudioStorageDriver\(\)/);
  assert.match(store,/Stage configuration not found on the Studio source branch/);
- assert.match(api,/Synced to Studio source branch/);
+ assert.match(api,/LOCAL_WORKSPACE_REQUIRED/);
 });
 
 test("stage seed selection blocks battle start when authoritative stage settings fail to load",()=>{
@@ -410,8 +410,8 @@ test("stage editing saves a private Studio draft and review never publishes play
  assert.match(manager,/مراجعة المرحلة قبل الإصدار/);
  assert.match(manager,/حفظ المسودة محلياً/);
  assert.doesNotMatch(manager,/fetch\("\/api\/studio\/source-sync"/);
- assert.ok(api.includes("writeGithub(config,body.sha)"));
- assert.ok(api.includes('sourceBranch:workingBranch()'));
+ assert.doesNotMatch(api,/writeGithub\(config,body\.sha\)/);
+ assert.match(api,/sourceBranch:"local"/);
  assert.match(release,/code:"RELEASE_CENTER_ONLY"/);
  assert.match(release,/status:410/);
  assert.doesNotMatch(release,/studio-release\.yml\/dispatches/);
@@ -433,12 +433,12 @@ test("stage playtest is restricted to the configured visible roster instead of e
  assert.match(battle,/const stageAllowedTypes = this\.stagePlantRosterConfigured[\s\S]*?this\.stagePlantEntries\.filter\(entry => entry\.unlocked !== false\)\.map/);
 });
 
-test("stage draft saves target the Studio working branch while player publication stays centralized",()=>{
+test("stage draft saves stay local while player publication stays centralized",()=>{
  const api=read("app/api/studio/stage-encounters/route.js");
  const release=read("app/api/studio/stage-release/route.js");
  const center=read("app/api/studio/release-center/route.js");
  assert.match(api,/await writeLocal\(config,body\.sha\)/);
- assert.match(api,/writeGithub\(config,body\.sha\)/);
+ assert.doesNotMatch(api,/writeGithub\(config,body\.sha\)/);
  assert.doesNotMatch(api,/publishAction/);
  assert.match(release,/code:"RELEASE_CENTER_ONLY"/);
  assert.doesNotMatch(release,/studio-release\.yml\/dispatches/);
