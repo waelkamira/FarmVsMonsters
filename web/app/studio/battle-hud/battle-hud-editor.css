@@ -28,3 +28,17 @@
 .bh-sidebar{min-width:0}.bh-properties>*{min-width:0;max-width:100%}.bh-properties label,.bh-number-grid label{min-width:0}.bh-number-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.bh-properties input:not([type=checkbox]):not([type=range]),.bh-properties select{width:100%;min-width:0;max-width:100%;box-sizing:border-box}
 .bh-element-image-preview{display:block;width:100%;max-height:180px;object-fit:contain;background:#11170f;border:1px solid #665637;border-radius:8px;padding:6px;box-sizing:border-box}
 .bh-properties input[type=file]{font-size:12px;color:#e8d9b7}
+
+/* Global glass-button styling must not blur the live artwork beneath editor hit targets. */
+.bh-editor .bh-object.bh-hit-target,
+.bh-editor .bh-object.bh-hit-target:hover,
+.bh-editor .bh-object.bh-hit-target:focus,
+.bh-editor .bh-object.bh-hit-target:focus-visible,
+.bh-editor .bh-object.bh-hit-target:active,
+.bh-editor .bh-object.bh-hit-target.selected,
+.bh-editor .bh-object.bh-hit-target.bh-preview-mode {
+  -webkit-backdrop-filter:none!important;
+  backdrop-filter:none!important;
+  -webkit-filter:none!important;
+  filter:none!important;
+}

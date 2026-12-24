@@ -94,6 +94,8 @@ test("stage round-trip captures the actual Phaser canvas separately from the edi
 });
 
 test("selected and hovered HUD elements use outline-only overlays without obscuring live artwork",()=>{
+ assert.match(css,/\.bh-editor \.bh-object\.bh-hit-target,[\s\S]*?-webkit-backdrop-filter:none!important;[\s\S]*?backdrop-filter:none!important;[\s\S]*?-webkit-filter:none!important;[\s\S]*?filter:none!important;/);
+
  assert.match(css,/\.bh-object\.bh-hit-target:hover\{[^}]*background:transparent!important;box-shadow:none!important/);
  assert.match(css,/\.bh-object\.bh-hit-target\.selected\{[^}]*background:transparent!important;box-shadow:none!important;filter:none!important;backdrop-filter:none!important/);
  assert.match(css,/\.bh-object\.bh-hit-target\.bh-preview-mode\{pointer-events:none!important;border-color:transparent!important;background:transparent!important;box-shadow:none!important/);
