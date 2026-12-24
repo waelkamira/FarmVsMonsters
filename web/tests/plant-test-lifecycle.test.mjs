@@ -104,8 +104,8 @@ test("plant test evidence requires successful engine execution and release fails
   assert.ok(route.includes("body.detail?.played!==true"));
   assert.ok(release.includes('error.status===404') && release.includes("PLANT_TEST_REGISTRY_MISSING"));
   assert.ok(release.includes("if(typeof registryContent!==\"string\"||!registryContent.trim())") && release.includes("PLANT_TEST_REGISTRY_UNREADABLE"));
-  assert.match(release, /readGitHubFileContent[\\s\\S]*?\/git\/blobs\//);
-  assert.match(release, /encodeURIComponent\\(ref\\)/);
+  assert.match(release, /readGitHubFileContent[\s\S]*?\/git\/blobs\//);
+  assert.match(release, /encodeURIComponent\(ref\)/);
   assert.ok(battle.includes('recordStudioTestEvent("spawn", "plant", { played: Boolean(view.active) })'));
   assert.ok(battle.includes('if (played) this.recordStudioTestEvent("idle"'));
   assert.ok(battle.includes('if (!played) return false;'));
