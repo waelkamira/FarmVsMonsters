@@ -491,6 +491,14 @@ export default class BattleScene extends Scene {
   get spawnLocalX() { return this.gridWidth / 2 + 28; }
 
   preload() {
+    this.load.on("progress", (progress) => {
+      if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent("farm-battle-scene-load-progress", { detail: { progress } }));
+    });
+    this.load.on("loaderror", (file) => {
+      if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent("farm-battle-scene-load-error", {
+        detail: { key: file?.key || "unknown", src: file?.src || "" }
+      }));
+    });
     const gridStage = Math.max(1, Math.min(100, Number(new URLSearchParams(window.location.search).get("stage")) || 1));
     this.load.json("battle-grid-layout", "/api/studio/battle-grid?stage=" + gridStage);
     // Observe the existing preload queue without changing asset keys, URLs,
@@ -780,6 +788,7 @@ export default class BattleScene extends Scene {
   }
 
   create() {
+    if (typeof window !== "undefined") window.__farmBattleSceneCreatePhase = "initialize-stage";
     this.isPaused = false;
     const requestedStage = Number(new URLSearchParams(window.location.search).get("stage"));
     this.stageNumber = Number.isInteger(requestedStage) ? Math.max(1, Math.min(100, requestedStage)) : 1;
@@ -1005,6 +1014,7 @@ export default class BattleScene extends Scene {
     };
     addStudioPlants(publishedStudioPlants, false);
     addStudioPlants(testStudioPlants, true);
+    if (typeof window !== "undefined") window.__farmBattleSceneCreatePhase = "register-plant-assets";
     this.studioPlants = [...studioPlantMap.values()];
     for (const plant of this.studioPlants) {
       const variant = plant.testOnly ? "testing" : "published";
@@ -1182,6 +1192,7 @@ export default class BattleScene extends Scene {
     };
     addStudioMonsters(publishedStudioMonsters, false);
     addStudioMonsters(testStudioMonsters, true);
+    if (typeof window !== "undefined") window.__farmBattleSceneCreatePhase = "register-monster-assets";
     this.studioMonsters = [...studioMonsterMap.values()];
     for (const monster of this.studioMonsters) {
       const projectile = monster.combat?.projectile;
@@ -1362,6 +1373,7 @@ export default class BattleScene extends Scene {
     this.musicTimer = null;
     this.audioSceneShuttingDown = false;
 
+    if (typeof window !== "undefined") window.__farmBattleSceneCreatePhase = "create-battlefield-and-hud";
     this.drawField();
     this.createFarmBackground();
     this.drawPlantingGrid();
@@ -1375,6 +1387,7 @@ export default class BattleScene extends Scene {
       this.audioSceneShuttingDown = true;
       this.stopBackgroundMusic();
     });
+    if (typeof window !== "undefined") window.__farmBattleSceneCreatePhase = "finish-hud-and-bindings";
     this.refreshHud();
     if (this.isStudioHudEditorPreview) {
       this.messageText?.setText("");
