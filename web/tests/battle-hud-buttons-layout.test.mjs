@@ -25,7 +25,7 @@ test("the layout positions only the Menu control and keeps audio inside its popu
 test("layout tolerates controls that are not present yet", () => {
   const scene = {};
   assert.deepEqual(layoutBattleHudButtons(scene), []);
-  assert.deepEqual(scene.audioButtonBounds, { left: 1062, right: 1084, top: 6, bottom: 28 });
+  assert.deepEqual(scene.audioButtonBounds, { left: 1022, right: 1098, top: -8, bottom: 68 });
 });
 
 
