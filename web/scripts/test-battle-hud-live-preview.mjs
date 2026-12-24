@@ -442,7 +442,6 @@ try {
     const scene = window.__farmStudioBattleHudScene;
     const cards = Object.entries(scene.plantCardsByType || {}).map(([type, card]) => {
       const artwork = card.getData("plantArtwork");
-      const name = card.getData("plantName");
       const cost = card.getData("plantCost");
       const source = artwork?.texture?.getSourceImage?.();
       return {
@@ -450,7 +449,6 @@ try {
         containerVisible: card.visible,
         containerAlpha: card.alpha,
         artwork: { visible: artwork?.visible, alpha: artwork?.alpha, texture: artwork?.texture?.key, textureExists: artwork?.texture?.key ? scene.textures.exists(artwork.texture.key) : false, displayWidth: artwork?.displayWidth, displayHeight: artwork?.displayHeight, sourceWidth: source?.naturalWidth || source?.width || 0, sourceHeight: source?.naturalHeight || source?.height || 0 },
-        name: { visible: name?.visible, alpha: name?.alpha, text: name?.text },
         cost: { visible: cost?.visible, alpha: cost?.alpha, text: cost?.text }
       };
     });
@@ -485,7 +483,7 @@ try {
   assert.deepEqual(consoleErrors, [], "browser console reported errors while rendering real HUD elements: " + JSON.stringify({ httpErrors, requestFailures }));
   assert.deepEqual(httpErrors, [], "browser received HTTP error responses: " + JSON.stringify(httpErrors));
   assert.deepEqual(requestFailures, [], "browser had failed network requests: " + JSON.stringify(requestFailures));
-  process.stdout.write("Live Battle HUD browser integration passed: Stage 1 Pumpkin texture/name/cost, energy 150, wave 2/5, defeated 0/8, settings/audio, real Phaser canvas, and screenshots.\n");
+  process.stdout.write("Live Battle HUD browser integration passed: Stage 1 Pumpkin texture/cost, energy 150, wave 2/5, defeated 0/8, settings/audio, real Phaser canvas, and screenshots.\n");
 } finally {
   await browser.close();
 }
