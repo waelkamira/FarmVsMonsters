@@ -75,7 +75,7 @@ async function writeGitTree(expectedHeadSha,layouts,files){
  const ref=await github("/git/ref/heads/"+branch());
  const parentSha=ref?.object?.sha;
  if(!parentSha)throw new Error("تعذر تحديد آخر نسخة من فرع Studio.");
- if(expectedHeadSha&&parentSha!==expectedHeadSha){const conflict=new Error("تغير فرع Studio أثناء المعاينة. أعد تحميل التصميم ثم حاول مجدداً.");conflict.code="STUDIO_WRITE_CONFLICT";throw conflict;}
+ if(expectedHeadSha&&parentSha!==expectedHeadSha){const conflict=new Error("تغير فرع Studio أثناء المزامنة. بقيت المسودة المحلية محفوظة؛ اضغط المزامنة مرة أخرى.");conflict.code="STUDIO_WRITE_CONFLICT";throw conflict;}
  const parent=await github("/git/commits/"+parentSha);
  const treeEntries=[];
  for(const file of files){
