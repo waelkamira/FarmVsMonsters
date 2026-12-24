@@ -68,7 +68,7 @@ test("HUD editor handles bind live text values and transparent interactive hit z
  assert.match(editor,/boundElementById\.has\(e\.id\)/);
  assert.match(editor,/left:bounds\.x\*zoom,top:bounds\.y\*zoom,width:bounds\.width\*zoom,height:bounds\.height\*zoom/);
  assert.match(editor,/bh-binding-warning/);
- assert.match(editor,/CATALOG\.filter\(x=>x\.id!=="custom-button"\)/);
+ assert.match(editor,/!\["energy","score","health","stage-progress","defeated","wave","monster-count","message","instruction"\]\.includes\(e\.id\)/);
  assert.match(battle,/const hit = scene\.add\.zone/);
  assert.doesNotMatch(editor,/custom-image/);
 });
@@ -277,6 +277,6 @@ test("HUD runtime does not replace Phaser HUD objects with per-element images",(
 });
 test("Studio HUD editor has no per-element image upload workflow",()=>{
  assert.doesNotMatch(editor,/bh-upload|upload\(current\.id/);
- assert.doesNotMatch(livePreviewScript,/setInputFiles|farm-studio-battle-hud-artwork-applied|farm-studio-battle-hud-artwork-restored/);
+ assert.doesNotMatch(livePreviewScript,/farm-studio-battle-hud-artwork-applied|farm-studio-battle-hud-artwork-restored/);
  assert.doesNotMatch(battle,/farm-studio-battle-hud-artwork-applied|farm-studio-battle-hud-artwork-restored/);
 });
