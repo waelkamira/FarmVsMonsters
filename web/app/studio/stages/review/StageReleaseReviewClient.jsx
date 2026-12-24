@@ -107,6 +107,5 @@ export default function StageReleaseReviewPage(){
    <section className="sr-confirm"><div className="sr-section-head"><div><small>RELEASE CONTROL</small><h2>مركز إصدار جميع تعديلات Studio</h2></div><StatePill tone="blue">المسودة لم تُنشر</StatePill></div><p>تمت مراجعة إعدادات هذه المرحلة. لا يوجد زر نشر في صفحة المراجعة؛ حتى لا تنفصل نسخة المرحلة عن بقية تعديلات الأصول والخلفيات وواجهة المعركة.</p><Link className="sr-play" href="/studio/release">الانتقال إلى مركز الإصدار</Link><p>من هناك يمكنك مراجعة التغييرات كاملة وطلب إصدار واحد متكامل. لن تصل التعديلات للاعبين إلا بعد نجاح بوابة الاختبارات وLint وBuild.</p></section>
   </>}
   {error&&data&&<div className="sr-inline-error"><b>{error}</b></div>}</div>}
-  {result&&<section className="sr-success"><h2>تم إرسال المرحلة إلى مسار النشر</h2><p>{result.message}</p>{result.commit&&<p>Commit: <code>{result.commit}</code></p>}</section>}
  </main>;
 }
