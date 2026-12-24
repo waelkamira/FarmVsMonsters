@@ -1425,6 +1425,7 @@ async function setAtlasStudioData(id,body){
 
 export async function PATCH(req){
  if(!authorized(req))return NextResponse.json({error:"Unauthorized."},{status:401});
+ if(getStudioStorageDriver()==="github")return NextResponse.json({error:"لا يمكن تنفيذ تغييرات مباشرة على نسخة اللاعبين من محرر الأصول. احفظها كمسودة في مساحة Studio ثم استخدم مركز الإصدار.",code:"RELEASE_CENTER_ONLY"},{status:403});
  let body;try{body=await req.json();}catch{return NextResponse.json({error:"Invalid Studio action."},{status:400});}
  const id=String(body.id||"").trim(),operation=String(body.operation||"");
  if(operation==="import-manifest"){
