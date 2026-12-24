@@ -83,15 +83,15 @@ test("Battle HUD editor saves preview drafts to IndexedDB without a GitHub reque
  assert.match(editor,/loadBattleHudDraft\(\)/);
  assert.doesNotMatch(editor,/fetch\("\/api\/studio\/battle-hud",\{method:"PUT"/);
 });
-test("Release Center explicitly syncs the browser draft and clears it only after successful source-branch commit",()=>{
+test("Battle HUD editor owns the complete preview-save-sync workflow while Release Center owns release review",()=>{
  const release=read("app/studio/release/ReleaseCenterClient.jsx");
- assert.match(release,/loadBattleHudDraft\(\)/);
- assert.match(release,/operation:"sync-local-draft"/);
- assert.match(release,/fetch\("\/api\/studio\/battle-hud"/);
- assert.match(release,/await clearBattleHudDraft\(\)/);
- assert.match(release,/if\(!response\.ok\)throw Error/);
- assert.match(route,/export async function POST\(req\)/);
- assert.match(route,/writeGitTree\(current\.headSha,layouts,files\)/);
+ assert.match(editor,/const sync=async\(\)=>/);
+ assert.match(editor,/operation:"sync-local-draft"/);
+ assert.match(editor,/baseLayouts:savedBaseLayouts/);
+ assert.match(editor,/await clearBattleHudDraft\(\)/);
+ assert.match(editor,/battleFrameReady/);
+ assert.doesNotMatch(release,/syncLocalDrafts/);
+ assert.doesNotMatch(release,/loadBattleHudDraft/);
  assert.match(route,/published:false/);
 });
 test("local Battle HUD drafts can reopen without GitHub and preserve saved plant cards when stage services are offline",()=>{
@@ -101,12 +101,10 @@ test("local Battle HUD drafts can reopen without GitHub and preserve saved plant
  assert.match(editor,/\]:\[\.\.\.\(rawLayout\.elements\|\|\[\]\)\]/);
 });
 
-test("Release Center sync merges only locally changed stages into the latest Studio source",()=>{
- const release=read("app/studio/release/ReleaseCenterClient.jsx");
- assert.match(release,/const changedStages=Array\.isArray\(draft\.changedStages\)/);
- assert.match(release,/Object\.fromEntries\(changedStages\.filter/);
- assert.match(route,/const current=await readAll\(\)/);
- assert.match(route,/const layouts=\{\.\.\.current\.layouts\},files=\[\]/);
+test("Studio sync merges non-conflicting stages and blocks only a stage changed remotely",()=>{
+ assert.match(route,/const hasBaseLayouts=body\.baseLayouts/);
+ assert.match(route,/sameLayout\(current\.layouts\[key\]\?\?null,body\.baseLayouts\[key\]\?\?null\)/);
+ assert.match(route,/تعارض في المرحلة/);
  assert.match(route,/writeGitTree\(current\.headSha,layouts,files\)/);
- assert.match(route,/current\.headSha!==body\.headSha/);
+ assert.match(route,/current\.headSha!==body\.headSha/); // safe fallback for legacy drafts without a base snapshot
 });
