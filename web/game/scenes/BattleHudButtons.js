@@ -98,8 +98,7 @@ function createBattleMenuControl() {
     root.add(button);
   });
   this.battleMenuLayer = root;
-  // Keep the menu action as a transparent hit target. Its dedicated artwork
-  // will be supplied separately; no CSS/Phaser shapes are drawn here.
+  // Dedicated menu artwork will be uploaded separately; keep only its hit target.
   const trigger = this.add.container(0, 0).setDepth(82);
   const hit = this.add.zone(0, 0, 76, 76).setInteractive({ useHandCursor: true });
   trigger.add(hit);
