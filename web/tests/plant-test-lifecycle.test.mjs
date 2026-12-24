@@ -69,10 +69,11 @@ test("plant passes survive Studio record merging and exact source-branch sync", 
 
 test("global publish checks the exact source SHA and blocks queued plants without a matching server pass", async () => {
   const route = await read("../app/api/studio/release-center/route.js");
-  const registryCheck = route.indexOf("/contents/web/game/data/studioAssetRegistry.json?ref=");
+  const registryCheck = route.indexOf('readGitHubFileContent(token,"web/game/data/studioAssetRegistry.json",inputs.source_sha)');
   const dispatch = route.indexOf("/actions/workflows/studio-release.yml/dispatches");
   assert.ok(registryCheck >= 0 && registryCheck < dispatch);
-  assert.match(route, /encodeURIComponent\(inputs\.source_sha\)/);
+  assert.match(route, /encodeURIComponent\(ref\)/);
+  assert.match(route, /\/git\/blobs\//);
   assert.match(route, /asset\.releaseRequest\?\.operation==="publish"/);
   assert.match(route, /isPlantTestRecordValidFor\(asset\.plantTestProfile\?\.testRecord,asset\)/);
   assert.match(route, /code:"PLANT_TEST_REQUIRED"/);
@@ -103,7 +104,9 @@ test("plant test evidence requires successful engine execution and release fails
   const battle = await read("../game/scenes/BattleScene.js");
   assert.ok(route.includes("body.detail?.played!==true"));
   assert.ok(release.includes('error.status===404') && release.includes("PLANT_TEST_REGISTRY_MISSING"));
-  assert.ok(release.includes("if(!registryDocument?.content)") && release.includes("PLANT_TEST_REGISTRY_UNREADABLE"));
+  assert.ok(release.includes("if(typeof registryContent!==\"string\"||!registryContent.trim())") && release.includes("PLANT_TEST_REGISTRY_UNREADABLE"));
+  assert.match(release, /readGitHubFileContent[\s\S]*?\/git\/blobs\//);
+  assert.match(release, /encodeURIComponent\(ref\)/);
   assert.ok(battle.includes('recordStudioTestEvent("spawn", "plant", { played: Boolean(view.active) })'));
   assert.ok(battle.includes('if (played) this.recordStudioTestEvent("idle"'));
   assert.ok(battle.includes('if (!played) return false;'));
