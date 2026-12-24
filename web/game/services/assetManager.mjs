@@ -7,7 +7,11 @@ function resourceIdFor(entry) {
 }
 
 function resolveAssetUrl(entry, basePath) {
-  return entry.url?.startsWith("/") ? entry.url : basePath + String(entry.url || "");
+  const url = String(entry.url || "");
+  // Preserve absolute and protocol-relative URLs; only manifest-relative paths
+  // should be resolved against the configured asset base path.
+  if (url.startsWith("/") || /^[a-z][a-z\d+.-]*:\/\//i.test(url)) return url;
+  return basePath + url;
 }
 
 function resourceSignature(entry, basePath) {
