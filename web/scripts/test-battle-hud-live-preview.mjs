@@ -328,11 +328,12 @@ try {
     window.__farmStudioBattleHudScene?.battleMenuOpen === true
   );
   assert.equal(settingsMenuReopened, true, "the single Menu control must reopen before selecting its Settings action");
-  await liveFrame.contentFrame().locator("body").evaluate(() => {
-    const scene = window.__farmStudioBattleHudScene;
-    scene.openSettingsMenu();
-  });
-  assert.equal(await liveCanvas.evaluate(() => window.__hudCanvasPointerDowns), 3, "the real Menu control must receive the three actual canvas interactions before its Settings action is invoked");
+  await liveCanvas.click({ position: { x: 1012 * previewScale, y: 150 * previewScale } });
+  await liveFrame.contentFrame().waitForFunction(() => {
+    const pause = window.__farmStudioBattleHudScene?.scene?.manager?.getScene?.("PauseScene");
+    return pause?.scene?.isActive() && pause.menuMode === "settings";
+  }, null, { timeout: 10000 });
+  assert.equal(await liveCanvas.evaluate(() => window.__hudCanvasPointerDowns), 4, "the Menu control and its real Settings item must receive four canvas interactions");
   const audioSettingsOpen = await liveFrame.contentFrame().locator("body").evaluate(() => {
     const pause = window.__farmStudioBattleHudScene?.scene?.manager?.getScene?.("PauseScene");
     return {
