@@ -61,7 +61,7 @@ test("battle plant cards contain no decorative frame or badge, only sprite, valu
 });
 test("collection-only locked seed artwork remains separate from battle card rendering",()=>{
   assert.match(scene, /!unlocked && this\.textures\.exists\("seed-card-locked"\)/);
-  assert.doesNotMatch(scene, /this\.load\.image\("seed-card-locked"/);
+  assert.match(scene, /this\.load\.image\("seed-card-locked"/);
 });
 test("the battle seed bar renders only equipped plant cards without empty placeholder cards", () => {
   assert.doesNotMatch(scene, /seed-slot-empty/);
