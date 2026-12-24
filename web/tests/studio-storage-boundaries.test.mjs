@@ -358,11 +358,11 @@ test("Studio source sync is local-only, authenticated, and uses Git pull/push", 
   assert.match(syncRoute, /verifyStudioSession/);
   assert.ok(syncScript.includes('git(["pull", "--ff-only"]'));
   assert.ok(syncScript.includes('git(["push", "origin", "HEAD:refs/heads/" + sourceBranch]'));
-  assert.match(page, /syncSourceAssets/);
+  assert.doesNotMatch(page, /syncSourceAssets|api\/studio\/source-sync/);
   assert.match(gitStatus, /Local changes/);
   assert.match(gitStatus, /Not committed/);
   assert.match(gitStatus, /Production differs/);
-  assert.match(page, /مزامنة الأصول المختبرة وإعدادات المراحل إلى studio\/assets/);
+  assert.doesNotMatch(page, /مزامنة الأصول المختبرة وإعدادات المراحل إلى studio\/assets/);\n  const releaseClient = readFileSync(new URL("../app/studio/release/ReleaseCenterClient.jsx", import.meta.url), "utf8");\n  assert.match(releaseClient, /fetch\("\/api\/studio\/source-sync"/);
   assert.match(syncScript, /localStageConfigPath/);
   assert.match(syncScript, /web\/game\/data\/stageEncounterConfig\.json/);
   assert.match(syncScript, /stageConfigChanged/);
@@ -579,7 +579,7 @@ test("battle grid local drafts are included in Studio source sync with per-stage
   assert.match(syncScript, /mergeBattleGridLayouts/);
   assert.match(syncScript, /web\/game\/data\/battleGridLayouts\.json/);
   assert.match(gridRoute, /writeLocalJsonAtomically/);
-  assert.match(gridEditor, /fetch\("\/api\/studio\/source-sync"/);
+  assert.doesNotMatch(gridEditor, /fetch\("\/api\/studio\/source-sync"/);\n  assert.match(gridEditor, /تم حفظ هندسة الشبكة محلياً فقط/);
   assert.match(gridEditor, /لم تُنشر للاعبين/);
   assert.match(merge, /both local Studio and studio\/assets changed this stage/);
 });
