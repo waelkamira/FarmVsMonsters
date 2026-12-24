@@ -127,12 +127,6 @@ async function readFarmerAssets(driver){
  else {try{registry=JSON.parse(await readFile(path.join(process.cwd(),REGISTRY_PATH.replace(/^web\//,"")),"utf8"));}catch(error){if(error.code!=="ENOENT")throw error;}}
  return (Array.isArray(registry.assets)?registry.assets:[]).filter(asset=>asset?.type==="farmer"&&asset.status!=="archived"&&asset.atlasFormat==="sprite-sheet-json"&&Number(asset.atlasFrameConfig?.frameWidth)>0&&Number(asset.atlasFrameConfig?.frameHeight)>0&&typeof asset.id==="string");
 }
-async function writeGithub(config,expectedSha){
- const token=process.env.STUDIO_GITHUB_TOKEN;
- const branch=workingBranch();
- const repository=process.env.STUDIO_GITHUB_REPOSITORY||"waelkamira/FarmVsMonsters";
- return writeStageEncounterGitHub({token,repository,branch,expectedSha,config});
-}
 export async function GET(req){
  try{
   const driver=getStorageDriver();
@@ -183,7 +177,7 @@ export async function GET(req){
 export async function PATCH(req){
   if(!authorized(req))return NextResponse.json({error:"Unauthorized."},{status:401});
   const driver=getStorageDriver();
-  if(driver!=="local"&&driver!=="github")return NextResponse.json({error:"Storage driver is not supported.",code:"STORAGE_DRIVER_INVALID"},{status:500});
+  if(driver!=="local")return NextResponse.json({error:"حفظ إعدادات المراحل متاح من مساحة Studio المحلية فقط. استخدم مركز الإصدار لنقل المسودات إلى اللاعبين.",code:"LOCAL_WORKSPACE_REQUIRED"},{status:403});
  let body;
  try{body=await req.json();}catch{return NextResponse.json({error:"Invalid stage settings.",code:"INVALID_STAGE_CONFIG"},{status:400});}
  if(!body||typeof body!=="object")return NextResponse.json({error:"Invalid stage settings.",code:"INVALID_STAGE_CONFIG"},{status:400});
@@ -211,25 +205,6 @@ export async function PATCH(req){
  const availableFarmerIds=new Set(farmerAssets.map(asset=>asset.id.trim().toLowerCase()));
  const invalidFarmerReferences=configuredFarmerIds.filter(entry=>!availableFarmerIds.has(entry.id));
  if(invalidFarmerReferences.length)return NextResponse.json({error:"إعدادات المرحلة تشير إلى مزارعين غير موجودين أو مؤرشفين.",invalidFarmerReferences,code:"INVALID_STAGE_FARMER_REFERENCES"},{status:409});
- if(driver==="github"){
-  try{
-   const [invalidReferences,invalidPlantReferences]=await Promise.all([
-    validateStageMonsterReferences(config,await readGithubMonsterAssets()),
-    validateStagePlantReferences(config,await readGithubPlantAssets())
-   ]);
-   if(invalidReferences.length||invalidPlantReferences.length){
-    return NextResponse.json({error:"Stage configuration references missing or archived assets.",invalidReferences,invalidPlantReferences,code:"INVALID_STAGE_REFERENCES"},{status:409});
-   }
-   const saved=await writeGithub(config,body.sha);
-   return NextResponse.json({success:true,published:false,config:saved.config,storage:"github",sha:saved.sha,sourceBranch:workingBranch(),syncStates:["Synced to Studio source branch","Pending production publication"],commitSha:saved.commitSha,commitInfoUnavailable:saved.commitInfoUnavailable===true});
-  }catch(error){
-   const failure=stageEncounterWriteError(error);
-   if(error?.code==="STUDIO_WRITE_UNVERIFIED")return NextResponse.json(failure.body,{status:failure.status});
-   if(error?.code==="STUDIO_WRITE_CONFLICT")return NextResponse.json(failure.body,{status:failure.status});
-   console.error("[stage-encounters] Failed to synchronize stage settings.",error);
-   return NextResponse.json(failure.body,{status:failure.status});
-  }
- }
  try{
   return await withLocalStudioStateLock(async()=>{
    const current=await readLocalSnapshot();
