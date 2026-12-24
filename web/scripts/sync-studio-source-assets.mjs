@@ -136,7 +136,7 @@ function sync() {
       const baseBattleGridText = git(["show", "origin/main:web/game/data/battleGridLayouts.json"], repoRoot, true);
       const baseBattleGrid = baseBattleGridText ? JSON.parse(baseBattleGridText) : { version: 1, stages: {} };
       const mergedBattleGrid = mergeBattleGridLayouts({ base: baseBattleGrid, local: localBattleGrid, remote: remoteBattleGrid });
-      const serializedBattleGrid = JSON.stringify(mergedBattleGrid, null, 2) + "\\n";
+      const serializedBattleGrid = JSON.stringify(mergedBattleGrid, null, 2) + "\n";
       const previousBattleGrid = existsSync(branchBattleGridPath) ? readFileSync(branchBattleGridPath, "utf8") : null;
       if (previousBattleGrid !== serializedBattleGrid) {
         mkdirSync(path.dirname(branchBattleGridPath), { recursive: true });
