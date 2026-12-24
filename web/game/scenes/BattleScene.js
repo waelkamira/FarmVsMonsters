@@ -476,6 +476,8 @@ export default class BattleScene extends Scene {
       this.assetManager = null;
     });
     this.load.image("farm-battlefield", "/assets/backgrounds/farm-battlefield-clean.svg");
+    // Collection screens still use the locked-card artwork; it is not part of the battle HUD.
+    this.load.image("seed-card-locked", "/assets/items/ui/ui-seed-card-locked.png");
     this.load.image("inventory-wood-frame", "/assets/items/ui/ui-inventory-wood-fram.png");
     this.load.spritesheet("gold-coin", "/assets/items/currency/gold-coin.png", { frameWidth: 170, frameHeight: 170 });
     // Farmer sheets are queued after the stage roster is loaded so a stage can
