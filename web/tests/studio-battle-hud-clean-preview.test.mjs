@@ -19,8 +19,11 @@ test("clean preview opens and closes the real settings and audio controls inside
  const script=readFileSync(new URL("../scripts/test-battle-hud-live-preview.mjs",import.meta.url),"utf8");
  assert.match(script,/actual settings menu must open inside the editor/);
  assert.match(script,/actual settings menu must close again inside the editor/);
- assert.match(script,/actual audio controls must open inside the editor/);
- assert.match(script,/actual audio controls must close again inside the editor/);
+ assert.match(script,/real pause\/settings scene must open inside the editor preview/);
+ assert.match(script,/audio settings must expose working volume controls/);
+ assert.match(script,/real audio settings must change the temporary music volume in Studio playtest/);
+ assert.match(script,/audio settings BACK control must return to the pause menu/);
+ assert.match(script,/real pause menu RESUME control must return to the live battle/);
 });
 
 test("stage switching validates both the unconfigured state and return to the real configured stage",()=>{
