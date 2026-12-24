@@ -52,4 +52,5 @@ test("asset publishing requests are queued as draft metadata and production muta
  assert.doesNotMatch(request,/githubPut|githubCreateReleasePullRequest|studio-release\.yml/);
  const production=assets.slice(assets.indexOf('const token=process.env.STUDIO_GITHUB_TOKEN,targetBranch='));
  assert.match(production,/Production Studio is read-only/);
+ assert.match(assets,/if\(getStudioStorageDriver\(\)==="github"\)return NextResponse\.json\(\{error:.*code:"RELEASE_CENTER_ONLY"/);
 });
