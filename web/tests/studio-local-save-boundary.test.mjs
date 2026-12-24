@@ -45,7 +45,7 @@ test("Release Center synchronizes local workspace and uses the latest source bra
   assert.match(page, /loadBattleHudDraft/);
   assert.match(page, /clearBattleHudDraft/);
   assert.match(route, /STUDIO_LOCAL_WORKSPACE_REQUIRED/);
-  assert.match(route, /inputs\\.source_sha=source\\.sha/);
+  assert.match(route, /inputs\\.source_sha=sourceSha/);
   assert.match(route, /NO_RELEASE_CHANGES/);
   assert.doesNotMatch(route, /body\\.sourceSha/);
 });
