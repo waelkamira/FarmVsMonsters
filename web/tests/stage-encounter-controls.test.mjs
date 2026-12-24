@@ -335,7 +335,7 @@ test("stage publication controls player-visible plants, per-stage unlocks and ba
  assert.match(api,/plants:stage\.plants\.filter\(plant=>plant\.visible!==false&&plant\.enabled!==false\)/);
  assert.doesNotMatch(manager,/async function publishStage\(\)/);
  assert.match(manager,/حفظ ومزامنة المسودة/);
- assert.match(manager,/مراجعة ونشر المرحلة/);
+ assert.match(manager,/مراجعة المرحلة قبل الإصدار/);
  assert.doesNotMatch(manager,/تفعيل محلياً/);
  assert.match(manager,/إظهار للاعب/);
  assert.match(manager,/إبقاء النبتة مقفولة/);
@@ -405,7 +405,7 @@ test("stage editing saves a private Studio draft and review never publishes play
  const release=read("app/api/studio/stage-release/route.js");
  const review=read("app/studio/stages/review/StageReleaseReviewClient.jsx");
  const reviewPage=read("app/studio/stages/review/page.js");
- assert.match(manager,/مراجعة ونشر المرحلة/);
+ assert.match(manager,/مراجعة المرحلة قبل الإصدار/);
  assert.match(manager,/حفظ ومزامنة المسودة/);
  assert.match(manager,/fetch\("\/api\/studio\/source-sync"/);
  assert.ok(api.includes("writeGithub(config,body.sha)"));
