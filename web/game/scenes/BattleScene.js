@@ -302,11 +302,36 @@ async function applyStudioBattleHudLayout(scene, overrideLayout = null) {
         let imageElement = scene[element.id];
         if (!imageElement?.active) {
           imageElement = scene.add.container(element.x, element.y).setDepth(90).setSize(element.width, element.height);
-          const hit = scene.add.zone(0, 0, element.width, element.height).setSize(element.width, element.height);
-          imageElement.add(hit);
-          imageElement.setData("studioHit", hit);
           scene[element.id] = imageElement;
         }
+        const assetSource = typeof element.asset === "string" ? element.asset : "";
+        if (assetSource && imageElement.getData("studioAssetSource") !== assetSource) {
+          const allowedSource = assetSource.startsWith("data:image/") ||
+            (assetSource.startsWith("/assets/") && !assetSource.includes("..")) ||
+            (assetSource.startsWith("/api/studio/battle-hud?asset=") && !assetSource.includes(".."));
+          if (!allowedSource) throw new Error("مسار صورة العنصر غير صالح: " + element.id);
+          imageElement.removeAll(true);
+          const textureKey = "studio-hud-image-" + scene.stageNumber + "-" + element.id.replace(/[^a-zA-Z0-9_-]/g, "-");
+          if (scene.textures.exists(textureKey)) scene.textures.remove(textureKey);
+          const image = new Image();
+          await new Promise((resolve, reject) => {
+            image.onload = () => {
+              if (!scene.sys?.isActive() || applyVersion !== scene.studioHudLayoutApplyVersion) { resolve(); return; }
+              scene.textures.addImage(textureKey, image);
+              const artwork = scene.add.image(0, 0, textureKey).setDisplaySize(element.width, element.height);
+              imageElement.add(artwork);
+              const hit = scene.add.zone(0, 0, element.width, element.height).setSize(element.width, element.height);
+              imageElement.add(hit);
+              imageElement.setData("studioHit", hit);
+              imageElement.setData("studioArtwork", artwork);
+              imageElement.setData("studioAssetSource", assetSource);
+              resolve();
+            };
+            image.onerror = () => reject(new Error("تعذر تحميل صورة العنصر: " + (element.assetName || element.label || element.id)));
+            image.src = assetSource;
+          });
+        }
+        imageElement.setSize(element.width, element.height);
         targets = [imageElement];
       }
       if (element.id.startsWith("custom-button-")) {
@@ -351,6 +376,7 @@ async function applyStudioBattleHudLayout(scene, overrideLayout = null) {
         if (element.id === "custom-image" || element.id.startsWith("custom-image-")) {
           target.setScale(1).setSize(element.width, element.height);
           target.getData("studioHit")?.setSize(element.width, element.height);
+          target.getData("studioArtwork")?.setDisplaySize(element.width, element.height);
         }
         const originalPosition = baseline.targets[targetIndex];
         
