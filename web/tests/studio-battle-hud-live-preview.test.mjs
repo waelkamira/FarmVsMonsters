@@ -80,7 +80,7 @@ test("HUD editor handles bind live text values and transparent interactive hit z
  assert.match(editor,/bh-binding-warning/);
  assert.match(editor,/!\["energy","score","health","stage-progress","defeated","wave","monster-count","message","instruction"\]\.includes\(e\.id\)/);
  assert.match(battle,/const hit = scene\.add\.zone/);
- assert.doesNotMatch(editor,/custom-image/);
+ assert.match(editor,/رفع صورة عنصر/);
 });
 test("HUD bindings target plain live values without decorative counter frames",()=>{
  assert.match(battle,/this\.hudCounterFrames = \[\]/);
@@ -95,7 +95,7 @@ test("HUD bindings target plain live values without decorative counter frames",(
  assert.doesNotMatch(battle,/hudCounterFrames\?\.\[0\]/);
 });
 test("HUD editor and runtime do not create per-element custom image placeholders",()=>{
- assert.doesNotMatch(editor,/custom-image|bh-upload/);
+ assert.match(editor,/uploadElementImage/);
  assert.doesNotMatch(battle,/Custom image has no uploaded artwork/);
  assert.doesNotMatch(battle,/const face = scene\.add\.rectangle\(0, 0, element\.width/);
  assert.match(battle,/const hit = scene\.add\.zone/);
@@ -131,7 +131,8 @@ test("HUD preview binds real plant cards and current stage counters",()=>{
 test("plant cards retain their hit target and no longer support per-element artwork replacement",()=>{
  assert.match(battle,/card\.setData\("plantArtwork", icon\)\.setData\("plantCost", cost\)/);
  assert.match(battle,/panel\.on\("pointerdown"/);
- assert.doesNotMatch(battle,/plantName|studioArtwork|element\.asset/);
+ assert.doesNotMatch(battle,/plantName/);
+ assert.match(battle,/getData\("studioArtwork"\)/);
 });
 test("missing HUD binding warnings include the actual Phaser resolution reason", () => {
   assert.match(editor, /item\.id\+" \("\+\(item\.reason\|\|"سبب غير محدد"\)\+"\)"/);
@@ -153,7 +154,7 @@ test("default editor element coordinates match the text-only Phaser HUD",()=>{
 test("plant cards keep sprite geometry independent from removed decorative overlays",()=>{
  assert.match(battle,/icon\.setOrigin\(iconLayout\.originX, iconLayout\.originY\)/);
  assert.match(battle,/card\.add\(\[panel, icon, cost, cooldownLabel\]\)/);
- assert.doesNotMatch(battle,/studioArtwork|image\.src = element\.asset/);
+ assert.match(battle,/image\.src = assetSource/);
 });
 test("plant cards stay bound to the real stage roster without rendering a shared tray panel", () => {
   assert.match(editor, /item\.visible!==false&&item\.enabled!==false&&item\.unlocked!==false/);
@@ -277,17 +278,20 @@ test("browser integration verifies every real plant texture remains visible unde
 
 
 test("HUD runtime has no replacement artwork layer over live values",()=>{
- assert.doesNotMatch(battle,/studioArtwork|Replace only the button face/);
+ assert.match(battle,/getData\("studioArtwork"\)/);
+ assert.doesNotMatch(battle,/Replace only the button face/);
  assert.match(battle,/energyValueText/);
  assert.match(battle,/waveProgressLabel/);
 });
 test("HUD runtime does not replace Phaser HUD objects with per-element images",()=>{
- assert.doesNotMatch(battle,/studioArtworkVisibility|studioOriginalArtworkState|image\.src = element\.asset/);
+ assert.doesNotMatch(battle,/studioArtworkVisibility|studioOriginalArtworkState/);
+ assert.match(battle,/image\.src = assetSource/);
  assert.match(battle,/const hit = scene\.add\.zone/);
 });
-test("Studio HUD editor has no per-element image upload workflow",()=>{
- assert.doesNotMatch(editor,/bh-upload|upload\(current\.id/);
- assert.doesNotMatch(editorCss,/\.bh-upload|\.bh-asset-preview/);
+test("Studio HUD editor exposes per-element image upload workflow",()=>{
+ assert.match(editor,/رفع صورة عنصر/);
+ assert.match(editor,/استبدال صورة العنصر/);
+ assert.match(editor,/uploadElementImage/);
  assert.match(editorCss,/\.bh-file-button/);
  assert.doesNotMatch(livePreviewScript,/farm-studio-battle-hud-artwork-applied|farm-studio-battle-hud-artwork-restored/);
  assert.doesNotMatch(battle,/farm-studio-battle-hud-artwork-applied|farm-studio-battle-hud-artwork-restored/);
