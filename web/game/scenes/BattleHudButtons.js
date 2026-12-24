@@ -1,10 +1,8 @@
 /**
  * Battle HUD button layout.
  *
- * Keep every in-battle action shortcut in this one registry so the right-side
- * column can be reordered or resized without hunting through BattleScene.
- * Coordinates are in the fixed 1120 × 680 Phaser game-space. The enlarged hit
- * areas preserve comfortable touch targets after Scale.FIT on landscape phones.
+ * Keep the single standalone Menu hit target in one registry.
+ * Coordinates use the fixed 1120 × 680 Phaser game-space.
  */
 export const BATTLE_HUD_BUTTONS = Object.freeze([
   { key: "battleMenuControl", label: "menu", y: 30 }
