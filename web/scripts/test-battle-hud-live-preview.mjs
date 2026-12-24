@@ -206,7 +206,7 @@ try {
   await canvas.click({ position: { x: 1060, y: 30 } });
   await page.waitForTimeout(250);
   await page.screenshot({ path: new URL("stage-1-live-phaser-settings-menu.png", outputDirectory).pathname, fullPage: false });
-  await canvas.click({ position: { x: 1073, y: 17 } });
+  await canvas.click({ position: { x: 1012, y: 218 } });
   await page.waitForTimeout(250);
   await page.screenshot({ path: new URL("stage-1-live-phaser-audio-menu.png", outputDirectory).pathname, fullPage: false });
 
@@ -218,43 +218,10 @@ try {
   const pumpkinHandle = page.locator('.bh-object[data-plant-id="p009"]');
   await pumpkinHandle.waitFor({ state: "visible", timeout: 60000 });
   assert.equal(await page.locator(".bh-binding-warning").count(), 0, "all default Stage 1 HUD elements must bind to real Phaser objects");
-  // Exercise the real image upload field and verify Phaser confirms the image
-  // was attached to the live energy element, not merely shown in the sidebar.
-  await page.evaluate(() => {
-    window.__hudArtworkEvents = [];
-    window.addEventListener("message", (event) => {
-      if (event.origin === window.location.origin &&
-          ["farm-studio-battle-hud-artwork-applied", "farm-studio-battle-hud-artwork-restored"].includes(event.data?.type)) {
-        window.__hudArtworkEvents.push(event.data);
-      }
-    });
-  });
+  // The HUD has no per-element image uploader; the live values remain directly inspectable.
   const energyHandle = page.locator('.bh-object[aria-label="الطاقة"]');
   await energyHandle.waitFor({ state: "visible", timeout: 10000 });
-  await energyHandle.click();
-  const uploadedPng = Buffer.from(
-    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADUlEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC",
-    "base64"
-  );
-  await page.locator('.bh-upload input[type="file"]').setInputFiles({
-    name: "hud-energy-replacement.png",
-    mimeType: "image/png",
-    buffer: uploadedPng
-  });
-  await page.waitForFunction(() =>
-    window.__hudArtworkEvents?.some(event =>
-      event.type === "farm-studio-battle-hud-artwork-applied" &&
-      event.elementId === "energy" && event.textureKey
-    ), null, { timeout: 15000 });
-  assert.equal(await energyHandle.getAttribute("data-live-value"), "150", "uploaded energy artwork must preserve the live energy value");
-  await page.locator(".bh-asset-preview button").click();
-  await page.waitForFunction(() =>
-    window.__hudArtworkEvents?.some(event =>
-      event.type === "farm-studio-battle-hud-artwork-restored" &&
-      event.elementId === "energy"
-    ), null, { timeout: 10000 });
-  assert.equal(await energyHandle.getAttribute("data-live-value"), "150", "restoring original energy artwork must preserve the live value");
-  assert.equal(await page.locator(".bh-asset-preview").count(), 0, "removing the image must clear the upload preview");
+  assert.equal(await energyHandle.getAttribute("data-live-value"), "150", "the plain energy value must remain live without a decorative image");
   assert.equal(await pumpkinHandle.getAttribute("data-plant-texture"), "studio-plant-testing-p009");
   await pumpkinHandle.click();
   assert.match(await pumpkinHandle.getAttribute("class"), /selected/, "selecting the transparent handle must select the real Pumpkin card");
