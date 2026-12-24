@@ -41,6 +41,7 @@ export default function PhaserGame({ studioHudEditorPreview = false } = {}) {
     let game = null;
     let cancelled = false;
     let sceneStartupTimer = null;
+    let loaderProgress = null;
 
     const showError = (error) => {
       if (cancelled) return;
@@ -68,6 +69,20 @@ export default function PhaserGame({ studioHudEditorPreview = false } = {}) {
         window.parent.postMessage({ type: "farm-studio-battle-scene-error", stage: Number(new URLSearchParams(window.location.search).get("stage")) || 1, phase, message: String(message).slice(0, 240) }, window.location.origin);
       }
     };
+    const handleBattleSceneStart = (event) => {
+      if (cancelled) return;
+      if (sceneStartupTimer) window.clearTimeout(sceneStartupTimer);
+      sceneStartupTimer = window.setTimeout(() => {
+        if (cancelled) return;
+        const detail = window.__farmBattleSceneCreatePhase || event.detail?.phase || "create entered";
+        const message = "BattleScene.create() is taking longer than 20 seconds; last checkpoint: " + detail;
+        setErrorMessage(message);
+        setStatus("error");
+        if (new URLSearchParams(window.location.search).get("studioHudPreview") === "1" && window.parent !== window) {
+          window.parent.postMessage({ type: "farm-studio-battle-scene-error", stage: Number(new URLSearchParams(window.location.search).get("stage")) || 1, phase: "create-timeout", message }, window.location.origin);
+        }
+      }, 20000);
+    };
     const handleBattleSceneReady = (event) => {
       if (cancelled) return;
       if (sceneStartupTimer) window.clearTimeout(sceneStartupTimer);
@@ -93,6 +108,7 @@ export default function PhaserGame({ studioHudEditorPreview = false } = {}) {
     window.addEventListener("error", handleWindowError);
     window.addEventListener("unhandledrejection", handleUnhandledRejection);
     window.addEventListener("farm-battle-scene-error", handleBattleSceneError);
+    window.addEventListener("farm-battle-scene-start", handleBattleSceneStart);
     window.addEventListener("farm-battle-scene-ready", handleBattleSceneReady);
 
     Promise.all([
@@ -127,13 +143,14 @@ export default function PhaserGame({ studioHudEditorPreview = false } = {}) {
 
         sceneStartupTimer = window.setTimeout(() => {
           if (cancelled) return;
-          const message = "Phaser initialized, but BattleScene did not finish create() within 20 seconds. Check browser console and failed network requests.";
+          const progress = Number.isFinite(loaderProgress) ? " (asset loader " + Math.round(loaderProgress * 100) + "%)" : "";
+          const message = "BattleScene did not begin create(); startup is still in preload or asset loading" + progress + ". Check failed network requests.";
           setErrorMessage(message);
           setStatus("error");
           if (new URLSearchParams(window.location.search).get("studioHudPreview") === "1" && window.parent !== window) {
-            window.parent.postMessage({ type: "farm-studio-battle-scene-error", stage: Number(new URLSearchParams(window.location.search).get("stage")) || 1, phase: "startup-timeout", message }, window.location.origin);
+            window.parent.postMessage({ type: "farm-studio-battle-scene-error", stage: Number(new URLSearchParams(window.location.search).get("stage")) || 1, phase: "preload-timeout", message }, window.location.origin);
           }
-        }, 20000);
+        }, 30000);
       } catch (error) {
         showError(error);
       }
@@ -144,6 +161,7 @@ export default function PhaserGame({ studioHudEditorPreview = false } = {}) {
       window.removeEventListener("error", handleWindowError);
       window.removeEventListener("unhandledrejection", handleUnhandledRejection);
       window.removeEventListener("farm-battle-scene-error", handleBattleSceneError);
+      window.removeEventListener("farm-battle-scene-start", handleBattleSceneStart);
       window.removeEventListener("farm-battle-scene-ready", handleBattleSceneReady);
       if (sceneStartupTimer) window.clearTimeout(sceneStartupTimer);
       if (game) {
