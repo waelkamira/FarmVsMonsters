@@ -46,7 +46,7 @@ test("battle HUD values render without decorative frames, images, or progress-ba
   const { readFileSync } = await import("node:fs");
   const scene = readFileSync(new URL("../game/scenes/BattleScene.js", import.meta.url), "utf8");
   assert.match(scene, /const barY = 30/);
-  assert.match(scene, /energyBank = this\.add\.container\(82, barY\)/);
+    assert.match(scene, /energyValueText = this\.add\.text\(82, barY/);
   assert.match(scene, /waveProgressLabel = this\.add\.text\(680, barY/);
   assert.match(scene, /waveText = this\.add\.text\(890, barY/);
   assert.match(scene, /this\.hudLabelTexts = \[\]/);
