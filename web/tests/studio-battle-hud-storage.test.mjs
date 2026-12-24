@@ -79,7 +79,7 @@ test("Battle HUD editor saves preview drafts to IndexedDB without a GitHub reque
  assert.match(store,/objectStore\(STORE\)\.put/);
  assert.match(store,/export async function loadBattleHudDraft/);
  assert.match(store,/export async function clearBattleHudDraft/);
- assert.match(editor,/saveBattleHudDraft\(\{version:1,layouts,changedStages,headSha\}\)/);
+ assert.match(editor,/saveBattleHudDraft\(\{version:1,layouts,changedStages,headSha,baseLayouts:savedBaseLayouts\}\)/);
  assert.match(editor,/loadBattleHudDraft\(\)/);
  assert.doesNotMatch(editor,/fetch\("\/api\/studio\/battle-hud",\{method:"PUT"/);
 });
