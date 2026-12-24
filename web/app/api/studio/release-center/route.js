@@ -2,6 +2,7 @@ import {NextResponse} from "next/server";
 import {verifyStudioSession} from "../../../../game/studio/signedSession.mjs";
 import {isPlantTestRecordValidFor} from "../../../../game/studio/plantTestLifecycle.mjs";
 import {canWriteStudioStorage} from "../../../../game/studio/storageDriver.mjs";
+import {isReleaseCenterRequest} from "../../../../game/studio/releaseCenterRequest.mjs";
 
 export const runtime="nodejs";
 export const dynamic="force-dynamic";
@@ -69,6 +70,7 @@ export async function GET(req){
 }
 export async function POST(req){
  if(!authorized(req))return NextResponse.json({error:"Unauthorized."},{status:401});
+ if(!isReleaseCenterRequest(req))return NextResponse.json({error:"بدء إصدار اللاعبين متاح حصرياً من صفحة مركز الإصدار.",code:"RELEASE_CENTER_ONLY"},{status:403});
  const token=process.env.STUDIO_GITHUB_TOKEN;
  if(!token)return NextResponse.json({error:"STUDIO_GITHUB_TOKEN غير مضبوط."},{status:503});
  try{
