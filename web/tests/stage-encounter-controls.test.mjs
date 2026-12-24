@@ -174,7 +174,7 @@ test("stage encounter PATCH route rejects missing config and safe unexpected err
  assert.match(api,/INVALID_STAGE_CONFIG/);
  assert.match(api,/console\.error\("\[stage-encounters\] Failed to save stage settings\."/);
  assert.match(api,/STAGE_SAVE_FAILED/);
- assert.match(api,/stageEncounterWriteError\(error\)/);
+ assert.match(api,/LOCAL_WORKSPACE_REQUIRED/);
  assert.doesNotMatch(api,/catch\(error\)\{return NextResponse\.json\(\{error:error\.message/);
 });
 
@@ -186,7 +186,7 @@ test("stage persistence UI reports pending, saved, synced and stale-save states"
  assert.match(manager,/Remote save result unverified · Reload remote settings before retrying/);
  assert.match(manager,/Syncing to studio\/assets/);
  assert.match(manager,/Synced to studio\/assets/);
- assert.match(manager,/fetch\("\/api\/studio\/source-sync"/);
+ assert.doesNotMatch(manager,/fetch\("\/api\/studio\/source-sync"/);
  assert.match(manager,/stageReferences=\{farmerId:stageSettings\.farmerId\|\|null,plants:\(stageSettings\.plants\|\|\[\]\)/);
  assert.match(manager,/getStageDraftAssetsToPrepare\(stageReferences,assets\)/);
  assert.match(manager,/const configToSave=\{version:config\.version,stages:Object\.fromEntries/);
@@ -196,7 +196,7 @@ test("stage persistence UI reports pending, saved, synced and stale-save states"
  assert.match(manager,/reconcileUnverifiedStageSave\(cd,draft\)/);
  assert.doesNotMatch(manager,/for\(let attempt=0;attempt<3;attempt\+\+\)/);
  assert.match(manager,/await load\(\)/);
- assert.match(manager,/storage==="github"\?"حفظ ومزامنة الإعدادات":"حفظ ومزامنة المسودة"/);
+ assert.match(manager,/storage==="github"\?"الحفظ محلي فقط":"حفظ المسودة محلياً"/);
 });
 
 test("stage review endpoint cannot publish or mutate local stage configuration",()=>{
@@ -336,7 +336,7 @@ test("stage publication controls player-visible plants, per-stage unlocks and ba
  assert.match(api,/filter\(\(\[,stage\]\)=>stage\.published===true\)/);
  assert.match(api,/plants:stage\.plants\.filter\(plant=>plant\.visible!==false&&plant\.enabled!==false\)/);
  assert.doesNotMatch(manager,/async function publishStage\(\)/);
- assert.match(manager,/حفظ ومزامنة المسودة/);
+ assert.match(manager,/حفظ المسودة محلياً/);
  assert.match(manager,/مراجعة المرحلة قبل الإصدار/);
  assert.doesNotMatch(manager,/تفعيل محلياً/);
  assert.match(manager,/إظهار للاعب/);
@@ -359,9 +359,9 @@ test("stage config development storage ignores GitHub environment settings",()=>
  assert.match(api,/function getStorageDriver\(\)/);
  assert.match(api,/return getStudioStorageDriver\(\)/);
  assert.match(api,/const driver=getStorageDriver\(\)/);
- assert.match(api,/if\(driver==="github"\)/);
- assert.match(api,/writeStageEncounterGitHub/);
- assert.match(api,/config:saved\.config/);
+ assert.match(api,/if\(driver!=="local"\)/);
+ assert.doesNotMatch(api,/writeStageEncounterGitHub|writeGithub\(/);
+ assert.match(api,/config:verified\.config/);
  assert.doesNotMatch(api,/const verified=await readGithub\(workingBranch\(\)\)/);
 });
 
@@ -377,7 +377,7 @@ test("production stage config cannot silently fall back to the stale local campa
  const store=read("game/studio/stageEncounterGitHubStore.mjs");
  assert.match(api,/return getStudioStorageDriver\(\)/);
  assert.match(store,/Stage configuration not found on the Studio source branch/);
- assert.match(api,/Synced to Studio source branch/);
+ assert.match(api,/LOCAL_WORKSPACE_REQUIRED/);
 });
 
 test("stage seed selection blocks battle start when authoritative stage settings fail to load",()=>{
@@ -408,10 +408,10 @@ test("stage editing saves a private Studio draft and review never publishes play
  const review=read("app/studio/stages/review/StageReleaseReviewClient.jsx");
  const reviewPage=read("app/studio/stages/review/page.js");
  assert.match(manager,/مراجعة المرحلة قبل الإصدار/);
- assert.match(manager,/حفظ ومزامنة المسودة/);
- assert.match(manager,/fetch\("\/api\/studio\/source-sync"/);
- assert.ok(api.includes("writeGithub(config,body.sha)"));
- assert.ok(api.includes('sourceBranch:workingBranch()'));
+ assert.match(manager,/حفظ المسودة محلياً/);
+ assert.doesNotMatch(manager,/fetch\("\/api\/studio\/source-sync"/);
+ assert.doesNotMatch(api,/writeGithub\(config,body\.sha\)/);
+ assert.match(api,/sourceBranch:"local"/);
  assert.match(release,/code:"RELEASE_CENTER_ONLY"/);
  assert.match(release,/status:410/);
  assert.doesNotMatch(release,/studio-release\.yml\/dispatches/);
@@ -433,12 +433,12 @@ test("stage playtest is restricted to the configured visible roster instead of e
  assert.match(battle,/const stageAllowedTypes = this\.stagePlantRosterConfigured[\s\S]*?this\.stagePlantEntries\.filter\(entry => entry\.unlocked !== false\)\.map/);
 });
 
-test("stage draft saves target the Studio working branch while player publication stays centralized",()=>{
+test("stage draft saves stay local while player publication stays centralized",()=>{
  const api=read("app/api/studio/stage-encounters/route.js");
  const release=read("app/api/studio/stage-release/route.js");
  const center=read("app/api/studio/release-center/route.js");
  assert.match(api,/await writeLocal\(config,body\.sha\)/);
- assert.match(api,/writeGithub\(config,body\.sha\)/);
+ assert.doesNotMatch(api,/writeGithub\(config,body\.sha\)/);
  assert.doesNotMatch(api,/publishAction/);
  assert.match(release,/code:"RELEASE_CENTER_ONLY"/);
  assert.doesNotMatch(release,/studio-release\.yml\/dispatches/);

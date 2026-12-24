@@ -1,0 +1,66 @@
+import assert from "node:assert/strict";
+import { readdirSync, readFileSync } from "node:fs";
+import path from "node:path";
+import test from "node:test";
+
+const root = path.resolve(process.cwd());
+const studioRoot = path.join(root, "app/studio");
+const apiRoot = path.join(root, "app/api/studio");
+const read = relative => readFileSync(path.join(root, relative), "utf8");
+function filesBelow(directory) {
+  return readdirSync(directory, { withFileTypes: true }).flatMap(entry => {
+    const target = path.join(directory, entry.name);
+    return entry.isDirectory() ? filesBelow(target) : /\.(?:js|jsx|mjs)$/.test(entry.name) ? [target] : [];
+  });
+}
+
+test("only Release Center UI can synchronize Studio drafts", () => {
+  const releaseClient = path.join(studioRoot, "release/ReleaseCenterClient.jsx");
+  const offenders = filesBelow(studioRoot).filter(file => file !== releaseClient).filter(file => {
+    const source = readFileSync(file, "utf8");
+    return source.includes("/api/studio/source-sync") || source.includes("sync-local-draft");
+  });
+  assert.deepEqual(offenders, []);
+  const release = readFileSync(releaseClient, "utf8");
+  assert.match(release, /api\/studio\/source-sync/);
+  assert.match(release, /operation:"sync-local-draft"/);
+  const start = release.indexOf("async function start");
+  assert.ok(release.indexOf('fetch("/api/studio/source-sync"', start) < release.indexOf('fetch("/api/studio/battle-hud"', start));
+  assert.ok(release.indexOf('fetch("/api/studio/battle-hud"', start) < release.indexOf('fetch("/api/studio/release-center"', start));
+});
+
+test("only Release Center API dispatches the player release workflow", () => {
+  const dispatchPath = "/actions/workflows/studio-release.yml/dispatches";
+  const routes = filesBelow(apiRoot);
+  const dispatchers = routes.filter(file => readFileSync(file, "utf8").includes(dispatchPath));
+  assert.deepEqual(dispatchers.map(file => path.relative(apiRoot, file)), ["release-center/route.js"]);
+  const stageRelease = read("app/api/studio/stage-release/route.js");
+  assert.match(stageRelease, /RELEASE_CENTER_ONLY/);
+  assert.doesNotMatch(stageRelease, /studio-release\.yml\/dispatches/);
+});
+
+test("Release Center synchronizes local workspace and uses the latest source branch head", () => {
+  const route = read("app/api/studio/release-center/route.js");
+  const page = read("app/studio/release/ReleaseCenterClient.jsx");
+  assert.match(page, /localDraftSyncAvailable/);
+  assert.match(page, /loadBattleHudDraft/);
+  assert.match(page, /clearBattleHudDraft/);
+  assert.match(route, /STUDIO_LOCAL_WORKSPACE_REQUIRED/);
+  assert.match(route, /inputs\.source_sha=sourceSha/);
+  assert.match(route, /NO_RELEASE_CHANGES/);
+  assert.doesNotMatch(route, /body\.sourceSha/);
+});
+
+test("production Studio APIs cannot write stage or battle-grid drafts directly to GitHub", () => {
+  const stage = read("app/api/studio/stage-encounters/route.js");
+  const stagePatch = stage.slice(stage.indexOf("export async function PATCH(req)"));
+  assert.match(stagePatch, /driver!=="local"/);
+  assert.match(stagePatch, /LOCAL_WORKSPACE_REQUIRED/);
+  assert.doesNotMatch(stagePatch, /writeGithub|writeStageEncounterGitHub/);
+
+  const grid = read("app/api/studio/battle-grid/route.js");
+  const gridPut = grid.slice(grid.indexOf("export async function PUT(req)"));
+  assert.match(gridPut, /getStudioStorageDriver\(\) !== "local"/);
+  assert.match(gridPut, /LOCAL_WORKSPACE_REQUIRED/);
+  assert.doesNotMatch(gridPut, /method: "PUT"/);
+});

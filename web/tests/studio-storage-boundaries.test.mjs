@@ -208,14 +208,14 @@ test("local effects and test preparation do not use GitHub operations", () => {
   assert.match(testingRoute, /const driver = getStudioStorageDriver\(\)/);
 });
 
-test("stage edits in production use authenticated GitHub source writes and never target main", () => {
+test("production stage edits are read-only and local saves never write GitHub directly", () => {
   const start = stageRoute.indexOf("export async function PATCH(req)");
   const end = stageRoute.indexOf("\n}", start);
   const patch = stageRoute.slice(start, end);
-  assert.match(patch, /if\(driver==="github"\)/);
-  assert.match(patch, /writeGithub|writeStageEncounterGitHub/);
+  assert.match(patch, /if\(driver!=="local"\)/);
+  assert.match(patch, /LOCAL_WORKSPACE_REQUIRED/);
   assert.match(patch, /if\(!authorized\(req\)\)/);
-  assert.doesNotMatch(patch, /branch:"main"|branch==="main"/);
+  assert.doesNotMatch(patch, /writeGithub|writeStageEncounterGitHub|githubPut/);
 });
 
 test("stage reference checks cover both plant and monster rosters", () => {
@@ -358,12 +358,21 @@ test("Studio source sync is local-only, authenticated, and uses Git pull/push", 
   assert.match(syncRoute, /verifyStudioSession/);
   assert.ok(syncScript.includes('git(["pull", "--ff-only"]'));
   assert.ok(syncScript.includes('git(["push", "origin", "HEAD:refs/heads/" + sourceBranch]'));
-  assert.match(page, /syncSourceAssets/);
+  assert.doesNotMatch(page, /syncSourceAssets|api\/studio\/source-sync/);
   assert.match(gitStatus, /Local changes/);
   assert.match(gitStatus, /Not committed/);
   assert.match(gitStatus, /Production differs/);
-  assert.match(page, /مزامنة الأصول المختبرة وإعدادات المراحل إلى studio\/assets/);
+  assert.doesNotMatch(page, /مزامنة الأصول المختبرة وإعدادات المراحل إلى studio\/assets/);
+  const releaseClient = readFileSync(new URL("../app/studio/release/ReleaseCenterClient.jsx", import.meta.url), "utf8");
+  assert.match(releaseClient, /fetch\("\/api\/studio\/source-sync"/);
   assert.match(syncScript, /localStageConfigPath/);
+  assert.match(syncScript, /localRegistry\.deletedAssetIds/);
+  assert.match(syncScript, /branchRegistry\.deletedAssetIds/);
+  assert.match(syncScript, /removeManifestAssetReferences/);
+  assert.match(syncScript, /synchronizeAssetAudit/);
+  assert.match(syncScript, /deletedFilePaths/);
+  assert.match(syncScript, /retainedPaths/);
+  assert.match(syncScript, /Unsafe deleted asset path/);
   assert.match(syncScript, /web\/game\/data\/stageEncounterConfig\.json/);
   assert.match(syncScript, /stageConfigChanged/);
   assert.match(syncScript, /effectAnchors: asset\?\.effectAnchors/);
@@ -498,6 +507,19 @@ test("Studio source sync stores private drafts while only Release Center dispatc
 });
 
 
+test("Release Center source sync propagates local deletion tombstones and removes only unshared files", () => {
+  const syncScript = readFileSync(new URL("../scripts/sync-studio-source-assets.mjs", import.meta.url), "utf8");
+  assert.match(syncScript, /localRegistry\.deletedAssetIds/);
+  assert.match(syncScript, /branchRegistry\.deletedAssetIds/);
+  assert.match(syncScript, /assetOwnedPaths\(asset\)/);
+  assert.match(syncScript, /retainedPaths/);
+  assert.match(syncScript, /removeManifestAssetReferences/);
+  assert.match(syncScript, /synchronizeAssetAudit/);
+  assert.match(syncScript, /deletedFilePaths/);
+  assert.match(syncScript, /rmSync\(destination, \{ recursive: true, force: true \}\)/);
+  assert.match(syncScript, /git\(\["add", "-A", "--"/);
+});
+
 test("local multi-file deletion restores every touched file when a later step fails", async () => {
   const root = mkdtempSync(path.join(tmpdir(), "fvm-file-transaction-"));
   const registry = path.join(root, "registry.json");
@@ -579,7 +601,12 @@ test("battle grid local drafts are included in Studio source sync with per-stage
   assert.match(syncScript, /mergeBattleGridLayouts/);
   assert.match(syncScript, /web\/game\/data\/battleGridLayouts\.json/);
   assert.match(gridRoute, /writeLocalJsonAtomically/);
-  assert.match(gridEditor, /fetch\("\/api\/studio\/source-sync"/);
+  const gridPut = gridRoute.slice(gridRoute.indexOf("export async function PUT(req)"));
+  assert.match(gridPut, /getStudioStorageDriver\(\) !== "local"/);
+  assert.match(gridPut, /LOCAL_WORKSPACE_REQUIRED/);
+  assert.doesNotMatch(gridPut, /method: "PUT"/);
+  assert.doesNotMatch(gridEditor, /fetch\("\/api\/studio\/source-sync"/);
+  assert.match(gridEditor, /تم حفظ هندسة الشبكة محلياً فقط/);
   assert.match(gridEditor, /لم تُنشر للاعبين/);
   assert.match(merge, /both local Studio and studio\/assets changed this stage/);
 });

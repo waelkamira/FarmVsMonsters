@@ -32,13 +32,15 @@ test("Studio animation preview defaults to all frames and supports selecting one
 });
 
 
-test("Studio exposes local source sync instead of a publish-to-main action", () => {
+test("Studio keeps edits local and directs synchronization through Release Center", () => {
   assert.match(page, /data-asset-type=\{a\.type\} data-asset-status=\{a\.status\}/);
   assert.match(page, /data-testid="studio-prepare-test"/);
   assert.doesNotMatch(page, /data-testid="studio-publish"/);
   assert.doesNotMatch(css, /studio-publish-button/);
-  assert.match(page, /onClick=\{syncSourceAssets\}>مزامنة الأصول المختبرة وإعدادات المراحل إلى studio\/assets/);
-  assert.match(page, /ترقية المحتوى إلى main تتم لاحقاً عبر Pull Request منفصل/);
+  assert.doesNotMatch(page, /syncSourceAssets|api\/studio\/source-sync/);
+  assert.match(page, /تُحفظ التعديلات محلياً/);
+  assert.match(page, /مركز الإصدار مزامنة المسودات/);
+  assert.match(page, /ترقيتها للاعبين تتمان من مركز الإصدار فقط/);
   assert.doesNotMatch(page, /النشر ينشئ طلب PR إلى فرع الإنتاج/);
   assert.match(page, /اختبار الوحش داخل اللعبة/);
   assert.match(css, /\.studio-list \.studio-asset-row>\.studio-asset-actions\{display:flex!important;visibility:visible!important/);

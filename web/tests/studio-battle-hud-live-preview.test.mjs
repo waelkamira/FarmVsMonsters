@@ -25,9 +25,11 @@ test("Phaser startup timeout distinguishes preload from a stalled BattleScene cr
   assert.match(battle, /__farmBattleSceneCreatePhase = "register-monster-assets"/);
   assert.match(battle, /__farmBattleSceneCreatePhase = "create-battlefield-and-hud"/);
 });
-test("Battle HUD editor previews the real battle scene before saving and syncing the local draft", () => {
+test("Battle HUD editor previews the real battle scene before saving the local draft", () => {
   assert.match(editor, /معاينة بدون علامات التحرير/);
-  assert.match(editor, /const sync=async\(\)=>/);
+  assert.doesNotMatch(editor, /const sync=async\(\)=>/);
+  assert.match(editor, /const save=async\(\)=>/);
+  assert.match(editor, /تم حفظ المسودة محلياً فقط/);
   assert.match(editor, /studioHudPreview=1/);
   assert.match(editor, /saveBattleHudDraft\(\{version:1,layouts,changedStages,headSha,baseLayouts:savedBaseLayouts\}\)/);
   assert.match(battle, /loadBattleHudDraft/);
@@ -251,9 +253,8 @@ test("stage background HTTP, response, decode and fetch failures are reported to
 });
 
 test("HUD editor preview suppresses transient battle prompts without hiding live counters", () => {
-  assert.ok(battle.includes('if (this.isStudioHudEditorPreview) {\n      this.messageText?.setText("");\n      this.waveBanner?.setVisible(false);'));
+  assert.match(battle, /if \(this\.isStudioHudEditorPreview\) \{\s*this\.messageText\?\.setText\(""\);\s*this\.waveBanner\?\.setVisible\(false\);/);
 });
-
 
 test("the empty status message panel is hidden by default in the live HUD preview", () => {
   assert.match(editor, /visible:id!=="message"/);

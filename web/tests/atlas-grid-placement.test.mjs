@@ -47,7 +47,7 @@ test("gridToWorld offsets use the selected cell edge lengths instead of global a
 
 test("a failed stage-grid load blocks publishing and saving fallback calibration", () => {
   assert.ok(battleGridEditor.includes("if (gridLoadError) return;"));
-  assert.ok(battleGridEditor.includes("disabled={!validation.valid || saving || Boolean(gridLoadError)}"));
+  assert.ok(battleGridEditor.includes('disabled={!validation.valid || saving || Boolean(gridLoadError) || storage !== "local"}'));
   assert.ok(battleGridEditor.includes("if (gridLoadError) { setNotice"));
 });
 

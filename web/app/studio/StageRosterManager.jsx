@@ -163,21 +163,8 @@ export default function StageRosterManager({kind}){
     setMessage("حُفظت المسودة محلياً. لم تتم المزامنة بعد لأن هذه الأصول ما زالت مسودات: "+names+". جهّزها للاختبار ثم احفظ مجدداً.");
     return;
    }
-   setSaveState("syncing");
-   try{
-    const response=await fetch("/api/studio/source-sync",{method:"POST",credentials:"same-origin"});
-    const data=await response.json().catch(()=>({}));
-    if(!response.ok){
-     setSaveState("saved");
-     setMessage("حُفظت إعدادات المرحلة محلياً، لكن تعذرت مزامنتها إلى studio/assets: "+(data.error||"فشلت المزامنة. يمكنك إعادة المحاولة."));
-     return;
-    }
-    setSaveState("synced");
-    setMessage("تم حفظ إعدادات المرحلة "+stage+" ومزامنتها بنجاح إلى studio/assets.");
-   }catch(error){
-    setSaveState("saved");
-    setMessage("حُفظت إعدادات المرحلة محلياً، لكن تعذرت المزامنة إلى studio/assets: "+error.message);
-   }
+   setSaveState("saved");
+   setMessage("تم حفظ إعدادات المرحلة محلياً فقط. ستتم مزامنة المسودة عند النشر من مركز الإصدار.");
   }catch(error){setMessage(error.message);}finally{setBusy(false);}
  }
  async function prepareStageDraftAssets(){
@@ -264,7 +251,7 @@ export default function StageRosterManager({kind}){
     </div>
    </article>})}
   </section>
-   <footer className="stage-roster-footer"><span role="status">{({pending:"Pending local save · Not yet persisted",syncing:storage==="github"?"Syncing with Studio source branch":"Syncing to studio/assets…",saved:"Saved locally · Remote sync not confirmed",synced:storage==="github"?"Synced remotely · Pending production publication":"Synced to studio/assets",failed:"Save failed · Local draft preserved",verificationRequired:"Remote save result unverified · Reload remote settings before retrying"}[saveState]||"Save state unknown")}{message&&" · "+message}</span><div><button type="button" className="secondary" onClick={()=>{setLoading(true);load();}} disabled={busy||loading}>{needsRemoteVerification?"تحقق من الحالة البعيدة":"إعادة تحميل"}</button><button type="button" onClick={save} disabled={busy||loading||needsRemoteVerification}>{busy?"جارٍ الحفظ والمزامنة…":storage==="github"?"حفظ ومزامنة الإعدادات":"حفظ ومزامنة المسودة"}</button><Link className="stage-review-link" href={"/studio/stages/review?stage="+stage+"&kind="+kind}>مراجعة المرحلة قبل الإصدار</Link></div></footer>
+   <footer className="stage-roster-footer"><span role="status">{({pending:"Pending local save · Not yet persisted",syncing:storage==="github"?"Syncing with Studio source branch":"Syncing to studio/assets…",saved:"Saved locally · Remote sync not confirmed",synced:storage==="github"?"Synced remotely · Pending production publication":"Synced to studio/assets",failed:"Save failed · Local draft preserved",verificationRequired:"Remote save result unverified · Reload remote settings before retrying"}[saveState]||"Save state unknown")}{message&&" · "+message}</span><div><button type="button" className="secondary" onClick={()=>{setLoading(true);load();}} disabled={busy||loading}>{needsRemoteVerification?"تحقق من الحالة البعيدة":"إعادة تحميل"}</button><button type="button" onClick={save} disabled={busy||loading||needsRemoteVerification||storage==="github"} title={storage==="github"?"افتح مساحة Studio المحلية للحفظ":"حفظ محلي فقط"}>{busy?"جارٍ الحفظ…":storage==="github"?"الحفظ محلي فقط":"حفظ المسودة محلياً"}</button><Link className="stage-review-link" href={"/studio/stages/review?stage="+stage+"&kind="+kind}>مراجعة المرحلة قبل الإصدار</Link></div></footer>
    <p className="stage-roster-note">التحكم هنا خاص بالمرحلة المحددة: للنباتات يمكنك الإظهار والإخفاء والفتح والإغلاق، وللوحوش يمكنك التفعيل والتعطيل أو إزالتها من موجات المرحلة. «إزالة من إعداد المرحلة» لا تحذف الأصل من مكتبة اللعبة؛ الحذف النهائي للأصل يتم من مكتبة الأصول. إعداد المرحلة المنشور هو المرجع الحاسم، ولا تتدخل مكافآت الحملة في فتح نباتاتها.</p>
    <p className="stage-roster-note">«حفظ ومزامنة المسودة» يحفظ التعديلات أولاً في مساحة العمل المحلية، ثم يزامنها إلى فرع Studio المخصص للمسودات للحفاظ عليها بشكل دائم؛ هذه المزامنة لا تنشر للاعبين. إذا كانت أصول المرحلة ما تزال مسودات، جهّزها للاختبار أولاً ثم احفظ مجدداً. «مراجعة المرحلة قبل الإصدار» تعرض مقارنة المسودة بنسخة اللاعبين للاطلاع والاختبار فقط. نشر جميع تعديلات Studio للاعبين متاح حصرياً من صفحة «مركز الإصدار» بعد نجاح الاختبارات وLint وBuild.</p>
  </main>;

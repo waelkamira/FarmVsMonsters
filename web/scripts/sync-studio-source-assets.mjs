@@ -3,7 +3,7 @@ import { copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync,
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { assetOwnedPaths } from "../game/studio/assetDeletion.mjs";
+import { assetOwnedPaths, removeManifestAssetReferences, synchronizeAssetAudit } from "../game/studio/assetDeletion.mjs";
 import { safeAssetPath } from "../game/studio/assetReadiness.mjs";
 import { mergeBattleGridLayouts } from "../game/studio/battleGridSync.mjs";
 import { createStudioCatalogRecord } from "../game/studio/catalogRecords.mjs";
@@ -166,12 +166,26 @@ function sync() {
     const branchRegistryPath = path.join(worktreePath, "web/game/data/studioAssetRegistry.json");
     const branchRegistry = readJson(branchRegistryPath, { version: 1, assets: [], deletedAssetIds: [] });
     const originalBranchAssets = JSON.stringify(Array.isArray(branchRegistry.assets) ? branchRegistry.assets : []);
+    const originalTombstones = JSON.stringify(Array.isArray(branchRegistry.deletedAssetIds) ? branchRegistry.deletedAssetIds : []);
     branchRegistry.assets = sortStudioAssetsByLibraryOrder(ensureStudioLibrarySortOrders(Array.isArray(branchRegistry.assets) ? branchRegistry.assets : []));
     branchRegistry.deletedAssetIds = Array.isArray(branchRegistry.deletedAssetIds) ? branchRegistry.deletedAssetIds : [];
+    const localTombstones = Array.isArray(localRegistry.deletedAssetIds) ? localRegistry.deletedAssetIds : [];
+    const localDeletedIds = new Set(localTombstones.map((entry) => typeof entry === "string" ? entry : entry?.id).filter(Boolean));
+    const removedBranchAssets = branchRegistry.assets.filter((asset) => localDeletedIds.has(asset.id));
+    const deletedPaths = new Set(localTombstones.map((entry) => typeof entry === "string" ? null : entry?.path).filter(Boolean));
+    for (const asset of removedBranchAssets) for (const assetPath of assetOwnedPaths(asset)) deletedPaths.add(assetPath);
+    branchRegistry.assets = branchRegistry.assets.filter((asset) => !localDeletedIds.has(asset.id));
+    const existingTombstones = new Set(branchRegistry.deletedAssetIds.map((entry) => typeof entry === "string" ? entry : entry?.id).filter(Boolean));
+    for (const tombstone of localTombstones) {
+      const id = typeof tombstone === "string" ? tombstone : tombstone?.id;
+      if (!id || existingTombstones.has(id)) continue;
+      branchRegistry.deletedAssetIds.push(tombstone);
+      existingTombstones.add(id);
+    }
     const tombstones = new Set(branchRegistry.deletedAssetIds.map((entry) => typeof entry === "string" ? entry : entry?.id).filter(Boolean));
     const copiedPaths = new Set();
     const registryById = new Map(branchRegistry.assets.map((asset) => [asset.id, asset]));
-    let registryChanged = JSON.stringify(branchRegistry.assets) !== originalBranchAssets;
+    let registryChanged = JSON.stringify(branchRegistry.assets) !== originalBranchAssets || JSON.stringify(branchRegistry.deletedAssetIds) !== originalTombstones;
 
     for (const asset of closure) {
       validateDeclaredPaths(asset);
@@ -258,6 +272,60 @@ function sync() {
       }
     }
 
+    if (localDeletedIds.size) {
+      for (const definition of Object.values(catalogDefinitions)) {
+        const catalogPath = path.join(worktreePath, definition.path);
+        const catalog = readJson(catalogPath, { version: 1, [definition.key]: [] });
+        const collection = Array.isArray(catalog[definition.key]) ? catalog[definition.key] : [];
+        const filtered = collection.filter((item) => !localDeletedIds.has(item.id));
+        if (filtered.length !== collection.length) {
+          catalog[definition.key] = filtered;
+          writeFileSync(catalogPath, JSON.stringify(catalog, null, 2) + "\n", "utf8");
+          catalogChangedPaths.add(definition.path);
+        }
+      }
+    }
+
+    const retainedPaths = new Set();
+    for (const asset of branchRegistry.assets) for (const assetPath of assetOwnedPaths(asset)) retainedPaths.add(assetPath);
+    for (const asset of closure) for (const assetPath of assetOwnedPaths(asset)) retainedPaths.add(assetPath);
+    const deletedFilePaths = [];
+    for (const assetPath of deletedPaths) {
+      if (!safeAssetPath(assetPath)) throw new Error("Unsafe deleted asset path: " + assetPath);
+      const normalizedPath = assetPath.replace(/\/+$/, "");
+      if (retainedPaths.has(assetPath) || [...retainedPaths].some((retainedPath) => retainedPath.startsWith(normalizedPath + "/"))) continue;
+      const relative = assetPath.replace(/^\/+/, "");
+      const destination = path.resolve(targetPublic, relative);
+      if (!destination.startsWith(targetPublic + path.sep)) throw new Error("Deleted asset path escapes the public assets directory: " + assetPath);
+      if (existsSync(destination)) {
+        rmSync(destination, { recursive: true, force: true });
+        deletedFilePaths.push("web/public/" + relative);
+      }
+    }
+
+    const manifestPath = path.join(worktreePath, "web/public/assets/asset-manifest.json");
+    const auditPath = path.join(worktreePath, "web/public/assets/asset-audit.json");
+    let manifestChanged = false;
+    let auditChanged = false;
+    if (existsSync(manifestPath) && localDeletedIds.size) {
+      const manifest = readJson(manifestPath, {});
+      const originalGeneratedAt = manifest.generatedAt;
+      const originalManifest = JSON.stringify(manifest);
+      const cleanedManifest = removeManifestAssetReferences(manifest, [...deletedPaths], [...localDeletedIds]);
+      const manifestWithoutTimestamp = { ...cleanedManifest, generatedAt: originalGeneratedAt };
+      manifestChanged = JSON.stringify(manifestWithoutTimestamp) !== originalManifest;
+      if (manifestChanged) writeFileSync(manifestPath, JSON.stringify(cleanedManifest, null, 2) + "\n", "utf8");
+      if (manifestChanged && existsSync(auditPath)) {
+        const audit = readJson(auditPath, {});
+        const originalAuditGeneratedAt = audit.generatedAt;
+        const originalAudit = JSON.stringify(audit);
+        const cleanedAudit = synchronizeAssetAudit(audit, cleanedManifest, [...localDeletedIds]);
+        const auditWithoutTimestamp = { ...cleanedAudit, generatedAt: originalAuditGeneratedAt };
+        auditChanged = JSON.stringify(auditWithoutTimestamp) !== originalAudit;
+        if (auditChanged) writeFileSync(auditPath, JSON.stringify(cleanedAudit, null, 2) + "\n", "utf8");
+      }
+    }
+
     if (registryChanged) {
       writeFileSync(branchRegistryPath, JSON.stringify(branchRegistry, null, 2) + "\n", "utf8");
     }
@@ -266,10 +334,12 @@ function sync() {
       ...(battleHudChanged ? ["web/game/data/battleHudLayouts.json", "web/public/assets/studio/battle-hud"] : []),
       ...(battleGridChanged ? ["web/game/data/battleGridLayouts.json"] : []),
       ...(registryChanged ? ["web/game/data/studioAssetRegistry.json"] : []),
+      ...(manifestChanged ? ["web/public/assets/asset-manifest.json"] : []),
+      ...(auditChanged ? ["web/public/assets/asset-audit.json"] : []),
       ...[...catalogChangedPaths],
       ...[...copiedPaths].map((assetPath) => "web/public/" + assetPath.replace(/^\/+/, ""))
     ];
-    if (pathsToStage.length) git(["add", "--", ...pathsToStage], worktreePath);
+    if (pathsToStage.length || deletedFilePaths.length) git(["add", "-A", "--", ...pathsToStage, ...deletedFilePaths], worktreePath);
     const staged = git(["status", "--porcelain"], worktreePath);
     if (!staged) {
       process.stdout.write("All tested assets, catalogs, dependencies, and stage configuration are already present on " + sourceBranch + ".\n");
