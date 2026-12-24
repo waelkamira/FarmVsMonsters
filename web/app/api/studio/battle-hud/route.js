@@ -34,7 +34,7 @@ async function github(path,options={},allow404=false){
    try{data=raw?JSON.parse(raw):null;}catch{data=null;}
   }catch(error){
    lastError=error;
-   if(!retryable||attempt===2)break;
+   if(!retryable||attempt===1)break;
    await new Promise(resolve=>setTimeout(resolve,250*(attempt+1)));
    continue;
   }
@@ -44,7 +44,7 @@ async function github(path,options={},allow404=false){
    return data;
   }
   const message=data?.message||"GitHub request failed ("+response.status+").";
-  if(!retryable||![429,502,503,504].includes(response.status)||attempt===2)throw new Error(message);
+  if(!retryable||![429,502,503,504].includes(response.status)||attempt===1)throw new Error(message);
   lastError=new Error(message);
   const retryAfter=Number(response.headers.get("retry-after"));
   const delay=Number.isFinite(retryAfter)&&retryAfter>0?Math.min(1500,retryAfter*1000):250*(attempt+1);
