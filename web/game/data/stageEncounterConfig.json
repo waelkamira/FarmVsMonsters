@@ -4,20 +4,7 @@
     "1": {
       "monsters": [
         {
-          "key": "entry-mx4t8lw1-i80kw",
-          "id": "monster-1",
-          "count": 2,
-          "wave": 1,
-          "spawnIntervalMs": 8400,
-          "firstSpawnDelayMs": 0,
-          "hpMultiplier": 1,
-          "speedMultiplier": 1,
-          "damageMultiplier": 1,
-          "attackIntervalMultiplier": 1,
-          "enabled": true
-        },
-        {
-          "key": "entry-mxpvn4nz-eanmd",
+          "key": "entry-mxswggc7-evqjl",
           "wave": 1,
           "spawnIntervalMs": 5000,
           "firstSpawnDelayMs": 0,
@@ -25,8 +12,21 @@
           "speedMultiplier": 1,
           "damageMultiplier": 1,
           "attackIntervalMultiplier": 1,
-          "id": "m005",
-          "count": 2,
+          "id": "m007",
+          "count": 3,
+          "enabled": true
+        },
+        {
+          "key": "entry-mxswgz8f-kuxqh",
+          "wave": 2,
+          "spawnIntervalMs": 5000,
+          "firstSpawnDelayMs": 0,
+          "hpMultiplier": 1,
+          "speedMultiplier": 1,
+          "damageMultiplier": 1,
+          "attackIntervalMultiplier": 1,
+          "id": "m007",
+          "count": 3,
           "enabled": true
         }
       ],
@@ -48,15 +48,15 @@
         {
           "visible": true,
           "unlocked": true,
-          "id": "m004-9-m004-9-atlas",
-          "count": 4,
+          "id": "p008",
+          "count": 5,
           "enabled": true
         },
         {
           "visible": true,
           "unlocked": true,
-          "id": "p004",
-          "count": 3,
+          "id": "p009",
+          "count": 7,
           "enabled": true
         }
       ],
