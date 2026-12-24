@@ -302,7 +302,7 @@ try {
     scene.refreshHud();
     return { partial, full, size: scene.waveSize };
   });
-  assert.match(waveProgress.partial.text, /DEFEATED \\d+\\/\\d+/, "wave progress must display a live plain-text partial count");
+  assert.match(waveProgress.partial.text, /DEFEATED \d+\/\d+/, "wave progress must display a live plain-text partial count");
   assert.match(waveProgress.full.text, new RegExp("DEFEATED " + waveProgress.size + "/" + waveProgress.size), "wave progress must display the completed plain-text count");
   assert.equal(await liveFrame.evaluate((node) => getComputedStyle(node).pointerEvents), "auto", "clean preview must route pointer input to the real Phaser iframe");
   const liveCanvas = liveFrame.contentFrame().locator("canvas");
