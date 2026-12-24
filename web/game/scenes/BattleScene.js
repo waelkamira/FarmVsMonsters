@@ -274,7 +274,7 @@ async function applyStudioBattleHudLayout(scene, overrideLayout = null) {
 
     if (applyVersion !== scene.studioHudLayoutApplyVersion) return;
     const direct = {
-      energy: [scene.energyBank],
+      energy: [scene.energyValueText],
       score: [scene.hudValueTexts?.[0]],
       health: [scene.hudValueTexts?.[1]],
       "stage-progress": [scene.hudValueTexts?.[2]],
@@ -361,7 +361,7 @@ async function applyStudioBattleHudLayout(scene, overrideLayout = null) {
         target.setRotation((Number(element.rotation) || 0) * Math.PI / 180);
         target.setDepth(50 + (Number(element.z) || 0));
         if (target.setDisplaySize && element.id === "battlefield") target.setDisplaySize(element.width, element.height);
-        else if (target.setScale && !element.id.startsWith("custom-button-") && element.id !== "custom-image" && !element.id.startsWith("custom-image-")) {
+        else if (target.setScale && target.type !== "Text" && !element.id.startsWith("custom-button-") && element.id !== "custom-image" && !element.id.startsWith("custom-image-")) {
           target.setScale(originalPosition.scaleX * scaleX, originalPosition.scaleY * scaleY);
         }
       });
@@ -1681,12 +1681,10 @@ export default class BattleScene extends Scene {
     // HUD artwork is intentionally absent. A stage-specific decorative image
     // will be supplied separately; live gameplay values remain plain text.
     const barY = 30;
-    this.energyBank = this.add.container(82, barY).setDepth(44);
-    this.energyValueText = this.add.text(0, 0, String(this.energy), {
+    this.energyValueText = this.add.text(82, barY, String(this.energy), {
       fontFamily: "Arial", fontSize: "18px", color: "#ffffff", fontStyle: "bold",
       resolution: 2, align: "center"
-    }).setOrigin(0.5);
-    this.energyBank.add(this.energyValueText);
+    }).setOrigin(0.5).setDepth(44);
     const counters = [
       { x: 214, width: 88 }, { x: 310, width: 88 },
       { x: 406, width: 88 }, { x: 510, width: 96 }
