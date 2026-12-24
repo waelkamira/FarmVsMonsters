@@ -307,16 +307,18 @@ function sync() {
     let auditChanged = false;
     if (existsSync(manifestPath) && localDeletedIds.size) {
       const manifest = readJson(manifestPath, {});
+      const originalGeneratedAt = manifest.generatedAt;
       const originalManifest = JSON.stringify(manifest);
       const cleanedManifest = removeManifestAssetReferences(manifest, [...deletedPaths], [...localDeletedIds]);
-      const manifestWithoutTimestamp = { ...cleanedManifest, generatedAt: manifest.generatedAt };
+      const manifestWithoutTimestamp = { ...cleanedManifest, generatedAt: originalGeneratedAt };
       manifestChanged = JSON.stringify(manifestWithoutTimestamp) !== originalManifest;
       if (manifestChanged) writeFileSync(manifestPath, JSON.stringify(cleanedManifest, null, 2) + "\n", "utf8");
       if (manifestChanged && existsSync(auditPath)) {
         const audit = readJson(auditPath, {});
+        const originalAuditGeneratedAt = audit.generatedAt;
         const originalAudit = JSON.stringify(audit);
         const cleanedAudit = synchronizeAssetAudit(audit, cleanedManifest, [...localDeletedIds]);
-        const auditWithoutTimestamp = { ...cleanedAudit, generatedAt: audit.generatedAt };
+        const auditWithoutTimestamp = { ...cleanedAudit, generatedAt: originalAuditGeneratedAt };
         auditChanged = JSON.stringify(auditWithoutTimestamp) !== originalAudit;
         if (auditChanged) writeFileSync(auditPath, JSON.stringify(cleanedAudit, null, 2) + "\n", "utf8");
       }
