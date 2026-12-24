@@ -76,7 +76,7 @@ export default function BattleHudEditor(){
    const loadedDocument={...layout,stage:n,background:layout.background||""};
    setDoc(loadedDocument);
    loadedDocSignature.current=JSON.stringify(loadedDocument);
-   setHeadSha(layoutPayload?.headSha||draft?.headSha||null);
+   setHeadSha(draft?.headSha||layoutPayload?.headSha||null);
    const remoteLayouts=layoutPayload?.layouts&&typeof layoutPayload.layouts==="object"?layoutPayload.layouts:{};
    const nextBaseLayouts=draft?.baseLayouts&&typeof draft.baseLayouts==="object"?{...draft.baseLayouts}:draft?{}:{...remoteLayouts};
    if(!draftChangedStages.includes(String(n))&&!Object.prototype.hasOwnProperty.call(nextBaseLayouts,String(n)))nextBaseLayouts[String(n)]=remoteLayouts[String(n)]??null;
