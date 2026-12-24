@@ -46,33 +46,33 @@ test("battle HUD values render without decorative frames, images, or progress-ba
   const { readFileSync } = await import("node:fs");
   const scene = readFileSync(new URL("../game/scenes/BattleScene.js", import.meta.url), "utf8");
   assert.match(scene, /const barY = 30/);
-  assert.match(scene, /energyBank = this\\.add\\.container\\(82, barY\\)/);
-  assert.match(scene, /waveProgressLabel = this\\.add\\.text\\(680, barY/);
-  assert.match(scene, /waveText = this\\.add\\.text\\(890, barY/);
-  assert.match(scene, /this\\.hudLabelTexts = \\[\\]/);
-  assert.match(scene, /battleInstructionHint = this\\.add\\.text/);
+  assert.match(scene, /energyBank = this\.add\.container\(82, barY\)/);
+  assert.match(scene, /waveProgressLabel = this\.add\.text\(680, barY/);
+  assert.match(scene, /waveText = this\.add\.text\(890, barY/);
+  assert.match(scene, /this\.hudLabelTexts = \[\]/);
+  assert.match(scene, /battleInstructionHint = this\.add\.text/);
   assert.match(scene, /اختر بطاقة نبتة/);
   assert.match(scene, /plantCardsByType/);
   for (const obsolete of ["hud-wave-frame", "hud-wave-fill", "hud-wave-marker", "hud-wave-icon", "hud-wave-badge", "hud-pause-button", "hud-settings-button", "hud-speed-button"]) {
     assert.equal(scene.includes(obsolete), false, obsolete);
   }
-  assert.doesNotMatch(scene, /waveProgressTrack = this\\.add\\.rectangle/);
-  assert.doesNotMatch(scene, /waveProgressFill = this\\.add\\.image/);
+  assert.doesNotMatch(scene, /waveProgressTrack = this\.add\.rectangle/);
+  assert.doesNotMatch(scene, /waveProgressFill = this\.add\.image/);
 });
 
 test("plant cards keep live plant artwork, values, cooldown and click behavior without decorative UI", async () => {
   const { readFileSync } = await import("node:fs");
   const scene = readFileSync(new URL("../game/scenes/BattleScene.js", import.meta.url), "utf8");
   assert.match(scene, /const SEED_PACKET_ROW_Y = 144/);
-  assert.match(scene, /this\\.plantCardsByType\\[plant\\.type\\] = this\\.createPlantCard/);
-  assert.match(scene, /plant\\.image,\\s*SEED_PACKET_ROW_Y/);
-  assert.match(scene, /const panel = this\\.add\\.zone\\(0, 0, 84, 108\\)/);
-  assert.match(scene, /panel\\.on\\("pointerdown", \\(\\) =>/);
-  assert.match(scene, /const cost = this\\.add\\.text/);
-  assert.match(scene, /const cooldownLabel = this\\.add\\.text/);
+  assert.match(scene, /this\.plantCardsByType\[plant\.type\] = this\.createPlantCard/);
+  assert.match(scene, /plant\.image,\s*SEED_PACKET_ROW_Y/);
+  assert.match(scene, /const panel = this\.add\.zone\(0, 0, 84, 108\)/);
+  assert.match(scene, /panel\.on\("pointerdown", \(\) =>/);
+  assert.match(scene, /const cost = this\.add\.text/);
+  assert.match(scene, /const cooldownLabel = this\.add\.text/);
   assert.doesNotMatch(scene, /battle-hud-card-(ready|selected|locked)/);
   assert.doesNotMatch(scene, /costBadge|cooldownOverlay|frameArtwork/);
-  assert.doesNotMatch(scene, /panel\\.on\\("pointerover"/);
+  assert.doesNotMatch(scene, /panel\.on\("pointerover"/);
 });
 
 test("the brown top rail is removed and audio is nested inside the settings control", async () => {
@@ -81,9 +81,9 @@ test("the brown top rail is removed and audio is nested inside the settings cont
   const buttons = readFileSync(new URL("../game/scenes/BattleHudButtons.js", import.meta.url), "utf8");
   assert.doesNotMatch(scene, /0x56351f/);
   assert.doesNotMatch(scene, /0xe7c36e, 0\.92\)\.setDepth\(40\)/);
-  assert.match(buttons, /const hit = this\\.add\\.zone\\(0, 0, 76, 76\\)/);
-  assert.match(buttons, /hit\\.on\\("pointerdown", \\(\\) => \\{/);
-  assert.doesNotMatch(buttons, /const ring = this\\.add\\.circle/);
-  assert.doesNotMatch(buttons, /const glyph = this\\.add\\.text/);
+  assert.match(buttons, /const hit = this\.add\.zone\(0, 0, 76, 76\)/);
+  assert.match(buttons, /hit\.on\("pointerdown", \(\) => \{/);
+  assert.doesNotMatch(buttons, /const ring = this\.add\.circle/);
+  assert.doesNotMatch(buttons, /const glyph = this\.add\.text/);
   assert.doesNotMatch(buttons, /this\.audioButton = this\.add\.container/);
 });
