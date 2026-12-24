@@ -506,6 +506,19 @@ test("Studio source sync stores private drafts while only Release Center dispatc
 });
 
 
+test("Release Center source sync propagates local deletion tombstones and removes only unshared files", () => {
+  const syncScript = readFileSync(new URL("../scripts/sync-studio-source-assets.mjs", import.meta.url), "utf8");
+  assert.match(syncScript, /localRegistry\.deletedAssetIds/);
+  assert.match(syncScript, /branchRegistry\.deletedAssetIds/);
+  assert.match(syncScript, /assetOwnedPaths\(asset\)/);
+  assert.match(syncScript, /retainedPaths/);
+  assert.match(syncScript, /removeManifestAssetReferences/);
+  assert.match(syncScript, /synchronizeAssetAudit/);
+  assert.match(syncScript, /deletedFilePaths/);
+  assert.match(syncScript, /rmSync\(destination, \{ recursive: true, force: true \}\)/);
+  assert.match(syncScript, /git\(\["add", "-A", "--"/);
+});
+
 test("local multi-file deletion restores every touched file when a later step fails", async () => {
   const root = mkdtempSync(path.join(tmpdir(), "fvm-file-transaction-"));
   const registry = path.join(root, "registry.json");
