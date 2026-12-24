@@ -1,9 +1,7 @@
 import {NextResponse} from "next/server.js";
-import {readFile} from "node:fs/promises";
-import path from "node:path";
 import {verifyStudioSession} from "../../../../game/studio/signedSession.mjs";
 import {normalizeStageEncounterConfig} from "../../../../game/studio/stageEncounterConfig.mjs";
-import {BUILTIN_STAGE_BACKGROUNDS,evaluateStageReleaseGate} from "../../../../game/studio/stageReleaseGate.mjs";
+import {BUILTIN_STAGE_BACKGROUNDS} from "../../../../game/studio/stageReleaseGate.mjs";
 
 export const runtime="nodejs";
 export const dynamic="force-dynamic";
@@ -30,10 +28,6 @@ async function github(token,url,options={}){
  return data;
 }
 const canonicalAssetId=id=>String(id||"").toLowerCase().replace(/-level-\d+$/,"");
-async function readJson(relativePath,fallback){
- try{return JSON.parse(await readFile(path.join(process.cwd(),relativePath),"utf8"));}
- catch(error){if(fallback!==undefined)return fallback;throw error;}
-}
 async function readBranchJson(token,branch,relativePath,fallback){
  try{
   const meta=await github(token,"https://api.github.com/repos/"+REPOSITORY+"/contents/"+relativePath+"?ref="+encodeURIComponent(branch));
