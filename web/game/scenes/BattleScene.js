@@ -392,7 +392,6 @@ async function applyStudioBattleHudLayout(scene, overrideLayout = null) {
           targetTypes: targets.map(target => target.type || target.constructor?.name || "PhaserObject"),
           liveValue: liveValues[element.id] == null ? "" : String(liveValues[element.id]),
           plantId: element.plantId || "",
-          plantName: primaryTarget?.getData?.("plantName")?.text || "",
           plantCost: primaryTarget?.getData?.("plantCost")?.text || "",
           plantTextureKey: plantArtwork?.texture?.key || "",
           plantArtworkVisible: Boolean(plantArtwork?.visible)
