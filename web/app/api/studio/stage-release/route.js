@@ -1,19 +1,13 @@
 import {NextResponse} from "next/server.js";
 import {readFile} from "node:fs/promises";
-import {execFile} from "node:child_process";
-import {promisify} from "node:util";
 import path from "node:path";
 import {verifyStudioSession} from "../../../../game/studio/signedSession.mjs";
-import {canWriteStudioStorage} from "../../../../game/studio/storageDriver.mjs";
-import {atomicWriteFile} from "../../../../game/studio/atomicFile.mjs";
 import {normalizeStageEncounterConfig} from "../../../../game/studio/stageEncounterConfig.mjs";
-import {auditStudioStoredFiles} from "../../../../game/studio/storedFileAudit.mjs";
 import {BUILTIN_STAGE_BACKGROUNDS,evaluateStageReleaseGate} from "../../../../game/studio/stageReleaseGate.mjs";
 
 export const runtime="nodejs";
 export const dynamic="force-dynamic";
 const COOKIE="fvm_studio_session";
-const execFileAsync=promisify(execFile);
 const REPOSITORY=process.env.STUDIO_GITHUB_REPOSITORY||"waelkamira/FarmVsMonsters";
 const SOURCE_BRANCH=process.env.STUDIO_GITHUB_BRANCH||"studio/assets";
 const CONFIG_PATH="web/game/data/stageEncounterConfig.json";
@@ -84,73 +78,11 @@ export async function GET(req){
   },{headers:{"Cache-Control":"no-store"}});
  }catch(error){return NextResponse.json({error:error.message||"Could not load release comparison."},{status:502});}
 }
-export function createStageReleasePostHandler({
- syncSourceAssets=(cwd)=>execFileAsync(process.execPath,["scripts/sync-studio-source-assets.mjs"],{cwd,windowsHide:true,maxBuffer:10*1024*1024}),
- githubRequest=github,
- storedFileAudit=auditStudioStoredFiles
-}={}){
- return async function POST(req){
+export async function POST(req){
  if(!authorized(req))return NextResponse.json({error:"Unauthorized."},{status:401});
- if(!canWriteStudioStorage())return NextResponse.json({error:"مزامنة المرحلة إلى فرع Studio متاحة من بيئة التطوير المحلية فقط."},{status:403});
- const stageConfigPath=path.join(process.cwd(),"game/data/stageEncounterConfig.json");
- let previousStageConfigRaw=null;
- let sourceSynced=false;
- try{
-  let body;
-  try{body=await req.json();}catch{return NextResponse.json({error:"Invalid release request.",code:"INVALID_RELEASE_REQUEST"},{status:400});}
-  if(!body||typeof body!=="object"||Array.isArray(body))return NextResponse.json({error:"Invalid release request.",code:"INVALID_RELEASE_REQUEST"},{status:400});
-  let stageId;
-  try{stageId=parseStageId(body.stage);}catch(error){return NextResponse.json({error:error.message,code:"INVALID_STAGE_ID"},{status:400});}
-  if(body.confirmedTested!==true||body.confirmedReport!==true)return NextResponse.json({error:"يجب تأكيد تجربة المرحلة ومراجعة التقرير قبل المزامنة."},{status:400});
-  const draft=await localConfig();
-  const stage=draft.stages[stageId];
-  if(!stage)return NextResponse.json({error:"المرحلة غير موجودة في المسودة المحلية."},{status:404});
-  const registry=await readJson("game/data/studioAssetRegistry.json",{version:1,assets:[]});
-  if(!Array.isArray(registry.assets))return NextResponse.json({error:"Studio registry is malformed.",code:"STAGE_RELEASE_BLOCKED"},{status:409});
-  const backgroundAuditAssets=BUILTIN_STAGE_BACKGROUNDS.includes(stage.background)
-   ?[{id:"stage-release-background-"+stageId,type:"background",status:"published",path:stage.background}]
-   :[];
-  const auditAssets=[...registry.assets,...backgroundAuditAssets];
-  const fileStatuses=await storedFileAudit(auditAssets,{driver:"local"});
-  const gate=evaluateStageReleaseGate({config:draft,stageId,assets:registry.assets,statusByPath:fileStatuses});
-  if(!gate.eligible)return NextResponse.json({
-   error:"Stage release is blocked because one or more required assets are unpublished, unresolved, unreviewed, or failed stored-file integrity checks.",
-   code:"STAGE_RELEASE_BLOCKED",
-   details:gate.errors,
-   missingPlants:gate.errors.find(item=>item.code==="STAGE_ASSET_MISSING")?.missingPlants||[],
-   missingMonsters:gate.errors.find(item=>item.code==="STAGE_ASSET_MISSING")?.missingMonsters||[]
-  },{status:409});
-  const token=process.env.STUDIO_GITHUB_TOKEN;
-  if(!token)throw new Error("STUDIO_GITHUB_TOKEN is not configured; the stage was not published.");
-  previousStageConfigRaw=await readFile(stageConfigPath,"utf8");
-  const updated=normalizeStageEncounterConfig({...draft,stages:{...draft.stages,[stageId]:{...stage,published:true}}});
-  await atomicWriteFile(stageConfigPath,JSON.stringify(updated,null,2)+"\n");
-  const result=await syncSourceAssets(process.cwd());
-  sourceSynced=true;
-  const source=await githubRequest(token,"https://api.github.com/repos/"+REPOSITORY+"/commits/"+encodeURIComponent(SOURCE_BRANCH));
-  await githubRequest(token,"https://api.github.com/repos/"+REPOSITORY+"/actions/workflows/studio-release.yml/dispatches",{
-   method:"POST",
-   headers:{"Content-Type":"application/json"},
-   body:JSON.stringify({ref:"main",inputs:{operation:"publish",source_sha:source.sha,target_sha:""}})
-  });
-  return NextResponse.json({
-   success:true,
-   stage:stageId,
-   branch:"main",
-   sourceSha:source.sha,
-   message:"تمت مزامنة تعديلات Studio وبدأ التحقق التلقائي. ستصبح نسخة اللاعبين محدثة مباشرة بعد نجاح الاختبارات والبناء.",
-   details:String(result.stdout||"").trim()
-  },{status:202});
- }catch(error){
-  if(!sourceSynced&&previousStageConfigRaw!==null){
-   try{await atomicWriteFile(stageConfigPath,previousStageConfigRaw);}catch(rollbackError){console.error("[stage-release] Failed to restore local stage configuration after sync error.",rollbackError);}
-  }
-   if(error instanceof TypeError)return NextResponse.json({error:"Stage configuration or required references are invalid.",code:"INVALID_STAGE_CONFIG"},{status:409});
-  if(error?.status===409||error?.code==="STUDIO_WRITE_CONFLICT")return NextResponse.json({error:"تعذر مزامنة المرحلة بسبب تعارض أو فشل Git. لم يتم التحقق من النشر.",code:"STAGE_SYNC_CONFLICT"},{status:409});
-  console.error("[stage-release] Failed to synchronize stage configuration.",error);
-  return NextResponse.json({error:"تعذرت مزامنة المرحلة إلى studio/assets. لم يتم التحقق من النشر.",code:"STAGE_SYNC_FAILED"},{status:502});
- }
+ return NextResponse.json({
+  error:"نشر المرحلة من هذه الصفحة متوقف. احفظ تعديلاتك كمسودة، ثم استخدم مركز الإصدار لنشر آخر تعديلات Studio بعد اجتياز بوابة الإصدار.",
+  code:"RELEASE_CENTER_ONLY",
+  releaseCenter:"/studio/release"
+ },{status:410});
 }
-}
-
-export const POST=createStageReleasePostHandler();
