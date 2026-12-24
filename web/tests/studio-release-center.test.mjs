@@ -25,7 +25,7 @@ test("production release workflow merges the exact Studio source onto current pr
  assert.match(workflow,/target_sha:\s*[\s\S]*?required:\s*false/);
  assert.doesNotMatch(workflow,/^\s*push:/m);
  assert.match(route,/!\["publish","rollback"\]\.includes\(body\.operation\)/);
- assert.match(route,/operation==="publish"&&!\/\^\[a-f0-9\]\{40\}\$\/i\.test\(inputs\.source_sha\)/);
+ assert.match(route,/inputs\.source_sha=source\.sha/);\n assert.match(route,/STUDIO_LOCAL_WORKSPACE_REQUIRED/);
  assert.match(route,/operation==="rollback"&&!\/\^\[a-f0-9\]\{40\}\$\/i\.test\(inputs\.target_sha\)/);
  assert.match(workflow,/CURRENT_SOURCE/);
  assert.match(workflow,/merge --no-ff --no-edit "\$SOURCE_SHA"/);
