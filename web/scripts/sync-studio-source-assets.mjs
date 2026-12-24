@@ -329,7 +329,9 @@ function sync() {
       ...(stageConfigChanged ? ["web/game/data/stageEncounterConfig.json"] : []),
       ...(battleHudChanged ? ["web/game/data/battleHudLayouts.json", "web/public/assets/studio/battle-hud"] : []),
       ...(battleGridChanged ? ["web/game/data/battleGridLayouts.json"] : []),
-      ...(registryChanged ? ["web/game/data/studioAssetRegistry.json"] : []),\n      ...(localDeletedIds.size ? ["web/public/assets/asset-manifest.json", ...(existsSync(auditPath) ? ["web/public/assets/asset-audit.json"] : [])] : []),
+      ...(registryChanged ? ["web/game/data/studioAssetRegistry.json"] : []),
+      ...(manifestChanged ? ["web/public/assets/asset-manifest.json"] : []),
+      ...(auditChanged ? ["web/public/assets/asset-audit.json"] : []),
       ...[...catalogChangedPaths],
       ...[...copiedPaths].map((assetPath) => "web/public/" + assetPath.replace(/^\/+/, ""))
     ];
