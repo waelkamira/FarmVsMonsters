@@ -96,6 +96,7 @@ test("Battle HUD editor saves locally and Release Center alone synchronizes its 
  assert.match(release,/loadBattleHudDraft/);
  assert.match(release,/clearBattleHudDraft/);
  assert.match(release,/operation:"sync-local-draft"/);
+ assert.match(release,/Object\.keys\(draft\?\.layouts\|\|\{\}\)/);\n assert.match(release,/Object\.keys\(layouts\)\.length!==changedStages\.length/);
  assert.match(release,/fetch\("\/api\/studio\/source-sync"/);
  assert.match(release,/fetch\("\/api\/studio\/release-center"/);
  const start=release.indexOf("async function start");
