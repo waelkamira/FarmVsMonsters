@@ -169,7 +169,8 @@ export default function BattleGridEditor() {
   const stopDrag = () => { dragRef.current = null; };
 
   const save = async (nextNodes = nodes) => {
-    if (storage !== "local") { setNotice("حفظ هندسة الشبكة متاح من مساحة Studio المحلية فقط."); return; }\n    if (gridLoadError) { setNotice("تعذر الحفظ لأن هندسة المرحلة لم تُحمّل من مصدر Studio. أعد تحميل الصفحة بعد إصلاح الاتصال."); return; }
+    if (storage !== "local") { setNotice("حفظ هندسة الشبكة متاح من مساحة Studio المحلية فقط."); return; }
+    if (gridLoadError) { setNotice("تعذر الحفظ لأن هندسة المرحلة لم تُحمّل من مصدر Studio. أعد تحميل الصفحة بعد إصلاح الاتصال."); return; }
     if (!validateGridNodes(nextNodes, COLUMNS, ROWS).valid || saving) return;
     setSaving(true);
     setSaved(false);
