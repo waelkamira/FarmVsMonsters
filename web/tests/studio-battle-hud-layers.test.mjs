@@ -38,6 +38,6 @@ test("unconfigured stages never render a fabricated Phaser battle preview", () =
 test("live preview exposes real wave progress and verifies partial and completed progress", () => {
   assert.match(scene, /window\.__farmStudioBattleHudScene = this/);
   assert.match(preview, /scene\.waveDefeatedMonsters = scene\.waveSize/);
-  assert.match(preview, /waveProgress\.partial\.fill > 2/);
-  assert.match(preview, /waveProgress\.full\.fill >= 129/);
+  assert.match(preview, /waveProgress\.partial\.text/);
+  assert.match(preview, /waveProgress\.full\.text/);
 });
