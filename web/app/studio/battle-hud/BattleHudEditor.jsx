@@ -19,7 +19,6 @@ const CATALOG=[
  ["custom-button","زر تفاعلي جديد","＋",820,640,110,54],
  ["farmer","شخصية المزارع","🧑‍🌾",220,500,90,130]
 ].map(([id,label,icon,x,y,width,height])=>({id,label,icon,x,y,width,height,visible:id!=="message",opacity:1,rotation:0,z:10}));
-const clone=v=>JSON.parse(JSON.stringify(v));
 const isLegacyStandaloneAudio=id=>id==="audio"||id.startsWith("audio-");
 const plantElementId=id=>"plant-card-"+String(id).replace(/[^a-zA-Z0-9_-]/g,"-");
 function buildPlantCardElements(plants,existing=[]){
@@ -36,7 +35,7 @@ const LAYER_GROUPS=[{id:"plant-cards",label:"بطاقات النباتات"},{id
 function layerGroupFor(item){if(item.id.startsWith("plant-card-"))return "plant-cards";if(["energy","score","health","stage-progress","defeated","wave","monster-count"].includes(item.id))return "indicators";if(item.id==="menu"||item.id.startsWith("custom-button"))return "controls";if(item.id==="farmer")return "characters";if(["message","instruction"].includes(item.id))return "messages";return "other";}
 export default function BattleHudEditor(){
  const [stage,setStage]=useState(1),[stageConfigured,setStageConfigured]=useState(false),[stageAvailabilityKnown,setStageAvailabilityKnown]=useState(false),[doc,setDoc]=useState(initial),[plantCards,setPlantCards]=useState([]),[selected,setSelected]=useState(""),[zoom,setZoom]=useState(0.7),[busy,setBusy]=useState(false),[notice,setNotice]=useState(""),[tab,setTab]=useState("properties"),[headSha,setHeadSha]=useState(null),[allLayouts,setAllLayouts]=useState({}),[ready,setReady]=useState(false),[previewMode,setPreviewMode]=useState(false),[battleFrameReady,setBattleFrameReady]=useState(false),[battleFrameError,setBattleFrameError]=useState(""),[battleFrameAttempt,setBattleFrameAttempt]=useState(0),[battleFrameBindings,setBattleFrameBindings]=useState([]),[battleFrameMissing,setBattleFrameMissing]=useState([]);
- const canvasRef=useRef(null),iframeRef=useRef(null),drag=useRef(null),fileRefs=useRef({}),nextElementId=useRef(0);
+ const canvasRef=useRef(null),iframeRef=useRef(null),drag=useRef(null),nextElementId=useRef(0);
  const current=doc.elements.find(e=>e.id===selected)||null;
  const update=useCallback((id,patch)=>setDoc(d=>({...d,elements:d.elements.map(e=>e.id===id?{...e,...patch}:e)})),[]);
  const moveLayer=useCallback((id,direction)=>setDoc(d=>{const ordered=[...d.elements].sort((a,b)=>(Number(b.z)||0)-(Number(a.z)||0));const from=ordered.findIndex(item=>item.id===id);const to=from+direction;if(from<0||to<0||to>=ordered.length)return d;const [moved]=ordered.splice(from,1);ordered.splice(to,0,moved);const depths=new Map(ordered.map((item,index)=>[item.id,(ordered.length-index)*10]));return {...d,elements:d.elements.map(item=>({...item,z:depths.get(item.id)}))};}),[]);
