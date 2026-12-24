@@ -12,11 +12,10 @@ test("uploaded artwork remains draggable and resizable in the editor",()=>{
  assert.match(editor,/onPointerMove=\{pointerMove\}/);
  assert.match(css,/\.bh-live-battle\{[^}]*pointer-events:none/);
 });
-test("uploaded artwork replaces the previous card or button visuals at runtime",()=>{
- assert.match(scene,/target\.getData\("studioArtwork"\)\?\.destroy\?\.\(\)/);
- assert.match(scene,/studioOriginalArtworkState/);
- assert.match(scene,/studioArtworkSource/);
- assert.match(scene,/target\.addAt\(image, 0\)/);
+test("battle HUD elements no longer render per-element uploaded artwork",()=>{
+ assert.doesNotMatch(scene,/studioArtwork|image\.src = element\.asset|element\.asset\.startsWith/);
+ assert.doesNotMatch(editor,/bh-upload|upload\(current\.id/);
+ assert.match(scene,/const hit = scene\.add\.zone/);
 });
 test("editor previews the selected stage background and supports replacing it",()=>{
  assert.match(editor,/\/api\/studio\/stage-encounters/);
