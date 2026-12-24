@@ -3,7 +3,8 @@ import {createHash} from "node:crypto";
 import {mkdir,readFile,writeFile} from "node:fs/promises";
 import path from "node:path";
 import {readLocalJsonSnapshot,writeLocalJsonAtomically} from "../../../../game/studio/localJsonStore.mjs";
-import {getStudioStorageDriver} from "../../../../game/studio/storageDriver.mjs";
+import {canWriteStudioStorage,getStudioStorageDriver} from "../../../../game/studio/storageDriver.mjs";
+import {isReleaseCenterRequest} from "../../../../game/studio/releaseCenterRequest.mjs";
 import {verifyStudioSession} from "../../../../game/studio/signedSession.mjs";
 export const runtime="nodejs";
 export const dynamic="force-dynamic";
@@ -217,14 +218,14 @@ export async function PUT(req){
    if(verified.sha!==savedSha)return NextResponse.json({error:"تعذر التحقق من الحفظ المحلي لتصميم شاشة المعركة."},{status:409});
    return NextResponse.json({ok:true,stage,sha:verified.sha,localSha:verified.sha,layouts,storage:"local",published:false});
   }
-  if(!/^[a-f0-9]{40}$/i.test(String(body.headSha||"")))return NextResponse.json({error:"انتهت صلاحية المعاينة. أعد تحميل تصميم شاشة المعركة قبل الحفظ."},{status:409});
-  const result=await writeGitTree(body.headSha,layouts,files);
-  return NextResponse.json({ok:true,stage,sha:result.sha,headSha:result.commitSha,commitSha:result.commitSha,layouts,storage:"studio-source",published:false});
+  return NextResponse.json({error:"الحفظ المباشر متاح في مساحة Studio المحلية فقط.",code:"LOCAL_WORKSPACE_REQUIRED"},{status:403});
  }catch(error){return NextResponse.json({error:error.message||"تعذر حفظ تصميم شاشة المعركة."},{status:error.code==="STUDIO_WRITE_CONFLICT"?409:503});}
 }
 
 export async function POST(req){
  if(!authorized(req))return NextResponse.json({error:"يلزم تسجيل الدخول إلى Studio."},{status:401});
+ if(!canWriteStudioStorage())return NextResponse.json({error:"مزامنة مسودة شاشة المعركة متاحة من مساحة Studio المحلية فقط.",code:"LOCAL_WORKSPACE_REQUIRED"},{status:403});
+ if(!isReleaseCenterRequest(req))return NextResponse.json({error:"مزامنة مسودة شاشة المعركة متاحة حصرياً من مركز الإصدار.",code:"RELEASE_CENTER_ONLY"},{status:403});
  try{
   const body=await req.json();
   if(body.operation!=="sync-local-draft"||!body.layouts||typeof body.layouts!=="object"||Array.isArray(body.layouts))return NextResponse.json({error:"بيانات مزامنة المسودة غير صالحة."},{status:400});
