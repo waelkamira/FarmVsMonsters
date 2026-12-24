@@ -12,9 +12,13 @@ test("uploaded artwork remains draggable and resizable in the editor",()=>{
  assert.match(editor,/onPointerMove=\{pointerMove\}/);
  assert.match(css,/\.bh-live-battle\{[^}]*pointer-events:none/);
 });
-test("battle HUD elements no longer render per-element uploaded artwork",()=>{
- assert.doesNotMatch(scene,/studioArtwork|image\.src = element\.asset|element\.asset\.startsWith/);
- assert.doesNotMatch(editor,/bh-upload|upload\(current\.id/);
+test("uploaded element artwork is rendered by Phaser and remains independently resizable",()=>{
+ assert.match(scene,/getData\("studioArtwork"\)/);
+ assert.match(scene,/image\.src = assetSource/);
+ assert.match(scene,/studioAssetSource/);
+ assert.match(editor,/رفع صورة عنصر/);
+ assert.match(editor,/uploadElementImage/);
+ assert.match(editor,/onPointerDown=\{ev=>pointerDown\(ev,e,"resize"\)\}/);
  assert.match(scene,/const hit = scene\.add\.zone/);
 });
 test("editor previews the selected stage background and supports replacing it",()=>{
