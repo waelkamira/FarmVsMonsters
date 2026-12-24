@@ -61,3 +61,15 @@ test("stage review resolves newly created local assets from the Studio registry"
  assert.match(api,/registry\.assets/);
  assert.match(api,/studio-background-catalog\.json/);
 });
+
+test("stage release review displays server blocker details instead of hiding the asset-level causes",()=>{
+ const page=read("app/studio/stages/review/StageReleaseReviewClient.jsx");
+ const css=read("app/studio/stages/review/review.css");
+ assert.match(page,/setReleaseIssues\(Array\.isArray\(d\.details\)\?d\.details:\[\]\)/);
+ assert.match(page,/releaseIssues\.map/);
+ assert.match(page,/issue\.code/);
+ assert.match(page,/issue\.assetId/);
+ assert.match(page,/issue\.targetId/);
+ assert.match(page,/issue\.message/);
+ assert.match(css,/\.sr-release-issues/);
+});
