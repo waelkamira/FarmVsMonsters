@@ -279,6 +279,7 @@ test("HUD runtime does not replace Phaser HUD objects with per-element images",(
 test("Studio HUD editor has no per-element image upload workflow",()=>{
  assert.doesNotMatch(editor,/bh-upload|upload\(current\.id/);
  assert.doesNotMatch(editorCss,/\.bh-upload|\.bh-asset-preview/);
+ assert.match(editorCss,/\.bh-file-button/);
  assert.doesNotMatch(livePreviewScript,/farm-studio-battle-hud-artwork-applied|farm-studio-battle-hud-artwork-restored/);
  assert.doesNotMatch(battle,/farm-studio-battle-hud-artwork-applied|farm-studio-battle-hud-artwork-restored/);
 });
