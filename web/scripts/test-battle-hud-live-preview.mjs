@@ -323,8 +323,13 @@ try {
     return { open: scene?.battleMenuOpen, visible: scene?.battleMenuLayer?.visible };
   });
   assert.deepEqual(settingsClosed, { open: false, visible: false }, "the actual settings menu must close again inside the editor");
+  await liveCanvas.click({ position: { x: 1060 * previewScale, y: 30 * previewScale } });
+  const settingsMenuReopened = await liveFrame.contentFrame().locator("body").evaluate(() =>
+    window.__farmStudioBattleHudScene?.battleMenuOpen === true
+  );
+  assert.equal(settingsMenuReopened, true, "the single Menu control must reopen before selecting its Settings action");
   await liveCanvas.click({ position: { x: 1012 * previewScale, y: 150 * previewScale } });
-  assert.equal(await liveCanvas.evaluate(() => window.__hudCanvasPointerDowns), 3, "the real Phaser canvas must receive the settings action from the single Menu control");
+  assert.equal(await liveCanvas.evaluate(() => window.__hudCanvasPointerDowns), 4, "the real Phaser canvas must receive the settings action from the single Menu control");
   const audioSettingsOpen = await liveFrame.contentFrame().locator("body").evaluate(() => {
     const pause = window.__farmStudioBattleHudScene?.scene?.get?.("PauseScene");
     return {
