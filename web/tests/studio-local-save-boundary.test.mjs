@@ -140,3 +140,23 @@ test("Studio authoring pages contain no direct source sync or player release act
   });
   assert.deepEqual(offenders, []);
 });
+
+test("every persistent Studio import endpoint is local-workspace-only", () => {
+  const localOnlyImports = [
+    "app/api/studio/cutout-import/route.js",
+    "app/api/studio/plant-package-import/route.js",
+    "app/api/studio/universal-package-import/route.js"
+  ];
+  for (const relative of localOnlyImports) {
+    const route = read(relative);
+    assert.match(route, /process\.env\.NODE_ENV\s*===\s*["']production["']/);
+    assert.match(route, /withLocalStudioStateLock/);
+    assert.match(route, /writeLocalRegistryAtomically/);
+  }
+  const states = read("app/api/studio/character-states/route.js");
+  assert.match(states, /canWriteStudioStorage\(\)/);
+  assert.match(states, /writeLocalRegistryAtomically/);
+  const assets = read("app/api/studio/assets/route.js");
+  assert.match(assets, /if\(!canWriteStudioStorage\(\)\)/);
+  assert.match(assets, /if\(getStudioStorageDriver\(\)==="github"\)return NextResponse\.json/);
+});
