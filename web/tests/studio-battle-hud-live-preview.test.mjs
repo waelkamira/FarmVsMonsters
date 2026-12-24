@@ -25,10 +25,11 @@ test("Phaser startup timeout distinguishes preload from a stalled BattleScene cr
   assert.match(battle, /__farmBattleSceneCreatePhase = "register-monster-assets"/);
   assert.match(battle, /__farmBattleSceneCreatePhase = "create-battlefield-and-hud"/);
 });
-test("Battle HUD editor can test the saved local stage draft in the real battle scene", () => {
-  assert.match(editor, /اختبار في المعركة/);
+test("Battle HUD editor previews the real battle scene before saving and syncing the local draft", () => {
+  assert.match(editor, /معاينة بدون علامات التحرير/);
+  assert.match(editor, /const sync=async\(\)=>/);
   assert.match(editor, /studioHudPreview=1/);
-  assert.match(editor, /saveBattleHudDraft\(\{version:1,layouts,changedStages,headSha\}\)/);
+  assert.match(editor, /saveBattleHudDraft\(\{version:1,layouts,changedStages,headSha,baseLayouts:savedBaseLayouts\}\)/);
   assert.match(battle, /loadBattleHudDraft/);
   assert.match(battle, /studioHudPreview/);
   assert.match(battle, /draft\?\.layouts\?\.\[stageKey\]/);
@@ -128,7 +129,7 @@ test("uncaught iframe runtime errors and HUD layout failures are surfaced in the
   assert.match(phaser, /forwardRuntimeError/);
   assert.match(phaser, /window\.addEventListener\("error", handleWindowError\)/);
   assert.match(phaser, /window\.addEventListener\("unhandledrejection", handleUnhandledRejection\)/);
-  assert.match(phaser, /phase: "startup-timeout"/);
+  assert.match(phaser, /phase: "preload-timeout"/);
   assert.match(battle, /phase: "hud-layout"/);
   assert.match(editor, /تعذر تشغيل معاينة Phaser/);
 });
