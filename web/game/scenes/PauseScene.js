@@ -23,6 +23,10 @@ export default class PauseScene extends Scene {
     super("PauseScene");
   }
 
+  init(data = {}) {
+    this.initialMenuMode = data.menuMode === "settings" ? "settings" : "pause";
+  }
+
   create() {
     this.isStudioPlaytest = new URLSearchParams(window.location.search).get("studioPlaytest") === "1";
     this.temporaryAudioOverrides = {};
@@ -37,7 +41,7 @@ export default class PauseScene extends Scene {
       this.input.keyboard.off("keydown-P", this.resumeBattle, this);
     });
 
-    this.menuMode = "pause";
+    this.menuMode = this.initialMenuMode || "pause";
     this.drawCurrentMenu();
   }
 
