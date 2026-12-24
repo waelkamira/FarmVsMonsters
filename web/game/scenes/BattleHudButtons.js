@@ -98,33 +98,13 @@ function createBattleMenuControl() {
     root.add(button);
   });
   this.battleMenuLayer = root;
+  // Keep the menu action as a transparent hit target. Its dedicated artwork
+  // will be supplied separately; no CSS/Phaser shapes are drawn here.
   const trigger = this.add.container(0, 0).setDepth(82);
-  const shadow = this.add.circle(0, 3, 23, 0x0b2919, 0.34);
-  const ring = this.add.circle(0, 0, 21, 0x8bcf91, 0.28).setStrokeStyle(1.5, 0xe7ffe5, 0.88);
-  const face = this.add.circle(0, 0, 17, 0x397b4e, 0.92).setStrokeStyle(1, 0xc8edc6, 0.78);
-  const glyph = this.add.text(0, -6, "⚙", { fontFamily: "Arial", fontSize: "18px", color: "#f4fff1", fontStyle: "bold" }).setOrigin(0.5);
-  const menuLabel = this.add.text(0, 12, "SETTINGS", { fontFamily: "Arial", fontSize: "7px", color: "#f4fff1", fontStyle: "bold", letterSpacing: 0.5 }).setOrigin(0.5);
-  const audioBadge = this.add.circle(13, -13, 9, 0x174b30, 0.98).setStrokeStyle(1.2, 0xf0fff0, 0.96);
-  const speaker = this.add.graphics();
-  speaker.fillStyle(0xf4fff2, 1);
-  speaker.fillRoundedRect(8, -16, 4, 7, 1);
-  speaker.fillTriangle(11, -16, 17, -19, 17, -5);
-  speaker.lineStyle(1.4, 0xf4fff2, 1);
-  speaker.beginPath();
-  speaker.arc(14, -12.5, 5, -0.82, 0.82, false);
-  speaker.strokePath();
-  trigger.add([shadow, ring, face, glyph, menuLabel, audioBadge, speaker]);
-  setTouchTarget(face, 76, 76);
-  setTouchTarget(audioBadge, 22, 22);
-  face.on("pointerover", () => { face.setFillStyle(0x65a96f, 1); trigger.setScale(1.06); });
-  face.on("pointerout", () => { face.setFillStyle(0x397b4e, 0.92); trigger.setScale(1); });
-  audioBadge.on("pointerover", () => audioBadge.setFillStyle(0x2d7046, 1));
-  audioBadge.on("pointerout", () => audioBadge.setFillStyle(0x174b30, 0.98));
-  audioBadge.on("pointerdown", () => {
-    if (this.audioMenuOpen) this.closeAudioMenu();
-    else this.openAudioMenu();
-  });
-  face.on("pointerdown", () => {
+  const hit = this.add.zone(0, 0, 76, 76).setInteractive({ useHandCursor: true });
+  trigger.add(hit);
+  setTouchTarget(hit, 76, 76);
+  hit.on("pointerdown", () => {
     this.battleMenuSuppressPointer = true;
     if (this.battleMenuOpen) this.closeBattleMenu();
     else this.openBattleMenu();
