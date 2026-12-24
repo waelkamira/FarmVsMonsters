@@ -362,7 +362,9 @@ test("Studio source sync is local-only, authenticated, and uses Git pull/push", 
   assert.match(gitStatus, /Local changes/);
   assert.match(gitStatus, /Not committed/);
   assert.match(gitStatus, /Production differs/);
-  assert.doesNotMatch(page, /مزامنة الأصول المختبرة وإعدادات المراحل إلى studio\/assets/);\n  const releaseClient = readFileSync(new URL("../app/studio/release/ReleaseCenterClient.jsx", import.meta.url), "utf8");\n  assert.match(releaseClient, /fetch\("\/api\/studio\/source-sync"/);
+  assert.doesNotMatch(page, /مزامنة الأصول المختبرة وإعدادات المراحل إلى studio\/assets/);
+  const releaseClient = readFileSync(new URL("../app/studio/release/ReleaseCenterClient.jsx", import.meta.url), "utf8");
+  assert.match(releaseClient, /fetch\("\/api\/studio\/source-sync"/);
   assert.match(syncScript, /localStageConfigPath/);
   assert.match(syncScript, /web\/game\/data\/stageEncounterConfig\.json/);
   assert.match(syncScript, /stageConfigChanged/);
@@ -578,8 +580,13 @@ test("battle grid local drafts are included in Studio source sync with per-stage
   assert.match(syncScript, /localBattleGridPath/);
   assert.match(syncScript, /mergeBattleGridLayouts/);
   assert.match(syncScript, /web\/game\/data\/battleGridLayouts\.json/);
-  assert.match(gridRoute, /writeLocalJsonAtomically/);\n  const gridPut = gridRoute.slice(gridRoute.indexOf("export async function PUT(req)"));\n  assert.match(gridPut, /getStudioStorageDriver\(\) !== "local"/);\n  assert.match(gridPut, /LOCAL_WORKSPACE_REQUIRED/);\n  assert.doesNotMatch(gridPut, /method: "PUT"/);
-  assert.doesNotMatch(gridEditor, /fetch\("\/api\/studio\/source-sync"/);\n  assert.match(gridEditor, /تم حفظ هندسة الشبكة محلياً فقط/);
+  assert.match(gridRoute, /writeLocalJsonAtomically/);
+  const gridPut = gridRoute.slice(gridRoute.indexOf("export async function PUT(req)"));
+  assert.match(gridPut, /getStudioStorageDriver\(\) !== "local"/);
+  assert.match(gridPut, /LOCAL_WORKSPACE_REQUIRED/);
+  assert.doesNotMatch(gridPut, /method: "PUT"/);
+  assert.doesNotMatch(gridEditor, /fetch\("\/api\/studio\/source-sync"/);
+  assert.match(gridEditor, /تم حفظ هندسة الشبكة محلياً فقط/);
   assert.match(gridEditor, /لم تُنشر للاعبين/);
   assert.match(merge, /both local Studio and studio\/assets changed this stage/);
 });
