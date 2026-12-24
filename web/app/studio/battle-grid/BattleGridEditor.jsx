@@ -19,7 +19,8 @@ export default function BattleGridEditor() {
   const [notice, setNotice] = useState("حدد خطاً أو نقطة لإظهار أدوات تعديلها.");
   const [invalidReason, setInvalidReason] = useState("");
   const [saved, setSaved] = useState(false);
-  const [serverSha, setServerSha] = useState(null);\n  const [storage, setStorage] = useState("local");
+  const [serverSha, setServerSha] = useState(null);
+  const [storage, setStorage] = useState("local");
   const [gridLoadError, setGridLoadError] = useState("");
   const [saving, setSaving] = useState(false);
   const [draftSaving, setDraftSaving] = useState(false);
@@ -58,7 +59,8 @@ export default function BattleGridEditor() {
       loadBattleHudDraft().catch(() => null)
     ]).then(([payload, stageConfig, hudPayload, draft]) => {
       if (!active) return;
-      setServerSha(payload.sha || null);\n      setStorage(payload.storage || "local");
+      setServerSha(payload.sha || null);
+      setStorage(payload.storage || "local");
       const hasSavedStageGrid = validateGridNodes(payload.controlPoints, COLUMNS, ROWS).valid;
       const candidate = hasSavedStageGrid ? payload.controlPoints : calibration.grid.controlPoints;
       const next = cloneGridNodes(candidate);
