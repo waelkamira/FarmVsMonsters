@@ -29,11 +29,14 @@ test("only Release Center starts the player publish workflow",()=>{
  assert.doesNotMatch(stageRelease,/studio-release\.yml/);
 });
 
-test("stage settings and battle grid write to Studio source drafts rather than the player branch",()=>{
- assert.match(encounters,/writeGithub\(config,body\.sha\)/);
- assert.match(encounters,/workingBranch\(\)/);
- assert.match(grid,/branch\(\)/);
- assert.doesNotMatch(grid,/branch:\s*["']main["']/);
+test("stage settings and battle grid remain local until Release Center synchronization",()=>{
+ assert.match(encounters,/LOCAL_WORKSPACE_REQUIRED/);
+ assert.doesNotMatch(encounters,/writeGithub\(config,body\.sha\)/);
+ assert.match(encounters,/writeLocal\(config,body\.sha\)/);
+ assert.match(grid,/LOCAL_WORKSPACE_REQUIRED/);
+ assert.match(grid,/getStudioStorageDriver\(\) !== "local"/);
+ assert.match(grid,/writeLocalJsonAtomically/);
+ assert.doesNotMatch(grid,/method:\s*["']PUT["']/);
 });
 
 test("Battle HUD local draft sync updates Studio source only and remains unpublished",()=>{
