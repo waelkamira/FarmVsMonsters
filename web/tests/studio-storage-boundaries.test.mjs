@@ -578,7 +578,7 @@ test("battle grid local drafts are included in Studio source sync with per-stage
   assert.match(syncScript, /localBattleGridPath/);
   assert.match(syncScript, /mergeBattleGridLayouts/);
   assert.match(syncScript, /web\/game\/data\/battleGridLayouts\.json/);
-  assert.match(gridRoute, /writeLocalJsonAtomically/);
+  assert.match(gridRoute, /writeLocalJsonAtomically/);\n  const gridPut = gridRoute.slice(gridRoute.indexOf("export async function PUT(req)"));\n  assert.match(gridPut, /getStudioStorageDriver\(\) !== "local"/);\n  assert.match(gridPut, /LOCAL_WORKSPACE_REQUIRED/);\n  assert.doesNotMatch(gridPut, /method: "PUT"/);
   assert.doesNotMatch(gridEditor, /fetch\("\/api\/studio\/source-sync"/);\n  assert.match(gridEditor, /تم حفظ هندسة الشبكة محلياً فقط/);
   assert.match(gridEditor, /لم تُنشر للاعبين/);
   assert.match(merge, /both local Studio and studio\/assets changed this stage/);
