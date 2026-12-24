@@ -28,7 +28,10 @@ export default class PauseScene extends Scene {
   }
 
   create() {
-    this.isStudioPlaytest = new URLSearchParams(window.location.search).get("studioPlaytest") === "1";
+    const studioParams = new URLSearchParams(window.location.search);
+    this.isStudioPlaytest = studioParams.get("studioPlaytest") === "1" ||
+      studioParams.get("studioHudPreview") === "1" ||
+      studioParams.get("studioHudEditor") === "1";
     this.temporaryAudioOverrides = {};
     this.languageChangeHandler = () => this.drawCurrentMenu();
     window.addEventListener("farm-language-change", this.languageChangeHandler);
