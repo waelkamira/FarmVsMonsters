@@ -16,6 +16,9 @@ test("HUD editor groups live elements and custom uploaded image layers",()=>{
   assert.match(editor,/مؤشرات الحالة والموجة/);
   assert.match(editor,/الأزرار والتحكم/);
   assert.match(editor,/custom-image-/);
+  assert.match(editor,/const lowerThanHud=Math\.min\(0,\.\.\.doc\.elements\.map\(other=>Number\(other\.z\)\|\|0\)\)-10/);
+  assert.match(editor,/Number\(item\.z\)===30/);
+  assert.match(editor,/z:lowerThanHud/);
   assert.match(editor,/bh-layer-row/);
 });
 test("HUD layers can select, hide, show, and reorder the actual Phaser depth", () => {

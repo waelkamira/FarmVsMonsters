@@ -72,7 +72,7 @@ export default function BattleHudEditor(){
    const hasSavedLayout=Boolean(sourceLayout?.elements?.length||sourceLayout?.background);
    const rawLayout=hasSavedLayout?{...initial(),...sourceLayout}:{...initial(),stage:n};
    const elements=(stageDataAvailable?[...(rawLayout.elements||[]).filter(item=>!item.id.startsWith("plant-card-")),...buildPlantCardElements(plants,rawLayout.elements||[])]:[...(rawLayout.elements||[])]);
-   const layout={...rawLayout,elements:elements.filter(item=>item.id!=="battlefield"&&item.id!=="plant-tray"&&!isLegacyStandaloneAudio(item.id))};
+   const layout={...rawLayout,elements:elements.map(item=>{if((item.id==="custom-image"||item.id.startsWith("custom-image-"))&&Number(item.z)===30){const lowerThanHud=Math.min(0,...elements.filter(other=>other.id!==item.id).map(other=>Number(other.z)||0))-10;return {...item,z:lowerThanHud};}return item;}).filter(item=>item.id!=="battlefield"&&item.id!=="plant-tray"&&!isLegacyStandaloneAudio(item.id))};
    setDoc({...layout,stage:n,background:layout.background||""});
    setHeadSha(layoutPayload?.headSha||draft?.headSha||null);
    const mergedLayoutsRaw=layoutPayload?.layouts&&typeof layoutPayload.layouts==="object"?{...layoutPayload.layouts,...Object.fromEntries(draftChangedStages.filter(key=>draft?.layouts?.[key]).map(key=>[key,draft.layouts[key]]))}:(draft?.layouts||{[String(n)]:layout});
@@ -152,7 +152,8 @@ export default function BattleHudEditor(){
     do{nextElementId.current+=1;id="custom-image-"+nextElementId.current;}while(doc.elements.some(item=>item.id===id));
     const fit=Math.min(1,320/Math.max(1,probe.naturalWidth),240/Math.max(1,probe.naturalHeight));
     const width=Math.max(24,Math.round(probe.naturalWidth*fit)),height=Math.max(24,Math.round(probe.naturalHeight*fit));
-    const item={id,label:file.name.replace(/\.[^.]+$/,"")||"صورة مخصصة",icon:"🖼",x:W/2,y:H/2,width,height,visible:true,opacity:1,rotation:0,z:30,asset:source,assetName:file.name,fit:"contain"};
+    const lowerThanHud=Math.min(0,...doc.elements.map(other=>Number(other.z)||0))-10;
+    const item={id,label:file.name.replace(/\.[^.]+$/,"")||"صورة مخصصة",icon:"🖼",x:W/2,y:H/2,width,height,visible:true,opacity:1,rotation:0,z:lowerThanHud,asset:source,assetName:file.name,fit:"contain"};
     setDoc(d=>({...d,elements:[...d.elements,item]}));
     setSelected(id);setTab("properties");setNotice("أضيفت الصورة كعنصر مستقل. اسحبها أو غيّر حجمها ثم احفظ المعاينة.");
    };
