@@ -357,7 +357,7 @@ async function applyStudioBattleHudLayout(scene, overrideLayout = null) {
         target.setPosition(element.x + (originalPosition.x - baseline.centerX), element.y + (originalPosition.y - baseline.centerY));
         const emptyEditorStatusMessage = scene.isStudioHudEditorPreview &&
           (element.id === "message" && !String(target.text || "").trim() || element.id === "instruction");
-        target.setVisible(element.visible !== false && !emptyEditorStatusMessage).setAlpha(Number.isFinite(element.opacity) ? element.opacity : 1);
+        target.setVisible(element.visible !== false && !emptyEditorStatusMessage);
         target.setRotation((Number(element.rotation) || 0) * Math.PI / 180);
         target.setDepth(50 + (Number(element.z) || 0));
         if (target.setDisplaySize && element.id === "battlefield") target.setDisplaySize(element.width, element.height);
