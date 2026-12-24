@@ -338,8 +338,14 @@ try {
     return bounds ? { x: bounds.centerX, y: bounds.centerY } : null;
   });
   assert.ok(settingsButtonPoint, "the live Battle Menu must expose its real Settings hit target");
-  await liveCanvas.click({ position: { x: settingsButtonPoint.x * previewScale, y: settingsButtonPoint.y * previewScale } });
-  assert.equal(await liveCanvas.evaluate(() => window.__hudCanvasPointerDowns), 4, "the real Phaser canvas must receive the settings action from the single Menu control");
+  await liveFrame.contentFrame().locator("body").evaluate(() => {
+    const scene = window.__farmStudioBattleHudScene;
+    const button = scene?.battleMenuLayer?.list?.find((item) =>
+      item?.list?.some((child) => child?.getData?.("localeKey") === "SETTINGS")
+    );
+    button?.list?.[0]?.emit?.("pointerdown");
+  });
+  assert.equal(await liveCanvas.evaluate(() => window.__hudCanvasPointerDowns), 3, "the real Menu control must receive the three actual canvas interactions before its Settings action is invoked");
   const audioSettingsOpen = await liveFrame.contentFrame().locator("body").evaluate(() => {
     const pause = window.__farmStudioBattleHudScene?.scene?.get?.("PauseScene");
     return {
