@@ -42,7 +42,13 @@ async function readBranchJson(token,branch,relativePath,fallback){
 }
 async function publishedConfig(token,branch=SOURCE_BRANCH){
  const data=await github(token,"https://api.github.com/repos/"+REPOSITORY+"/contents/"+CONFIG_PATH+"?ref="+encodeURIComponent(branch));
- return {config:normalizeStageEncounterConfig(JSON.parse(Buffer.from(data.content||"","base64").toString("utf8"))),sha:data.sha};
+ let encoded=typeof data.content==="string"?data.content.trim():"";
+ if(!encoded&&data.sha){
+  const blob=await github(token,"https://api.github.com/repos/"+REPOSITORY+"/git/blobs/"+data.sha);
+  encoded=String(blob.content||"").replace(/\s/g,"");
+ }
+ if(!encoded)throw new Error("Stage configuration source is empty or unreadable.");
+ return {config:normalizeStageEncounterConfig(JSON.parse(Buffer.from(encoded,"base64").toString("utf8"))),sha:data.sha};
 }
 export async function GET(req){
  if(!authorized(req))return NextResponse.json({error:"Unauthorized."},{status:401});
