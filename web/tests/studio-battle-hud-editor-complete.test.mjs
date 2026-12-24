@@ -29,18 +29,18 @@ test("HUD API validates supported actions and preserves stage-scoped storage",()
  assert.match(sync,/localBattleHudPath/);
 });
 test("battle runtime keeps HUD hit targets and layout transforms without rendering per-element artwork",()=>{
- assert.ok(battle.indexOf("this.createCaveman();\\n    applyStudioBattleHudLayout(this);")>=0);
- assert.match(battle,/const centerX = targets\\.reduce/);
+ assert.ok(battle.indexOf("this.createCaveman();\n    applyStudioBattleHudLayout(this);")>=0);
+ assert.match(battle,/const centerX = targets\.reduce/);
  assert.match(battle,/plantCardsByType/);
- assert.match(battle,/invoke\\[element\\.action\\]/);
- assert.match(battle,/const hit = scene\\.add\\.zone/);
+ assert.match(battle,/invoke\[element\.action\]/);
+ assert.match(battle,/const hit = scene\.add\.zone/);
  assert.doesNotMatch(battle,/studioArtwork/);
- assert.doesNotMatch(battle,/image\\.src = element\\.asset/);
+ assert.doesNotMatch(battle,/image\.src = element\.asset/);
 });
 
 test("HUD editor no longer offers per-element image uploads",()=>{
  assert.doesNotMatch(editor,/custom-image/);
  assert.doesNotMatch(editor,/bh-upload/);
- assert.doesNotMatch(editor,/upload\\(current\\.id/);
+ assert.doesNotMatch(editor,/upload\(current\.id/);
  assert.match(editor,/تغيير خلفية المرحلة/);
 });
