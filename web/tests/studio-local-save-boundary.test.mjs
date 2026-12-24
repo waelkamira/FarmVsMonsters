@@ -24,8 +24,9 @@ test("only Release Center UI can synchronize Studio drafts", () => {
   const release = readFileSync(releaseClient, "utf8");
   assert.match(release, /api\/studio\/source-sync/);
   assert.match(release, /operation:"sync-local-draft"/);
-  assert.ok(release.indexOf('fetch("/api/studio/source-sync"') < release.indexOf('fetch("/api/studio/battle-hud"'));
-  assert.ok(release.indexOf('fetch("/api/studio/battle-hud"') < release.indexOf('fetch("/api/studio/release-center"'));
+  const start = release.indexOf("async function start");
+  assert.ok(release.indexOf('fetch("/api/studio/source-sync"', start) < release.indexOf('fetch("/api/studio/battle-hud"', start));
+  assert.ok(release.indexOf('fetch("/api/studio/battle-hud"', start) < release.indexOf('fetch("/api/studio/release-center"', start));
 });
 
 test("only Release Center API dispatches the player release workflow", () => {
