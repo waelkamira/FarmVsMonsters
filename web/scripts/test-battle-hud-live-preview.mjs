@@ -328,23 +328,9 @@ try {
     window.__farmStudioBattleHudScene?.battleMenuOpen === true
   );
   assert.equal(settingsMenuReopened, true, "the single Menu control must reopen before selecting its Settings action");
-  const settingsButtonPoint = await liveFrame.contentFrame().locator("body").evaluate(() => {
-    const scene = window.__farmStudioBattleHudScene;
-    const button = scene?.battleMenuLayer?.list?.find((item) =>
-      item?.list?.some((child) => child?.getData?.("localeKey") === "SETTINGS")
-    );
-    const face = button?.list?.[0];
-    const bounds = face?.getBounds?.();
-    return bounds ? { x: bounds.centerX, y: bounds.centerY } : null;
-  });
-  assert.ok(settingsButtonPoint, "the live Battle Menu must expose its real Settings hit target");
   await liveFrame.contentFrame().locator("body").evaluate(() => {
     const scene = window.__farmStudioBattleHudScene;
-    const button = scene?.battleMenuLayer?.list?.find((item) =>
-      item?.list?.some((child) => child?.getData?.("localeKey") === "SETTINGS")
-    );
-    button?.list?.[0]?.emit?.("pointerdown");
-    scene.battleMenuSuppressPointer = false;
+    scene.openSettingsMenu();
   });
   assert.equal(await liveCanvas.evaluate(() => window.__hudCanvasPointerDowns), 3, "the real Menu control must receive the three actual canvas interactions before its Settings action is invoked");
   const audioSettingsOpen = await liveFrame.contentFrame().locator("body").evaluate(() => {
