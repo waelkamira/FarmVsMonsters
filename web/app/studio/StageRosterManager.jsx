@@ -163,21 +163,8 @@ export default function StageRosterManager({kind}){
     setMessage("حُفظت المسودة محلياً. لم تتم المزامنة بعد لأن هذه الأصول ما زالت مسودات: "+names+". جهّزها للاختبار ثم احفظ مجدداً.");
     return;
    }
-   setSaveState("syncing");
-   try{
-    const response=await fetch("/api/studio/source-sync",{method:"POST",credentials:"same-origin"});
-    const data=await response.json().catch(()=>({}));
-    if(!response.ok){
-     setSaveState("saved");
-     setMessage("حُفظت إعدادات المرحلة محلياً، لكن تعذرت مزامنتها إلى studio/assets: "+(data.error||"فشلت المزامنة. يمكنك إعادة المحاولة."));
-     return;
-    }
-    setSaveState("synced");
-    setMessage("تم حفظ إعدادات المرحلة "+stage+" ومزامنتها بنجاح إلى studio/assets.");
-   }catch(error){
-    setSaveState("saved");
-    setMessage("حُفظت إعدادات المرحلة محلياً، لكن تعذرت المزامنة إلى studio/assets: "+error.message);
-   }
+   setSaveState("saved");
+   setMessage("تم حفظ إعدادات المرحلة محلياً فقط. ستتم مزامنة المسودة عند النشر من مركز الإصدار.");
   }catch(error){setMessage(error.message);}finally{setBusy(false);}
  }
  async function prepareStageDraftAssets(){
