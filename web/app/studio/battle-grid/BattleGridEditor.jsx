@@ -19,7 +19,7 @@ export default function BattleGridEditor() {
   const [notice, setNotice] = useState("حدد خطاً أو نقطة لإظهار أدوات تعديلها.");
   const [invalidReason, setInvalidReason] = useState("");
   const [saved, setSaved] = useState(false);
-  const [serverSha, setServerSha] = useState(null);
+  const [serverSha, setServerSha] = useState(null);\n  const [storage, setStorage] = useState("local");
   const [gridLoadError, setGridLoadError] = useState("");
   const [saving, setSaving] = useState(false);
   const [draftSaving, setDraftSaving] = useState(false);
@@ -58,7 +58,7 @@ export default function BattleGridEditor() {
       loadBattleHudDraft().catch(() => null)
     ]).then(([payload, stageConfig, hudPayload, draft]) => {
       if (!active) return;
-      setServerSha(payload.sha || null);
+      setServerSha(payload.sha || null);\n      setStorage(payload.storage || "local");
       const hasSavedStageGrid = validateGridNodes(payload.controlPoints, COLUMNS, ROWS).valid;
       const candidate = hasSavedStageGrid ? payload.controlPoints : calibration.grid.controlPoints;
       const next = cloneGridNodes(candidate);
@@ -167,7 +167,7 @@ export default function BattleGridEditor() {
   const stopDrag = () => { dragRef.current = null; };
 
   const save = async (nextNodes = nodes) => {
-    if (gridLoadError) { setNotice("تعذر الحفظ لأن هندسة المرحلة لم تُحمّل من مصدر Studio. أعد تحميل الصفحة بعد إصلاح الاتصال."); return; }
+    if (storage !== "local") { setNotice("حفظ هندسة الشبكة متاح من مساحة Studio المحلية فقط."); return; }\n    if (gridLoadError) { setNotice("تعذر الحفظ لأن هندسة المرحلة لم تُحمّل من مصدر Studio. أعد تحميل الصفحة بعد إصلاح الاتصال."); return; }
     if (!validateGridNodes(nextNodes, COLUMNS, ROWS).valid || saving) return;
     setSaving(true);
     setSaved(false);
@@ -273,7 +273,7 @@ export default function BattleGridEditor() {
   return <main className="battle-grid-editor" dir="rtl">
     <header className="bge-header">
       <div><small>FARM VS MONSTERS · STUDIO</small><h1>محرر هندسة شبكة المعركة</h1><p>حدد العنصر الذي تريد تعديله؛ تظهر أدواته فقط لتبقى الشبكة واضحة.</p></div>
-      <div className="bge-actions"><Link href="/studio">العودة إلى Studio</Link><label>المرحلة <select value={stage} onChange={(event) => setStage(Number(event.target.value))}>{Array.from({ length: 100 }, (_, index) => <option key={index + 1} value={index + 1}>المرحلة {index + 1}</option>)}</select></label><button onClick={() => save()} disabled={!validation.valid || saving || Boolean(gridLoadError)}>{saving ? "جارٍ الحفظ..." : "حفظ هندسة الشبكة"}</button><label className="bge-upload">تغيير خلفية الشاشة<input type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" onChange={(event) => { uploadBackground(event.target.files?.[0]); event.target.value = ""; }} /></label><button className="secondary" onClick={saveBackgroundDraft} disabled={draftSaving || !backgroundDirty}>{draftSaving ? "جارٍ الحفظ محلياً..." : "حفظ الخلفية محلياً"}</button><button className="secondary" onClick={testBackgroundInGame} disabled={draftSaving}>اختبار الخلفية في اللعبة</button><button className="secondary" onClick={() => setSelection(null)} disabled={!selection}>إلغاء التحديد</button><button className="secondary" onClick={reset}>إلغاء تعديلات الجلسة</button></div>
+      <div className="bge-actions"><Link href="/studio">العودة إلى Studio</Link><label>المرحلة <select value={stage} onChange={(event) => setStage(Number(event.target.value))}>{Array.from({ length: 100 }, (_, index) => <option key={index + 1} value={index + 1}>المرحلة {index + 1}</option>)}</select></label><button onClick={() => save()} disabled={!validation.valid || saving || Boolean(gridLoadError) || storage !== "local"}>{saving ? "جارٍ الحفظ..." : "حفظ هندسة الشبكة"}</button><label className="bge-upload">تغيير خلفية الشاشة<input type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" onChange={(event) => { uploadBackground(event.target.files?.[0]); event.target.value = ""; }} /></label><button className="secondary" onClick={saveBackgroundDraft} disabled={draftSaving || !backgroundDirty}>{draftSaving ? "جارٍ الحفظ محلياً..." : "حفظ الخلفية محلياً"}</button><button className="secondary" onClick={testBackgroundInGame} disabled={draftSaving}>اختبار الخلفية في اللعبة</button><button className="secondary" onClick={() => setSelection(null)} disabled={!selection}>إلغاء التحديد</button><button className="secondary" onClick={reset}>إلغاء تعديلات الجلسة</button></div>
     </header>
     <div className="bge-layout">
       <section className="bge-workarea">
