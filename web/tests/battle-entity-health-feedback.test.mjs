@@ -10,8 +10,8 @@ test("planted plants retain their authored maximum health without visible health
 });
 
 test("spawned monsters retain health data without a pre-attack warning indicator", () => {
-  assert.match(scene, /entity\.unifiedCombatState/);
-  assert.match(scene, /state\?\.phase === "attacking"/);
+  assert.match(scene, /hp: Math\.max\(1, Math\.round\(resolvedProfile\.hp \* \(Number\(stageEntry\.hpMultiplier\) \|\| 1\)\)\)/);
+  assert.match(scene, /maxHp: Math\.max\(1, Math\.round\(resolvedProfile\.maxHp \* \(Number\(stageEntry\.hpMultiplier\) \|\| 1\)\)\)/);
   assert.doesNotMatch(scene, /warning\.setVisible\(incoming\)/);
 });
 
