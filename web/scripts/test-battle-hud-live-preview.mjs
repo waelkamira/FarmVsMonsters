@@ -330,7 +330,7 @@ try {
     return { open: scene?.audioMenuOpen, visible: scene?.audioMenu?.visible };
   });
   assert.deepEqual(audioOpen, { open: true, visible: true }, "the actual audio controls must open inside the editor's clean preview");
-  await liveCanvas.click({ position: { x: 1073 * previewScale, y: 17 * previewScale } });
+  await liveCanvas.click({ position: { x: 1012 * previewScale, y: 218 * previewScale } });
   assert.equal(await liveCanvas.evaluate(() => window.__hudCanvasPointerDowns), 4, "the real audio control must receive the close click");
   const audioClosed = await liveFrame.contentFrame().locator("body").evaluate(() => {
     const scene = window.__farmStudioBattleHudScene;
