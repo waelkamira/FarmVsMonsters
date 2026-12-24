@@ -108,6 +108,44 @@ test("Studio registry writes and reads persist ascending order for all three lib
   assert.match(projectileLibrary, /sortStudioAssetsByLibraryOrder/);
 });
 
+test("source sync compares raw asset content before repairing duplicate library order", () => {
+  const remoteAssets = [
+    { id: "p004", type: "plant", sortOrder: 6, revision: 1 },
+    { id: "p007", type: "plant", sortOrder: 7, revision: 1 },
+    { id: "p008", type: "plant", sortOrder: 6, revision: 1 },
+    { id: "m005", type: "monster", sortOrder: 4, revision: 2 },
+    { id: "m007", type: "monster", sortOrder: 4, revision: 9 }
+  ];
+  const localAssets = [
+    { id: "p008", type: "plant", sortOrder: 6, revision: 1 },
+    { id: "m007", type: "monster", sortOrder: 4, revision: 9 }
+  ];
+  const rawRemoteById = new Map(remoteAssets.map((asset) => [asset.id, asset]));
+  for (const local of localAssets) {
+    const remote = rawRemoteById.get(local.id);
+    assert.deepEqual(
+      { id: remote.id, type: remote.type, sortOrder: remote.sortOrder, revision: remote.revision },
+      { id: local.id, type: local.type, sortOrder: local.sortOrder, revision: local.revision }
+    );
+  }
+
+  const repairedRemote = sortStudioAssetsByLibraryOrder(ensureStudioLibrarySortOrders(remoteAssets));
+  assert.equal(repairedRemote.find((asset) => asset.id === "p008").sortOrder, 8);
+  assert.equal(repairedRemote.find((asset) => asset.id === "m007").sortOrder, 5);
+  assert.equal(remoteAssets.find((asset) => asset.id === "p008").sortOrder, 6);
+  assert.equal(remoteAssets.find((asset) => asset.id === "m007").sortOrder, 4);
+
+  const conflictCheck = syncScript.indexOf("fingerprint(existing, false, false)");
+  const normalization = syncScript.indexOf("branchRegistry.assets = sortStudioAssetsByLibraryOrder(ensureStudioLibrarySortOrders(branchRegistry.assets))");
+  assert.ok(conflictCheck > 0, "content conflict check must exclude sortOrder");
+  assert.ok(normalization > conflictCheck, "remote ordering must be normalized after raw conflict comparison");
+  assert.match(syncScript, /includeSortOrder = true/);
+  assert.match(syncScript, /sortOrder: includeSortOrder \? asset\?\.sortOrder : undefined/);
+  assert.match(syncScript, /existingFingerprint !== nextFingerprint && !hasOpenReleaseRequest/);
+  assert.match(syncScript, /const hasOpenReleaseRequest = existing\.releaseRequest\?\.number/);
+  assert.match(syncScript, /createStudioCatalogRecord\(syncedAsset, closure/);
+});
+
 test("published catalog records preserve the numeric library order", () => {
   const record = createStudioCatalogRecord({
     id: "p007", type: "plant", name: "Plant 7", path: "/assets/plants/p007.png", sortOrder: 7

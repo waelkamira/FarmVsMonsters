@@ -63,7 +63,7 @@ test("plant passes survive Studio record merging and exact source-branch sync", 
   const sync = await read("../scripts/sync-studio-source-assets.mjs");
   assert.match(recordMerge, /"plantTestProfile"/);
   assert.match(sync, /plantTestProfile: includePlantTestProfile \? asset\?\.plantTestProfile : undefined/);
-  assert.match(sync, /contentFingerprintChanged = JSON\.stringify\(fingerprint\(existing, false\)\)/);
+  assert.match(sync, /contentFingerprintChanged = JSON\.stringify\(fingerprint\(existing, false, false\)\)/);
   assert.match(sync, /const roots = [\s\S]*?asset\.status === "testing"/);
 });
 

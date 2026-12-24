@@ -29,9 +29,9 @@ function git(args, cwd = repoRoot, allowFailure = false) {
   }
 }
 
-function fingerprint(asset, includePlantTestProfile = true) {
+function fingerprint(asset, includePlantTestProfile = true, includeSortOrder = true) {
   const identity = {
-    id: asset?.id, type: asset?.type, sortOrder: asset?.sortOrder, revision: asset?.revision || 1, path: asset?.path,
+    id: asset?.id, type: asset?.type, sortOrder: includeSortOrder ? asset?.sortOrder : undefined, revision: asset?.revision || 1, path: asset?.path,
     filename: asset?.filename, rows: asset?.rows, columns: asset?.columns, frameCount: asset?.frameCount,
     spriteSheet: asset?.spriteSheet, animationProfile: asset?.animationProfile, rigProfile: asset?.rigProfile, cutoutRigProfile: asset?.cutoutRigProfile, fxProfile: asset?.fxProfile,
     combat: asset?.combat, monsterProfile: asset?.monsterProfile, unifiedCombatProfile: asset?.unifiedCombatProfile, singleImageProfile: asset?.singleImageProfile, flipX: asset?.flipX,
@@ -167,7 +167,7 @@ function sync() {
     const branchRegistry = readJson(branchRegistryPath, { version: 1, assets: [], deletedAssetIds: [] });
     const originalBranchAssets = JSON.stringify(Array.isArray(branchRegistry.assets) ? branchRegistry.assets : []);
     const originalTombstones = JSON.stringify(Array.isArray(branchRegistry.deletedAssetIds) ? branchRegistry.deletedAssetIds : []);
-    branchRegistry.assets = sortStudioAssetsByLibraryOrder(ensureStudioLibrarySortOrders(Array.isArray(branchRegistry.assets) ? branchRegistry.assets : []));
+    branchRegistry.assets = Array.isArray(branchRegistry.assets) ? branchRegistry.assets : [];
     branchRegistry.deletedAssetIds = Array.isArray(branchRegistry.deletedAssetIds) ? branchRegistry.deletedAssetIds : [];
     const localTombstones = Array.isArray(localRegistry.deletedAssetIds) ? localRegistry.deletedAssetIds : [];
     const localDeletedIds = new Set(localTombstones.map((entry) => typeof entry === "string" ? entry : entry?.id).filter(Boolean));
@@ -185,7 +185,7 @@ function sync() {
     const tombstones = new Set(branchRegistry.deletedAssetIds.map((entry) => typeof entry === "string" ? entry : entry?.id).filter(Boolean));
     const copiedPaths = new Set();
     const registryById = new Map(branchRegistry.assets.map((asset) => [asset.id, asset]));
-    let registryChanged = JSON.stringify(branchRegistry.assets) !== originalBranchAssets || JSON.stringify(branchRegistry.deletedAssetIds) !== originalTombstones;
+    let registryChanged = false;
 
     for (const asset of closure) {
       validateDeclaredPaths(asset);
@@ -196,14 +196,16 @@ function sync() {
         const existingFingerprint = JSON.stringify(fingerprint(existing));
         const localRevision = Number(asset.revision || 1);
         const remoteRevision = Number(existing.revision || 1);
-        if (existing.releaseRequest?.number && existing.releaseRequest.state !== "merged" && existingFingerprint !== nextFingerprint) {
+        if (existing.releaseRequest?.number && existing.releaseRequest.state !== "merged" && JSON.stringify(fingerprint(existing, true, false)) !== JSON.stringify(fingerprint(asset, true, false))) {
           throw new Error("Asset " + asset.id + " has an open release request on " + sourceBranch + "; resolve it before syncing another revision.");
         }
-        const contentFingerprintChanged = JSON.stringify(fingerprint(existing, false)) !== JSON.stringify(fingerprint(asset, false));
+        const contentFingerprintChanged = JSON.stringify(fingerprint(existing, false, false)) !== JSON.stringify(fingerprint(asset, false, false));
         if (contentFingerprintChanged && localRevision <= remoteRevision) {
           throw new Error("Asset " + asset.id + " differs from " + sourceBranch + " without a higher local revision. Resolve this conflict manually.");
         }
-        if (existingFingerprint !== nextFingerprint || (selectedIds.has(asset.id) && existing.status !== "published" && existing.status !== "approved")) {
+        const nonOrderFingerprintChanged = JSON.stringify(fingerprint(existing, true, false)) !== JSON.stringify(fingerprint(asset, true, false));
+        const hasOpenReleaseRequest = existing.releaseRequest?.number && existing.releaseRequest.state !== "merged";
+        if (nonOrderFingerprintChanged || (existingFingerprint !== nextFingerprint && !hasOpenReleaseRequest) || (selectedIds.has(asset.id) && existing.status !== "published" && existing.status !== "approved")) {
           const updated = {
             ...asset,
             ...(selectedIds.has(asset.id) ? { status: "testing", releaseRequest: null } : {})
@@ -225,6 +227,11 @@ function sync() {
         copiedPaths.add(assetPath);
       }
     }
+
+    // Compare raw source records first; normalize library order only after conflict checks.
+    // sortOrder is presentation metadata, not an asset-content revision.
+    branchRegistry.assets = sortStudioAssetsByLibraryOrder(ensureStudioLibrarySortOrders(branchRegistry.assets));
+    registryChanged = JSON.stringify(branchRegistry.assets) !== originalBranchAssets || JSON.stringify(branchRegistry.deletedAssetIds) !== originalTombstones;
 
     const sourcePublic = path.resolve(webRoot, "public");
     const targetPublic = path.resolve(worktreePath, "web/public");
@@ -262,7 +269,8 @@ function sync() {
       const previous = collection.find((item) => item.id === asset.id);
       const pathConflict = collection.find((item) => item.id !== asset.id && item.path === asset.path);
       if (pathConflict) throw new Error("Asset path " + asset.path + " is already owned by " + pathConflict.id + " in " + definition.path + ".");
-      const record = createStudioCatalogRecord(asset, closure, asset.updatedAt || previous?.publishedAt || new Date().toISOString());
+      const syncedAsset = branchRegistry.assets.find((entry) => entry.id === asset.id) || asset;
+      const record = createStudioCatalogRecord(syncedAsset, closure, syncedAsset.updatedAt || previous?.publishedAt || new Date().toISOString());
       const nextCollection = [...collection.filter((item) => item.id !== asset.id), record].sort((left, right) => Number(left.sortOrder || 0) - Number(right.sortOrder || 0));
       if (JSON.stringify(collection) !== JSON.stringify(nextCollection) || catalog.version !== 1) {
         catalog[definition.key] = nextCollection;
