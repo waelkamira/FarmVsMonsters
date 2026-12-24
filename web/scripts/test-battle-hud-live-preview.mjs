@@ -182,7 +182,7 @@ try {
   const pumpkin = bindings.get("plant-card-p009");
   assert.ok(pumpkin, "Stage 1 Pumpkin must be bound to its real Phaser card");
   assert.equal(pumpkin.plantId, "p009");
-  assert.equal(pumpkin.plantCost, "🍄 30");
+  assert.equal(pumpkin.plantCost, "30");
   assert.equal(pumpkin.plantTextureKey, "studio-plant-testing-p009");
   assert.equal(pumpkin.plantArtworkVisible, true);
   assert.equal(bindings.get("energy")?.liveValue, "150", "real energy counter must display 150");
