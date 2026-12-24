@@ -4,24 +4,20 @@ import { readFileSync } from "node:fs";
 
 const scene = readFileSync(new URL("../game/scenes/BattleScene.js", import.meta.url), "utf8");
 
-test("regular planted entities receive a live health bar after their view is created", () => {
-  const start = scene.indexOf("  plantSelected(col, row, type, returnPosition = null) {");
-  const end = scene.indexOf("\n  create", start + 1);
-  assert.ok(start >= 0 && end > start, "plantSelected implementation exists");
-  const method = scene.slice(start, end);
-  assert.match(method, /view: this\.drawCatalogPlant\(type, x, y, row\)/);
-  assert.match(method, /this\.attachEntityHealthBar\(plant, "plant"\)/);
-  assert.match(method, /this\.plants\.push\(plant\)/);
+test("plants and monsters do not render persistent floating health bars", () => {
+  assert.doesNotMatch(scene, /attachEntityHealthBar|refreshEntityHealthBar|healthBar/);
+  assert.doesNotMatch(scene, /this\.add\.container\(0, offsetY\)/);
 });
 
-test("monster health bars and attack warnings use the unified combat clock and state", () => {
-  assert.match(scene, /this\.attachEntityHealthBar\(monsterRecord, "monster"\)/);
-  assert.match(scene, /Number\(state\?\.timeMs\) \|\| 0/);
+test("plant and monster health remain part of combat data and damage resolution", () => {
+  assert.match(scene, /maxHp: Math\.max\(1, Number\(config\.hp\)/);
+  assert.match(scene, /plant\.hp = applyHitPointsDamage\(plant\.hp, damage\)\.hp/);
+  assert.match(scene, /impactedTarget\.hp = applyHitPointsDamage\(impactedTarget\.hp, shot\.damage\)\.hp/);
+  assert.match(scene, /monster\.hp = applyHitPointsDamage\(monster\.hp, amount\)\.hp/);
+  assert.match(scene, /if \(monster\.hp > 0 \|\| !monster\.alive\) return/);
+});
+
+test("monster combat continues to use the unified combat clock without a health-bar warning", () => {
+  assert.match(scene, /this\.updateUnifiedCombatMonster\(monster, delta, statusModifiers\)/);
   assert.match(scene, /state\?\.phase === "attacking"/);
-  assert.match(scene, /warning\.setVisible\(incoming\)/);
-});
-
-test("health bars reflect current HP and are refreshed during HUD updates", () => {
-  assert.match(scene, /const ratio = PhaserMath\.Clamp\(\(Number\(entity\.hp\) \|\| 0\) \/ maxHp, 0, 1\)/);
-  assert.match(scene, /for \(const entity of \[\.\.\.\(this\.plants \|\| \[\]\), \.\.\.\(this\.monsters \|\| \[\]\)\]\) this\.refreshEntityHealthBar\(entity\)/);
 });
