@@ -174,7 +174,7 @@ test("stage encounter PATCH route rejects missing config and safe unexpected err
  assert.match(api,/INVALID_STAGE_CONFIG/);
  assert.match(api,/console\.error\("\[stage-encounters\] Failed to save stage settings\."/);
  assert.match(api,/STAGE_SAVE_FAILED/);
- assert.match(api,/stageEncounterWriteError\(error\)/);
+ assert.match(api,/LOCAL_WORKSPACE_REQUIRED/);
  assert.doesNotMatch(api,/catch\(error\)\{return NextResponse\.json\(\{error:error\.message/);
 });
 
