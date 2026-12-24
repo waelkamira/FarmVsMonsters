@@ -376,7 +376,7 @@ try {
 
   // Persist the edited real Phaser card, reload Studio, and verify the same
   // position and dimensions are restored from the browser's durable draft.
-  const saveButton = page.getByRole("button", { name: "حفظ مسودة Studio" });
+  const saveButton = page.getByRole("button", { name: "حفظ محلي" });
   assert.equal(await saveButton.isEnabled(), true, "Studio save must be enabled after entering clean preview");
   await saveButton.click();
   try {
