@@ -464,8 +464,8 @@ try {
   assert.equal(restoredSceneState.cards.length, 4, "returning to Stage 1 must restore all four real plant cards: " + JSON.stringify(restoredSceneState));
   assert.ok(restoredSceneState.cards.every(card => card.containerVisible && card.containerAlpha > 0.5 &&
     card.artwork.visible && card.artwork.alpha > 0.5 && card.artwork.textureExists &&
-    card.name.visible && card.name.alpha > 0.5 && card.cost.visible && card.cost.alpha > 0.5),
-  "returning to Stage 1 must restore complete visible plant artwork, names, and costs: " + JSON.stringify(restoredSceneState.cards));
+    card.cost.visible && card.cost.alpha > 0.5),
+  "returning to Stage 1 must restore visible plant artwork and costs without card-name labels: " + JSON.stringify(restoredSceneState.cards));
   assert.ok(restoredSceneState.farmer.visible && restoredSceneState.farmer.spriteVisible &&
     restoredSceneState.farmer.textureExists, "returning to Stage 1 must restore the real farmer sprite: " + JSON.stringify(restoredSceneState.farmer));
   assert.ok(restoredSceneState.energy.visible && restoredSceneState.energy.text === "150" &&
