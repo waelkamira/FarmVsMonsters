@@ -8,14 +8,14 @@ const css = read("../app/studio/battle-hud/battle-hud-editor.css");
 const scene = read("../game/scenes/BattleScene.js");
 const preview = read("../scripts/test-battle-hud-live-preview.mjs");
 
-test("HUD editor groups live elements without a per-element image layer",()=>{
+test("HUD editor groups live elements and custom uploaded image layers",()=>{
   assert.match(editor,/const LAYER_GROUPS=/);
   assert.match(editor,/function layerGroupFor\(item\)/);
   assert.match(editor,/tab==="layers"/);
   assert.match(editor,/بطاقات النباتات/);
   assert.match(editor,/مؤشرات الحالة والموجة/);
   assert.match(editor,/الأزرار والتحكم/);
-  assert.doesNotMatch(editor,/الصور المخصصة|custom-image/);
+  assert.match(editor,/custom-image-/);
   assert.match(editor,/bh-layer-row/);
 });
 test("HUD layers can select, hide, show, and reorder the actual Phaser depth", () => {
