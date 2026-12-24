@@ -34,7 +34,18 @@ async function readJson(relativePath,fallback){
  try{return JSON.parse(await readFile(path.join(process.cwd(),relativePath),"utf8"));}
  catch(error){if(fallback!==undefined)return fallback;throw error;}
 }
-async function localConfig(){return normalizeStageEncounterConfig(await readJson("game/data/stageEncounterConfig.json"));}
+async function readBranchJson(token,branch,relativePath,fallback){
+ try{
+  const meta=await github(token,"https://api.github.com/repos/"+REPOSITORY+"/contents/"+relativePath+"?ref="+encodeURIComponent(branch));
+  let encoded=typeof meta.content==="string"?meta.content.trim():"";
+  if(!encoded&&meta.sha){
+   const blob=await github(token,"https://api.github.com/repos/"+REPOSITORY+"/git/blobs/"+meta.sha);
+   encoded=String(blob.content||"").replace(/\s/g,"");
+  }
+  if(!encoded)throw new Error("Studio branch returned an empty JSON file: "+relativePath);
+  return JSON.parse(Buffer.from(encoded,"base64").toString("utf8"));
+ }catch(error){if(error.status===404&&fallback!==undefined)return fallback;throw error;}
+}
 async function publishedConfig(token,branch=SOURCE_BRANCH){
  const data=await github(token,"https://api.github.com/repos/"+REPOSITORY+"/contents/"+CONFIG_PATH+"?ref="+encodeURIComponent(branch));
  return {config:normalizeStageEncounterConfig(JSON.parse(Buffer.from(data.content||"","base64").toString("utf8"))),sha:data.sha};
@@ -47,13 +58,14 @@ export async function GET(req){
   let stageId;
   try{stageId=parseStageId(new URL(req.url).searchParams.get("stage")??"1");}
   catch(error){return NextResponse.json({error:error.message,code:"INVALID_STAGE_ID"},{status:400});}
-  const [draft,release,plantCatalog,monsterCatalog,backgroundCatalog,registry]=await Promise.all([
-   localConfig(),publishedConfig(token,"main"),
-   readJson("public/assets/studio-plant-catalog.json",{version:1,plants:[]}),
-   readJson("public/assets/studio-monster-catalog.json",{version:1,monsters:[]}),
-   readJson(BACKGROUND_CATALOG_PATH,{version:1,backgrounds:[]}),
-   readJson("game/data/studioAssetRegistry.json",{version:1,assets:[]})
+  const [source,release,plantCatalog,monsterCatalog,backgroundCatalog,registry]=await Promise.all([
+   publishedConfig(token,SOURCE_BRANCH),publishedConfig(token,"main"),
+   readBranchJson(token,SOURCE_BRANCH,"web/public/assets/studio-plant-catalog.json",{version:1,plants:[]}),
+   readBranchJson(token,SOURCE_BRANCH,"web/public/assets/studio-monster-catalog.json",{version:1,monsters:[]}),
+   readBranchJson(token,SOURCE_BRANCH,BACKGROUND_CATALOG_PATH,{version:1,backgrounds:[]}),
+   readBranchJson(token,SOURCE_BRANCH,"web/game/data/studioAssetRegistry.json",{version:1,assets:[]})
   ]);
+  const draft=source.config;
   const stage=draft.stages[stageId]||null;
   const publishedStage=release.config.stages[stageId]||null;
   const backgroundPath=typeof stage?.background==="string"&&stage.background?stage.background:BUILTIN_STAGE_BACKGROUNDS[0];
