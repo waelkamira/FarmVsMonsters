@@ -112,7 +112,7 @@ export default function BattleHudEditor(){
     loadedDocSignature.current=signature;
     setAllLayouts(layouts);
     setBaseLayouts(savedBaseLayouts);
-    setNotice("تم حفظ التعديلات تلقائياً محلياً. لن تُرفع إلى GitHub أو تُنشر للاعبين قبل المعاينة والمزامنة.");
+    setNotice("تم حفظ التعديلات تلقائياً محلياً. لن تُزامن إلى GitHub أو تُنشر للاعبين إلا من مركز الإصدار.");
    }catch(error){setNotice(error.message||"تعذر الحفظ التلقائي للمسودة المحلية.");}
    finally{autoSavingRef.current=false;}
   },700);
