@@ -36,6 +36,8 @@ test("stage roster save copy describes local-only persistence until Release Cent
   assert.match(page, /لا يرسلها إلى GitHub/);
   assert.match(page, /تبقى المسودة محلية حتى تضغط/);
   assert.doesNotMatch(page, /«حفظ ومزامنة المسودة» يحفظ التعديلات أولاً/);
+  assert.doesNotMatch(page, /storage\s*===\s*["\x27]github["\x27]/);
+  assert.doesNotMatch(page, /مزامنتها بنجاح إلى فرع studio\/assets/);
 });
 
 test("only Release Center API dispatches the player release workflow", () => {
