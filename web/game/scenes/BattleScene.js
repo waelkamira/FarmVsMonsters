@@ -1844,63 +1844,172 @@ export default class BattleScene extends Scene {
   }
 
   createHud() {
-    // HUD artwork is intentionally absent. Stage-specific decorative artwork
-    // will be supplied as one overlay image; gameplay values remain live text.
+    // HUD artwork is intentionally absent. A stage-specific decorative image
+    // will be supplied separately; live gameplay values remain plain text.
     const barY = 30;
     this.energyBank = this.add.container(82, barY).setDepth(44);
     this.energyValueText = this.add.text(0, 0, String(this.energy), {
-      fontFamily: "Arial", fontSize: "18px", color: "#ffffff",
-      fontStyle: "bold", resolution: 2, align: "center"
+      fontFamily: "Arial", fontSize: "18px", color: "#ffffff", fontStyle: "bold",
+      resolution: 2, align: "center"
     }).setOrigin(0.5);
     this.energyBank.add(this.energyValueText);
-
     const counters = [
-      { x: 214, width: 88 },
-      { x: 310, width: 88 },
-      { x: 406, width: 88 },
-      { x: 510, width: 96 },
+      { x: 214, width: 88 }, { x: 310, width: 88 },
+      { x: 406, width: 88 }, { x: 510, width: 96 }
     ];
     this.hudCounterFrames = [];
     this.hudCounterHighlights = [];
     this.hudLabelTexts = [];
-    this.hudValueTexts = counters.map((counter) =>
-      this.add.text(counter.x, barY, "0", {
-        fontFamily: "Arial", fontSize: "14px", color: "#ffffff",
-        fontStyle: "bold", resolution: 2, align: "center"
-      }).setOrigin(0.5).setDepth(44)
-    );
-
-    // Progress is represented by its live value only; no track, fill or marker.
+    this.hudValueTexts = counters.map(counter => this.add.text(counter.x, barY, "0", {
+      fontFamily: "Arial", fontSize: "14px", color: "#ffffff", fontStyle: "bold",
+      resolution: 2, align: "center"
+    }).setOrigin(0.5).setDepth(44));
     this.waveProgressFrame = null;
     this.waveProgressTrack = null;
     this.waveProgressFill = null;
     this.waveProgressMarker = null;
     this.waveProgressLabel = this.add.text(680, barY, "0/2", {
-      fontFamily: "Arial", fontSize: "14px", color: "#ffffff",
-      fontStyle: "bold", resolution: 2
+      fontFamily: "Arial", fontSize: "14px", color: "#ffffff", fontStyle: "bold", resolution: 2
     }).setOrigin(0.5).setDepth(46);
-
     this.waveIcon = null;
     this.waveBadge = null;
     this.waveNumberLabel = null;
     this.waveText = this.add.text(890, barY, "1/5", {
-      fontFamily: "Arial", fontSize: "14px", color: "#ffffff",
-      fontStyle: "bold", resolution: 2, align: "center"
+      fontFamily: "Arial", fontSize: "14px", color: "#ffffff", fontStyle: "bold",
+      resolution: 2, align: "center"
     }).setOrigin(0.5).setDepth(45);
-
     this.waveBanner = this.add.container(560, 150).setDepth(52).setAlpha(0).setVisible(false);
     this.waveBannerTitle = this.add.text(0, -13, "WAVE 1", {
-      fontFamily: "Arial", fontSize: "25px", color: "#ffffff", fontStyle: "bold",
-      resolution: 2
+      fontFamily: "Arial", fontSize: "25px", color: "#ffffff", fontStyle: "bold", resolution: 2
     }).setOrigin(0.5);
     this.waveBannerSubtitle = this.add.text(0, 19, "GET READY!", {
-      fontFamily: "Arial", fontSize: "13px", color: "#ffffff", fontStyle: "bold",
-      resolution: 2
+      fontFamily: "Arial", fontSize: "13px", color: "#ffffff", fontStyle: "bold", resolution: 2
     }).setOrigin(0.5);
     this.waveBanner.add([this.waveBannerTitle, this.waveBannerSubtitle]);
-
     // Build the seed bank from the player's pre-battle loadout.
     const plantOptions = [];
+    for (const studioPlant of this.studioPlants || []) {
+      plantOptions.push({
+        type: studioPlant.runtimeType || canonicalPlantId(studioPlant.id),
+        title: String(studioPlant.name || studioPlant.id).toUpperCase().slice(0, 18),
+        cost: studioPlant.combat.energyCost,
+        image: studioPlant.textureKey,
+        studioPlant
+      });
+    }
+    let selectedTypes = [];
+    if (this.isStudioPlaytest || this.isStudioHudEditorPreview) {
+      const availableTypes = new Set(plantOptions.map((plant) => plant.type));
+      if (this.isStudioHudEditorPreview) {
+        // The editor must show every plant assigned to this stage, independent
+        // of the player's saved loadout, so its cards are real and editable.
+        const editorStageTypes = this.stagePlantRosterConfigured
+          ? this.stagePlantEntries
+              .filter((entry) => entry.unlocked !== false && entry.visible !== false && entry.enabled !== false)
+              .map((entry) => canonicalPlantId(entry.id))
+              .filter((type) => availableTypes.has(type))
+          : [...availableTypes];
+        selectedTypes = [...new Set(editorStageTypes)].slice(0, MAX_SEED_PACKETS);
+      } else if (this.studioTestType === "plant") {
+        const target = this.studioPlantsByType?.[canonicalPlantId(this.studioTestId)];
+        const targetType = target?.runtimeType || (target ? canonicalPlantId(target.id) : "");
+        selectedTypes = targetType && availableTypes.has(targetType) ? [targetType] : [];
+      } else if (this.studioTestType === "monster") {
+        selectedTypes = [];
+      } else if (this.stagePlantRosterConfigured) {
+        const requestedStageSelection = new URLSearchParams(window.location.search).get("studioStageSelection");
+        const requestedTypes = requestedStageSelection === null
+          ? null
+          : requestedStageSelection.split(",").map((id) => canonicalPlantId(id)).filter(Boolean);
+        const stageTypes = this.stagePlantEntries
+          .filter((entry) => entry.unlocked !== false)
+          .map((entry) => canonicalPlantId(entry.id));
+        const selectedStageTypes = requestedTypes || stageTypes;
+        selectedTypes = [...new Set(selectedStageTypes.filter((type) => stageTypes.includes(type) && availableTypes.has(type)))].slice(0, MAX_SEED_PACKETS);
+      } else {
+        selectedTypes = plantOptions
+          .filter((plant) => plant.studioPlant?.testOnly)
+          .map((plant) => plant.type)
+          .slice(0, MAX_SEED_PACKETS);
+      }
+    } else {
+      try {
+        const unlocked = new Set([...loadUnlockedPlantIds(window.localStorage), ...(this.studioPlants || []).map((plant) => plant.runtimeType || canonicalPlantId(plant.id))]);
+        const stageAllowedTypes = this.stagePlantRosterConfigured
+          ? new Set(this.stagePlantEntries.filter(entry => entry.unlocked !== false).map((entry) => canonicalPlantId(entry.id)))
+          : null;
+        const availableTypes = new Set(plantOptions.map((plant) => plant.type).filter((type) =>
+          stageAllowedTypes
+            ? stageAllowedTypes.has(type)
+            : unlocked.has(type)
+        ));
+        const stageLoadoutKey = "farmVsMonsters.selectedPlants.stage." + this.stageNumber;
+        const savedStageLoadout = window.localStorage.getItem(stageLoadoutKey);
+        const saved = JSON.parse(savedStageLoadout || (this.stagePlantRosterConfigured ? "null" : window.localStorage.getItem("farmVsMonsters.selectedPlants") || "null"));
+        const savedPlantTypes = Array.isArray(saved) ? saved.map(canonicalPlantId) : null;
+        if (this.stagePlantRosterConfigured) {
+          const requestedLoadout = savedPlantTypes || [...availableTypes];
+          selectedTypes = [...new Set(requestedLoadout.filter((type) => availableTypes.has(type)))].slice(0, MAX_SEED_PACKETS);
+        } else {
+          const testingTypes = (this.studioPlants || [])
+            .filter((plant) => plant.testOnly)
+            .map((plant) => plant.runtimeType || canonicalPlantId(plant.id))
+            .filter((type) => availableTypes.has(type));
+          const preferredLoadout = [...testingTypes, ...(savedPlantTypes || [])]
+            .filter((type) => availableTypes.has(type));
+          selectedTypes = normalizeSeedLoadout(preferredLoadout, [...availableTypes], [...availableTypes]);
+        }
+      } catch {
+        selectedTypes = this.stagePlantRosterConfigured
+          ? this.stagePlantEntries.filter(entry => entry.unlocked !== false).map((entry) => canonicalPlantId(entry.id)).slice(0, MAX_SEED_PACKETS)
+          : [];
+      }
+    }
+    this.plantCardsByType = {};
+    const selectedPlantOptions = plantOptions.filter((plant) => selectedTypes.includes(plant.type));
+    const packetGap = 92;
+    if (selectedPlantOptions.length > 0) {
+      // Plant cards remain independent interactive HUD elements; no shared tray panel is rendered.
+      const fittedPacketGap = Math.min(packetGap, 440 / Math.max(1, selectedPlantOptions.length - 1));
+      const packetStartX = 560 - ((selectedPlantOptions.length - 1) * fittedPacketGap) / 2;
+      selectedPlantOptions.forEach((plant, index) => {
+        this.plantCardsByType[plant.type] = this.createPlantCard(
+          packetStartX + index * fittedPacketGap,
+          plant.title,
+          String(plant.cost),
+          plant.type,
+          null,
+          plant.image,
+          SEED_PACKET_ROW_Y
+        );
+      });
+    }
+
+    this.messageText = this.add.text(560, 574, "", {
+      fontFamily: "Arial", fontSize: "18px", color: "#ffffff", fontStyle: "bold",
+      align: "center", wordWrap: { width: 620, useAdvancedWrap: true }, resolution: 2
+    }).setOrigin(0.5, 1).setDepth(52);
+    const instructionLocale = document.documentElement.lang === "ar" || document.documentElement.lang === "en"
+      ? document.documentElement.lang
+      : window.localStorage.getItem("farmVsMonsters.language") || "ar";
+    this.battleInstructionHint = this.add.text(
+      560,
+      646,
+      instructionLocale === "ar"
+        ? "١ اختر بطاقة نبتة  •  ٢ اختر خلية فارغة  •  ٣ اجمع الطاقة  •  ٤ احمِ المزرعة"
+        : "1 Choose a plant  •  2 Select an empty cell  •  3 Collect energy  •  4 Defend the farm",
+      {
+        fontFamily: "Arial", fontSize: "12px", color: "#ffffff", fontStyle: "bold",
+        resolution: 2, align: "center"
+      }
+    ).setOrigin(0.5).setDepth(52);
+    if (this.isStudioHudEditorPreview) {
+      // Keep the live arena uncluttered while positioning HUD elements.
+      this.messageText.setVisible(false);
+      this.battleInstructionHint.setVisible(false);
+    }
+  }
+
   measureSeedCardIconBounds(texture, frame) {
     const cacheKey = texture.key + ":" + frame.name;
     this.seedCardIconMetrics ||= new Map();
@@ -1980,15 +2089,12 @@ export default class BattleScene extends Scene {
       icon = this.add.graphics();
       if (drawIcon) drawIcon(icon);
     }
-    // Keep only live plant artwork and plain values. The shared stage HUD
-    // artwork will provide the decorative card frames in a later pass.
     const cost = this.add.text(0, 52.5, locked ? "—" : String(costLabel), {
-      fontFamily: "Arial", fontSize: "13px", color: "#ffffff",
-      fontStyle: "bold", resolution: 2, align: "center"
+      fontFamily: "Arial", fontSize: "13px", color: "#ffffff", fontStyle: "bold",
+      resolution: 2, align: "center"
     }).setOrigin(0.5);
     const cooldownLabel = this.add.text(0, 0, "", {
-      fontFamily: "Arial", fontSize: "22px", color: "#ffffff",
-      fontStyle: "bold", resolution: 2
+      fontFamily: "Arial", fontSize: "22px", color: "#ffffff", fontStyle: "bold", resolution: 2
     }).setOrigin(0.5).setVisible(false);
     card.setData("cooldownLabel", cooldownLabel);
     const panel = this.add.zone(0, 0, 84, 108).setInteractive({ useHandCursor: true });
