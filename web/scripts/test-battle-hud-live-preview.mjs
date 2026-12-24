@@ -323,20 +323,36 @@ try {
     return { open: scene?.battleMenuOpen, visible: scene?.battleMenuLayer?.visible };
   });
   assert.deepEqual(settingsClosed, { open: false, visible: false }, "the actual settings menu must close again inside the editor");
-  await liveCanvas.click({ position: { x: 1012 * previewScale, y: 218 * previewScale } });
-  assert.equal(await liveCanvas.evaluate(() => window.__hudCanvasPointerDowns), 3, "the real Phaser canvas must receive audio-control clicks in clean preview");
-  const audioOpen = await liveFrame.contentFrame().locator("body").evaluate(() => {
-    const scene = window.__farmStudioBattleHudScene;
-    return { open: scene?.audioMenuOpen, visible: scene?.audioMenu?.visible };
+  const audioSettingsOpen = await liveFrame.contentFrame().locator("body").evaluate(() => {
+    const pause = window.__farmStudioBattleHudGame?.scene?.getScene?.("PauseScene");
+    return {
+      active: Boolean(pause?.scene?.isActive()),
+      mode: pause?.menuMode,
+      controls: pause?.children?.list?.filter((item) => item?.input?.enabled).length || 0
+    };
   });
-  assert.deepEqual(audioOpen, { open: true, visible: true }, "the actual audio controls must open inside the editor's clean preview");
-  await liveCanvas.click({ position: { x: 1012 * previewScale, y: 218 * previewScale } });
-  assert.equal(await liveCanvas.evaluate(() => window.__hudCanvasPointerDowns), 4, "the real audio control must receive the close click");
-  const audioClosed = await liveFrame.contentFrame().locator("body").evaluate(() => {
-    const scene = window.__farmStudioBattleHudScene;
-    return { open: scene?.audioMenuOpen, visible: scene?.audioMenu?.visible };
+  assert.equal(audioSettingsOpen.active, true, "the real pause/settings scene must open inside the editor preview");
+  assert.equal(audioSettingsOpen.mode, "settings", "the menu action must open the audio settings directly");
+  assert.ok(audioSettingsOpen.controls >= 6, "the audio settings must expose working volume controls");
+  await liveCanvas.click({ position: { x: 700 * previewScale, y: 284 * previewScale } });
+  const volumeChanged = await liveFrame.contentFrame().locator("body").evaluate(() => {
+    const pause = window.__farmStudioBattleHudGame?.scene?.getScene?.("PauseScene");
+    return pause?.temporaryAudioOverrides?.musicVolume;
   });
-  assert.deepEqual(audioClosed, { open: false, visible: false }, "the actual audio controls must close again inside the editor");
+  assert.equal(volumeChanged, 75, "the real audio settings must change the temporary music volume in Studio playtest");
+  await liveCanvas.click({ position: { x: 560 * previewScale, y: 520 * previewScale } });
+  const audioSettingsClosed = await liveFrame.contentFrame().locator("body").evaluate(() => {
+    const pause = window.__farmStudioBattleHudGame?.scene?.getScene?.("PauseScene");
+    return { active: Boolean(pause?.scene?.isActive()), mode: pause?.menuMode };
+  });
+  assert.deepEqual(audioSettingsClosed, { active: true, mode: "pause" }, "the audio settings BACK control must return to the pause menu");
+  await liveCanvas.click({ position: { x: 560 * previewScale, y: 235 * previewScale } });
+  const pauseClosed = await liveFrame.contentFrame().locator("body").evaluate(() => {
+    const pause = window.__farmStudioBattleHudGame?.scene?.getScene?.("PauseScene");
+    const battle = window.__farmStudioBattleHudScene;
+    return { active: Boolean(pause?.scene?.isActive()), paused: battle?.isPaused };
+  });
+  assert.deepEqual(pauseClosed, { active: false, paused: false }, "the real pause menu RESUME control must return to the live battle");
   await page.waitForTimeout(250);
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.screenshot({ path: new URL("stage-1-live-phaser-editor-clean-preview.png", outputDirectory).pathname, fullPage: false });
