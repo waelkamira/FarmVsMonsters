@@ -290,7 +290,6 @@ function sync() {
     for (const asset of branchRegistry.assets) for (const assetPath of assetOwnedPaths(asset)) retainedPaths.add(assetPath);
     for (const asset of closure) for (const assetPath of assetOwnedPaths(asset)) retainedPaths.add(assetPath);
     const deletedFilePaths = [];
-    const targetPublic = path.resolve(worktreePath, "web/public");
     for (const assetPath of deletedPaths) {
       if (!safeAssetPath(assetPath) || retainedPaths.has(assetPath)) continue;
       const relative = assetPath.replace(/^\/+/, "");
@@ -304,14 +303,22 @@ function sync() {
 
     const manifestPath = path.join(worktreePath, "web/public/assets/asset-manifest.json");
     const auditPath = path.join(worktreePath, "web/public/assets/asset-audit.json");
+    let manifestChanged = false;
+    let auditChanged = false;
     if (existsSync(manifestPath) && localDeletedIds.size) {
       const manifest = readJson(manifestPath, {});
+      const originalManifest = JSON.stringify(manifest);
       const cleanedManifest = removeManifestAssetReferences(manifest, [...deletedPaths], [...localDeletedIds]);
-      writeFileSync(manifestPath, JSON.stringify(cleanedManifest, null, 2) + "\n", "utf8");
-      if (existsSync(auditPath)) {
+      const manifestWithoutTimestamp = { ...cleanedManifest, generatedAt: manifest.generatedAt };
+      manifestChanged = JSON.stringify(manifestWithoutTimestamp) !== originalManifest;
+      if (manifestChanged) writeFileSync(manifestPath, JSON.stringify(cleanedManifest, null, 2) + "\n", "utf8");
+      if (manifestChanged && existsSync(auditPath)) {
         const audit = readJson(auditPath, {});
+        const originalAudit = JSON.stringify(audit);
         const cleanedAudit = synchronizeAssetAudit(audit, cleanedManifest, [...localDeletedIds]);
-        writeFileSync(auditPath, JSON.stringify(cleanedAudit, null, 2) + "\n", "utf8");
+        const auditWithoutTimestamp = { ...cleanedAudit, generatedAt: audit.generatedAt };
+        auditChanged = JSON.stringify(auditWithoutTimestamp) !== originalAudit;
+        if (auditChanged) writeFileSync(auditPath, JSON.stringify(cleanedAudit, null, 2) + "\n", "utf8");
       }
     }
 
