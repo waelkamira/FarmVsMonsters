@@ -329,8 +329,9 @@ try {
   );
   assert.equal(settingsMenuReopened, true, "the single Menu control must reopen before selecting its Settings action");
   await liveCanvas.click({ position: { x: 1012 * previewScale, y: 150 * previewScale } });
-  await liveFrame.contentFrame().waitForFunction(() => {
-    const pause = window.__farmStudioBattleHudScene?.scene?.manager?.getScene?.("PauseScene");
+  await page.waitForFunction(() => {
+    const iframe = document.querySelector(".bh-live-battle");
+    const pause = iframe?.contentWindow?.__farmStudioBattleHudScene?.scene?.manager?.getScene?.("PauseScene");
     return pause?.scene?.isActive() && pause.menuMode === "settings";
   }, null, { timeout: 10000 });
   assert.equal(await liveCanvas.evaluate(() => window.__hudCanvasPointerDowns), 4, "the Menu control and its real Settings item must receive four canvas interactions");
