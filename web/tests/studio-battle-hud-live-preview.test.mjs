@@ -5,6 +5,7 @@ import { INITIAL_ENERGY } from "../game/rules/phaseOneRules.mjs";
 const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
 const battle = read("../game/scenes/BattleScene.js");
 const buttons = read("../game/scenes/BattleHudButtons.js");
+const pauseScene = read("../game/scenes/PauseScene.js");
 const editor = read("../app/studio/battle-hud/BattleHudEditor.jsx");
 const editorCss = read("../app/studio/battle-hud/battle-hud-editor.css");
 const game = read("../app/game/page.js");
@@ -20,6 +21,12 @@ test("Battle HUD editor can test the saved local stage draft in the real battle 
   assert.match(battle, /studioHudPreview/);
   assert.match(battle, /draft\?\.layouts\?\.\[stageKey\]/);
   assert.match(game, /isStagePlaytest/);
+});
+test("opening Settings passes the initial menu mode through Phaser scene launch data",()=>{
+ assert.match(battle,/this\.scene\.launch\("PauseScene", \{ menuMode: "settings" \}\)/);
+ assert.match(pauseScene,/init\(data = \{\}\)/);
+ assert.match(pauseScene,/this\.initialMenuMode = data\.menuMode === "settings" \? "settings" : "pause"/);
+ assert.match(pauseScene,/this\.menuMode = this\.initialMenuMode \|\| "pause"/);
 });
 test("stage background fills the game canvas and battlefield guide no longer moves that background", () => {
   assert.match(battle, /setDisplaySize\(1120, 680\)\.setPosition\(560, 340\)/);
