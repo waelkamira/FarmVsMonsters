@@ -67,12 +67,12 @@ export default function StageRosterManager({kind}){
     setConfig(reconciled.config);setSha(reconciled.sha);setStorage(cd.storage||ad.storage||"local");
     unverifiedDraft.current=null;setNeedsRemoteVerification(false);
     if(reconciled.matches){
-     setSaveState("synced");setMessage("The remote stage settings match your submitted draft; the save is confirmed.");
+     setSaveState("saved");setMessage("تم التحقق من حفظ المسودة المحلية.");
     }else{
      setSaveState("pending");setMessage("Remote settings were reloaded and differ from your draft. Your draft is preserved and any retry will use the refreshed remote version.");
     }
    }else{
-    setConfig(cd);setSha(cd.sha||null);setStorage(cd.storage||ad.storage||"local");setSaveState(cd.storage==="github"?"synced":"saved");setMessage("");
+    setConfig(cd);setSha(cd.sha||null);setStorage(cd.storage||ad.storage||"local");setSaveState("saved");setMessage("");
    }
   }catch(error){setMessage(error.message);}finally{setLoading(false);}
  },[kind]);
@@ -119,7 +119,8 @@ export default function StageRosterManager({kind}){
  function remove(index){updateEntries(entries.filter((_,i)=>i!==index));}
  async function persistConfig(){
   if(needsRemoteVerification)throw Object.assign(new Error("Reload remote stage settings before retrying this save."),{code:STUDIO_WRITE_UNVERIFIED});
-  setSaveState(storage==="github"?"syncing":"pending");
+  if(storage!=="local")throw Object.assign(new Error("الحفظ متاح من مساحة Studio المحلية فقط."),{code:"LOCAL_WORKSPACE_REQUIRED"});
+   setSaveState("pending");
   try{
    // Older UI drafts may contain the plant-only visibility flags accidentally added to monster groups.
    // Strip only these two known UI artifacts before validation; all other unknown fields remain rejected.
@@ -131,7 +132,7 @@ export default function StageRosterManager({kind}){
    }]))};
    if(configToSave!==config)setConfig(configToSave);
    const data=await requestStageEncounterSave(configToSave,sha);
-   setConfig(data.config);setSha(data.sha||null);setSaveState(data.storage==="github"?"synced":"saved");
+   setConfig(data.config);setSha(data.sha||null);setSaveState("saved");
    unverifiedDraft.current=null;setNeedsRemoteVerification(false);
    return true;
   }catch(error){
@@ -149,11 +150,6 @@ export default function StageRosterManager({kind}){
   setBusy(true);setMessage("");
   try{
    await persistConfig();
-    if(storage==="github"){
-     setSaveState("synced");
-     setMessage("تم حفظ إعدادات المرحلة ومزامنتها بنجاح إلى فرع studio/assets. النشر للإنتاج يحتاج مراجعة منفصلة.");
-     return;
-    }
    const stageReferences={farmerId:stageSettings.farmerId||null,plants:(stageSettings.plants||[]).map(entry=>({...entry,enabled:true,visible:true})),monsters:(stageSettings.monsters||[]).map(entry=>({...entry,enabled:true}))};
    const pendingAssets=getStageDraftAssetsToPrepare(stageReferences,assets);
    const pendingBackground=assets.find(asset=>asset.type==="background"&&asset.path===(stageSettings.background||"")&&asset.status==="draft");
@@ -251,7 +247,7 @@ export default function StageRosterManager({kind}){
     </div>
    </article>})}
   </section>
-   <footer className="stage-roster-footer"><span role="status">{({pending:"Pending local save · Not yet persisted",syncing:storage==="github"?"Syncing with Studio source branch":"Syncing to studio/assets…",saved:"Saved locally · Remote sync not confirmed",synced:storage==="github"?"Synced remotely · Pending production publication":"Synced to studio/assets",failed:"Save failed · Local draft preserved",verificationRequired:"Remote save result unverified · Reload remote settings before retrying"}[saveState]||"Save state unknown")}{message&&" · "+message}</span><div><button type="button" className="secondary" onClick={()=>{setLoading(true);load();}} disabled={busy||loading}>{needsRemoteVerification?"تحقق من الحالة البعيدة":"إعادة تحميل"}</button><button type="button" onClick={save} disabled={busy||loading||needsRemoteVerification||storage==="github"} title={storage==="github"?"افتح مساحة Studio المحلية للحفظ":"حفظ محلي فقط"}>{busy?"جارٍ الحفظ…":storage==="github"?"الحفظ محلي فقط":"حفظ المسودة محلياً"}</button><Link className="stage-review-link" href={"/studio/stages/review?stage="+stage+"&kind="+kind}>مراجعة المرحلة قبل الإصدار</Link></div></footer>
+   <footer className="stage-roster-footer"><span role="status">{({pending:"Pending local save · Not yet persisted",syncing:"Saving locally…",saved:"Saved locally · Not synchronized",synced:"Saved locally · Not synchronized",failed:"Save failed · Local draft preserved",verificationRequired:"Remote save result unverified · Reload remote settings before retrying"}[saveState]||"Save state unknown")}{message&&" · "+message}</span><div><button type="button" className="secondary" onClick={()=>{setLoading(true);load();}} disabled={busy||loading}>{needsRemoteVerification?"تحقق من الحالة البعيدة":"إعادة تحميل"}</button><button type="button" onClick={save} disabled={busy||loading||needsRemoteVerification||storage!=="local"} title={storage!=="local"?"افتح مساحة Studio المحلية للحفظ":"حفظ محلي فقط"}>{busy?"جارٍ الحفظ…":"حفظ المسودة محلياً"}</button><Link className="stage-review-link" href={"/studio/stages/review?stage="+stage+"&kind="+kind}>مراجعة المرحلة قبل الإصدار</Link></div></footer>
    <p className="stage-roster-note">التحكم هنا خاص بالمرحلة المحددة: للنباتات يمكنك الإظهار والإخفاء والفتح والإغلاق، وللوحوش يمكنك التفعيل والتعطيل أو إزالتها من موجات المرحلة. «إزالة من إعداد المرحلة» لا تحذف الأصل من مكتبة اللعبة؛ الحذف النهائي للأصل يتم من مكتبة الأصول. إعداد المرحلة المنشور هو المرجع الحاسم، ولا تتدخل مكافآت الحملة في فتح نباتاتها.</p>
    <p className="stage-roster-note">زر «حفظ المسودة محلياً» يحفظ التعديلات في مساحة العمل المحلية فقط ولا يرسلها إلى GitHub. تبقى المسودة محلية حتى تضغط «نشر آخر التعديلات للاعبين» في مركز الإصدار؛ عندها فقط تُزامن إلى مساحة Studio وتبدأ بوابة الإصدار، ولا تصل للاعبين إذا فشل أي اختبار أو البناء. إذا كانت أصول المرحلة ما تزال مسودات، جهّزها للاختبار أولاً ثم احفظ مجدداً. «مراجعة المرحلة قبل الإصدار» تعرض مقارنة المسودة بنسخة اللاعبين للاطلاع والاختبار فقط. نشر جميع تعديلات Studio للاعبين متاح حصرياً من صفحة «مركز الإصدار» بعد نجاح الاختبارات وLint وBuild.</p>
  </main>;
