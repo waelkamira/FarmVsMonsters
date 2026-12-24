@@ -196,7 +196,7 @@ test("stage persistence UI reports pending, saved, synced and stale-save states"
  assert.match(manager,/reconcileUnverifiedStageSave\(cd,draft\)/);
  assert.doesNotMatch(manager,/for\(let attempt=0;attempt<3;attempt\+\+\)/);
  assert.match(manager,/await load\(\)/);
- assert.match(manager,/storage==="github"\?"حفظ الإعدادات":"حفظ المسودة محلياً"/);
+ assert.match(manager,/storage==="github"\?"الحفظ محلي فقط":"حفظ المسودة محلياً"/);
 });
 
 test("stage review endpoint cannot publish or mutate local stage configuration",()=>{
@@ -361,7 +361,7 @@ test("stage config development storage ignores GitHub environment settings",()=>
  assert.match(api,/const driver=getStorageDriver\(\)/);
  assert.match(api,/if\(driver!=="local"\)/);
  assert.doesNotMatch(api,/writeStageEncounterGitHub|writeGithub\(/);
- assert.match(api,/config:saved\.config/);
+ assert.match(api,/config:verified\.config/);
  assert.doesNotMatch(api,/const verified=await readGithub\(workingBranch\(\)\)/);
 });
 
