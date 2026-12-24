@@ -324,7 +324,7 @@ try {
   });
   assert.deepEqual(settingsClosed, { open: false, visible: false }, "the actual settings menu must close again inside the editor");
   const audioSettingsOpen = await liveFrame.contentFrame().locator("body").evaluate(() => {
-    const pause = window.__farmStudioBattleHudGame?.scene?.getScene?.("PauseScene");
+    const pause = window.__farmStudioBattleHudScene?.scene?.get?.("PauseScene");
     return {
       active: Boolean(pause?.scene?.isActive()),
       mode: pause?.menuMode,
@@ -336,19 +336,19 @@ try {
   assert.ok(audioSettingsOpen.controls >= 6, "the audio settings must expose working volume controls");
   await liveCanvas.click({ position: { x: 700 * previewScale, y: 284 * previewScale } });
   const volumeChanged = await liveFrame.contentFrame().locator("body").evaluate(() => {
-    const pause = window.__farmStudioBattleHudGame?.scene?.getScene?.("PauseScene");
+    const pause = window.__farmStudioBattleHudScene?.scene?.get?.("PauseScene");
     return pause?.temporaryAudioOverrides?.musicVolume;
   });
   assert.equal(volumeChanged, 75, "the real audio settings must change the temporary music volume in Studio playtest");
   await liveCanvas.click({ position: { x: 560 * previewScale, y: 520 * previewScale } });
   const audioSettingsClosed = await liveFrame.contentFrame().locator("body").evaluate(() => {
-    const pause = window.__farmStudioBattleHudGame?.scene?.getScene?.("PauseScene");
+    const pause = window.__farmStudioBattleHudScene?.scene?.get?.("PauseScene");
     return { active: Boolean(pause?.scene?.isActive()), mode: pause?.menuMode };
   });
   assert.deepEqual(audioSettingsClosed, { active: true, mode: "pause" }, "the audio settings BACK control must return to the pause menu");
   await liveCanvas.click({ position: { x: 560 * previewScale, y: 235 * previewScale } });
   const pauseClosed = await liveFrame.contentFrame().locator("body").evaluate(() => {
-    const pause = window.__farmStudioBattleHudGame?.scene?.getScene?.("PauseScene");
+    const pause = window.__farmStudioBattleHudScene?.scene?.get?.("PauseScene");
     const battle = window.__farmStudioBattleHudScene;
     return { active: Boolean(pause?.scene?.isActive()), paused: battle?.isPaused };
   });
