@@ -372,6 +372,7 @@ test("Studio source sync is local-only, authenticated, and uses Git pull/push", 
   assert.match(syncScript, /synchronizeAssetAudit/);
   assert.match(syncScript, /deletedFilePaths/);
   assert.match(syncScript, /retainedPaths/);
+  assert.match(syncScript, /Unsafe deleted asset path/);
   assert.match(syncScript, /web\/game\/data\/stageEncounterConfig\.json/);
   assert.match(syncScript, /stageConfigChanged/);
   assert.match(syncScript, /effectAnchors: asset\?\.effectAnchors/);
