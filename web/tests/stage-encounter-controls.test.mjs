@@ -399,29 +399,24 @@ test("Studio reads drafts from the working branch while players read the release
  assert.match(api,/plants:stage\.plants\.filter\(plant=>plant\.visible!==false&&plant\.enabled!==false\)/);
 });
 
-test("stage editing stays local until the one-click review action publishes to players",()=>{
+test("stage editing saves a private Studio draft and review never publishes players",()=>{
  const api=read("app/api/studio/stage-encounters/route.js");
  const manager=read("app/studio/StageRosterManager.jsx");
  const release=read("app/api/studio/stage-release/route.js");
  const review=read("app/studio/stages/review/StageReleaseReviewClient.jsx");
  const reviewPage=read("app/studio/stages/review/page.js");
  assert.match(manager,/مراجعة ونشر المرحلة/);
- assert.match(manager,/نشر المرحلة الآن/);
  assert.match(manager,/حفظ ومزامنة المسودة/);
  assert.match(manager,/fetch\("\/api\/studio\/source-sync"/);
- assert.ok(api.includes("await writeLocal(config,body.sha)"));
- assert.ok(release.includes("confirmedTested!==true||body.confirmedReport!==true"));
- assert.ok(release.includes("scripts/sync-studio-source-assets.mjs"));
- assert.ok(release.includes('branch:"main"'));
- assert.ok(release.includes("actions/workflows/studio-release.yml/dispatches"));
- assert.ok(release.includes('operation:"publish"'));
- assert.ok(release.includes("source_sha:source.sha"));
- assert.ok(release.includes('publishedConfig(token,"main")'));
- assert.doesNotMatch(release,/method:"PUT"/);
- assert.match(review,/لا تزامن المرحلة إلا بعد حفظ التعديلات ولعبها بنفسك/);
+ assert.ok(api.includes("writeGithub(config,body.sha)"));
+ assert.ok(api.includes('sourceBranch:workingBranch()'));
+ assert.match(release,/code:"RELEASE_CENTER_ONLY"/);
+ assert.match(release,/status:410/);
+ assert.doesNotMatch(release,/studio-release\.yml\/dispatches/);
+ assert.match(review,/مركز إصدار جميع تعديلات Studio/);
+ assert.match(review,/href="\/studio\/release"/);
+ assert.doesNotMatch(review,/publishStage|\/api\/studio\/stage-release|نشر المرحلة للاعبين/);
  assert.match(reviewPage,/<Suspense/);
- assert.match(review,/لقد لعبت المرحلة بنفسي/);
- assert.match(review,/راجعت كل البيانات والتغييرات أعلاه/);
 });
 
 
@@ -492,19 +487,13 @@ test("unified attack start grounds a jumping monster before the Atlas strike",()
 });
 
 
-test("stage review sync validates Studio assets without publishing to production",()=>{
+test("stage review cannot sync or publish; release is centralized",()=>{
  const release=read("app/api/studio/stage-release/route.js");
- assert.ok(release.includes("studioAssetRegistry.json"));
- const post=release.slice(release.indexOf("export function createStageReleasePostHandler"));
- assert.doesNotMatch(post,/studio-plant-catalog\.json/);
- assert.doesNotMatch(post,/studio-monster-catalog\.json/);
- assert.match(release,/missingPlants/);
- assert.match(release,/missingMonsters/);
- assert.match(release,/confirmedTested/);
- assert.ok(release.includes("studio/assets"));
- assert.match(release,/published:true/);
- assert.match(release,/studio-release\.yml\/dispatches/);
- assert.doesNotMatch(release,/STUDIO_PUBLISH_BRANCH/);
+ assert.match(release,/code:"RELEASE_CENTER_ONLY"/);
+ assert.match(release,/status:410/);
+ assert.doesNotMatch(release,/studioAssetRegistry\.json/);
+ assert.doesNotMatch(release,/studio-release\.yml\/dispatches/);
+ assert.doesNotMatch(release,/published:true/);
 });
 
 
