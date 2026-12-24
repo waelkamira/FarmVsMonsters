@@ -230,7 +230,7 @@ export async function POST(req){
   if(body.operation!=="sync-local-draft"||!body.layouts||typeof body.layouts!=="object"||Array.isArray(body.layouts))return NextResponse.json({error:"بيانات مزامنة المسودة غير صالحة."},{status:400});
   if(body.headSha&&!/^[a-f0-9]{40}$/i.test(String(body.headSha)))return NextResponse.json({error:"نسخة المصدر المحلية غير صالحة."},{status:400});
   const current=await readAll();
-  const hasBaseLayouts=body.baseLayouts&&typeof body.baseLayouts==="object"&&!Array.isArray(body.baseLayouts);
+  const hasBaseLayouts=body.baseLayouts&&typeof body.baseLayouts==="object"&&!Array.isArray(body.baseLayouts)&&Object.keys(body.layouts).every(key=>Object.prototype.hasOwnProperty.call(body.baseLayouts,key));
   if(hasBaseLayouts){
    for(const key of Object.keys(body.layouts)){
     const stage=stageOf(key);
