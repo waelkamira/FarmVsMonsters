@@ -381,7 +381,7 @@ try {
   await saveButton.click();
   try {
     await page.waitForFunction(() =>
-      Boolean(document.querySelector(".bh-notice")?.textContent?.trim()), null, { timeout: 10000 });
+      document.querySelector(".bh-notice")?.textContent?.includes("المعاينة مكتملة"), null, { timeout: 10000 });
   } catch (error) {
     const saveDiagnostic = await page.evaluate(() => ({
       notice: document.querySelector(".bh-notice")?.textContent || null,
