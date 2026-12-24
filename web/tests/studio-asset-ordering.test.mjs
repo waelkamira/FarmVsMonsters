@@ -143,6 +143,7 @@ test("source sync compares raw asset content before repairing duplicate library 
   assert.match(syncScript, /sortOrder: includeSortOrder \? asset\?\.sortOrder : undefined/);
   assert.match(syncScript, /existingFingerprint !== nextFingerprint && !hasOpenReleaseRequest/);
   assert.match(syncScript, /const hasOpenReleaseRequest = existing\.releaseRequest\?\.number/);
+  assert.match(syncScript, /createStudioCatalogRecord\(syncedAsset, closure/);
 });
 
 test("published catalog records preserve the numeric library order", () => {
