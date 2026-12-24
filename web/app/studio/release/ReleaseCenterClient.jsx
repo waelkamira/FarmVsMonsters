@@ -24,15 +24,14 @@ export default function ReleaseCenterClient(){
     const sourceResult=await sourceSync.json().catch(()=>({}));
     if(!sourceSync.ok)throw Error(sourceResult.error||"تعذرت مزامنة ملفات مساحة العمل المحلية. بقيت المسودات المحلية محفوظة.");
     const draft=await loadBattleHudDraft();
-    const changedStages=Array.isArray(draft?.changedStages)?[...new Set(draft.changedStages.map(String))]:[];
+    const changedStages=Array.isArray(draft?.changedStages)?[...new Set(draft.changedStages.map(String))]:Object.keys(draft?.layouts||{});
     if(changedStages.length){
      const layouts=Object.fromEntries(changedStages.filter(key=>draft?.layouts?.[key]).map(key=>[key,draft.layouts[key]]));
-     if(Object.keys(layouts).length){
-      const hudSync=await fetch("/api/studio/battle-hud",{method:"POST",headers:{"Content-Type":"application/json"},credentials:"same-origin",body:JSON.stringify({operation:"sync-local-draft",layouts,baseLayouts:draft.baseLayouts,headSha:draft.headSha})});
-      const hudResult=await hudSync.json().catch(()=>({}));
-      if(!hudSync.ok)throw Error(hudResult.error||"تعذرت مزامنة مسودة شاشة المعركة. بقيت المسودة المحلية محفوظة.");
-      await clearBattleHudDraft();
-     }
+     if(Object.keys(layouts).length!==changedStages.length)throw Error("مسودة شاشة المعركة المحلية غير مكتملة. لم يبدأ النشر وبقيت المسودة محفوظة.");
+     const hudSync=await fetch("/api/studio/battle-hud",{method:"POST",headers:{"Content-Type":"application/json"},credentials:"same-origin",body:JSON.stringify({operation:"sync-local-draft",layouts,baseLayouts:draft.baseLayouts,headSha:draft.headSha})});
+     const hudResult=await hudSync.json().catch(()=>({}));
+     if(!hudSync.ok)throw Error(hudResult.error||"تعذرت مزامنة مسودة شاشة المعركة. بقيت المسودة المحلية محفوظة.");
+     await clearBattleHudDraft();
     }
    }
    const response=await fetch("/api/studio/release-center",{method:"POST",headers:{"Content-Type":"application/json"},credentials:"same-origin",body:JSON.stringify({operation,targetSha})});
