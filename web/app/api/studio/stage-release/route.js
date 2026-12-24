@@ -78,11 +78,14 @@ export async function GET(req){
   },{headers:{"Cache-Control":"no-store"}});
  }catch(error){return NextResponse.json({error:error.message||"Could not load release comparison."},{status:502});}
 }
-export async function POST(req){
- if(!authorized(req))return NextResponse.json({error:"Unauthorized."},{status:401});
- return NextResponse.json({
-  error:"نشر المرحلة من هذه الصفحة متوقف. احفظ تعديلاتك كمسودة، ثم استخدم مركز الإصدار لنشر آخر تعديلات Studio بعد اجتياز بوابة الإصدار.",
-  code:"RELEASE_CENTER_ONLY",
-  releaseCenter:"/studio/release"
- },{status:410});
+export function createStageReleasePostHandler(){
+ return async function POST(req){
+  if(!authorized(req))return NextResponse.json({error:"Unauthorized."},{status:401});
+  return NextResponse.json({
+   error:"نشر المرحلة من هذه الصفحة متوقف. احفظ تعديلاتك كمسودة، ثم استخدم مركز الإصدار لنشر آخر تعديلات Studio بعد اجتياز بوابة الإصدار.",
+   code:"RELEASE_CENTER_ONLY",
+   releaseCenter:"/studio/release"
+  },{status:410});
+ };
 }
+export const POST=createStageReleasePostHandler();
