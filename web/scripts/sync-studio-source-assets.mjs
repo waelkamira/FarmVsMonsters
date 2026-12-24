@@ -269,7 +269,8 @@ function sync() {
       const previous = collection.find((item) => item.id === asset.id);
       const pathConflict = collection.find((item) => item.id !== asset.id && item.path === asset.path);
       if (pathConflict) throw new Error("Asset path " + asset.path + " is already owned by " + pathConflict.id + " in " + definition.path + ".");
-      const record = createStudioCatalogRecord(asset, closure, asset.updatedAt || previous?.publishedAt || new Date().toISOString());
+      const syncedAsset = branchRegistry.assets.find((entry) => entry.id === asset.id) || asset;
+      const record = createStudioCatalogRecord(syncedAsset, closure, syncedAsset.updatedAt || previous?.publishedAt || new Date().toISOString());
       const nextCollection = [...collection.filter((item) => item.id !== asset.id), record].sort((left, right) => Number(left.sortOrder || 0) - Number(right.sortOrder || 0));
       if (JSON.stringify(collection) !== JSON.stringify(nextCollection) || catalog.version !== 1) {
         catalog[definition.key] = nextCollection;
