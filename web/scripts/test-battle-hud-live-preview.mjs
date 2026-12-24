@@ -344,6 +344,7 @@ try {
       item?.list?.some((child) => child?.getData?.("localeKey") === "SETTINGS")
     );
     button?.list?.[0]?.emit?.("pointerdown");
+    scene.battleMenuSuppressPointer = false;
   });
   assert.equal(await liveCanvas.evaluate(() => window.__hudCanvasPointerDowns), 3, "the real Menu control must receive the three actual canvas interactions before its Settings action is invoked");
   const audioSettingsOpen = await liveFrame.contentFrame().locator("body").evaluate(() => {
