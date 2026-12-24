@@ -10,10 +10,18 @@ test("Release Center compares Studio source with production and dispatches a dir
  assert.match(route,/compare\/main\.\.\.studio\/assets/);
  assert.match(route,/actions\/workflows\/studio-release\.yml\/dispatches/);
  assert.match(route,/verifyStudioSession/);
- assert.match(route,/resolveReleaseCommit/);\n assert.match(route,/STUDIO_LOCAL_WORKSPACE_REQUIRED/);\n assert.match(route,/commits\/studio\/assets/);\n assert.match(route,/NO_RELEASE_CHANGES/);\n assert.match(route,/inputs\.source_sha=sourceSha/);
+ assert.match(route,/resolveReleaseCommit/);
+ assert.match(route,/STUDIO_LOCAL_WORKSPACE_REQUIRED/);
+ assert.match(route,/commits\/studio\/assets/);
+ assert.match(route,/NO_RELEASE_CHANGES/);
+ assert.match(route,/inputs\.source_sha=sourceSha/);
  assert.match(page,/ماذا سيتغير للاعبين/);
  assert.match(page,/نشر آخر التعديلات للاعبين/);
- assert.match(page,/استعادة هذا الإصدار/);\n assert.match(page,/loadBattleHudDraft/);\n assert.match(page,/clearBattleHudDraft/);\n assert.match(page,/api\/studio\/source-sync/);\n assert.doesNotMatch(page,/data\.ahead===0\|\|data\.changes\.length===0/);
+ assert.match(page,/استعادة هذا الإصدار/);
+ assert.match(page,/loadBattleHudDraft/);
+ assert.match(page,/clearBattleHudDraft/);
+ assert.match(page,/api\/studio\/source-sync/);
+ assert.doesNotMatch(page,/data\.ahead===0\|\|data\.changes\.length===0/);
 });
 
 test("production release workflow merges the exact Studio source onto current production and validates before promotion",()=>{
@@ -25,7 +33,8 @@ test("production release workflow merges the exact Studio source onto current pr
  assert.match(workflow,/target_sha:\s*[\s\S]*?required:\s*false/);
  assert.doesNotMatch(workflow,/^\s*push:/m);
  assert.match(route,/!\["publish","rollback"\]\.includes\(body\.operation\)/);
- assert.match(route,/inputs\.source_sha=sourceSha/);\n assert.match(route,/STUDIO_LOCAL_WORKSPACE_REQUIRED/);
+ assert.match(route,/inputs\.source_sha=sourceSha/);
+ assert.match(route,/STUDIO_LOCAL_WORKSPACE_REQUIRED/);
  assert.match(route,/operation==="rollback"&&!\/\^\[a-f0-9\]\{40\}\$\/i\.test\(inputs\.target_sha\)/);
  assert.match(workflow,/CURRENT_SOURCE/);
  assert.match(workflow,/merge --no-ff --no-edit "\$SOURCE_SHA"/);
