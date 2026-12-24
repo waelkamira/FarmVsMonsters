@@ -42,6 +42,7 @@ export default function PhaserGame({ studioHudEditorPreview = false } = {}) {
     let cancelled = false;
     let sceneStartupTimer = null;
     let loaderProgress = null;
+    const failedAssets = [];
 
     const showError = (error) => {
       if (cancelled) return;
@@ -70,6 +71,11 @@ export default function PhaserGame({ studioHudEditorPreview = false } = {}) {
       }
     };
     const handleBattleSceneLoadProgress = (event) => { loaderProgress = Number(event.detail?.progress); };
+    const handleBattleSceneLoadError = (event) => {
+      const asset = event.detail || {};
+      failedAssets.push(String(asset.key || "unknown") + (asset.src ? " (" + asset.src + ")" : ""));
+      console.error("[FarmVsMonsters] Phaser asset failed to load", asset);
+    };
     const handleBattleSceneStart = (event) => {
       if (cancelled) return;
       if (sceneStartupTimer) window.clearTimeout(sceneStartupTimer);
@@ -111,6 +117,7 @@ export default function PhaserGame({ studioHudEditorPreview = false } = {}) {
     window.addEventListener("farm-battle-scene-error", handleBattleSceneError);
     window.addEventListener("farm-battle-scene-start", handleBattleSceneStart);
     window.addEventListener("farm-battle-scene-load-progress", handleBattleSceneLoadProgress);
+    window.addEventListener("farm-battle-scene-load-error", handleBattleSceneLoadError);
     window.addEventListener("farm-battle-scene-ready", handleBattleSceneReady);
 
     Promise.all([
@@ -146,7 +153,8 @@ export default function PhaserGame({ studioHudEditorPreview = false } = {}) {
         sceneStartupTimer = window.setTimeout(() => {
           if (cancelled) return;
           const progress = Number.isFinite(loaderProgress) ? " (asset loader " + Math.round(loaderProgress * 100) + "%)" : "";
-          const message = "BattleScene did not begin create(); startup is still in preload or asset loading" + progress + ". Check failed network requests.";
+          const failures = failedAssets.length ? "; failed assets: " + failedAssets.slice(0, 5).join(", ") : "";
+          const message = "BattleScene did not begin create(); startup is still in preload or asset loading" + progress + failures + ".";
           setErrorMessage(message);
           setStatus("error");
           if (new URLSearchParams(window.location.search).get("studioHudPreview") === "1" && window.parent !== window) {
@@ -165,6 +173,7 @@ export default function PhaserGame({ studioHudEditorPreview = false } = {}) {
       window.removeEventListener("farm-battle-scene-error", handleBattleSceneError);
       window.removeEventListener("farm-battle-scene-start", handleBattleSceneStart);
       window.removeEventListener("farm-battle-scene-load-progress", handleBattleSceneLoadProgress);
+      window.removeEventListener("farm-battle-scene-load-error", handleBattleSceneLoadError);
       window.removeEventListener("farm-battle-scene-ready", handleBattleSceneReady);
       if (sceneStartupTimer) window.clearTimeout(sceneStartupTimer);
       if (game) {
