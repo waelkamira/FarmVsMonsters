@@ -294,16 +294,16 @@ try {
     const original = scene.waveDefeatedMonsters || 0;
     scene.waveDefeatedMonsters = Math.max(0, Math.min(scene.waveSize - 1, Math.ceil(scene.waveSize / 2)));
     scene.refreshHud();
-    const partial = { fill: scene.waveProgressFill.displayWidth, marker: scene.waveProgressMarker.x };
+    const partial = { text: scene.waveProgressLabel.text };
     scene.waveDefeatedMonsters = scene.waveSize;
     scene.refreshHud();
-    const full = { fill: scene.waveProgressFill.displayWidth, marker: scene.waveProgressMarker.x };
+    const full = { text: scene.waveProgressLabel.text };
     scene.waveDefeatedMonsters = original;
     scene.refreshHud();
     return { partial, full };
   });
-  assert.ok(waveProgress.partial.fill > 2 && waveProgress.partial.fill < 130, "wave progress fill must visually advance for partial defeats");
-  assert.ok(waveProgress.full.fill >= 129 && waveProgress.full.marker > waveProgress.partial.marker, "wave progress fill and marker must reach the end when the wave is cleared");
+  assert.match(waveProgress.partial.text, /DEFEATED \\d+\\/\\d+/, "wave progress must display a live plain-text partial count");
+  assert.match(waveProgress.full.text, new RegExp("DEFEATED " + stagePlants.length + "/" + stagePlants.length), "wave progress must display the completed plain-text count");
   assert.equal(await liveFrame.evaluate((node) => getComputedStyle(node).pointerEvents), "auto", "clean preview must route pointer input to the real Phaser iframe");
   const liveCanvas = liveFrame.contentFrame().locator("canvas");
   const liveCanvasBounds = await liveCanvas.boundingBox();
@@ -323,7 +323,7 @@ try {
     return { open: scene?.battleMenuOpen, visible: scene?.battleMenuLayer?.visible };
   });
   assert.deepEqual(settingsClosed, { open: false, visible: false }, "the actual settings menu must close again inside the editor");
-  await liveCanvas.click({ position: { x: 1073 * previewScale, y: 17 * previewScale } });
+  await liveCanvas.click({ position: { x: 1012 * previewScale, y: 218 * previewScale } });
   assert.equal(await liveCanvas.evaluate(() => window.__hudCanvasPointerDowns), 3, "the real Phaser canvas must receive audio-control clicks in clean preview");
   const audioOpen = await liveFrame.contentFrame().locator("body").evaluate(() => {
     const scene = window.__farmStudioBattleHudScene;
