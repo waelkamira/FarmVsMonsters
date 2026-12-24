@@ -291,7 +291,9 @@ function sync() {
     for (const asset of closure) for (const assetPath of assetOwnedPaths(asset)) retainedPaths.add(assetPath);
     const deletedFilePaths = [];
     for (const assetPath of deletedPaths) {
-      if (!safeAssetPath(assetPath) || retainedPaths.has(assetPath)) continue;
+      if (!safeAssetPath(assetPath)) throw new Error("Unsafe deleted asset path: " + assetPath);
+      const normalizedPath = assetPath.replace(/\/+$/, "");
+      if (retainedPaths.has(assetPath) || [...retainedPaths].some((retainedPath) => retainedPath.startsWith(normalizedPath + "/"))) continue;
       const relative = assetPath.replace(/^\/+/, "");
       const destination = path.resolve(targetPublic, relative);
       if (!destination.startsWith(targetPublic + path.sep)) throw new Error("Deleted asset path escapes the public assets directory: " + assetPath);
