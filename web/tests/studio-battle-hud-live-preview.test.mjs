@@ -27,7 +27,9 @@ test("Phaser startup timeout distinguishes preload from a stalled BattleScene cr
 });
 test("Battle HUD editor previews the real battle scene before saving the local draft", () => {
   assert.match(editor, /معاينة بدون علامات التحرير/);
-  assert.doesNotMatch(editor, /const sync=async\(\)=>/);\n  assert.match(editor, /const save=async\(\)=>/);\n  assert.match(editor, /تم حفظ المسودة محلياً فقط/);
+  assert.doesNotMatch(editor, /const sync=async\(\)=>/);
+  assert.match(editor, /const save=async\(\)=>/);
+  assert.match(editor, /تم حفظ المسودة محلياً فقط/);
   assert.match(editor, /studioHudPreview=1/);
   assert.match(editor, /saveBattleHudDraft\(\{version:1,layouts,changedStages,headSha,baseLayouts:savedBaseLayouts\}\)/);
   assert.match(battle, /loadBattleHudDraft/);
@@ -251,7 +253,8 @@ test("stage background HTTP, response, decode and fetch failures are reported to
 });
 
 test("HUD editor preview suppresses transient battle prompts without hiding live counters", () => {
-  assert.ok(battle.includes('if (this.isStudioHudEditorPreview) {\n      this.messageText?.setText("");\n      this.waveBanner?.setVisible(false);'));
+  assert.ok(battle.includes('if (this.isStudioHudEditorPreview) {\n      this.messageText?.setText("");
+      this.waveBanner?.setVisible(false);'));
 });
 
 
