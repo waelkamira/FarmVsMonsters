@@ -75,7 +75,7 @@ test("battlefield fallback does not paint a full-screen green background wash", 
 
 test("battle HUD installs stable named scene methods without relying on minifier-sensitive Function.name", () => {
   const hud = readFileSync(new URL("../game/scenes/BattleHudButtons.js", import.meta.url), "utf8");
-  assert.match(hud, /const methods = \{[\s\S]*?createAudioControls,[\s\S]*?createQuickCollectionButtons[\s\S]*?\};/);
+  assert.match(hud, /const methods = \{[\s\S]*?createAudioControls,[\s\S]*?closeAudioMenu[\s\S]*?\};/);
   assert.match(hud, /for \(const \[name, method\] of Object\.entries\(methods\)\)\s*\{\s*scene\[name\] = method\.bind\(scene\);/);
   assert.doesNotMatch(hud, /scene\[method\.name\]/);
   assert.match(hud, /scene\.createAudioControls\(\)/);
