@@ -365,7 +365,7 @@ test("Studio source sync is local-only, authenticated, and uses Git pull/push", 
   assert.doesNotMatch(page, /مزامنة الأصول المختبرة وإعدادات المراحل إلى studio\/assets/);
   const releaseClient = readFileSync(new URL("../app/studio/release/ReleaseCenterClient.jsx", import.meta.url), "utf8");
   assert.match(releaseClient, /fetch\("\/api\/studio\/source-sync"/);
-  assert.match(syncScript, /localStageConfigPath/);
+  assert.match(syncScript, /localStageConfigPath/);\n  assert.match(syncScript, /localRegistry\.deletedAssetIds/);\n  assert.match(syncScript, /branchRegistry\.deletedAssetIds/);\n  assert.match(syncScript, /removeManifestAssetReferences/);\n  assert.match(syncScript, /synchronizeAssetAudit/);\n  assert.match(syncScript, /deletedFilePaths/);\n  assert.match(syncScript, /retainedPaths/);
   assert.match(syncScript, /web\/game\/data\/stageEncounterConfig\.json/);
   assert.match(syncScript, /stageConfigChanged/);
   assert.match(syncScript, /effectAnchors: asset\?\.effectAnchors/);
