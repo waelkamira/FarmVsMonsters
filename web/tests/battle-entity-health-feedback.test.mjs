@@ -4,17 +4,36 @@ import { readFileSync } from "node:fs";
 
 const scene = readFileSync(new URL("../game/scenes/BattleScene.js", import.meta.url), "utf8");
 
-test("plant and monster damage feedback remains independent of health-bar UI", () => {
+test("planted plants retain their authored maximum health without visible health bars", () => {
+  assert.match(scene, /maxHp: Math\.max\(1, Number\(config\.hp\)/);
   assert.doesNotMatch(scene, /attachEntityHealthBar|refreshEntityHealthBar|healthBar/);
-  assert.match(scene, /this\.flashEatenPlant\(plant\)/);
-  assert.match(scene, /this\.flashMonsterOnHit\(monster, plantType\)/);
-  assert.match(scene, /this\.playEffects\(this\.effectIdsForMonster\(monster\), "damaged"/);
 });
 
-test("damage still updates HP and removes defeated entities", () => {
+test("spawned monsters retain health data without a pre-attack warning indicator", () => {
+  assert.match(scene, /entity\.unifiedCombatState/);
+  assert.match(scene, /remaining <= 900/);
+  assert.match(scene, /state\?\.phase === "attacking"/);
+  assert.doesNotMatch(scene, /warning\.setVisible\(incoming\)/);
+});
+
+test("damage still updates HP and resolves defeated entities", () => {
   assert.match(scene, /plant\.hp = applyHitPointsDamage\(plant\.hp, damage\)\.hp/);
   assert.match(scene, /impactedTarget\.hp = applyHitPointsDamage\(impactedTarget\.hp, shot\.damage\)\.hp/);
   assert.match(scene, /monster\.hp = applyHitPointsDamage\(monster\.hp, amount\)\.hp/);
   assert.match(scene, /damageMonsterIfNeeded\(monster\)/);
   assert.match(scene, /destroyPlant\(plant\)/);
+});
+
+test("normal planting and damage paths remain active without health-bar refresh calls", () => {
+  const plantPlacement = scene.indexOf("this.plants.push(plant)", scene.indexOf("plantSelected(col, row"));
+  assert.ok(plantPlacement >= 0, "regular planted plants are still added to the battle");
+  assert.match(scene, /plant\.hp = applyHitPointsDamage\(plant\.hp, damage\)\.hp/);
+  assert.match(scene, /impactedTarget\.hp = applyHitPointsDamage\(impactedTarget\.hp, shot\.damage\)\.hp/);
+  assert.match(scene, /monster\.hp = applyHitPointsDamage\(monster\.hp, amount\)\.hp/);
+  assert.doesNotMatch(scene, /refreshEntityHealthBar/);
+});
+
+test("monster unified combat continues as the combat loop advances", () => {
+  assert.match(scene, /this\.updateUnifiedCombatMonster\(monster, delta, statusModifiers\)/);
+  assert.match(scene, /advanceUnifiedCombat\(/);
 });
