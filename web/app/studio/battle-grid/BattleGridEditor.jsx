@@ -182,18 +182,9 @@ export default function BattleGridEditor() {
       setServerSha(payload.sha || null);
       publish(nextNodes, true);
       setSaved(true);
-      if (payload.storage === "local") {
-        try {
-          const syncResponse = await fetch("/api/studio/source-sync", { method: "POST", credentials: "same-origin" });
-          const syncPayload = await syncResponse.json().catch(() => ({}));
-          if (!syncResponse.ok) throw new Error(syncPayload.error || "تعذرت مزامنة مسودة الشبكة.");
-          setNotice("تم حفظ هندسة الشبكة محلياً ومزامنتها إلى مساحة مسودات Studio. لم تُنشر للاعبين.");
-        } catch (syncError) {
-          setNotice("تم حفظ هندسة الشبكة محلياً، لكن تعذرت مزامنة المسودة إلى Studio: " + syncError.message + " بقي الحفظ المحلي محفوظاً.");
-        }
-      } else {
-        setNotice("تم حفظ هندسة الشبكة في مساحة مسودات Studio. لم تُنشر للاعبين.");
-      }
+      setNotice(payload.storage === "local"
+        ? "تم حفظ هندسة الشبكة محلياً فقط. ستتم مزامنة هذه المسودة عند النشر من مركز الإصدار."
+        : "تم حفظ هندسة الشبكة في مساحة مسودات Studio. لم تُنشر للاعبين.");
     } catch (error) {
       setNotice(error.message || "تعذر حفظ هندسة الشبكة.");
     } finally {
