@@ -186,7 +186,7 @@ test("stage persistence UI reports pending, saved, synced and stale-save states"
  assert.match(manager,/Remote save result unverified · Reload remote settings before retrying/);
  assert.match(manager,/Syncing to studio\/assets/);
  assert.match(manager,/Synced to studio\/assets/);
- assert.match(manager,/fetch\("\/api\/studio\/source-sync"/);
+ assert.doesNotMatch(manager,/fetch\("\/api\/studio\/source-sync"/);
  assert.match(manager,/stageReferences=\{farmerId:stageSettings\.farmerId\|\|null,plants:\(stageSettings\.plants\|\|\[\]\)/);
  assert.match(manager,/getStageDraftAssetsToPrepare\(stageReferences,assets\)/);
  assert.match(manager,/const configToSave=\{version:config\.version,stages:Object\.fromEntries/);
@@ -196,7 +196,7 @@ test("stage persistence UI reports pending, saved, synced and stale-save states"
  assert.match(manager,/reconcileUnverifiedStageSave\(cd,draft\)/);
  assert.doesNotMatch(manager,/for\(let attempt=0;attempt<3;attempt\+\+\)/);
  assert.match(manager,/await load\(\)/);
- assert.match(manager,/storage==="github"\?"حفظ ومزامنة الإعدادات":"حفظ ومزامنة المسودة"/);
+ assert.match(manager,/storage==="github"\?"حفظ الإعدادات":"حفظ المسودة محلياً"/);
 });
 
 test("stage review endpoint cannot publish or mutate local stage configuration",()=>{
@@ -336,7 +336,7 @@ test("stage publication controls player-visible plants, per-stage unlocks and ba
  assert.match(api,/filter\(\(\[,stage\]\)=>stage\.published===true\)/);
  assert.match(api,/plants:stage\.plants\.filter\(plant=>plant\.visible!==false&&plant\.enabled!==false\)/);
  assert.doesNotMatch(manager,/async function publishStage\(\)/);
- assert.match(manager,/حفظ ومزامنة المسودة/);
+ assert.match(manager,/حفظ المسودة محلياً/);
  assert.match(manager,/مراجعة المرحلة قبل الإصدار/);
  assert.doesNotMatch(manager,/تفعيل محلياً/);
  assert.match(manager,/إظهار للاعب/);
