@@ -13,7 +13,7 @@ const assets=read("app/api/studio/assets/route.js");
 test("stage review is read-only for release and directs the user to the single Release Center",()=>{
  assert.match(review,/مركز إصدار جميع تعديلات Studio/);
  assert.match(review,/href="\/studio\/release"/);
- assert.doesNotMatch(review,/publishStage|\/api\/studio\/stage-release|نشر المرحلة للاعبين/);
+ assert.doesNotMatch(review,/publishStage|method:"POST"|نشر المرحلة للاعبين/);
 });
 
 test("legacy stage release endpoint is permanently blocked from publishing",()=>{
