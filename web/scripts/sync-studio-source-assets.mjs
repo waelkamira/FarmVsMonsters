@@ -203,7 +203,9 @@ function sync() {
         if (contentFingerprintChanged && localRevision <= remoteRevision) {
           throw new Error("Asset " + asset.id + " differs from " + sourceBranch + " without a higher local revision. Resolve this conflict manually.");
         }
-        if (existingFingerprint !== nextFingerprint || (selectedIds.has(asset.id) && existing.status !== "published" && existing.status !== "approved")) {
+        const nonOrderFingerprintChanged = JSON.stringify(fingerprint(existing, true, false)) !== JSON.stringify(fingerprint(asset, true, false));
+        const hasOpenReleaseRequest = existing.releaseRequest?.number && existing.releaseRequest.state !== "merged";
+        if (nonOrderFingerprintChanged || (existingFingerprint !== nextFingerprint && !hasOpenReleaseRequest) || (selectedIds.has(asset.id) && existing.status !== "published" && existing.status !== "approved")) {
           const updated = {
             ...asset,
             ...(selectedIds.has(asset.id) ? { status: "testing", releaseRequest: null } : {})
