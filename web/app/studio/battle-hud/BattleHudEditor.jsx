@@ -31,7 +31,7 @@ function buildPlantCardElements(plants,existing=[]){
  });
 }
 async function readJsonResponse(response,fallback){const raw=await response.text();let value;try{value=raw?JSON.parse(raw):null;}catch{throw new Error(fallback+" (HTTP "+response.status+"): "+raw.slice(0,180));}if(!response.ok)throw new Error(value?.error||fallback+" (HTTP "+response.status+")");if(!value)throw new Error(fallback+" (HTTP "+response.status+"): استجابة فارغة");return value;}
-function initial(){return {version:1,stage:1,canvas:{width:W,height:H},background:"",elements:CATALOG.filter(x=>!["custom-button","custom-image"].includes(x.id)).map(x=>({...x}))};}
+function initial(){return {version:1,stage:1,canvas:{width:W,height:H},background:"",elements:CATALOG.filter(x=>!["custom-button"].includes(x.id)).map(x=>({...x}))};}
 const LAYER_GROUPS=[{id:"plant-cards",label:"بطاقات النباتات"},{id:"indicators",label:"مؤشرات الحالة والموجة"},{id:"controls",label:"الأزرار والتحكم"},{id:"characters",label:"الشخصيات"},{id:"messages",label:"النصوص والرسائل"},{id:"other",label:"عناصر أخرى"}];
 function layerGroupFor(item){if(item.id.startsWith("plant-card-"))return "plant-cards";if(["energy","score","health","stage-progress","defeated","wave","monster-count"].includes(item.id))return "indicators";if(item.id==="menu"||item.id.startsWith("custom-button"))return "controls";if(item.id==="farmer")return "characters";if(["message","instruction"].includes(item.id))return "messages";return "other";}
 export default function BattleHudEditor(){
