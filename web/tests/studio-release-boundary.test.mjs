@@ -40,6 +40,8 @@ test("stage settings and battle grid remain local until Release Center synchroni
 });
 
 test("Battle HUD local draft sync updates Studio source only and remains unpublished",()=>{
+ assert.match(hud,/isReleaseCenterRequest\(req\)/);
+ assert.match(hud,/canWriteStudioStorage\(\)/);
  assert.match(hud,/writeGitTree\(current\.headSha,layouts,files\)/);
  assert.match(hud,/published:false/);
  assert.doesNotMatch(hud,/studio-release\.yml\/dispatches/);
