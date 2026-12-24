@@ -1059,7 +1059,6 @@ export default class BattleScene extends Scene {
           const target = this.testArenaTarget;
           monster.alive = true;
           monster.hp = Math.max(1, Number(monster.maxHp) || Number(monster.hp) || 1);
-          this.refreshEntityHealthBar(monster);
           if (target?.view?.active) {
             const targetPoint = this.gridCellCenter(target.col, monster.row);
             const targetLanePoint = this.worldToLane(targetPoint);
@@ -2078,53 +2077,6 @@ export default class BattleScene extends Scene {
     }
   }
 
-  attachEntityHealthBar(entity, kind) {
-    if (!entity?.view?.active || entity.healthBar) return;
-    const bounds = entity.view.getBounds?.();
-    const width = kind === "monster" ? 52 : 46;
-    const height = 7;
-    const offsetY = -Math.max(34, Number(bounds?.height) * 0.86 || 0) - 10;
-    const bar = this.add.container(0, offsetY).setDepth(100);
-    const background = this.add.rectangle(0, 0, width, height, 0x18251a, 0.92)
-      .setStrokeStyle(1, 0xf4f0d4, 0.9);
-    const fill = this.add.rectangle(-width / 2 + 1, 0, width - 2, 4, 0x78df69, 1)
-      .setOrigin(0, 0.5);
-    const warning = kind === "monster"
-      ? this.add.text(0, -13, "!", {
-          fontFamily: "Arial", fontSize: "16px", color: "#fff2a6", fontStyle: "bold",
-          stroke: "#7b2018", strokeThickness: 4, resolution: 2
-        }).setOrigin(0.5).setVisible(false)
-      : null;
-    bar.add(warning ? [background, fill, warning] : [background, fill]);
-    entity.view.add(bar);
-    entity.healthBar = { bar, fill, warning, width, kind };
-    this.refreshEntityHealthBar(entity);
-  }
-
-  refreshEntityHealthBar(entity) {
-    const healthBar = entity?.healthBar;
-    if (!healthBar?.bar?.active || !entity?.view?.active) return;
-    const maxHp = Math.max(1, Number(entity.maxHp) || Number(entity.hp) || 1);
-    const ratio = PhaserMath.Clamp((Number(entity.hp) || 0) / maxHp, 0, 1);
-    healthBar.fill.setDisplaySize(Math.max(0, (healthBar.width - 2) * ratio), 4);
-    healthBar.fill.setFillStyle(ratio > 0.55 ? 0x78df69 : ratio > 0.25 ? 0xf2c84b : 0xe85a4f, 1);
-    const warning = healthBar.warning;
-    if (warning) {
-      const state = entity.unifiedCombatState;
-      const readyAt = Object.values(state?.attackReadyAt || {}).filter(Number.isFinite);
-      const nextReadyAt = Math.max(
-        Number(state?.globalReadyAt) || 0,
-        readyAt.length ? Math.min(...readyAt) : 0
-      );
-      const remaining = nextReadyAt - (Number(state?.timeMs) || 0);
-      const incoming = entity.alive !== false && (
-        state?.phase === "attacking" || (remaining > 0 && remaining <= 900)
-      );
-      warning.setVisible(incoming);
-      if (incoming) warning.setScale(remaining > 0 && remaining <= 350 ? 1.18 : 1);
-    }
-  }
-
   measureSeedCardIconBounds(texture, frame) {
     const cacheKey = texture.key + ":" + frame.name;
     this.seedCardIconMetrics ||= new Map();
@@ -2763,7 +2715,6 @@ export default class BattleScene extends Scene {
     };
     this.studioTestPlant = plant;
     this.plants = (this.plants || []).filter((entry) => !entry.studioTestTarget);
-    this.attachEntityHealthBar(plant, "plant");
     this.plants.push(plant);
     this.updatePlantIdleMotion(plant, 0);
     this.recordStudioTestEvent("spawn", "plant", { played: Boolean(view.active) });
@@ -3998,7 +3949,6 @@ export default class BattleScene extends Scene {
       plant.idleBaseScaleY = plant.view.scaleY || 1;
       plant.idlePhaseMs = ((col * 137) + (row * 223)) % Math.max(1, idleProfile.durationMs);
     }
-    this.attachEntityHealthBar(plant, "plant");
     this.plants.push(plant);
     this.playPlantingArrivalEffect(x, y, row, plant.view);
     this.startEntityEffects(plant, this.effectIdsForPlantType(type), plant.view, 1);
@@ -4970,7 +4920,6 @@ export default class BattleScene extends Scene {
     if (!monster) return;
     monster.alive = true;
     monster.hp = Math.max(1, Number(monster.maxHp) || Number(monster.hp) || 1);
-    this.refreshEntityHealthBar(monster);
     monster.activeStatusEffects = {};
     monster.pvzStatusFx?.clear?.();
     if (monster.hitFlashTimer) { monster.hitFlashTimer.remove(false); monster.hitFlashTimer = null; }
@@ -5023,7 +4972,6 @@ export default class BattleScene extends Scene {
           this.incomingMonsterDamageMultiplier(monster, binding.ignoreArmor === true);
         const instantDamage = this.isStudioPlaytest ? Math.min(statusDamage, Math.max(0, monster.hp - 1)) : statusDamage;
         monster.hp = applyHitPointsDamage(monster.hp, instantDamage).hp;
-        this.refreshEntityHealthBar(monster);
         if (instantDamage > 0 && monster.hp > 0) monster.unifiedIncomingHit = true;
         if (monster.hp <= 0) { this.damageMonsterIfNeeded(monster); return; }
       }
@@ -5161,7 +5109,6 @@ export default class BattleScene extends Scene {
     if (damage > 0 && monster.alive) {
       const appliedDamage = this.isStudioPlaytest ? Math.min(damage, Math.max(0, monster.hp - 1)) : damage;
       monster.hp = applyHitPointsDamage(monster.hp, appliedDamage).hp;
-      this.refreshEntityHealthBar(monster);
       if (monster.hp > 0 && appliedDamage > 0) monster.unifiedIncomingHit = true;
       if (monster.hp <= 0) this.damageMonsterIfNeeded(monster);
     }
@@ -6021,7 +5968,6 @@ export default class BattleScene extends Scene {
       knockedPlants: new Set(),
       voiceCooldown: PhaserMath.Between(4200, 8500)
     };
-    this.attachEntityHealthBar(monsterRecord, "monster");
     if (studioCutoutRig) {
       studioCutoutRig.onComplete((stateId) => {
         if (!monsterRecord?.alive || stateId === "death") return;
@@ -6624,7 +6570,6 @@ export default class BattleScene extends Scene {
             : 1;
           const damage = Math.max(0, Math.round(event.damage * attackMultiplier * stageDamageMultiplier * targetDamageMultiplier));
           plant.hp = applyHitPointsDamage(plant.hp, damage).hp;
-          this.refreshEntityHealthBar(plant);
           const targetPoint = this.effectPoint(plant.view);
           this.playEffects(this.effectIdsForMonster(monster), "hit", targetPoint, { facing: isCharmed ? 1 : -1 });
           if (event.effects?.length) this.playEffects(event.effects, "hit", targetPoint);
@@ -6924,7 +6869,6 @@ export default class BattleScene extends Scene {
         }
       }
       this.updateUnifiedCombatMonster(monster, delta, statusModifiers);
-      this.refreshEntityHealthBar(monster);
       if (this.gameOver) return;
     }
     this.monsters = this.monsters.filter((m) => m.alive);
@@ -7165,7 +7109,6 @@ export default class BattleScene extends Scene {
         if (targetIsAlive) {
           const impactedTarget = shot.target;
           impactedTarget.hp = applyHitPointsDamage(impactedTarget.hp, shot.damage).hp;
-          this.refreshEntityHealthBar(impactedTarget);
           if (impactedTarget.hp > 0) this.playAtlasCharacterAudio(impactedTarget.studioPlant, "hurt", impactedTarget);
           if (!shot.independent || shot.monster?.alive) this.emitMonsterEvent(shot.monster, "projectile-impact", { target: impactedTarget, point: { x: point.x, y: point.y } });
           this.effectDirector?.playAssigned(shot.effects, "hit", { x: point.x, y: point.y, view: impactedTarget.view });
@@ -7603,7 +7546,6 @@ export default class BattleScene extends Scene {
       this.playEffects(this.effectIdsForMonster(monster), "damaged", effectPoint, { facing: -1 });
     }
     monster.hp = applyHitPointsDamage(monster.hp, amount).hp;
-    this.refreshEntityHealthBar(monster);
     if (monster.hp > 0) monster.unifiedIncomingHit = true;
     const authoredHurt = this.emitMonsterEvent(monster, "hurt");
     if (!authoredHurt.hasSound) this.playMonsterHitSound();
@@ -8222,7 +8164,6 @@ export default class BattleScene extends Scene {
       this.waveProgressMarker?.setX(615 + trackWidth * progress);
       this.waveProgressLabel?.setText(formatBattleWaveProgress(this.wave, defeated, this.waveSize, window.localStorage.getItem("farmVsMonsters.language") || "en"));
     }
-    for (const entity of [...(this.plants || []), ...(this.monsters || [])]) this.refreshEntityHealthBar(entity);
     for (const [type, panel] of Object.entries(this.plantCardsByType || {})) {
       const remaining = this.getSeedPacketCooldownRemaining(type);
       const overlay = panel.getData("cooldownOverlay");
