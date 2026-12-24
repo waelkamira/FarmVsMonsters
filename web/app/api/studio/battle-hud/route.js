@@ -13,6 +13,11 @@ const FILE="web/game/data/battleHudLayouts.json";
 const localLayoutPath=()=>path.join(process.cwd(),"game/data/battleHudLayouts.json");
 const localPublicRoot=()=>path.join(process.cwd(),"public");
 const DEFAULT_LAYOUTS={};
+// Keep the last validated remote snapshot available during transient GitHub API outages.
+let remoteLayoutsCache=null;
+let remoteLayoutsCacheAt=0;
+const REMOTE_CACHE_TTL_MS=15_000;
+const REMOTE_CACHE_MAX_STALE_MS=5*60_000;
 async function readLocalLayouts(){const snapshot=await readLocalJsonSnapshot(localLayoutPath(),DEFAULT_LAYOUTS);return {layouts:snapshot.value,sha:snapshot.sha,headSha:null};}
 async function persistLocalAssets(files){for(const file of files){if(!file.path.startsWith("web/public/"))throw new Error("مسار ملف محلي غير صالح.");const relative=file.path.slice("web/".length);const target=path.resolve(process.cwd(),relative);const root=path.resolve(process.cwd(),"public");if(!target.startsWith(root+path.sep))throw new Error("مسار ملف محلي غير صالح.");await mkdir(path.dirname(target),{recursive:true});const bytes=Buffer.from(file.content,"base64");try{await writeFile(target,bytes,{flag:"wx"});}catch(error){if(error.code!=="EEXIST")throw error;const existing=await readFile(target);if(!existing.equals(bytes))throw new Error("يوجد ملف مختلف في مسار صورة شاشة المعركة نفسه.");}}}
 const authorized=req=>verifyStudioSession(process.env.STUDIO_SESSION_SECRET||"",req.cookies.get(COOKIE)?.value||"");
@@ -26,10 +31,10 @@ const headers=()=>({Authorization:"Bearer "+(process.env.STUDIO_GITHUB_TOKEN||""
 async function github(path,options={},allow404=false){
  const retryable=!options.method||options.method.toUpperCase()==="GET";
  let lastError=null;
- for(let attempt=0;attempt<3;attempt+=1){
+ for(let attempt=0;attempt<2;attempt+=1){
   let response,raw="",data=null;
   try{
-   response=await fetch(api(path),{...options,headers:headers(),cache:"no-store",signal:AbortSignal.timeout(12_000)});
+   response=await fetch(api(path),{...options,headers:headers(),cache:"no-store",signal:AbortSignal.timeout(8_000)});
    raw=await response.text();
    try{data=raw?JSON.parse(raw):null;}catch{data=null;}
   }catch(error){
@@ -52,25 +57,59 @@ async function github(path,options={},allow404=false){
  }
  throw new Error("تعذر الاتصال بـ GitHub لقراءة تصميم شاشة المعركة بعد عدة محاولات: "+(lastError?.message||"انتهت مهلة الاتصال."));
 }
-async function readAll(){
- if(!process.env.STUDIO_GITHUB_TOKEN)throw new Error("STUDIO_GITHUB_TOKEN is required to persist battle HUD layouts.");
- const ref=await github("/git/ref/heads/"+branch());
- const headSha=ref?.object?.sha;
- if(!headSha)throw new Error("تعذر تحديد آخر نسخة من فرع Studio.");
- const path="/contents/"+FILE+"?ref="+encodeURIComponent(headSha);
- const meta=await github(path,{},true);
- if(!meta)return {layouts:{},sha:null,headSha};
- let encoded=typeof meta.content==="string"?meta.content.trim():"";
- if(!encoded){
-  if(!meta.sha)throw new Error("GitHub returned an empty layout file without a blob SHA.");
-  const blob=await github("/git/blobs/"+meta.sha);
-  encoded=String(blob.content||"").replace(/\s/g,"");
- }
- if(!encoded)throw new Error("GitHub returned an empty battle HUD layout blob.");
- let layouts;
- try{const decoded=Buffer.from(encoded,"base64").toString("utf8").replace(/\\n\s*$/,"");layouts=JSON.parse(decoded);}catch{throw new Error("ملف تصميم شاشة المعركة على فرع Studio ليس JSON صالحاً.");}
+function validateRemoteLayouts(layouts){
  if(!layouts||typeof layouts!=="object"||Array.isArray(layouts))throw new Error("بنية ملف تصميم شاشة المعركة غير صالحة.");
- return {layouts,sha:meta.sha||null,headSha};
+ return layouts;
+}
+async function readRawLayouts(ref){
+ const refPath=String(ref||branch()).split("/").map(encodeURIComponent).join("/");
+ const filePath=FILE.split("/").map(encodeURIComponent).join("/");
+ const response=await fetch("https://raw.githubusercontent.com/"+repo()+"/"+refPath+"/"+filePath,{cache:"no-store",signal:AbortSignal.timeout(8_000)});
+ if(!response.ok)throw new Error("Raw GitHub returned HTTP "+response.status+".");
+ const raw=await response.text();
+ let layouts;
+ try{layouts=JSON.parse(raw);}catch{throw new Error("ملف تصميم شاشة المعركة من Raw GitHub ليس JSON صالحاً.");}
+ return validateRemoteLayouts(layouts);
+}
+async function readAll({allowCache=true}={}){
+ if(!process.env.STUDIO_GITHUB_TOKEN)throw new Error("STUDIO_GITHUB_TOKEN is required to persist battle HUD layouts.");
+ const now=Date.now();
+ if(allowCache&&remoteLayoutsCache&&now-remoteLayoutsCacheAt<REMOTE_CACHE_TTL_MS)return {...remoteLayoutsCache,cached:true};
+ let headSha=null;
+ try{
+  const ref=await github("/git/ref/heads/"+branch());
+  headSha=ref?.object?.sha;
+  if(!headSha)throw new Error("تعذر تحديد آخر نسخة من فرع Studio.");
+  const meta=await github("/contents/"+FILE+"?ref="+encodeURIComponent(headSha),{},true);
+  if(!meta){
+   const state={layouts:{},sha:null,headSha};
+   remoteLayoutsCache=state;remoteLayoutsCacheAt=Date.now();
+   return state;
+  }
+  let encoded=typeof meta.content==="string"?meta.content.trim():"";
+  if(!encoded){
+   if(!meta.sha)throw new Error("GitHub returned an empty layout file without a blob SHA.");
+   const blob=await github("/git/blobs/"+meta.sha);
+   encoded=String(blob.content||"").replace(/\s/g,"");
+  }
+  if(!encoded)throw new Error("GitHub returned an empty battle HUD layout blob.");
+  let layouts;
+  try{const decoded=Buffer.from(encoded,"base64").toString("utf8").replace(/\\n\s*$/,"");layouts=JSON.parse(decoded);}catch{throw new Error("ملف تصميم شاشة المعركة على فرع Studio ليس JSON صالحاً.");}
+  validateRemoteLayouts(layouts);
+  const state={layouts,sha:meta.sha||null,headSha};
+  remoteLayoutsCache=state;remoteLayoutsCacheAt=Date.now();
+  return state;
+ }catch(apiError){
+  try{
+   const layouts=await readRawLayouts(headSha||branch());
+   const state={layouts,sha:null,headSha};
+   remoteLayoutsCache=state;remoteLayoutsCacheAt=Date.now();
+   return {...state,readFallback:"raw"};
+  }catch(rawError){
+   if(remoteLayoutsCache&&Date.now()-remoteLayoutsCacheAt<=REMOTE_CACHE_MAX_STALE_MS)return {...remoteLayoutsCache,cached:true,stale:true};
+   throw new Error("تعذر قراءة تصميم شاشة المعركة من GitHub API وRaw: "+apiError.message+"; "+rawError.message);
+  }
+ }
 }
 async function readLayoutsAtCommit(commitSha){
  const meta=await github("/contents/"+FILE+"?ref="+encodeURIComponent(commitSha),{},true);
@@ -186,9 +225,9 @@ export async function GET(req){
   let state,localSha=null;
   if(getStudioStorageDriver()==="local"){
    state=await readLocalLayouts();
-   if(state.sha===null)state=await readAll();
+   if(state.sha===null)state=await readAll({allowCache:true});
    else localSha=state.sha;
-  }else state=await readAll();
+  }else state=await readAll({allowCache:true});
   const layout=state.layouts[String(stage)]||{version:1,stage,canvas:{width:1120,height:700},elements:[]};
   return NextResponse.json({layout:exposeLayoutAssets(layout),layouts:state.layouts,sha:state.sha,headSha:state.headSha,localSha},{headers:{"Cache-Control":"no-store"}});
  }catch(error){return NextResponse.json({error:error.message||"تعذر قراءة تصميم شاشة المعركة."},{status:503});}
@@ -245,7 +284,7 @@ export async function POST(req){
   const body=await req.json();
   if(body.operation!=="sync-local-draft"||!body.layouts||typeof body.layouts!=="object"||Array.isArray(body.layouts))return NextResponse.json({error:"بيانات مزامنة المسودة غير صالحة."},{status:400});
   if(body.headSha&&!/^[a-f0-9]{40}$/i.test(String(body.headSha)))return NextResponse.json({error:"نسخة المصدر المحلية غير صالحة."},{status:400});
-  const current=await readAll();
+  const current=await readAll({allowCache:false});
   const hasBaseLayouts=body.baseLayouts&&typeof body.baseLayouts==="object"&&!Array.isArray(body.baseLayouts)&&Object.keys(body.layouts).every(key=>Object.prototype.hasOwnProperty.call(body.baseLayouts,key));
   if(hasBaseLayouts){
    for(const key of Object.keys(body.layouts)){
