@@ -75,8 +75,21 @@ export async function POST(req){
   const body=await req.json();
   if(!["publish","rollback"].includes(body.operation))return NextResponse.json({error:"عملية إصدار غير مدعومة."},{status:400});
   const operation=body.operation;
-  const inputs={operation,source_sha:String(body.sourceSha||""),target_sha:String(body.targetSha||"")};
-  if(operation==="publish"&&!/^[a-f0-9]{40}$/i.test(inputs.source_sha))return NextResponse.json({error:"تعذر تحديد نسخة المصدر المراد إصدارها."},{status:400});
+  const inputs={operation,source_sha:"",target_sha:String(body.targetSha||"")};
+  if(operation==="publish"){
+   if(!canWriteStudioStorage())return NextResponse.json({error:"يجب تشغيل النشر من مساحة العمل المحلية حتى لا تُتجاوز المسودات المحلية.",code:"STUDIO_LOCAL_WORKSPACE_REQUIRED"},{status:403});
+   // The Release Center UI has already synchronized local files and its IndexedDB HUD draft.
+   // Resolve the branch head now; never publish the stale SHA loaded before that synchronization.
+   const [comparison,source,main]=await Promise.all([
+    github(token,"/compare/main...studio/assets"),
+    github(token,"/commits/studio/assets"),
+    github(token,"/commits/main")
+   ]);
+   if(!source?.sha||!main?.sha)return NextResponse.json({error:"تعذر تحديد آخر نسخة من مسودات Studio أو نسخة اللاعبين."},{status:502});
+   if(Number(comparison.ahead_by||0)<1)return NextResponse.json({error:"لا توجد تغييرات محلية جديدة لإصدارها بعد مزامنة المسودات.",code:"NO_RELEASE_CHANGES"},{status:409});
+   inputs.source_sha=source.sha;
+   inputs.target_sha=main.sha;
+  }
   if(operation==="rollback"&&!/^[a-f0-9]{40}$/i.test(inputs.target_sha))return NextResponse.json({error:"اختر إصداراً سابقاً صالحاً للاستعادة."},{status:400});
   if(operation==="publish"){
    let registryContent=null;
