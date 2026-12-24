@@ -26,6 +26,8 @@ test("opening Settings passes the initial menu mode through Phaser scene launch 
  assert.match(battle,/this\.scene\.launch\("PauseScene", \{ menuMode: "settings" \}\)/);
  assert.match(pauseScene,/init\(data = \{\}\)/);
  assert.match(pauseScene,/this\.initialMenuMode = data\.menuMode === "settings" \? "settings" : "pause"/);
+ assert.match(pauseScene,/studioParams\.get\("studioHudPreview"\) === "1"/);
+ assert.match(pauseScene,/studioParams\.get\("studioHudEditor"\) === "1"/);
  assert.match(pauseScene,/this\.menuMode = this\.initialMenuMode \|\| "pause"/);
 });
 test("stage background fills the game canvas and battlefield guide no longer moves that background", () => {
