@@ -13,6 +13,18 @@ const phaser = read("../game/PhaserGame.jsx");
 const stageConfig = JSON.parse(read("../game/data/stageEncounterConfig.json"));
 const livePreviewScript = read("../scripts/test-battle-hud-live-preview.mjs");
 const plantRegistry = JSON.parse(read("../game/data/studioAssetRegistry.json"));
+test("Phaser startup timeout distinguishes preload from a stalled BattleScene create", () => {
+  assert.match(phaser, /farm-battle-scene-start/);
+  assert.match(phaser, /farm-battle-scene-load-progress/);
+  assert.match(phaser, /farm-battle-scene-load-error/);
+  assert.match(phaser, /preload or asset loading/);
+  assert.match(phaser, /failed assets:/);
+  assert.match(phaser, /create-timeout/);
+  assert.match(battle, /__farmBattleSceneCreatePhase = "initialize-stage"/);
+  assert.match(battle, /__farmBattleSceneCreatePhase = "register-plant-assets"/);
+  assert.match(battle, /__farmBattleSceneCreatePhase = "register-monster-assets"/);
+  assert.match(battle, /__farmBattleSceneCreatePhase = "create-battlefield-and-hud"/);
+});
 test("Battle HUD editor can test the saved local stage draft in the real battle scene", () => {
   assert.match(editor, /اختبار في المعركة/);
   assert.match(editor, /studioHudPreview=1/);
