@@ -19,5 +19,5 @@ test("plant and monster health remain part of combat data and damage resolution"
 
 test("monster combat continues to use the unified combat clock without a health-bar warning", () => {
   assert.match(scene, /this\.updateUnifiedCombatMonster\(monster, delta, statusModifiers\)/);
-  assert.match(scene, /advanceUnifiedCombat\\(/);
+  assert.match(scene, /advanceUnifiedCombat\(/);
 });
