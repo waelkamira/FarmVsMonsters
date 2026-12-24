@@ -152,7 +152,7 @@ export default function BattleHudEditor(){
     do{nextElementId.current+=1;id="custom-image-"+nextElementId.current;}while(doc.elements.some(item=>item.id===id));
     const fit=Math.min(1,320/Math.max(1,probe.naturalWidth),240/Math.max(1,probe.naturalHeight));
     const width=Math.max(24,Math.round(probe.naturalWidth*fit)),height=Math.max(24,Math.round(probe.naturalHeight*fit));
-    const item={id,label:file.name.replace(/\\.[^.]+$/,"")||"صورة مخصصة",icon:"🖼",x:W/2,y:H/2,width,height,visible:true,opacity:1,rotation:0,z:30,asset:source,assetName:file.name,fit:"contain"};
+    const item={id,label:file.name.replace(/\.[^.]+$/,"")||"صورة مخصصة",icon:"🖼",x:W/2,y:H/2,width,height,visible:true,opacity:1,rotation:0,z:30,asset:source,assetName:file.name,fit:"contain"};
     setDoc(d=>({...d,elements:[...d.elements,item]}));
     setSelected(id);setTab("properties");setNotice("أضيفت الصورة كعنصر مستقل. اسحبها أو غيّر حجمها ثم احفظ المعاينة.");
    };
