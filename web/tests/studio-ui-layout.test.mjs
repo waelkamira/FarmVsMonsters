@@ -37,7 +37,9 @@ test("Studio keeps edits local and directs synchronization through Release Cente
   assert.match(page, /data-testid="studio-prepare-test"/);
   assert.doesNotMatch(page, /data-testid="studio-publish"/);
   assert.doesNotMatch(css, /studio-publish-button/);
-  assert.doesNotMatch(page, /syncSourceAssets|api\/studio\/source-sync/);\n  assert.match(page, /تُحفظ التعديلات محلياً/);\n  assert.match(page, /مركز الإصدار مزامنة المسودات/);
+  assert.doesNotMatch(page, /syncSourceAssets|api\/studio\/source-sync/);
+  assert.match(page, /تُحفظ التعديلات محلياً/);
+  assert.match(page, /مركز الإصدار مزامنة المسودات/);
   assert.match(page, /ترقيتها للاعبين تتمان من مركز الإصدار فقط/);
   assert.doesNotMatch(page, /النشر ينشئ طلب PR إلى فرع الإنتاج/);
   assert.match(page, /اختبار الوحش داخل اللعبة/);
