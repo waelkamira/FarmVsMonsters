@@ -28,19 +28,21 @@ test("HUD API validates supported actions and preserves stage-scoped storage",()
  assert.match(api,/writeGitTree\(body\.headSha,layouts,files\)/);
  assert.match(sync,/localBattleHudPath/);
 });
-test("battle runtime keeps HUD hit targets and layout transforms without rendering per-element artwork",()=>{
+test("battle runtime renders uploaded per-element artwork inside independent Phaser containers",()=>{
  assert.ok(battle.indexOf("this.createCaveman();\n    applyStudioBattleHudLayout(this);")>=0);
  assert.match(battle,/const centerX = targets\.reduce/);
  assert.match(battle,/plantCardsByType/);
  assert.match(battle,/invoke\[element\.action\]/);
  assert.match(battle,/const hit = scene\.add\.zone/);
- assert.doesNotMatch(battle,/studioArtwork/);
- assert.doesNotMatch(battle,/image\.src = element\.asset/);
+ assert.match(battle,/getData\("studioArtwork"\)/);
+ assert.match(battle,/image\.src = assetSource/);
 });
 
-test("HUD editor no longer offers per-element image uploads",()=>{
- assert.doesNotMatch(editor,/custom-image/);
- assert.doesNotMatch(editor,/bh-upload/);
- assert.doesNotMatch(editor,/upload\(current\.id/);
+test("HUD editor uploads and replaces per-element images independently of the stage background",()=>{
+ assert.match(editor,/رفع صورة عنصر/);
+ assert.match(editor,/uploadElementImage/);
+ assert.match(editor,/custom-image-/);
+ assert.match(editor,/استبدال صورة العنصر/);
  assert.match(editor,/تغيير خلفية المرحلة/);
+ assert.match(editor,/saveBattleHudDraft/);
 });
