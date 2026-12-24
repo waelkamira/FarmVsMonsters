@@ -408,8 +408,8 @@ test("stage editing saves a private Studio draft and review never publishes play
  const review=read("app/studio/stages/review/StageReleaseReviewClient.jsx");
  const reviewPage=read("app/studio/stages/review/page.js");
  assert.match(manager,/مراجعة المرحلة قبل الإصدار/);
- assert.match(manager,/حفظ ومزامنة المسودة/);
- assert.match(manager,/fetch\("\/api\/studio\/source-sync"/);
+ assert.match(manager,/حفظ المسودة محلياً/);
+ assert.doesNotMatch(manager,/fetch\("\/api\/studio\/source-sync"/);
  assert.ok(api.includes("writeGithub(config,body.sha)"));
  assert.ok(api.includes('sourceBranch:workingBranch()'));
  assert.match(release,/code:"RELEASE_CENTER_ONLY"/);
