@@ -51,12 +51,12 @@ test("battle HUD plant cards use the active stage roster and real Studio asset m
  assert.doesNotMatch(editor,/e\.id==="plant-card-3"\?"☀ 30":"☀ 60"/);
 });
 
-test("Phaser applies stored background paths and binds HUD plant cards by plant identity",()=>{
+test("Phaser applies the stage background and binds text-only HUD elements by plant identity",()=>{
  assert.match(battle,/backgroundAsset\.startsWith\("\/assets\/"\)/);
  assert.match(battle,/canonicalPlantId\(element\.plantId\)/);
- assert.match(battle,/element\.asset\.startsWith\("\/api\/studio\/battle-hud\?asset="/);
+ assert.doesNotMatch(battle,/element\.asset\.startsWith\("\/api\/studio\/battle-hud\?asset="/);
+ assert.match(battle,/plant-card-/);
 });
-
 test("battle HUD retries transient GitHub read failures and rejects empty successful responses clearly",()=>{
  assert.match(route,/for\(let attempt=0;attempt<3;attempt\+=1\)/);
  assert.match(route,/\[429,502,503,504\]\.includes\(response\.status\)/);
