@@ -25,6 +25,8 @@ test("legacy stage release endpoint is permanently blocked from publishing",()=>
 
 test("only Release Center starts the player publish workflow",()=>{
  assert.match(releaseCenter,/actions\/workflows\/studio-release\.yml\/dispatches/);
+ assert.match(releaseCenter,/isReleaseCenterRequest\(req\)/);
+ assert.match(releaseCenter,/RELEASE_CENTER_ONLY/);
  assert.match(releaseCenter,/operation/);
  assert.doesNotMatch(stageRelease,/studio-release\.yml/);
 });
