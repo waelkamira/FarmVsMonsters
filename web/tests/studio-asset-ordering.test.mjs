@@ -111,6 +111,7 @@ test("Studio registry writes and reads persist ascending order for all three lib
 test("source sync compares raw asset content before repairing duplicate library order", () => {
   const remoteAssets = [
     { id: "p004", type: "plant", sortOrder: 6, revision: 1 },
+    { id: "p007", type: "plant", sortOrder: 7, revision: 1 },
     { id: "p008", type: "plant", sortOrder: 6, revision: 1 },
     { id: "m005", type: "monster", sortOrder: 4, revision: 2 },
     { id: "m007", type: "monster", sortOrder: 4, revision: 9 }
