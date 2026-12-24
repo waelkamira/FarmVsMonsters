@@ -49,6 +49,9 @@ test("global locale and pause-menu audio preferences remain session-only in Stud
   const locale = await read("../app/LocaleProvider.jsx");
   const pause = await read("../game/scenes/PauseScene.js");
   assert.match(locale, /if \(!studioPlaytest\) window\.localStorage\.setItem/);
-  assert.match(pause, /this\.isStudioPlaytest = new URLSearchParams\(window\.location\.search\)\.get\("studioPlaytest"\) === "1"/);
+  assert.match(pause, /const studioParams = new URLSearchParams\(window\.location\.search\)/);
+  assert.match(pause, /studioParams\.get\("studioPlaytest"\) === "1"/);
+  assert.match(pause, /studioParams\.get\("studioHudPreview"\) === "1"/);
+  assert.match(pause, /studioParams\.get\("studioHudEditor"\) === "1"/);
   assert.match(pause, /if \(this\.isStudioPlaytest\) this\.temporaryAudioOverrides\[channel\.key\] = next;\s*else window\.localStorage\.setItem/);
 });

@@ -73,7 +73,6 @@ test("menus and account controls use high-contrast text and visible focus states
   assert.match(styles, /--text-primary:\s*#fff9e9/i);
   assert.match(styles, /\.account-form input:focus/);
   assert.match(styles, /\.stage-lock-label[\s\S]*?background:#17100b/);
-  assert.match(battle, /strokeThickness: 4, resolution: 2/);
 });
 
 

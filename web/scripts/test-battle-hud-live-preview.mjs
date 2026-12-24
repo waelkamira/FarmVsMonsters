@@ -182,8 +182,7 @@ try {
   const pumpkin = bindings.get("plant-card-p009");
   assert.ok(pumpkin, "Stage 1 Pumpkin must be bound to its real Phaser card");
   assert.equal(pumpkin.plantId, "p009");
-  assert.equal(pumpkin.plantName, "اليقطين");
-  assert.equal(pumpkin.plantCost, "🍄 30");
+  assert.equal(pumpkin.plantCost, "30");
   assert.equal(pumpkin.plantTextureKey, "studio-plant-testing-p009");
   assert.equal(pumpkin.plantArtworkVisible, true);
   assert.equal(bindings.get("energy")?.liveValue, "150", "real energy counter must display 150");
@@ -207,7 +206,7 @@ try {
   await canvas.click({ position: { x: 1060, y: 30 } });
   await page.waitForTimeout(250);
   await page.screenshot({ path: new URL("stage-1-live-phaser-settings-menu.png", outputDirectory).pathname, fullPage: false });
-  await canvas.click({ position: { x: 1073, y: 17 } });
+  await canvas.click({ position: { x: 1012, y: 218 } });
   await page.waitForTimeout(250);
   await page.screenshot({ path: new URL("stage-1-live-phaser-audio-menu.png", outputDirectory).pathname, fullPage: false });
 
@@ -219,43 +218,10 @@ try {
   const pumpkinHandle = page.locator('.bh-object[data-plant-id="p009"]');
   await pumpkinHandle.waitFor({ state: "visible", timeout: 60000 });
   assert.equal(await page.locator(".bh-binding-warning").count(), 0, "all default Stage 1 HUD elements must bind to real Phaser objects");
-  // Exercise the real image upload field and verify Phaser confirms the image
-  // was attached to the live energy element, not merely shown in the sidebar.
-  await page.evaluate(() => {
-    window.__hudArtworkEvents = [];
-    window.addEventListener("message", (event) => {
-      if (event.origin === window.location.origin &&
-          ["farm-studio-battle-hud-artwork-applied", "farm-studio-battle-hud-artwork-restored"].includes(event.data?.type)) {
-        window.__hudArtworkEvents.push(event.data);
-      }
-    });
-  });
+  // The HUD has no per-element image uploader; the live values remain directly inspectable.
   const energyHandle = page.locator('.bh-object[aria-label="الطاقة"]');
   await energyHandle.waitFor({ state: "visible", timeout: 10000 });
-  await energyHandle.click();
-  const uploadedPng = Buffer.from(
-    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADUlEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC",
-    "base64"
-  );
-  await page.locator('.bh-upload input[type="file"]').setInputFiles({
-    name: "hud-energy-replacement.png",
-    mimeType: "image/png",
-    buffer: uploadedPng
-  });
-  await page.waitForFunction(() =>
-    window.__hudArtworkEvents?.some(event =>
-      event.type === "farm-studio-battle-hud-artwork-applied" &&
-      event.elementId === "energy" && event.textureKey
-    ), null, { timeout: 15000 });
-  assert.equal(await energyHandle.getAttribute("data-live-value"), "150", "uploaded energy artwork must preserve the live energy value");
-  await page.locator(".bh-asset-preview button").click();
-  await page.waitForFunction(() =>
-    window.__hudArtworkEvents?.some(event =>
-      event.type === "farm-studio-battle-hud-artwork-restored" &&
-      event.elementId === "energy"
-    ), null, { timeout: 10000 });
-  assert.equal(await energyHandle.getAttribute("data-live-value"), "150", "restoring original energy artwork must preserve the live value");
-  assert.equal(await page.locator(".bh-asset-preview").count(), 0, "removing the image must clear the upload preview");
+  assert.equal(await energyHandle.getAttribute("data-live-value"), "150", "the plain energy value must remain live without a decorative image");
   assert.equal(await pumpkinHandle.getAttribute("data-plant-texture"), "studio-plant-testing-p009");
   await pumpkinHandle.click();
   assert.match(await pumpkinHandle.getAttribute("class"), /selected/, "selecting the transparent handle must select the real Pumpkin card");
@@ -328,16 +294,16 @@ try {
     const original = scene.waveDefeatedMonsters || 0;
     scene.waveDefeatedMonsters = Math.max(0, Math.min(scene.waveSize - 1, Math.ceil(scene.waveSize / 2)));
     scene.refreshHud();
-    const partial = { fill: scene.waveProgressFill.displayWidth, marker: scene.waveProgressMarker.x };
+    const partial = { text: scene.waveProgressLabel.text };
     scene.waveDefeatedMonsters = scene.waveSize;
     scene.refreshHud();
-    const full = { fill: scene.waveProgressFill.displayWidth, marker: scene.waveProgressMarker.x };
+    const full = { text: scene.waveProgressLabel.text };
     scene.waveDefeatedMonsters = original;
     scene.refreshHud();
-    return { partial, full };
+    return { partial, full, size: scene.waveSize };
   });
-  assert.ok(waveProgress.partial.fill > 2 && waveProgress.partial.fill < 130, "wave progress fill must visually advance for partial defeats");
-  assert.ok(waveProgress.full.fill >= 129 && waveProgress.full.marker > waveProgress.partial.marker, "wave progress fill and marker must reach the end when the wave is cleared");
+  assert.match(waveProgress.partial.text, /(?:DEFEATED|مهزوم) \d+\/\d+/, "wave progress must display a live plain-text partial count");
+  assert.match(waveProgress.full.text, new RegExp("(?:DEFEATED|مهزوم) " + waveProgress.size + "/" + waveProgress.size), "wave progress must display the completed plain-text count");
   assert.equal(await liveFrame.evaluate((node) => getComputedStyle(node).pointerEvents), "auto", "clean preview must route pointer input to the real Phaser iframe");
   const liveCanvas = liveFrame.contentFrame().locator("canvas");
   const liveCanvasBounds = await liveCanvas.boundingBox();
@@ -357,20 +323,53 @@ try {
     return { open: scene?.battleMenuOpen, visible: scene?.battleMenuLayer?.visible };
   });
   assert.deepEqual(settingsClosed, { open: false, visible: false }, "the actual settings menu must close again inside the editor");
-  await liveCanvas.click({ position: { x: 1073 * previewScale, y: 17 * previewScale } });
-  assert.equal(await liveCanvas.evaluate(() => window.__hudCanvasPointerDowns), 3, "the real Phaser canvas must receive audio-control clicks in clean preview");
-  const audioOpen = await liveFrame.contentFrame().locator("body").evaluate(() => {
-    const scene = window.__farmStudioBattleHudScene;
-    return { open: scene?.audioMenuOpen, visible: scene?.audioMenu?.visible };
+  await liveCanvas.click({ position: { x: 1060 * previewScale, y: 30 * previewScale } });
+  const settingsMenuReopened = await liveFrame.contentFrame().locator("body").evaluate(() =>
+    window.__farmStudioBattleHudScene?.battleMenuOpen === true
+  );
+  assert.equal(settingsMenuReopened, true, "the single Menu control must reopen before selecting its Settings action");
+  await liveCanvas.click({ position: { x: 1012 * previewScale, y: 150 * previewScale } });
+  await page.waitForFunction(() => {
+    const iframe = document.querySelector(".bh-live-battle");
+    const pause = iframe?.contentWindow?.__farmStudioBattleHudScene?.scene?.manager?.getScene?.("PauseScene");
+    return pause?.scene?.isActive() && pause.menuMode === "settings";
+  }, null, { timeout: 10000 });
+  assert.equal(await liveCanvas.evaluate(() => window.__hudCanvasPointerDowns), 4, "the Menu control and its real Settings item must receive four canvas interactions");
+  const audioSettingsOpen = await liveFrame.contentFrame().locator("body").evaluate(() => {
+    const pause = window.__farmStudioBattleHudScene?.scene?.manager?.getScene?.("PauseScene");
+    return {
+      active: Boolean(pause?.scene?.isActive()),
+      mode: pause?.menuMode,
+      controls: pause?.children?.list?.filter((item) => item?.input?.enabled).length || 0
+    };
   });
-  assert.deepEqual(audioOpen, { open: true, visible: true }, "the actual audio controls must open inside the editor's clean preview");
-  await liveCanvas.click({ position: { x: 1073 * previewScale, y: 17 * previewScale } });
-  assert.equal(await liveCanvas.evaluate(() => window.__hudCanvasPointerDowns), 4, "the real audio control must receive the close click");
-  const audioClosed = await liveFrame.contentFrame().locator("body").evaluate(() => {
-    const scene = window.__farmStudioBattleHudScene;
-    return { open: scene?.audioMenuOpen, visible: scene?.audioMenu?.visible };
+  assert.equal(audioSettingsOpen.active, true, "the real pause/settings scene must open inside the editor preview");
+  assert.equal(audioSettingsOpen.mode, "settings", "the menu action must open the audio settings directly");
+  assert.ok(audioSettingsOpen.controls >= 6, "the audio settings must expose working volume controls");
+  await liveCanvas.click({ position: { x: 700 * previewScale, y: 284 * previewScale } });
+  const volumeChanged = await liveFrame.contentFrame().locator("body").evaluate(() => {
+    const pause = window.__farmStudioBattleHudScene?.scene?.manager?.getScene?.("PauseScene");
+    return pause?.temporaryAudioOverrides?.musicVolume;
   });
-  assert.deepEqual(audioClosed, { open: false, visible: false }, "the actual audio controls must close again inside the editor");
+  assert.equal(volumeChanged, 75, "the real audio settings must change the temporary music volume in Studio playtest");
+  await liveCanvas.click({ position: { x: 560 * previewScale, y: 520 * previewScale } });
+  const audioSettingsClosed = await liveFrame.contentFrame().locator("body").evaluate(() => {
+    const pause = window.__farmStudioBattleHudScene?.scene?.manager?.getScene?.("PauseScene");
+    return { active: Boolean(pause?.scene?.isActive()), mode: pause?.menuMode };
+  });
+  assert.deepEqual(audioSettingsClosed, { active: true, mode: "pause" }, "the audio settings BACK control must return to the pause menu");
+  await liveCanvas.click({ position: { x: 560 * previewScale, y: 235 * previewScale } });
+  await page.waitForFunction(() => {
+    const scene = document.querySelector(".bh-live-battle")?.contentWindow?.__farmStudioBattleHudScene;
+    const pause = scene?.scene?.manager?.getScene?.("PauseScene");
+    return pause && !pause.scene.isActive() && scene.isPaused === false;
+  }, null, { timeout: 10000 });
+  const pauseClosed = await liveFrame.contentFrame().locator("body").evaluate(() => {
+    const pause = window.__farmStudioBattleHudScene?.scene?.manager?.getScene?.("PauseScene");
+    const battle = window.__farmStudioBattleHudScene;
+    return { active: Boolean(pause?.scene?.isActive()), paused: battle?.isPaused };
+  });
+  assert.deepEqual(pauseClosed, { active: false, paused: false }, "the real pause menu RESUME control must return to the live battle");
   await page.waitForTimeout(250);
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.screenshot({ path: new URL("stage-1-live-phaser-editor-clean-preview.png", outputDirectory).pathname, fullPage: false });
@@ -443,7 +442,6 @@ try {
     const scene = window.__farmStudioBattleHudScene;
     const cards = Object.entries(scene.plantCardsByType || {}).map(([type, card]) => {
       const artwork = card.getData("plantArtwork");
-      const name = card.getData("plantName");
       const cost = card.getData("plantCost");
       const source = artwork?.texture?.getSourceImage?.();
       return {
@@ -451,7 +449,6 @@ try {
         containerVisible: card.visible,
         containerAlpha: card.alpha,
         artwork: { visible: artwork?.visible, alpha: artwork?.alpha, texture: artwork?.texture?.key, textureExists: artwork?.texture?.key ? scene.textures.exists(artwork.texture.key) : false, displayWidth: artwork?.displayWidth, displayHeight: artwork?.displayHeight, sourceWidth: source?.naturalWidth || source?.width || 0, sourceHeight: source?.naturalHeight || source?.height || 0 },
-        name: { visible: name?.visible, alpha: name?.alpha, text: name?.text },
         cost: { visible: cost?.visible, alpha: cost?.alpha, text: cost?.text }
       };
     });
@@ -467,8 +464,8 @@ try {
   assert.equal(restoredSceneState.cards.length, 4, "returning to Stage 1 must restore all four real plant cards: " + JSON.stringify(restoredSceneState));
   assert.ok(restoredSceneState.cards.every(card => card.containerVisible && card.containerAlpha > 0.5 &&
     card.artwork.visible && card.artwork.alpha > 0.5 && card.artwork.textureExists &&
-    card.name.visible && card.name.alpha > 0.5 && card.cost.visible && card.cost.alpha > 0.5),
-  "returning to Stage 1 must restore complete visible plant artwork, names, and costs: " + JSON.stringify(restoredSceneState.cards));
+    card.cost.visible && card.cost.alpha > 0.5),
+  "returning to Stage 1 must restore visible plant artwork and costs without card-name labels: " + JSON.stringify(restoredSceneState.cards));
   assert.ok(restoredSceneState.farmer.visible && restoredSceneState.farmer.spriteVisible &&
     restoredSceneState.farmer.textureExists, "returning to Stage 1 must restore the real farmer sprite: " + JSON.stringify(restoredSceneState.farmer));
   assert.ok(restoredSceneState.energy.visible && restoredSceneState.energy.text === "150" &&
@@ -486,7 +483,7 @@ try {
   assert.deepEqual(consoleErrors, [], "browser console reported errors while rendering real HUD elements: " + JSON.stringify({ httpErrors, requestFailures }));
   assert.deepEqual(httpErrors, [], "browser received HTTP error responses: " + JSON.stringify(httpErrors));
   assert.deepEqual(requestFailures, [], "browser had failed network requests: " + JSON.stringify(requestFailures));
-  process.stdout.write("Live Battle HUD browser integration passed: Stage 1 Pumpkin texture/name/cost, energy 150, wave 2/5, defeated 0/8, settings/audio, real Phaser canvas, and screenshots.\n");
+  process.stdout.write("Live Battle HUD browser integration passed: Stage 1 Pumpkin texture/cost, energy 150, wave 2/5, defeated 0/8, settings/audio, real Phaser canvas, and screenshots.\n");
 } finally {
   await browser.close();
 }

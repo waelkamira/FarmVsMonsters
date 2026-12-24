@@ -8,17 +8,16 @@ const css = read("../app/studio/battle-hud/battle-hud-editor.css");
 const scene = read("../game/scenes/BattleScene.js");
 const preview = read("../scripts/test-battle-hud-live-preview.mjs");
 
-test("HUD editor provides grouped layers for every real and custom HUD element", () => {
-  assert.match(editor, /const LAYER_GROUPS=/);
-  assert.match(editor, /function layerGroupFor\(item\)/);
-  assert.match(editor, /tab==="layers"/);
-  assert.match(editor, /بطاقات النباتات/);
-  assert.match(editor, /مؤشرات الحالة والموجة/);
-  assert.match(editor, /الأزرار والتحكم/);
-  assert.match(editor, /الصور المخصصة/);
-  assert.match(editor, /bh-layer-row/);
+test("HUD editor groups live elements without a per-element image layer",()=>{
+  assert.match(editor,/const LAYER_GROUPS=/);
+  assert.match(editor,/function layerGroupFor\(item\)/);
+  assert.match(editor,/tab==="layers"/);
+  assert.match(editor,/بطاقات النباتات/);
+  assert.match(editor,/مؤشرات الحالة والموجة/);
+  assert.match(editor,/الأزرار والتحكم/);
+  assert.doesNotMatch(editor,/الصور المخصصة|custom-image/);
+  assert.match(editor,/bh-layer-row/);
 });
-
 test("HUD layers can select, hide, show, and reorder the actual Phaser depth", () => {
   assert.match(editor, /const moveLayer=useCallback/);
   assert.match(editor, /update\(item.id,\{visible:!item.visible\}\)/);
@@ -39,6 +38,6 @@ test("unconfigured stages never render a fabricated Phaser battle preview", () =
 test("live preview exposes real wave progress and verifies partial and completed progress", () => {
   assert.match(scene, /window\.__farmStudioBattleHudScene = this/);
   assert.match(preview, /scene\.waveDefeatedMonsters = scene\.waveSize/);
-  assert.match(preview, /waveProgress\.partial\.fill > 2/);
-  assert.match(preview, /waveProgress\.full\.fill >= 129/);
+  assert.match(preview, /waveProgress\.partial\.text/);
+  assert.match(preview, /waveProgress\.full\.text/);
 });

@@ -7,30 +7,22 @@ const scene = readFileSync(new URL("../game/scenes/BattleScene.js", import.meta.
 test("the uploaded wood frame is loaded and used by a dedicated inventory control", () => {
   assert.match(scene, /inventory-wood-frame", "\/assets\/items\/ui\/ui-inventory-wood-fram\.png"/);
   const hud = readFileSync(new URL("../game/scenes/BattleHudButtons.js", import.meta.url), "utf8");
-  assert.match(hud, /function createInventoryControl\(\)/);
-  assert.match(hud, /this\.add\.container\(920, 27\)\.setDepth\(52\)/);
   assert.match(scene, /this\.add\.image\(0, 0, "inventory-wood-frame"\)\.setDisplaySize\(570, 620\)/);
   assert.match(scene, /const sheet = Boolean\(plant\.studioPlant\?\.spriteSheet && plant\.studioPlant\.frameCount > 1\)/);
   assert.match(scene, /this\.add\.sprite\(x, y - 12, plant\.image, 0\)/);
 });
 
-test("all battle action buttons are positioned by the centralized right-column layout", () => {
+test("the only standalone battle HUD control is the image-ready Menu hit target",()=>{
   const hud = readFileSync(new URL("../game/scenes/BattleHudButtons.js", import.meta.url), "utf8");
   assert.match(scene, /createBattleHudButtons\(this,\s*translate\)/);
-  assert.match(hud, /BATTLE_HUD_BUTTONS/);
-  for (const key of ["pauseControl", "settingsControl", "speedControl", "collectionMenuControl", "inventoryControl", "quickPlantsButton", "quickAdventuresButton", "quickMonstersButton"]) {
-    assert.match(hud, new RegExp(`key: "${key}"`));
-  }
-  assert.match(hud, /BATTLE_HUD_BUTTON_X = 1060/);
+  assert.match(hud, /BATTLE_HUD_BUTTONS = Object\.freeze\(\[\s*\{ key: "battleMenuControl"/);
   assert.match(hud, /function createBattleMenuControl\(\)/);
-  assert.match(hud, /function openBattleMenu\(\)/);
-  assert.match(hud, /audioButtonBounds/);
-  assert.match(hud, /const audioBadge = this\.add\.circle\(13, -13, 9/);
-  assert.match(hud, /trigger\.add\(\[shadow, ring, face, glyph, menuLabel, audioBadge, speaker\]\)/);
-  assert.match(hud, /scene\.createBattleMenuControl\(\)/);
-  assert.doesNotMatch(scene, /quickCollectionDock|0x6b4929/);
+  assert.match(hud, /const hit = this\.add\.zone\(0, 0, 76, 76\)/);
+  assert.match(hud, /hit\.on\("pointerdown"/);
+  for (const obsolete of ["createPauseControl","createSettingsControl","createSpeedControl","createCollectionMenuControl","createInventoryControl","createQuickCollectionButtons"]) {
+    assert.equal(hud.includes(obsolete), false, obsolete);
+  }
 });
-
 test("inventory shows saved plant unlocks, seed-bar membership, field counts, and live resources", () => {
   assert.match(scene, /const catalog = \(this\.studioPlants \|\| \[\]\)\.map\(\(asset\) =>/);
   assert.match(scene, /farmVsMonsters\.selectedPlants\.stage\./);
@@ -54,20 +46,17 @@ test("inventory is a read-only collection view and does not invent item purchase
   assert.doesNotMatch(inventoryCode, /purchasePlant\(|saveCoins\(|this\.coins\s*[-+]=|unlockPlantReward\(/);
 });
 
-test("battle plant cards render without outer frame artwork while retaining glass, icon, cost, and interaction", () => {
-  assert.doesNotMatch(scene, /seed-card-frame|cardArtworkKey|seedFrame/);
-  assert.match(scene, /card\.add\(\[cardGlass, panel, icon, costBadge, cost, plantName, cooldownOverlay, cooldownLabel\]\)/);
-  assert.match(scene, /const plantName = this\.add\.text/);
-  assert.match(scene, /cardGlass\.fillRoundedRect/);
-  assert.match(scene, /panel\.setData\("cooldownOverlay"/);
+test("battle plant cards contain no decorative frame or badge, only sprite, values and interaction",()=>{
+  assert.doesNotMatch(scene, /seed-card-frame|cardArtworkKey|seedFrame|cardGlass|costBadge|cooldownOverlay|frameArtwork/);
+  assert.match(scene, /card\.add\(\[panel, icon, cost, cooldownLabel\]\)/);
+  assert.match(scene, /const cost = this\.add\.text/);
+  assert.match(scene, /const cooldownLabel = this\.add\.text/);
   assert.match(scene, /panel\.on\("pointerdown"/);
 });
-
-test("locked seed-card artwork remains available to collection entries", () => {
-  assert.match(scene, /seed-card-locked", "\/assets\/items\/ui\/ui-seed-card-locked\.png"/);
+test("collection-only locked seed artwork remains separate from battle card rendering",()=>{
   assert.match(scene, /!unlocked && this\.textures\.exists\("seed-card-locked"\)/);
+  assert.match(scene, /this\.load\.image\("seed-card-locked"/);
 });
-
 test("the battle seed bar renders only equipped plant cards without empty placeholder cards", () => {
   assert.doesNotMatch(scene, /seed-slot-empty/);
   assert.doesNotMatch(scene, /packetSlotCount/);
@@ -86,7 +75,7 @@ test("battlefield fallback does not paint a full-screen green background wash", 
 
 test("battle HUD installs stable named scene methods without relying on minifier-sensitive Function.name", () => {
   const hud = readFileSync(new URL("../game/scenes/BattleHudButtons.js", import.meta.url), "utf8");
-  assert.match(hud, /const methods = \{[\s\S]*?createAudioControls,[\s\S]*?createQuickCollectionButtons[\s\S]*?\};/);
+  assert.match(hud, /const methods = \{[\s\S]*?createAudioControls,[\s\S]*?closeAudioMenu[\s\S]*?\};/);
   assert.match(hud, /for \(const \[name, method\] of Object\.entries\(methods\)\)\s*\{\s*scene\[name\] = method\.bind\(scene\);/);
   assert.doesNotMatch(hud, /scene\[method\.name\]/);
   assert.match(hud, /scene\.createAudioControls\(\)/);

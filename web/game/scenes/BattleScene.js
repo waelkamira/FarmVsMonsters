@@ -274,13 +274,13 @@ async function applyStudioBattleHudLayout(scene, overrideLayout = null) {
 
     if (applyVersion !== scene.studioHudLayoutApplyVersion) return;
     const direct = {
-      energy: [scene.energyBank],
-      score: [scene.hudCounterFrames?.[0], scene.hudCounterHighlights?.[0], scene.hudLabelTexts?.[0], scene.hudValueTexts?.[0]],
-      health: [scene.hudCounterFrames?.[1], scene.hudCounterHighlights?.[1], scene.hudLabelTexts?.[1], scene.hudValueTexts?.[1]],
-      "stage-progress": [scene.hudCounterFrames?.[2], scene.hudCounterHighlights?.[2], scene.hudLabelTexts?.[2], scene.hudValueTexts?.[2]],
-      defeated: [scene.hudCounterFrames?.[3], scene.hudCounterHighlights?.[3], scene.hudLabelTexts?.[3], scene.hudValueTexts?.[3]],
-      wave: [scene.waveProgressFrame, scene.waveProgressTrack, scene.waveProgressFill, scene.waveProgressMarker, scene.waveProgressLabel],
-      "monster-count": [scene.waveIcon, scene.waveBadge, scene.waveNumberLabel, scene.waveText],
+      energy: [scene.energyValueText],
+      score: [scene.hudValueTexts?.[0]],
+      health: [scene.hudValueTexts?.[1]],
+      "stage-progress": [scene.hudValueTexts?.[2]],
+      defeated: [scene.hudValueTexts?.[3]],
+      wave: [scene.waveProgressLabel],
+      "monster-count": [scene.waveText],
       instruction: [scene.battleInstructionHint], message: [scene.messageText],
       farmer: [scene.caveman], menu: [scene.battleMenuControl], audio: []
     };
@@ -299,10 +299,6 @@ async function applyStudioBattleHudLayout(scene, overrideLayout = null) {
         if (card?.active) targets = [card];
       }
       if (element.id === "custom-image" || element.id.startsWith("custom-image-")) {
-        if (typeof element.asset !== "string" || !element.asset) {
-          missingElements.push({ id: element.id, reason: "Custom image has no uploaded artwork; no placeholder is rendered." });
-          continue;
-        }
         let imageElement = scene[element.id];
         if (!imageElement?.active) {
           imageElement = scene.add.container(element.x, element.y).setDepth(90).setSize(element.width, element.height);
@@ -317,19 +313,19 @@ async function applyStudioBattleHudLayout(scene, overrideLayout = null) {
         let button = scene[element.id];
         if (!button?.active) {
           button = scene.add.container(element.x, element.y).setDepth(90);
-          const face = scene.add.rectangle(0, 0, element.width, element.height, 0x24583b, 0.94).setStrokeStyle(2, 0xe7d28c, 1);
-          const label = scene.add.text(0, 0, element.label || "زر جديد", { fontFamily: "Arial", fontSize: "14px", color: "#fff5d5", align: "center", wordWrap: { width: element.width - 12 } }).setOrigin(0.5);
-          const hit = scene.add.zone(0, 0, element.width, element.height).setSize(element.width, element.height).setInteractive({ useHandCursor: true });
-          button.add([face, label, hit]);
-          button.setData("studioFace", face).setData("studioLabel", label).setData("studioHit", hit);
+          const hit = scene.add.zone(0, 0, element.width, element.height)
+            .setSize(element.width, element.height)
+            .setInteractive({ useHandCursor: true });
+          button.add(hit);
+          button.setData("studioHit", hit);
           scene[element.id] = button;
         }
         targets = [button];
-        const face = button.getData("studioFace");
-        face?.setSize(element.width, element.height);
         const hit = button.getData("studioHit");
-        hit?.removeAllListeners("pointerdown").removeInteractive().setSize(element.width, element.height).setInteractive({ useHandCursor: true }).on("pointerdown", () => invoke[element.action]?.());
-        button.getData("studioLabel")?.setText(element.label || "زر جديد").setWordWrapWidth(Math.max(20, element.width - 12));
+        hit?.removeAllListeners("pointerdown").removeInteractive()
+          .setSize(element.width, element.height)
+          .setInteractive({ useHandCursor: true })
+          .on("pointerdown", () => invoke[element.action]?.());
       }
       if (!targets.length) {
         missingElements.push({ id: element.id, reason: "No live Phaser object matched this HUD element." });
@@ -358,180 +354,17 @@ async function applyStudioBattleHudLayout(scene, overrideLayout = null) {
         }
         const originalPosition = baseline.targets[targetIndex];
         
-        if (!element.asset) {
-          targets.forEach((candidate) => {
-            const visibility = candidate.getData("studioArtworkVisibility");
-            if (!visibility) return;
-            candidate.setVisible(visibility.visible).setAlpha(visibility.alpha);
-            candidate.setData("studioArtworkVisibility", null);
-          });
-          const originalArtwork = target.getData("studioOriginalArtworkState");
-          if (originalArtwork) {
-            target.getData("studioArtwork")?.destroy?.();
-            target.setData("studioArtwork", null).setData("studioArtworkSource", "").setData("studioArtworkIsOverlay", false);
-            if (Array.isArray(originalArtwork.children)) {
-              originalArtwork.children.forEach(({ child, visible, alpha }) => {
-                if (child?.active) child.setVisible(visible).setAlpha(alpha);
-              });
-            } else if (originalArtwork.textureKey && target.setTexture) {
-              target.setTexture(originalArtwork.textureKey, originalArtwork.frame);
-              target.setVisible(originalArtwork.visible !== false).setAlpha(originalArtwork.alpha ?? 1);
-            } else if (originalArtwork.visible != null) {
-              target.setVisible(originalArtwork.visible).setAlpha(originalArtwork.alpha ?? 1);
-            }
-            target.setData("studioOriginalArtworkState", null);
-          }
-          if (new URLSearchParams(window.location.search).get("studioHudEditor") === "1" && window.parent !== window) {
-            window.parent.postMessage({
-              type: "farm-studio-battle-hud-artwork-restored",
-              stage: scene.stageNumber,
-              elementId: element.id
-            }, window.location.origin);
-          }
-        }
         target.setPosition(element.x + (originalPosition.x - baseline.centerX), element.y + (originalPosition.y - baseline.centerY));
         const emptyEditorStatusMessage = scene.isStudioHudEditorPreview &&
           (element.id === "message" && !String(target.text || "").trim() || element.id === "instruction");
-        target.setVisible(element.visible !== false && !emptyEditorStatusMessage).setAlpha(Number.isFinite(element.opacity) ? element.opacity : 1);
+        target.setVisible(element.visible !== false && !emptyEditorStatusMessage);
         target.setRotation((Number(element.rotation) || 0) * Math.PI / 180);
         target.setDepth(50 + (Number(element.z) || 0));
-        const externalArtwork = target.getData("studioArtwork");
-        if (target.getData("studioArtworkIsOverlay") && externalArtwork?.active) {
-          externalArtwork
-            .setPosition(target.x, target.y)
-            .setDisplaySize(element.width, element.height)
-            .setRotation((Number(element.rotation) || 0) * Math.PI / 180)
-            .setAlpha(Number.isFinite(element.opacity) ? element.opacity : 1)
-            .setVisible(element.visible !== false)
-            .setDepth(49.5 + (Number(element.z) || 0));
-        }
         if (target.setDisplaySize && element.id === "battlefield") target.setDisplaySize(element.width, element.height);
-        else if (target.setScale && !element.id.startsWith("custom-button-") && element.id !== "custom-image" && !element.id.startsWith("custom-image-")) {
+        else if (target.setScale && target.type !== "Text" && !element.id.startsWith("custom-button-") && element.id !== "custom-image" && !element.id.startsWith("custom-image-")) {
           target.setScale(originalPosition.scaleX * scaleX, originalPosition.scaleY * scaleY);
         }
       });
-      if (typeof element.asset === "string" && (element.asset.startsWith("data:image/") || element.asset.startsWith("/assets/") || element.asset.startsWith("/api/studio/battle-hud?asset="))) {
-        const target = targets[0];
-        // Give every distinct uploaded image its own texture key. Reusing an element-only
-        // key makes Phaser keep displaying the first upload when that element is replaced.
-        let assetHash = 2166136261;
-        for (let index = 0; index < element.asset.length; index += 1) {
-          assetHash ^= element.asset.charCodeAt(index);
-          assetHash = Math.imul(assetHash, 16777619);
-        }
-        const key = "studio-battle-hud-" + scene.stageNumber + "-" + element.id + "-" + (assetHash >>> 0).toString(36);
-        target.setData("studioArtworkSource", element.asset);
-        if (!target.getData("studioOriginalArtworkState")) {
-          const originalArtwork = target.type === "Container"
-            ? { children: (target.list || []).map(child => ({ child, visible: child.visible, alpha: child.alpha })) }
-            : {
-              textureKey: target.texture?.key,
-              frame: target.frame?.name,
-              visible: target.visible,
-              alpha: target.alpha
-            };
-          target.setData("studioOriginalArtworkState", originalArtwork);
-        }
-        const applyTexture = () => {
-          if (target.getData("studioArtworkSource") !== element.asset || !scene.textures.exists(key)) return;
-          if (target.type === "Container") {
-            target.getData("studioArtwork")?.destroy?.();
-            const custom = element.id.startsWith("custom-button-");
-            if (custom) {
-              // Replace only the button face. Keep the live label above the
-              // uploaded artwork and retain the existing interactive hit zone.
-              target.getData("studioFace")?.setVisible(false);
-            } else if (element.id.startsWith("plant-card-")) {
-              const plantArtwork = target.getData("plantArtwork");
-              plantArtwork?.setVisible(false);
-              // Keep artwork dimensions in the card's original local space;
-              // the card container scale below applies the editor resize once.
-              const image = scene.add.image(0, 0, key).setDisplaySize(72, 70);
-              const artworkIndex = plantArtwork ? target.list.indexOf(plantArtwork) + 1 : 1;
-              target.addAt(image, Math.max(0, artworkIndex));
-              target.setData("studioArtwork", image);
-              if (new URLSearchParams(window.location.search).get("studioHudEditor") === "1" && window.parent !== window) {
-                window.parent.postMessage({
-                  type: "farm-studio-battle-hud-artwork-applied",
-                  stage: scene.stageNumber,
-                  elementId: element.id,
-                  textureKey: key
-                }, window.location.origin);
-              }
-              return;
-            } else {
-              for (const child of [...(target.list || [])]) {
-                if (child === target.getData("studioHit") || child.type === "Zone" ||
-                    child.type === "Text" || child === scene.energyValueText) continue;
-                if (child.input) child.setAlpha(0);
-                else child.setVisible(false);
-              }
-            }
-            // The parent container is resized through scaleX/scaleY above.
-            // Keep the child artwork in the container's original local size so
-            // the editor resize is applied exactly once.
-            const image = scene.add.image(0, 0, key)
-              .setDisplaySize(baseline.width, baseline.height);
-            target.addAt(image, 0);
-            target.setData("studioArtwork", image);
-          } else if (target.setTexture) {
-            target.setTexture(key).setDisplaySize(element.width, element.height);
-          } else {
-            // Rectangles and other non-text display objects cannot accept a
-            // texture directly. Replace their visual layer with a Phaser image
-            // while keeping the separate live text and input targets intact.
-            target.getData("studioArtwork")?.destroy?.();
-            const image = scene.add.image(target.x, target.y, key)
-              .setDisplaySize(element.width, element.height)
-              .setDepth(49.5 + (Number(element.z) || 0));
-            targets.forEach((candidate) => {
-              if (candidate.type === "Text" || candidate.type === "Zone") return;
-              if (!candidate.getData("studioArtworkVisibility")) {
-                candidate.setData("studioArtworkVisibility", {
-                  visible: candidate.visible,
-                  alpha: candidate.alpha
-                });
-              }
-              candidate.setVisible(false);
-            });
-            target.setData("studioArtwork", image).setData("studioArtworkIsOverlay", true);
-          }
-          if (new URLSearchParams(window.location.search).get("studioHudEditor") === "1" && window.parent !== window) {
-            window.parent.postMessage({
-              type: "farm-studio-battle-hud-artwork-applied",
-              stage: scene.stageNumber,
-              elementId: element.id,
-              textureKey: key
-            }, window.location.origin);
-          }
-        };
-        if (scene.textures.exists(key)) applyTexture();
-        else {
-          // Decode every uploaded image through the same browser Image path.
-          // Phaser's addBase64 queue can outlive rapid edits and race later uploads.
-          const image = new Image();
-          image.onload = () => {
-            if (!scene.sys?.isActive() || target.getData("studioArtworkSource") !== element.asset) return;
-            if (!scene.textures.exists(key)) scene.textures.addImage(key, image);
-            applyTexture();
-          };
-          image.onerror = () => {
-            if (target.getData("studioArtworkSource") !== element.asset) return;
-            const message = "Uploaded HUD image failed to decode for element " + element.id + " in stage " + scene.stageNumber + ".";
-            console.error("[BattleHUD] " + message);
-            if (new URLSearchParams(window.location.search).get("studioHudEditor") === "1" && window.parent !== window) {
-              window.parent.postMessage({
-                type: "farm-studio-battle-scene-error",
-                stage: scene.stageNumber,
-                phase: "asset-load",
-                elementId: element.id,
-                message
-              }, window.location.origin);
-            }
-          };
-          image.src = element.asset;
-        }
-      }
       const targetBounds = targets.map(target => target.getBounds?.()).filter(Boolean);
       if (targetBounds.length) {
         const left = Math.min(...targetBounds.map(bounds => bounds.left));
@@ -559,7 +392,6 @@ async function applyStudioBattleHudLayout(scene, overrideLayout = null) {
           targetTypes: targets.map(target => target.type || target.constructor?.name || "PhaserObject"),
           liveValue: liveValues[element.id] == null ? "" : String(liveValues[element.id]),
           plantId: element.plantId || "",
-          plantName: primaryTarget?.getData?.("plantName")?.text || "",
           plantCost: primaryTarget?.getData?.("plantCost")?.text || "",
           plantTextureKey: plantArtwork?.texture?.key || "",
           plantArtworkVisible: Boolean(plantArtwork?.visible)
@@ -643,22 +475,9 @@ export default class BattleScene extends Scene {
       this.assetManager = null;
     });
     this.load.image("farm-battlefield", "/assets/backgrounds/farm-battlefield-clean.svg");
-    this.load.image("seed-card", "/assets/items/ui/ui-seed-card.png");
+    // Collection screens still use the locked-card artwork; it is not part of the battle HUD.
     this.load.image("seed-card-locked", "/assets/items/ui/ui-seed-card-locked.png");
     this.load.image("inventory-wood-frame", "/assets/items/ui/ui-inventory-wood-fram.png");
-    // Energy is a generic resource, independent of plant content.
-    this.load.image("hud-wave-frame", "/assets/items/ui/Wooden attack-wave progress bar frame.png");
-    this.load.image("hud-wave-fill", "/assets/items/ui/Golden-orange progress fill segment.png");
-    this.load.image("hud-wave-marker", "/assets/items/ui/Small wave progress marker.png");
-    this.load.image("hud-wave-icon", "/assets/items/ui/Cute monster-wave indicator icon.png");
-    this.load.image("hud-wave-badge", "/assets/items/ui/Empty wooden wave-number badge.png");
-    this.load.image("hud-pause-button", "/assets/items/ui/Round wooden pause button with pause symbol.png");
-    this.load.image("hud-settings-button", "/assets/items/ui/Round wooden settings button with golden gear.png");
-    this.load.image("hud-speed-button", "/assets/items/ui/Round wooden speed button with fast-forward symbol.png");
-    this.load.image("hud-health-icon", "/assets/items/ui/Cute farm-house health icon.png");
-    this.load.image("battle-hud-card-ready", "/assets/battle-hud/plant-card-ready.svg");
-    this.load.image("battle-hud-card-selected", "/assets/battle-hud/plant-card-selected.svg");
-    this.load.image("battle-hud-card-locked", "/assets/battle-hud/plant-card-locked.svg");
     this.load.spritesheet("gold-coin", "/assets/items/currency/gold-coin.png", { frameWidth: 170, frameHeight: 170 });
     // Farmer sheets are queued after the stage roster is loaded so a stage can
     // replace the default farmer with its selected Studio farmer asset.
@@ -1859,96 +1678,46 @@ export default class BattleScene extends Scene {
   }
 
   createHud() {
-    // All battle information shares one aligned top row. Plant selection cards
-    // are intentionally created separately and retain their existing layout.
+    // HUD artwork is intentionally absent. A stage-specific decorative image
+    // will be supplied separately; live gameplay values remain plain text.
     const barY = 30;
-    // Live counters keep their individual green-glass frames; no enclosing brown rail.
-    const glass = (x, width) => {
-      const frame = this.add.rectangle(x, barY, width, 42, 0x24583b, 0.78)
-        .setStrokeStyle(1.4, 0xdaf4d6, 0.72).setDepth(42);
-      const highlight = this.add.rectangle(x, barY - 12, width - 8, 14, 0xffffff, 0.07).setDepth(43);
-      return { frame, highlight };
-    };
-
-    this.energyBank = this.add.container(82, barY).setDepth(44);
-    const energyFrame = this.add.rectangle(0, 0, 124, 42, 0x24583b, 0.78)
-      .setStrokeStyle(1.4, 0xdaf4d6, 0.72);
-    const energyIcon = this.add.text(-35, 0, "⚡", {
-      fontFamily: "Arial", fontSize: "21px", color: "#fff2a8", fontStyle: "bold"
-    }).setOrigin(0.5);
-    this.energyValueText = this.add.text(22, 0, String(this.energy), {
-      fontFamily: "Arial", fontSize: "18px", color: "#fff2a8", fontStyle: "bold",
-      stroke: "#17442d", strokeThickness: 2, resolution: 2
-    }).setOrigin(0.5);
-    this.energyBank.add([energyFrame, energyIcon, this.energyValueText]);
-
+    this.energyValueText = this.add.text(82, barY, String(this.energy), {
+      fontFamily: "Arial", fontSize: "18px", color: "#ffffff", fontStyle: "bold",
+      resolution: 2, align: "center"
+    }).setOrigin(0.5).setDepth(44);
     const counters = [
-      { x: 170, width: 88 },
-      { x: 266, width: 88 },
-      { x: 362, width: 88 },
-      { x: 458, width: 96 },
+      { x: 214, width: 88 }, { x: 310, width: 88 },
+      { x: 406, width: 88 }, { x: 510, width: 96 }
     ];
     this.hudCounterFrames = [];
     this.hudCounterHighlights = [];
-    this.hudLabelTexts = counters.map((counter) => {
-      const frame = glass(counter.x + counter.width / 2, counter.width);
-      this.hudCounterFrames.push(frame.frame);
-      this.hudCounterHighlights.push(frame.highlight);
-      return this.add.text(counter.x + counter.width / 2, barY - 9, "", {
-        fontFamily: "Arial", fontSize: "8px", color: "#e5f6df", fontStyle: "bold",
-        stroke: "#17442d", strokeThickness: 1.5, resolution: 2, align: "center"
-      }).setOrigin(0.5).setDepth(44);
-    });
-    this.hudValueTexts = counters.map((counter) =>
-      this.add.text(counter.x + counter.width / 2, barY + 9, "0", {
-        fontFamily: "Arial", fontSize: "12px", color: "#fff4c8", fontStyle: "bold",
-        stroke: "#17442d", strokeThickness: 2, resolution: 2, align: "center"
-      }).setOrigin(0.5).setDepth(44)
-    );
-
-    this.waveProgressFrame = this.add.image(680, barY, "hud-wave-frame")
-      .setDisplaySize(170, 38).setDepth(42);
-    this.waveProgressTrack = this.add.rectangle(680, barY, 130, 9, 0x173b29, 0.72)
-      .setStrokeStyle(1, 0xc8e8c5, 0.78).setDepth(43);
-    this.waveProgressFill = this.add.image(615, barY, "hud-wave-fill")
-      .setOrigin(0, 0.5).setDisplaySize(2, 8).setDepth(44);
-    this.waveProgressMarker = this.add.image(615, barY, "hud-wave-marker")
-      .setDisplaySize(15, 15).setDepth(45);
+    this.hudLabelTexts = [];
+    this.hudValueTexts = counters.map(counter => this.add.text(counter.x, barY, "0", {
+      fontFamily: "Arial", fontSize: "14px", color: "#ffffff", fontStyle: "bold",
+      resolution: 2, align: "center"
+    }).setOrigin(0.5).setDepth(44));
+    this.waveProgressFrame = null;
+    this.waveProgressTrack = null;
+    this.waveProgressFill = null;
+    this.waveProgressMarker = null;
     this.waveProgressLabel = this.add.text(680, barY, "0/2", {
-      fontFamily: "Arial", fontSize: "10px", color: "#fff4c8", fontStyle: "bold",
-      stroke: "#17442d", strokeThickness: 2, resolution: 2
+      fontFamily: "Arial", fontSize: "14px", color: "#ffffff", fontStyle: "bold", resolution: 2
     }).setOrigin(0.5).setDepth(46);
-
-    this.waveIcon = this.add.image(845, barY, "hud-wave-icon")
-      .setDisplaySize(26, 26).setDepth(44);
-    this.waveBadge = this.add.image(890, barY, "hud-wave-badge")
-      .setDisplaySize(58, 38).setDepth(43);
-    this.waveNumberLabel = this.add.text(890, barY - 8, "", {
-      fontFamily: "Arial", fontSize: "8px", color: "#fff4c8", fontStyle: "bold",
-      stroke: "#17442d", strokeThickness: 1.5, resolution: 2, align: "center"
+    this.waveIcon = null;
+    this.waveBadge = null;
+    this.waveNumberLabel = null;
+    this.waveText = this.add.text(890, barY, "1/5", {
+      fontFamily: "Arial", fontSize: "14px", color: "#ffffff", fontStyle: "bold",
+      resolution: 2, align: "center"
     }).setOrigin(0.5).setDepth(45);
-    this.waveText = this.add.text(890, barY + 8, "1/5", {
-      fontFamily: "Arial", fontSize: "12px", color: "#fff4c8", fontStyle: "bold",
-      stroke: "#17442d", strokeThickness: 2, resolution: 2, align: "center"
-    }).setOrigin(0.5).setDepth(45);
-
-        // Short PvZ-style announcement banner. It is reused between waves instead
-    // of allocating new display objects every time a wave begins.
     this.waveBanner = this.add.container(560, 150).setDepth(52).setAlpha(0).setVisible(false);
-    const bannerFrame = this.add.rectangle(0, 0, 430, 82, 0x3c2818, 0.96)
-      .setStrokeStyle(4, 0xe2b968, 1);
-    const bannerInset = this.add.rectangle(0, 0, 416, 68, 0x76502d, 1)
-      .setStrokeStyle(2, 0xf3d59a, 0.9);
     this.waveBannerTitle = this.add.text(0, -13, "WAVE 1", {
-      fontFamily: "Arial", fontSize: "25px", color: "#fff4c8", fontStyle: "bold",
-      stroke: "#392719", strokeThickness: 5, resolution: 2
+      fontFamily: "Arial", fontSize: "25px", color: "#ffffff", fontStyle: "bold", resolution: 2
     }).setOrigin(0.5);
     this.waveBannerSubtitle = this.add.text(0, 19, "GET READY!", {
-      fontFamily: "Arial", fontSize: "13px", color: "#ffffff", fontStyle: "bold",
-      stroke: "#392719", strokeThickness: 3, resolution: 2
+      fontFamily: "Arial", fontSize: "13px", color: "#ffffff", fontStyle: "bold", resolution: 2
     }).setOrigin(0.5);
-    this.waveBanner.add([bannerFrame, bannerInset, this.waveBannerTitle, this.waveBannerSubtitle]);
-
+    this.waveBanner.add([this.waveBannerTitle, this.waveBannerSubtitle]);
     // Build the seed bank from the player's pre-battle loadout.
     const plantOptions = [];
     for (const studioPlant of this.studioPlants || []) {
@@ -2049,11 +1818,8 @@ export default class BattleScene extends Scene {
     }
 
     this.messageText = this.add.text(560, 574, "", {
-      fontFamily: "Arial", fontSize: "18px", color: "#fffbe8", fontStyle: "bold",
-      backgroundColor: "rgba(28,78,42,0.88)", padding: { x: 22, y: 11 }, align: "center",
-      wordWrap: { width: 620, useAdvancedWrap: true },
-      stroke: "#173f2b", strokeThickness: 3, resolution: 2,
-      shadow: { offsetX: 0, offsetY: 3, color: "#102d1c", blur: 7, fill: true }
+      fontFamily: "Arial", fontSize: "18px", color: "#ffffff", fontStyle: "bold",
+      align: "center", wordWrap: { width: 620, useAdvancedWrap: true }, resolution: 2
     }).setOrigin(0.5, 1).setDepth(52);
     const instructionLocale = document.documentElement.lang === "ar" || document.documentElement.lang === "en"
       ? document.documentElement.lang
@@ -2065,9 +1831,8 @@ export default class BattleScene extends Scene {
         ? "١ اختر بطاقة نبتة  •  ٢ اختر خلية فارغة  •  ٣ اجمع الطاقة  •  ٤ احمِ المزرعة"
         : "1 Choose a plant  •  2 Select an empty cell  •  3 Collect energy  •  4 Defend the farm",
       {
-        fontFamily: "Arial", fontSize: "12px", color: "#f5ffe8", fontStyle: "bold",
-        backgroundColor: "rgba(25,70,38,0.82)", padding: { x: 16, y: 7 },
-        stroke: "#173f2b", strokeThickness: 2, resolution: 2, align: "center"
+        fontFamily: "Arial", fontSize: "12px", color: "#ffffff", fontStyle: "bold",
+        resolution: 2, align: "center"
       }
     ).setOrigin(0.5).setDepth(52);
     if (this.isStudioHudEditorPreview) {
@@ -2126,19 +1891,6 @@ export default class BattleScene extends Scene {
 
   createPlantCard(x, title, costLabel, type, drawIcon, imageKey = null, y = 619, locked = false) {
     const card = this.add.container(x, y).setDepth(45);
-    const cardFrameKey = locked ? "battle-hud-card-locked" : "battle-hud-card-ready";
-    let cardGlass;
-    if (this.textures.exists(cardFrameKey)) {
-      cardGlass = this.add.image(0, 0, cardFrameKey).setDisplaySize(82, 100);
-    } else {
-      cardGlass = this.add.graphics();
-      cardGlass.fillStyle(0x9fe0a2, 0.28); cardGlass.fillRoundedRect(-41, -43, 82, 86, 10);
-      cardGlass.fillStyle(0xffffff, 0.24); cardGlass.fillRoundedRect(-39, -41, 78, 35, 8);
-      cardGlass.fillStyle(0x286b43, 0.12); cardGlass.fillRoundedRect(-39, -4, 78, 43, 8);
-      cardGlass.lineStyle(1.5, 0xffffff, 0.9); cardGlass.strokeRoundedRect(-41, -43, 82, 86, 10);
-      cardGlass.lineStyle(1, 0x286b43, 0.3); cardGlass.strokeRoundedRect(-38, -40, 76, 80, 8);
-    }
-    card.setData("frameArtwork", cardGlass);
     let icon;
     if (imageKey && this.textures.exists(imageKey)) {
       const studioPlant = this.studioPlantsByType?.[type];
@@ -2169,35 +1921,19 @@ export default class BattleScene extends Scene {
       icon = this.add.graphics();
       if (drawIcon) drawIcon(icon);
     }
-    // Keep the mushroom cost in its own compact badge below the artwork.
-    // This prevents the icon from covering plant details near the bottom of
-    // imported Atlas frames and makes the cost easy to scan across the row.
-    const costBadge = this.add.graphics();
-    costBadge.fillStyle(0x173f2b, 0.94);
-    costBadge.fillRoundedRect(-27, 42, 54, 21, 10);
-    costBadge.lineStyle(1, 0xffe6a1, 0.95);
-    costBadge.strokeRoundedRect(-27, 42, 54, 21, 10);
-    costBadge.lineStyle(1, 0xffffff, 0.28);
-    costBadge.strokeRoundedRect(-25, 44, 50, 17, 8);
-    const cost = this.add.text(0, 52.5, locked ? "🔒" : "🍄 " + costLabel, {
-      fontFamily: "Arial", fontSize: "12px", color: "#fff7d6", fontStyle: "bold",
-      stroke: "#173f2b", strokeThickness: 2, resolution: 2, align: "center"
+    const cost = this.add.text(0, 52.5, locked ? "—" : String(costLabel), {
+      fontFamily: "Arial", fontSize: "13px", color: "#ffffff", fontStyle: "bold",
+      resolution: 2, align: "center"
     }).setOrigin(0.5);
-    const cooldownOverlay = this.add.rectangle(0, -1, 78, 84, 0x1a160f, 0.72).setVisible(false);
-    const cooldownLabel = this.add.text(0, -1, "", { fontFamily: "Arial", fontSize: "22px", color: "#fff4d6", fontStyle: "bold", stroke: "#382312", strokeThickness: 4, resolution: 2 }).setOrigin(0.5).setVisible(false);
-    card.setData("cooldownOverlay", cooldownOverlay); card.setData("cooldownLabel", cooldownLabel);
-    const panel = this.add.rectangle(0, 0, 84, 108, 0xffffff, 0).setInteractive({ useHandCursor: true });
-    panel.setData("cooldownOverlay", cooldownOverlay); panel.setData("cooldownLabel", cooldownLabel);
-    const plantName = this.add.text(0, -42, String(title || type), {
-      fontFamily: "Arial", fontSize: "8px", color: "#fff8dc", fontStyle: "bold",
-      backgroundColor: "rgba(23,63,43,0.88)", padding: { x: 3, y: 1 },
-      stroke: "#173f2b", strokeThickness: 1, resolution: 2, align: "center", fixedWidth: 74
-    }).setOrigin(0.5);
-    card.add([cardGlass, panel, icon, costBadge, cost, plantName, cooldownOverlay, cooldownLabel]);
-    card.setData("plantArtwork", icon).setData("plantName", plantName).setData("plantCost", cost);
-    if (locked) card.setAlpha(0.78);
-    panel.on("pointerover", () => { card.setScale(1.04); });
-    panel.on("pointerout", () => { card.setScale(1); });
+    const cooldownLabel = this.add.text(0, 0, "", {
+      fontFamily: "Arial", fontSize: "22px", color: "#ffffff", fontStyle: "bold", resolution: 2
+    }).setOrigin(0.5).setVisible(false);
+    card.setData("cooldownLabel", cooldownLabel);
+    const panel = this.add.zone(0, 0, 84, 108).setInteractive({ useHandCursor: true });
+    panel.setData("cooldownLabel", cooldownLabel);
+    card.add([panel, icon, cost, cooldownLabel]);
+    card.setData("plantArtwork", icon).setData("plantCost", cost);
+    
     panel.on("pointerdown", () => {
       if (this.gameOver) return;
       if (locked) { this.setMessage(title + " is coming soon. Its combat ability is not ready yet."); return; }
@@ -2205,10 +1941,7 @@ export default class BattleScene extends Scene {
       this.selectedPlant = type;
       Object.entries(this.plantCardsByType || {}).forEach(([plantType, plantCard]) => {
         const selected = plantType === type;
-        plantCard.setAlpha(selected ? 1 : 0.92);
-        const frame = plantCard.getData("frameArtwork");
-        const frameKey = selected ? "battle-hud-card-selected" : "battle-hud-card-ready";
-        if (frame?.active && typeof frame.setTexture === "function" && this.textures.exists(frameKey)) frame.setTexture(frameKey);
+        plantCard.setAlpha(1);
       });
       this.setMessage((this.studioPlantsByType?.[type]?.name || "Plant") + " selected."); this.refreshHud();
     });
@@ -3527,10 +3260,7 @@ export default class BattleScene extends Scene {
     if (this.gameOver || this.isPaused || !this.scene.isActive()) return;
     this.isPaused = true;
     this.pauseGameAudio();
-    this.scene.launch("PauseScene");
-    const pauseScene = this.scene.get("PauseScene");
-    pauseScene.menuMode = "settings";
-    pauseScene.drawCurrentMenu();
+    this.scene.launch("PauseScene", { menuMode: "settings" });
     this.scene.pause();
   }
 
@@ -3678,8 +3408,6 @@ export default class BattleScene extends Scene {
         };
     this.waveBannerTitle.setText(title);
     this.waveBannerSubtitle.setText(subtitles[wave] || (locale === "ar" ? "استعدوا للدفاع!" : "PREPARE YOUR DEFENCE!"));
-    const frame = this.waveBanner.list?.[0];
-    if (frame?.setFillStyle) frame.setFillStyle(majorWave ? 0x713322 : 0x3c2818, 0.97);
     this.tweens.killTweensOf(this.waveBanner);
     this.waveBanner.setVisible(true).setAlpha(0).setScale(0.82);
     this.tweens.add({
@@ -8152,23 +7880,14 @@ export default class BattleScene extends Scene {
     if (this.energyValueText) this.energyValueText.setText(String(this.energy));
     if (this.hudLabelTexts) this.hudLabelTexts.forEach((text, index) => text.setText(labels[index]));
     if (this.hudValueTexts) this.hudValueTexts.forEach((text, index) => text.setText(values[index]));
-    if (this.waveNumberLabel) this.waveNumberLabel.setText(locale === "ar" ? "الموجة" : "WAVE");
     if (this.waveText) this.waveText.setText(Math.min(this.wave, this.totalWaves) + "/" + this.totalWaves);
-    if (this.waveProgressFill && this.waveProgressTrack) {
-      // Progress reflects defeated enemies, not merely how many have spawned.
+    if (this.waveProgressLabel) {
       const defeated = Math.min(this.waveDefeatedMonsters || 0, this.waveSize);
-      const progress = this.waveSize > 0 ? PhaserMath.Clamp(defeated / this.waveSize, 0, 1) : 0;
-      const trackWidth = 130;
-      const fillWidth = Math.max(2, trackWidth * progress);
-      this.waveProgressFill.setDisplaySize(fillWidth, 10);
-      this.waveProgressMarker?.setX(615 + trackWidth * progress);
-      this.waveProgressLabel?.setText(formatBattleWaveProgress(this.wave, defeated, this.waveSize, window.localStorage.getItem("farmVsMonsters.language") || "en"));
+      this.waveProgressLabel.setText(formatBattleWaveProgress(this.wave, defeated, this.waveSize, window.localStorage.getItem("farmVsMonsters.language") || "en"));
     }
     for (const [type, panel] of Object.entries(this.plantCardsByType || {})) {
       const remaining = this.getSeedPacketCooldownRemaining(type);
-      const overlay = panel.getData("cooldownOverlay");
       const label = panel.getData("cooldownLabel");
-      if (overlay?.active) overlay.setVisible(remaining > 0);
       if (label?.active) {
         label.setVisible(remaining > 0);
         if (remaining > 0) label.setText(String(Math.ceil(remaining / 1000)));

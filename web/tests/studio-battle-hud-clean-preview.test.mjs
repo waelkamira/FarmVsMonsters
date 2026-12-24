@@ -19,8 +19,11 @@ test("clean preview opens and closes the real settings and audio controls inside
  const script=readFileSync(new URL("../scripts/test-battle-hud-live-preview.mjs",import.meta.url),"utf8");
  assert.match(script,/actual settings menu must open inside the editor/);
  assert.match(script,/actual settings menu must close again inside the editor/);
- assert.match(script,/actual audio controls must open inside the editor/);
- assert.match(script,/actual audio controls must close again inside the editor/);
+ assert.match(script,/real pause\/settings scene must open inside the editor preview/);
+ assert.match(script,/audio settings must expose working volume controls/);
+ assert.match(script,/real audio settings must change the temporary music volume in Studio playtest/);
+ assert.match(script,/audio settings BACK control must return to the pause menu/);
+ assert.match(script,/real pause menu RESUME control must return to the live battle/);
 });
 
 test("stage switching validates both the unconfigured state and return to the real configured stage",()=>{
@@ -53,13 +56,13 @@ test("browser network regression ignores only aborted Phaser iframe navigations 
 test("returning to a configured stage waits for every real plant texture before accepting the preview",()=>{
  const script=readFileSync(new URL("../scripts/test-battle-hud-live-preview.mjs",import.meta.url),"utf8");
  assert.match(script,/cards\.length === 4 && cards\.every\(card => card\.plantTextureKey && card\.plantArtworkVisible\)/);
- assert.match(script,/complete visible plant artwork, names, and costs/);
+ assert.match(script,/visible plant artwork and costs without card-name labels/);
 });
 
-test("stage round-trip validates real farmer, plant art, plant labels, and live HUD values",()=>{
+test("stage round-trip validates real farmer, plant art, plant artwork, and live HUD values",()=>{
  const script=readFileSync(new URL("../scripts/test-battle-hud-live-preview.mjs",import.meta.url),"utf8");
  assert.match(script,/real farmer sprite/);
- assert.match(script,/complete visible plant artwork, names, and costs/);
+ assert.match(script,/visible plant artwork and costs without card-name labels/);
  assert.match(script,/all live HUD counter labels and values/);
 });
 
