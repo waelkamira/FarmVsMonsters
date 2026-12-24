@@ -253,10 +253,8 @@ test("stage background HTTP, response, decode and fetch failures are reported to
 });
 
 test("HUD editor preview suppresses transient battle prompts without hiding live counters", () => {
-  assert.ok(battle.includes('if (this.isStudioHudEditorPreview) {\n      this.messageText?.setText("");
-      this.waveBanner?.setVisible(false);'));
+  assert.match(battle, /if \\(this\\.isStudioHudEditorPreview\\) \\{\\s*this\\.messageText\\?\\.setText\\(\"\"\\);\\s*this\\.waveBanner\\?\\.setVisible\\(false\\);/);
 });
-
 
 test("the empty status message panel is hidden by default in the live HUD preview", () => {
   assert.match(editor, /visible:id!=="message"/);
