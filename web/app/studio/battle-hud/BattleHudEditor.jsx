@@ -77,7 +77,7 @@ export default function BattleHudEditor(){
    setHeadSha(layoutPayload?.headSha||draft?.headSha||null);
    const remoteLayouts=layoutPayload?.layouts&&typeof layoutPayload.layouts==="object"?layoutPayload.layouts:{};
    const nextBaseLayouts=draft?.baseLayouts&&typeof draft.baseLayouts==="object"?{...draft.baseLayouts}:draft?{}:{...remoteLayouts};
-   if(!draftChangedStages.includes(String(n))&&!Object.prototype.hasOwnProperty.call(nextBaseLayouts,String(n)))nextBaseLayouts[String(n)]=remoteLayout||null;
+   if(!draftChangedStages.includes(String(n))&&!Object.prototype.hasOwnProperty.call(nextBaseLayouts,String(n)))nextBaseLayouts[String(n)]=remoteLayouts[String(n)]??null;
    setBaseLayouts(nextBaseLayouts);
    const mergedLayoutsRaw=layoutPayload?.layouts&&typeof layoutPayload.layouts==="object"?{...layoutPayload.layouts,...Object.fromEntries(draftChangedStages.filter(key=>draft?.layouts?.[key]).map(key=>[key,draft.layouts[key]]))}:(draft?.layouts||{[String(n)]:layout});
    const mergedLayouts=Object.fromEntries(Object.entries(mergedLayoutsRaw).map(([key,value])=>[key,{...value,elements:(value.elements||[]).filter(item=>item.id!=="plant-tray"&&!isLegacyStandaloneAudio(item.id))}]));setAllLayouts(mergedLayouts);
