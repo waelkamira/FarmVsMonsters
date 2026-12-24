@@ -61,41 +61,20 @@ export async function GET(req) {
 
 export async function PUT(req) {
   if (!authorized(req)) return NextResponse.json({ error: "يلزم تسجيل الدخول إلى Studio." }, { status: 401 });
+  if (getStudioStorageDriver() !== "local") return NextResponse.json({ error: "تعديل شبكة المعركة متاح من مساحة Studio المحلية فقط. انشر التغييرات من مركز الإصدار.", code: "LOCAL_WORKSPACE_REQUIRED" }, { status: 403 });
   try {
     const body = await req.json();
     const stage = stageOf(body.stage);
     const validation = validateGridNodes(body.controlPoints, 8, 5);
     if (!stage || !validation.valid) return NextResponse.json({ error: validation.reason || "رقم المرحلة غير صالح." }, { status: 400 });
-
-    if (getStudioStorageDriver() === "local") {
-      const current = await readLocalJsonSnapshot(localPath(), DEFAULT);
-      if ((body.sha || null) !== current.sha) return NextResponse.json({ error: "تغيرت هندسة الشبكة منذ تحميلها. أعد تحميلها قبل الحفظ." }, { status: 409 });
-      const value = { ...current.value, version: 1, stages: {
-        ...(current.value?.stages || {}),
-        [String(stage)]: { columns: 8, rows: 5, controlPoints: body.controlPoints }
-      } };
-      const sha = await writeLocalJsonAtomically(localPath(), value, current.sha, { conflictMessage: "تغيرت هندسة الشبكة أثناء الحفظ." });
-      return NextResponse.json({ ok: true, stage, sha, storage: "local" });
-    }
-
-    if (!token()) return NextResponse.json({ error: "STUDIO_GITHUB_TOKEN is required." }, { status: 503 });
-    const current = await github("/contents/" + FILE + "?ref=" + encodeURIComponent(branch()), {}, true);
-    if ((body.sha || null) !== (current?.sha || null)) return NextResponse.json({ error: "تغيرت هندسة الشبكة على فرع Studio. أعد تحميلها قبل الحفظ." }, { status: 409 });
-    const previous = current ? JSON.parse(Buffer.from(current.content || "", "base64").toString("utf8")) : DEFAULT;
-    const value = { ...previous, version: 1, stages: {
-      ...(previous.stages || {}),
+    const current = await readLocalJsonSnapshot(localPath(), DEFAULT);
+    if ((body.sha || null) !== current.sha) return NextResponse.json({ error: "تغيرت هندسة المرحلة منذ تحميلها. أعد تحميلها قبل الحفظ." }, { status: 409 });
+    const value = { ...current.value, version: 1, stages: {
+      ...(current.value?.stages || {}),
       [String(stage)]: { columns: 8, rows: 5, controlPoints: body.controlPoints }
     } };
-    const saved = await github("/contents/" + FILE, {
-      method: "PUT",
-      body: JSON.stringify({
-        message: "studio: save stage " + stage + " freeform battle grid",
-        content: Buffer.from(JSON.stringify(value, null, 2) + "\n").toString("base64"),
-        ...(current?.sha ? { sha: current.sha } : {}),
-        branch: branch()
-      })
-    });
-    return NextResponse.json({ ok: true, stage, sha: saved.content.sha, commitSha: saved.commit.sha, storage: "github" });
+    const sha = await writeLocalJsonAtomically(localPath(), value, current.sha, { conflictMessage: "تغيرت هندسة الشبكة أثناء الحفظ." });
+    return NextResponse.json({ ok: true, stage, sha, storage: "local", published: false });
   } catch (error) {
     return NextResponse.json({ error: error.message || "تعذر حفظ هندسة الشبكة." }, { status: 503 });
   }
