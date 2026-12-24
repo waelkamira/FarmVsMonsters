@@ -118,5 +118,8 @@ test("Studio sync merges non-conflicting stages and blocks only a stage changed 
  assert.match(route,/sameLayout\(current\.layouts\[key\]\?\?null,body\.baseLayouts\[key\]\?\?null\)/);
  assert.match(route,/تعارض في المرحلة/);
  assert.match(route,/writeGitTree\(current\.headSha,layouts,files\)/);
- assert.match(route,/current\.headSha!==body\.headSha/); // safe fallback for legacy drafts without a base snapshot
+ assert.match(route,/readLayoutsAtCommit\(body\.headSha\)/);
+ assert.match(route,/\/compare\/"\+encodeURIComponent\(body\.headSha\)\+"\.\.\."/);
+ assert.match(route,/!\["ahead","identical"\]\.includes\(comparison\.status\)/);
+ assert.match(route,/تغير تصميم هذه المرحلة بعد حفظ المسودة القديمة/);
 });
