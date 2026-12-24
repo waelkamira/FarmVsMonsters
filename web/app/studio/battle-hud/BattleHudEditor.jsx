@@ -105,17 +105,10 @@ export default function BattleHudEditor(){
     setBattleFrameError("");
     setBattleFrameReady(true);
    }
-   if(event.data?.type==="farm-studio-battle-hud-artwork-applied"&&Number(event.data.stage)===stage&&event.data.elementId){
-    setArtworkStatus(current=>({...current,[stage+":"+event.data.elementId]:"applied"}));
-   }
    if(event.data?.type==="farm-studio-battle-scene-error"&&Number(event.data.stage)===stage){
-    if(event.data.phase==="asset-load"&&event.data.elementId){
-     setArtworkStatus(current=>({...current,[stage+":"+event.data.elementId]:"error"}));
-    }else{
-     window.clearTimeout(timeout);
-     setBattleFrameReady(false);
-     setBattleFrameError("تعذر تشغيل معاينة Phaser ("+(event.data.phase||"runtime")+"): "+(event.data.message||"خطأ غير محدد"));
-    }
+    window.clearTimeout(timeout);
+    setBattleFrameReady(false);
+    setBattleFrameError("تعذر تشغيل معاينة Phaser ("+(event.data.phase||"runtime")+"): "+(event.data.message||"خطأ غير محدد"));
    }
   };
   window.addEventListener("message",handleBattleFrameMessage);
@@ -139,8 +132,7 @@ export default function BattleHudEditor(){
  const pointerMove=e=>{if(!drag.current)return;const d=drag.current,dx=(e.clientX-d.x)/d.scale,dy=(e.clientY-d.y)/d.scale;if(d.mode==="resize")update(d.id,{width:Math.round(Math.max(24,d.originWidth+dx)),height:Math.round(Math.max(24,d.originHeight+dy))});else update(d.id,{x:Math.round(Math.max(0,Math.min(W,d.originX+dx))),y:Math.round(Math.max(0,Math.min(H,d.originY+dy)))});};
  const pointerUp=()=>{drag.current=null;iframeRef.current?.contentWindow?.postMessage({type:"farm-studio-battle-hud-editor-grid",stage,visible:false},window.location.origin);};
  const add=(base)=>{let id;do{nextElementId.current+=1;id=base.id+"-"+nextElementId.current;}while(doc.elements.some(item=>item.id===id));const copy={...base,id,label:base.label+" (جديد)",x:W/2,y:H/2,action:base.id==="custom-button"?"pause":undefined};setDoc(d=>({...d,elements:[...d.elements,copy]}));setSelected(copy.id);};
- const upload=async(id,file)=>{if(!file)return;const statusKey=stage+":"+id;setArtworkStatus(current=>({...current,[statusKey]:"loading"}));const reader=new FileReader();reader.onload=()=>update(id,{asset:String(reader.result),assetName:file.name});reader.onerror=()=>setArtworkStatus(current=>({...current,[statusKey]:"error"}));reader.readAsDataURL(file);};
- const uploadBackground=file=>{if(!file)return;const reader=new FileReader();reader.onload=()=>setDoc(d=>({...d,background:String(reader.result),backgroundName:file.name}));reader.readAsDataURL(file);};
+  const uploadBackground=file=>{if(!file)return;const reader=new FileReader();reader.onload=()=>setDoc(d=>({...d,background:String(reader.result),backgroundName:file.name}));reader.readAsDataURL(file);};
  const testInBattle=async()=>{if(!ready){setNotice("تعذر تحميل التصميم الحالي؛ أعد تحميل المرحلة قبل الاختبار.");return;}const previewWindow=window.open("about:blank","_blank");if(!previewWindow){setNotice("اسمح بفتح نافذة الاختبار من المتصفح ثم أعد المحاولة.");return;}setBusy(true);setNotice("");try{const layouts={...allLayouts,[String(stage)]:{...doc,stage}};const previous=await loadBattleHudDraft().catch(()=>null);const changedStages=[...new Set([...(previous?.changedStages||[]),String(stage)])];await saveBattleHudDraft({version:1,layouts,changedStages,headSha});setAllLayouts(layouts);previewWindow.location.href="/game?stage="+stage+"&studioHudPreview=1";setNotice("حُفظت المسودة المحلية وفتح اختبار المرحلة. التعديلات تظهر في نافذة المعركة ولا تُنشر للاعبين.");}catch(error){previewWindow.close();setNotice(error.message||"تعذر بدء اختبار المعركة.");}finally{setBusy(false);}};
  const save=async()=>{if(!ready){setNotice("تعذر تحميل التصميم الحالي؛ أعد تحميل المرحلة قبل الحفظ.");return;}if(!previewMode){setNotice("اعرض معاينة شاشة المعركة أولاً قبل الحفظ المحلي.");return;}setBusy(true);setNotice("");try{const layouts={...allLayouts,[String(stage)]:{...doc,stage}};const previous=await loadBattleHudDraft().catch(()=>null);const changedStages=[...new Set([...(previous?.changedStages||[]),String(stage)])];await saveBattleHudDraft({version:1,layouts,changedStages,headSha});setAllLayouts(layouts);setNotice("تم حفظ المسودة محلياً في هذا المتصفح. لم تُرفع إلى GitHub ولم تُنشر للاعبين؛ انتقل إلى مركز الإصدار لمزامنتها.");}catch(e){setNotice(e.message||"تعذر حفظ المسودة المحلية.");}finally{setBusy(false);}};
  const exportDoc=()=>{const blob=new Blob([JSON.stringify({...doc,stage},null,2)],{type:"application/json"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="battle-hud-stage-"+stage+".json";a.click();URL.revokeObjectURL(url);};
