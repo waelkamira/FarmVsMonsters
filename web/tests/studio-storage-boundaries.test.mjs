@@ -569,3 +569,17 @@ test("every local registry mutation uses a content snapshot and reports stale wr
   assert.doesNotMatch(assetsRoute, /saveLocalRegistry\([^,)]*\)/);
   assert.match(assetsRoute, /STUDIO_WRITE_CONFLICT.*409/);
 });
+
+test("battle grid local drafts are included in Studio source sync with per-stage conflict protection", () => {
+  const syncScript = readFileSync(new URL("../scripts/sync-studio-source-assets.mjs", import.meta.url), "utf8");
+  const gridRoute = readFileSync(new URL("../app/api/studio/battle-grid/route.js", import.meta.url), "utf8");
+  const gridEditor = readFileSync(new URL("../app/studio/battle-grid/BattleGridEditor.jsx", import.meta.url), "utf8");
+  const merge = readFileSync(new URL("../game/studio/battleGridSync.mjs", import.meta.url), "utf8");
+  assert.match(syncScript, /localBattleGridPath/);
+  assert.match(syncScript, /mergeBattleGridLayouts/);
+  assert.match(syncScript, /web\/game\/data\/battleGridLayouts\.json/);
+  assert.match(gridRoute, /writeLocalJsonAtomically/);
+  assert.match(gridEditor, /fetch\("\/api\/studio\/source-sync"/);
+  assert.match(gridEditor, /لم تُنشر للاعبين/);
+  assert.match(merge, /both local Studio and studio\/assets changed this stage/);
+});
