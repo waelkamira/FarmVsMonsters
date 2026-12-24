@@ -6,6 +6,7 @@ const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
 const battle = read("../game/scenes/BattleScene.js");
 const buttons = read("../game/scenes/BattleHudButtons.js");
 const editor = read("../app/studio/battle-hud/BattleHudEditor.jsx");
+const editorCss = read("../app/studio/battle-hud/battle-hud-editor.css");
 const game = read("../app/game/page.js");
 const phaser = read("../game/PhaserGame.jsx");
 const stageConfig = JSON.parse(read("../game/data/stageEncounterConfig.json"));
@@ -277,6 +278,7 @@ test("HUD runtime does not replace Phaser HUD objects with per-element images",(
 });
 test("Studio HUD editor has no per-element image upload workflow",()=>{
  assert.doesNotMatch(editor,/bh-upload|upload\(current\.id/);
+ assert.doesNotMatch(editorCss,/\.bh-upload|\.bh-asset-preview/);
  assert.doesNotMatch(livePreviewScript,/farm-studio-battle-hud-artwork-applied|farm-studio-battle-hud-artwork-restored/);
  assert.doesNotMatch(battle,/farm-studio-battle-hud-artwork-applied|farm-studio-battle-hud-artwork-restored/);
 });
