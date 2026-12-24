@@ -328,7 +328,17 @@ try {
     window.__farmStudioBattleHudScene?.battleMenuOpen === true
   );
   assert.equal(settingsMenuReopened, true, "the single Menu control must reopen before selecting its Settings action");
-  await liveCanvas.click({ position: { x: 1012 * previewScale, y: 150 * previewScale } });
+  const settingsButtonPoint = await liveFrame.contentFrame().locator("body").evaluate(() => {
+    const scene = window.__farmStudioBattleHudScene;
+    const button = scene?.battleMenuLayer?.list?.find((item) =>
+      item?.list?.some((child) => child?.getData?.("localeKey") === "SETTINGS")
+    );
+    const face = button?.list?.[0];
+    const bounds = face?.getBounds?.();
+    return bounds ? { x: bounds.centerX, y: bounds.centerY } : null;
+  });
+  assert.ok(settingsButtonPoint, "the live Battle Menu must expose its real Settings hit target");
+  await liveCanvas.click({ position: { x: settingsButtonPoint.x * previewScale, y: settingsButtonPoint.y * previewScale } });
   assert.equal(await liveCanvas.evaluate(() => window.__hudCanvasPointerDowns), 4, "the real Phaser canvas must receive the settings action from the single Menu control");
   const audioSettingsOpen = await liveFrame.contentFrame().locator("body").evaluate(() => {
     const pause = window.__farmStudioBattleHudScene?.scene?.get?.("PauseScene");
