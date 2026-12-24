@@ -79,7 +79,7 @@ test("HUD bindings target plain live values without decorative counter frames",(
  assert.match(battle,/health: \[scene\.hudValueTexts\?\.\[1\]\]/);
  assert.match(battle,/targetCount: targets\.length/);
  assert.match(battle,/targetTypes: targets\.map/);
- assert.match(battle,/energy: \[scene\.energyBank\]/);
+ assert.match(battle,/energy: \[scene\.energyValueText\]/);
  assert.match(battle,/wave: \[scene\.waveProgressLabel\]/);
  assert.match(battle,/menu: \[scene\.battleMenuControl\]/);
  assert.doesNotMatch(battle,/hudCounterFrames\?\.\[0\]/);
