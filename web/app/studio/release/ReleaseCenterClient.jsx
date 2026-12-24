@@ -24,7 +24,7 @@ export default function ReleaseCenterClient(){
     const sourceResult=await sourceSync.json().catch(()=>({}));
     if(!sourceSync.ok)throw Error(sourceResult.error||"تعذرت مزامنة ملفات مساحة العمل المحلية. بقيت المسودات المحلية محفوظة.");
     const draft=await loadBattleHudDraft();
-    const changedStages=Array.isArray(draft?.changedStages)?[...new Set(draft.changedStages.map(String))]:Object.keys(draft?.layouts||{});
+    const savedStageKeys=Array.isArray(draft?.changedStages)?[...new Set(draft.changedStages.map(String))]:[];\n    const changedStages=savedStageKeys.length?savedStageKeys:Object.keys(draft?.layouts||{});
     if(changedStages.length){
      const layouts=Object.fromEntries(changedStages.filter(key=>draft?.layouts?.[key]).map(key=>[key,draft.layouts[key]]));
      if(Object.keys(layouts).length!==changedStages.length)throw Error("مسودة شاشة المعركة المحلية غير مكتملة. لم يبدأ النشر وبقيت المسودة محفوظة.");
