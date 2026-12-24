@@ -72,6 +72,21 @@ async function readAll(){
  if(!layouts||typeof layouts!=="object"||Array.isArray(layouts))throw new Error("بنية ملف تصميم شاشة المعركة غير صالحة.");
  return {layouts,sha:meta.sha||null,headSha};
 }
+async function readLayoutsAtCommit(commitSha){
+ const meta=await github("/contents/"+FILE+"?ref="+encodeURIComponent(commitSha),{},true);
+ if(!meta)return {};
+ let encoded=typeof meta.content==="string"?meta.content.trim():"";
+ if(!encoded){
+  if(!meta.sha)throw new Error("GitHub returned an empty historical layout file without a blob SHA.");
+  const blob=await github("/git/blobs/"+meta.sha);
+  encoded=String(blob.content||"").replace(/\\s/g,"");
+ }
+ if(!encoded)throw new Error("GitHub returned an empty historical battle HUD layout blob.");
+ let layouts;
+ try{layouts=JSON.parse(Buffer.from(encoded,"base64").toString("utf8").replace(/\\\\n\\s*$/,""));}catch{throw new Error("تعذر قراءة نسخة أساس مسودة شاشة المعركة القديمة.");}
+ if(!layouts||typeof layouts!=="object"||Array.isArray(layouts))throw new Error("بنية نسخة أساس شاشة المعركة القديمة غير صالحة.");
+ return layouts;
+}
 async function writeGitTree(expectedHeadSha,layouts,files){
  const ref=await github("/git/ref/heads/"+branch());
  const parentSha=ref?.object?.sha;
@@ -238,8 +253,18 @@ export async function POST(req){
     if(!Object.prototype.hasOwnProperty.call(body.baseLayouts,key))return NextResponse.json({error:"لا توجد نسخة أساس محفوظة للمرحلة "+stage+". احتفظ بالمسودة ثم أعد تحميل هذه المرحلة وحل التعارض قبل المزامنة."},{status:409});
     if(!sameLayout(current.layouts[key]??null,body.baseLayouts[key]??null))return NextResponse.json({error:"تعارض في المرحلة "+stage+": تغير تصميم هذه المرحلة على فرع Studio بعد بدء تعديلاتك. بقيت مسودتك المحلية محفوظة؛ راجع النسختين قبل المتابعة."},{status:409});
    }
-  }else if(!body.headSha||current.headSha!==body.headSha){
-   return NextResponse.json({error:"هذه مسودة قديمة لا تحتوي نسخة أساس لكل مرحلة، وتغير فرع Studio منذ حفظها. بقيت المسودة محفوظة؛ أعد تحميل المرحلة وراجع التغييرات قبل المزامنة."},{status:409});
+  }else{
+   if(!body.headSha)return NextResponse.json({error:"لا تحتوي المسودة القديمة على نسخة مصدر يمكن استعادتها. بقيت المسودة محفوظة؛ افتح المرحلة واحفظها من جديد بعد مراجعة التصميم الحالي."},{status:409});
+   if(current.headSha!==body.headSha){
+    const comparison=await github("/compare/"+encodeURIComponent(body.headSha)+"..."+encodeURIComponent(current.headSha));
+    if(!["ahead","identical"].includes(comparison.status))return NextResponse.json({error:"تعذر ترحيل المسودة القديمة بأمان لأن نسخة أساسها ليست سلفاً لفرع Studio الحالي. بقيت المسودة محفوظة؛ راجع التصميم يدوياً قبل إعادة الحفظ."},{status:409});
+    const historicalLayouts=await readLayoutsAtCommit(body.headSha);
+    for(const key of Object.keys(body.layouts)){
+     const stage=stageOf(key);
+     if(!stage)return NextResponse.json({error:"رقم مرحلة غير صالح في المسودة القديمة."},{status:400});
+     if(!sameLayout(current.layouts[key]??null,historicalLayouts[key]??null))return NextResponse.json({error:"تعارض في المرحلة "+stage+": تغير تصميم هذه المرحلة بعد حفظ المسودة القديمة. بقيت المسودة محفوظة؛ راجع النسختين قبل المتابعة."},{status:409});
+    }
+   }
   }
   const layouts={...current.layouts},files=[];
   for(const [key,value] of Object.entries(body.layouts)){
