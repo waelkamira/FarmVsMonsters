@@ -14,12 +14,13 @@ test("the layout positions only the Menu control and keeps audio inside its popu
     setPosition(x, y) { this.x = x; this.y = y; return this; },
     setDepth(depth) { this.depth = depth; return this; },
     setVisible(value) { this.visible = value; return this; },
-    disableInteractive() { this.interactive = false; return this; }
+    disableInteractive() { this.interactive = false; this.disabled = true; return this; }
   });
   const scene = { battleMenuControl: makeControl(), audioMenu: makeControl() };
   const result = layoutBattleHudButtons(scene);
   assert.deepEqual(result, ["battleMenuControl"]);
   assert.deepEqual([scene.battleMenuControl.x, scene.battleMenuControl.y, scene.battleMenuControl.depth, scene.battleMenuControl.visible], [1060, 30, 82, true]);
+  assert.equal(scene.battleMenuControl.disabled, undefined, "Menu hit target must remain interactive");
   assert.deepEqual(scene.audioMenuBounds, { left: 770, right: 1080, top: 190, bottom: 480 });
 });
 test("layout tolerates controls that are not present yet", () => {
