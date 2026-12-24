@@ -58,10 +58,10 @@ test("Phaser applies the stage background and binds text-only HUD elements by pl
  assert.match(battle,/plant-card-/);
 });
 test("battle HUD retries transient GitHub read failures and rejects empty successful responses clearly",()=>{
- assert.match(route,/for\(let attempt=0;attempt<3;attempt\+=1\)/);
+ assert.match(route,/for\(let attempt=0;attempt<2;attempt\+=1\)/);
  assert.match(route,/\[429,502,503,504\]\.includes\(response\.status\)/);
  assert.match(route,/const retryable=!options\.method\|\|options\.method\.toUpperCase\(\)==="GET"/);
- assert.match(route,/AbortSignal\.timeout\(12_000\)/);
+ assert.match(route,/AbortSignal\.timeout\(8_000\)/);
  assert.match(route,/empty or invalid JSON response/);
  assert.match(route,/writeGitTree\(expectedHeadSha,layouts,files\)/);
 });
@@ -122,4 +122,13 @@ test("Studio sync merges non-conflicting stages and blocks only a stage changed 
  assert.match(route,/\/compare\/"\+encodeURIComponent\(body\.headSha\)\+"\.\.\."/);
  assert.match(route,/!\["ahead","identical"\]\.includes\(comparison\.status\)/);
  assert.match(route,/تغير تصميم هذه المرحلة بعد حفظ المسودة القديمة/);
+});
+
+test("battle HUD read uses a short-lived validated snapshot cache and raw GitHub fallback",()=>{
+ assert.match(route,/REMOTE_CACHE_TTL_MS=15_000/);
+ assert.match(route,/REMOTE_CACHE_MAX_STALE_MS=5\*60_000/);
+ assert.match(route,/readRawLayouts\(headSha\|\|branch\(\)\)/);
+ assert.match(route,/readFallback:"raw"/);
+ assert.match(route,/cached:true,stale:true/);
+ assert.match(route,/readAll\(\{allowCache:false\}\)/);
 });
