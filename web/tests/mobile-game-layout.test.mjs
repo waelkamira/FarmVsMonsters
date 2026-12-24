@@ -33,11 +33,11 @@ test("mobile users can request and exit fullscreen from a direct button gesture"
   assert.match(styles, /\.phaser-host:fullscreen/);
 });
 
-test("the mobile HUD has 76px touch hit areas for every primary control", () => {
+test("the mobile HUD keeps a 76px Menu hit target and touch-friendly audio controls", () => {
   assert.match(hud, /BATTLE_HUD_TOUCH_TARGET_SIZE = 76/);
   assert.match(hud, /function setTouchTarget\(/);
   assert.match(hud, /hitAreaCallback/);
-  assert.equal((hud.match(/setTouchTarget\(/g) || []).length >= 9, true);
+  assert.equal((hud.match(/setTouchTarget\(/g) || []).length >= 5, true);
 });
 
 test("mobile game canvas disables browser gestures and exposes a device viewport", () => {
