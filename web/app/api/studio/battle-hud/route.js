@@ -16,6 +16,8 @@ async function readLocalLayouts(){const snapshot=await readLocalJsonSnapshot(loc
 async function persistLocalAssets(files){for(const file of files){if(!file.path.startsWith("web/public/"))throw new Error("مسار ملف محلي غير صالح.");const relative=file.path.slice("web/".length);const target=path.resolve(process.cwd(),relative);const root=path.resolve(process.cwd(),"public");if(!target.startsWith(root+path.sep))throw new Error("مسار ملف محلي غير صالح.");await mkdir(path.dirname(target),{recursive:true});const bytes=Buffer.from(file.content,"base64");try{await writeFile(target,bytes,{flag:"wx"});}catch(error){if(error.code!=="EEXIST")throw error;const existing=await readFile(target);if(!existing.equals(bytes))throw new Error("يوجد ملف مختلف في مسار صورة شاشة المعركة نفسه.");}}}
 const authorized=req=>verifyStudioSession(process.env.STUDIO_SESSION_SECRET||"",req.cookies.get(COOKIE)?.value||"");
 const stageOf=value=>Number.isInteger(Number(value))&&Number(value)>=1&&Number(value)<=100?Number(value):0;
+const stableValue=value=>Array.isArray(value)?value.map(stableValue):value&&typeof value==="object"?Object.fromEntries(Object.keys(value).sort().map(key=>[key,stableValue(value[key])])):value;
+const sameLayout=(left,right)=>JSON.stringify(stableValue(left??null))===JSON.stringify(stableValue(right??null));
 const branch=()=>process.env.STUDIO_GITHUB_BRANCH||"studio/assets";
 const repo=()=>process.env.STUDIO_GITHUB_REPOSITORY||"waelkamira/FarmVsMonsters";
 const api=(path)=>"https://api.github.com/repos/"+repo()+path;
@@ -73,7 +75,7 @@ async function writeGitTree(expectedHeadSha,layouts,files){
  const ref=await github("/git/ref/heads/"+branch());
  const parentSha=ref?.object?.sha;
  if(!parentSha)throw new Error("تعذر تحديد آخر نسخة من فرع Studio.");
- if(expectedHeadSha&&parentSha!==expectedHeadSha){const conflict=new Error("تغير فرع Studio أثناء المعاينة. أعد تحميل التصميم ثم حاول مجدداً.");conflict.code="STUDIO_WRITE_CONFLICT";throw conflict;}
+ if(expectedHeadSha&&parentSha!==expectedHeadSha){const conflict=new Error("تغير فرع Studio أثناء المزامنة. بقيت المسودة المحلية محفوظة؛ اضغط المزامنة مرة أخرى.");conflict.code="STUDIO_WRITE_CONFLICT";throw conflict;}
  const parent=await github("/git/commits/"+parentSha);
  const treeEntries=[];
  for(const file of files){
@@ -228,7 +230,16 @@ export async function POST(req){
   if(body.operation!=="sync-local-draft"||!body.layouts||typeof body.layouts!=="object"||Array.isArray(body.layouts))return NextResponse.json({error:"بيانات مزامنة المسودة غير صالحة."},{status:400});
   if(body.headSha&&!/^[a-f0-9]{40}$/i.test(String(body.headSha)))return NextResponse.json({error:"نسخة المصدر المحلية غير صالحة."},{status:400});
   const current=await readAll();
-  if(body.headSha&&current.headSha!==body.headSha)return NextResponse.json({error:"تغير فرع Studio بعد حفظ المسودة. أعد تحميل التصميم ثم احفظه مجدداً قبل المزامنة."},{status:409});
+  const hasBaseLayouts=body.baseLayouts&&typeof body.baseLayouts==="object"&&!Array.isArray(body.baseLayouts)&&Object.keys(body.layouts).every(key=>Object.prototype.hasOwnProperty.call(body.baseLayouts,key));
+  if(hasBaseLayouts){
+   for(const key of Object.keys(body.layouts)){
+    const stage=stageOf(key);
+    if(!Object.prototype.hasOwnProperty.call(body.baseLayouts,key))return NextResponse.json({error:"لا توجد نسخة أساس محفوظة للمرحلة "+stage+". احتفظ بالمسودة ثم أعد تحميل هذه المرحلة وحل التعارض قبل المزامنة."},{status:409});
+    if(!sameLayout(current.layouts[key]??null,body.baseLayouts[key]??null))return NextResponse.json({error:"تعارض في المرحلة "+stage+": تغير تصميم هذه المرحلة على فرع Studio بعد بدء تعديلاتك. بقيت مسودتك المحلية محفوظة؛ راجع النسختين قبل المتابعة."},{status:409});
+   }
+  }else if(!body.headSha||current.headSha!==body.headSha){
+   return NextResponse.json({error:"هذه مسودة قديمة لا تحتوي نسخة أساس لكل مرحلة، وتغير فرع Studio منذ حفظها. بقيت المسودة محفوظة؛ أعد تحميل المرحلة وراجع التغييرات قبل المزامنة."},{status:409});
+  }
   const layouts={...current.layouts},files=[];
   for(const [key,value] of Object.entries(body.layouts)){
    const stage=stageOf(key);
@@ -259,6 +270,6 @@ export async function POST(req){
   }
   if(!Object.keys(body.layouts).length)return NextResponse.json({error:"المسودة المحلية فارغة."},{status:400});
   const result=await writeGitTree(current.headSha,layouts,files);
-  return NextResponse.json({ok:true,storage:"studio-source",published:false,headSha:result.commitSha,layouts,syncedStages:Object.keys(layouts).length,syncedFiles:files.length});
+  return NextResponse.json({ok:true,storage:"studio-source",published:false,headSha:result.commitSha,layouts,syncedStages:Object.keys(body.layouts).length,syncedFiles:files.length});
  }catch(error){return NextResponse.json({error:error.message||"تعذرت مزامنة المسودة المحلية."},{status:error.code==="STUDIO_WRITE_CONFLICT"?409:503});}
 }

@@ -2,7 +2,7 @@
 import {useCallback,useEffect,useState} from "react";
 import Link from "next/link";
 import "./release.css";
-import { clearBattleHudDraft, loadBattleHudDraft } from "../../../game/studio/battleHudDraftStore.mjs";
+
 const statusText={queued:"في الانتظار",in_progress:"جارٍ التنفيذ",completed:"اكتمل",success:"نجح",failure:"فشل",cancelled:"أُلغي",timed_out:"انتهت المهلة"};
 const categoryOrder=["محتوى Studio","المراحل","الواجهة","ملفات وأصول","الكود والإعدادات"];
 function date(value){return value?new Date(value).toLocaleString("ar",{dateStyle:"medium",timeStyle:"short"}):"—";}
@@ -10,20 +10,7 @@ export default function ReleaseCenterClient(){
  const [data,setData]=useState(null),[error,setError]=useState(""),[loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[notice,setNotice]=useState("");
  const load=useCallback(async()=>{setError("");try{const response=await fetch("/api/studio/release-center",{cache:"no-store",credentials:"same-origin"});const result=await response.json();if(!response.ok)throw Error(result.error||"تعذر تحميل المركز");setData(result);}catch(e){setError(e.message);}finally{setLoading(false);}},[]);
  useEffect(()=>{let active=true;(async()=>{try{const response=await fetch("/api/studio/release-center",{cache:"no-store",credentials:"same-origin"});const result=await response.json();if(!response.ok)throw Error(result.error||"تعذر تحميل المركز");if(active)setData(result);}catch(e){if(active)setError(e.message);}finally{if(active)setLoading(false);}})();return()=>{active=false;};},[]);
- async function syncLocalDrafts(){
-  if(busy)return;
-  setBusy(true);setError("");setNotice("");
-  try{
-   const draft=await loadBattleHudDraft();
-   if(!draft?.layouts||!draft.headSha)throw Error("لا توجد مسودة HUD محلية جاهزة للمزامنة. احفظ التصميم بعد المعاينة أولاً.");
-   const changedStages=Array.isArray(draft.changedStages)&&draft.changedStages.length?draft.changedStages:Object.keys(draft.layouts);const changedLayouts=Object.fromEntries(changedStages.filter(key=>draft.layouts[key]).map(key=>[key,draft.layouts[key]]));const response=await fetch("/api/studio/battle-hud",{method:"POST",headers:{"Content-Type":"application/json"},credentials:"same-origin",body:JSON.stringify({operation:"sync-local-draft",layouts:changedLayouts,headSha:draft.headSha||data?.source?.sha||null})});
-   const result=await response.json().catch(()=>({}));
-   if(!response.ok)throw Error(result.error||"تعذرت مزامنة مسودة شاشة المعركة");
-   await clearBattleHudDraft();
-   setNotice("تمت مزامنة مسودة شاشة المعركة إلى فرع Studio ("+result.syncedStages+" مرحلة، "+result.syncedFiles+" صورة). لم تُنشر للاعبين؛ استخدم زر النشر بعد مراجعة التغييرات.");
-   await load();
-  }catch(e){setError(e.message||"تعذرت مزامنة المسودة المحلية.");}finally{setBusy(false);}
- }
+
  async function start(operation,targetSha=""){
   if(busy)return;
   const message=operation==="publish"?"سيتم أخذ آخر تعديلات studio/assets ودمجها فوق نسخة اللاعبين الحالية، ثم التحقق منها ونشرها مباشرة إذا نجحت الاختبارات والبناء. هل تريد النشر؟":"سيتم استعادة الإصدار المختار بعد التحقق والبناء. هل تريد المتابعة؟";
@@ -37,7 +24,6 @@ export default function ReleaseCenterClient(){
   <header className="rc-header"><div><small>FARM VS MONSTERS · STUDIO</small><h1>مركز الإصدار</h1><p>انشر آخر تعديلات Studio للاعبين مباشرة بعد التحقق التلقائي.</p></div><Link href="/studio">العودة إلى Studio</Link></header>
   {loading&&!data?<div className="rc-panel">جارٍ قراءة الفروع والإصدارات…</div>:null}
   {error&&<div className="rc-error">{error}</div>}
-  <button className="rc-secondary" disabled={busy} onClick={syncLocalDrafts}>{busy?"جارٍ مزامنة المسودة…":"مزامنة مسودة شاشة المعركة المحفوظة محلياً"}</button>
   {data&&<>
    <section className="rc-branches">
     <article><small>نسخة اللاعبين · main</small><b>{data.production.sha.slice(0,12)}</b><span>الإصدار الحالي</span></article>

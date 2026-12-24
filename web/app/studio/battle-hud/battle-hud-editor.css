@@ -42,3 +42,5 @@
   -webkit-filter:none!important;
   filter:none!important;
 }
+
+.bh-workflow{max-width:1600px;margin:0 auto 12px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}.bh-workflow-step{padding:8px 12px;border:1px solid #51472e;border-radius:999px;background:#1a1e16;color:#9e987d;font-size:12px}.bh-workflow-step.done{border-color:#668d49;background:#263a22;color:#d9efbd}.bh-workflow-step.current{border-color:#c49b4c;background:#3b2e19;color:#ffe1a0}
