@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import test from "node:test";
+import { isReleaseCenterRequest } from "../game/studio/releaseCenterRequest.mjs";
 
 const root = path.resolve(process.cwd());
 const studioRoot = path.join(root, "app/studio");
@@ -99,4 +100,41 @@ test("all player-release workflow dispatches remain exclusive to Release Center"
     const source = readFileSync(file, "utf8");
     assert.doesNotMatch(source, /actions\/workflows\/studio-release\.yml\/dispatches/);
   }
+});
+
+test("Release Center request guard accepts only same-origin requests originating on its page", () => {
+  const request = (url, origin, referer) => ({
+    url,
+    headers: new Headers({ ...(origin ? { origin } : {}), ...(referer ? { referer } : {}) })
+  });
+  assert.equal(isReleaseCenterRequest(request(
+    "http://localhost:3000/api/studio/source-sync",
+    "http://localhost:3000",
+    "http://localhost:3000/studio/release"
+  )), true);
+  assert.equal(isReleaseCenterRequest(request(
+    "http://localhost:3000/api/studio/source-sync",
+    "http://localhost:3000",
+    "http://localhost:3000/studio"
+  )), false);
+  assert.equal(isReleaseCenterRequest(request(
+    "http://localhost:3000/api/studio/source-sync",
+    "https://attacker.example",
+    "http://localhost:3000/studio/release"
+  )), false);
+  assert.equal(isReleaseCenterRequest(request(
+    "http://localhost:3000/api/studio/source-sync",
+    null,
+    "http://localhost:3000/studio/release"
+  )), false);
+});
+
+test("Studio authoring pages contain no direct source sync or player release action", () => {
+  const authoringRoots = [studioRoot, path.join(root, "app/fx-studio")];
+  const releaseClient = path.join(studioRoot, "release/ReleaseCenterClient.jsx");
+  const offenders = authoringRoots.flatMap(filesBelow).filter(file => file !== releaseClient).filter(file => {
+    const source = readFileSync(file, "utf8");
+    return /\/api\/studio\/source-sync|sync-local-draft|actions\/workflows\/studio-release\.yml\/dispatches|fetch\(["']https:\/\/api\.github\.com/i.test(source);
+  });
+  assert.deepEqual(offenders, []);
 });
