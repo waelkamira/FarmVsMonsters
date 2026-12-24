@@ -29,6 +29,14 @@ test("only Release Center UI can synchronize Studio drafts", () => {
   assert.ok(release.indexOf('fetch("/api/studio/battle-hud"', start) < release.indexOf('fetch("/api/studio/release-center"', start));
 });
 
+test("stage roster save copy describes local-only persistence until Release Center", () => {
+  const page = read("app/studio/StageRosterManager.jsx");
+  assert.match(page, /حفظ المسودة محلياً/);
+  assert.match(page, /لا يرسلها إلى GitHub/);
+  assert.match(page, /تبقى المسودة محلية حتى تضغط/);
+  assert.doesNotMatch(page, /«حفظ ومزامنة المسودة» يحفظ التعديلات أولاً/);
+});
+
 test("only Release Center API dispatches the player release workflow", () => {
   const dispatchPath = "/actions/workflows/studio-release.yml/dispatches";
   const routes = filesBelow(apiRoot);
