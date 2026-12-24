@@ -27,10 +27,7 @@ function setTouchTarget(gameObject, width = BATTLE_HUD_TOUCH_TARGET_SIZE, height
 
 export function layoutBattleHudButtons(scene) {
   if (!scene) return [];
-  for (const definition of BATTLE_HUD_BUTTONS) {
-    const button = scene[definition.key];
-    if (button?.active) button.setVisible(false).disableInteractive?.();
-  }
+  // The only visible HUD control is the Menu trigger; keep its hit zone interactive.
   if (scene.battleMenuControl?.active) {
     scene.battleMenuControl.setPosition(BATTLE_HUD_BUTTON_X, 30).setDepth(82).setVisible(true);
   }
