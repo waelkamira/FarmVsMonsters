@@ -494,7 +494,7 @@ test("stage review cannot sync or publish; release is centralized",()=>{
  const release=read("app/api/studio/stage-release/route.js");
  assert.match(release,/code:"RELEASE_CENTER_ONLY"/);
  assert.match(release,/status:410/);
- assert.doesNotMatch(release,/studioAssetRegistry\.json/);
+ assert.match(release,/readBranchJson\(token,SOURCE_BRANCH,"web\/game\/data\/studioAssetRegistry\.json"/);
  assert.doesNotMatch(release,/studio-release\.yml\/dispatches/);
  assert.doesNotMatch(release,/published:true/);
 });
