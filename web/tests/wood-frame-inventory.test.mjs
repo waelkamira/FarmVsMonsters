@@ -7,27 +7,21 @@ const scene = readFileSync(new URL("../game/scenes/BattleScene.js", import.meta.
 test("the uploaded wood frame is loaded and used by a dedicated inventory control", () => {
   assert.match(scene, /inventory-wood-frame", "\/assets\/items\/ui\/ui-inventory-wood-fram\.png"/);
   const hud = readFileSync(new URL("../game/scenes/BattleHudButtons.js", import.meta.url), "utf8");
-  assert.match(hud, /function createInventoryControl\(\)/);
-  assert.match(hud, /this\.add\.container\(920, 27\)\.setDepth\(52\)/);
   assert.match(scene, /this\.add\.image\(0, 0, "inventory-wood-frame"\)\.setDisplaySize\(570, 620\)/);
   assert.match(scene, /const sheet = Boolean\(plant\.studioPlant\?\.spriteSheet && plant\.studioPlant\.frameCount > 1\)/);
   assert.match(scene, /this\.add\.sprite\(x, y - 12, plant\.image, 0\)/);
 });
 
-test("battle menu hit target is positioned by the centralized layout without built-in artwork",()=>{
+test("the only standalone battle HUD control is the image-ready Menu hit target",()=>{
   const hud = readFileSync(new URL("../game/scenes/BattleHudButtons.js", import.meta.url), "utf8");
   assert.match(scene, /createBattleHudButtons\(this,\s*translate\)/);
-  assert.match(hud, /BATTLE_HUD_BUTTONS/);
-  for (const key of ["pauseControl", "settingsControl", "speedControl", "collectionMenuControl", "inventoryControl", "quickPlantsButton", "quickAdventuresButton", "quickMonstersButton"]) {
-    assert.match(hud, new RegExp(`key: "${key}"`));
-  }
-  assert.match(hud, /BATTLE_HUD_BUTTON_X = 1060/);
+  assert.match(hud, /BATTLE_HUD_BUTTONS = Object\.freeze\(\[\s*\{ key: "battleMenuControl"/);
   assert.match(hud, /function createBattleMenuControl\(\)/);
-  assert.match(hud, /function openBattleMenu\(\)/);
   assert.match(hud, /const hit = this\.add\.zone\(0, 0, 76, 76\)/);
-  assert.doesNotMatch(hud, /const audioBadge = this\.add\.circle/);
-  assert.doesNotMatch(hud, /const ring = this\.add\.circle/);
-  assert.match(hud, /scene\.createBattleMenuControl\(\)/);
+  assert.match(hud, /hit\.on\("pointerdown"/);
+  for (const obsolete of ["createPauseControl","createSettingsControl","createSpeedControl","createCollectionMenuControl","createInventoryControl","createQuickCollectionButtons"]) {
+    assert.equal(hud.includes(obsolete), false, obsolete);
+  }
 });
 test("inventory shows saved plant unlocks, seed-bar membership, field counts, and live resources", () => {
   assert.match(scene, /const catalog = \(this\.studioPlants \|\| \[\]\)\.map\(\(asset\) =>/);
