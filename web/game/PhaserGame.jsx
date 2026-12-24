@@ -69,6 +69,7 @@ export default function PhaserGame({ studioHudEditorPreview = false } = {}) {
         window.parent.postMessage({ type: "farm-studio-battle-scene-error", stage: Number(new URLSearchParams(window.location.search).get("stage")) || 1, phase, message: String(message).slice(0, 240) }, window.location.origin);
       }
     };
+    const handleBattleSceneLoadProgress = (event) => { loaderProgress = Number(event.detail?.progress); };
     const handleBattleSceneStart = (event) => {
       if (cancelled) return;
       if (sceneStartupTimer) window.clearTimeout(sceneStartupTimer);
@@ -109,6 +110,7 @@ export default function PhaserGame({ studioHudEditorPreview = false } = {}) {
     window.addEventListener("unhandledrejection", handleUnhandledRejection);
     window.addEventListener("farm-battle-scene-error", handleBattleSceneError);
     window.addEventListener("farm-battle-scene-start", handleBattleSceneStart);
+    window.addEventListener("farm-battle-scene-load-progress", handleBattleSceneLoadProgress);
     window.addEventListener("farm-battle-scene-ready", handleBattleSceneReady);
 
     Promise.all([
@@ -162,6 +164,7 @@ export default function PhaserGame({ studioHudEditorPreview = false } = {}) {
       window.removeEventListener("unhandledrejection", handleUnhandledRejection);
       window.removeEventListener("farm-battle-scene-error", handleBattleSceneError);
       window.removeEventListener("farm-battle-scene-start", handleBattleSceneStart);
+      window.removeEventListener("farm-battle-scene-load-progress", handleBattleSceneLoadProgress);
       window.removeEventListener("farm-battle-scene-ready", handleBattleSceneReady);
       if (sceneStartupTimer) window.clearTimeout(sceneStartupTimer);
       if (game) {
