@@ -14,7 +14,7 @@ export default function ReleaseCenterClient(){
 
  async function start(operation,targetSha=""){
   if(busy)return;
-  const message=operation==="publish"?"سيحفظ النظام أولاً كل تغييرات مساحة العمل المحلية ومسودة HUD في مساحة Studio، ثم يراجع نسخة المصدر ويشغّل الاختبارات والبناء. لن تصل التغييرات للاعبين إذا فشلت أي بوابة. هل تريد المتابعة؟":"سيتم استعادة الإصدار المختار بعد التحقق والبناء. هل تريد المتابعة؟";
+  const message=operation==="publish"?"سيزامن النظام أولاً ملفات Studio المحلية المؤهلة للإصدار، وإعدادات المراحل والشبكة، ومسودة HUD إلى مساحة Studio، ثم يراجع نسخة المصدر ويشغّل الاختبارات والبناء. لن تصل التغييرات للاعبين إذا فشلت أي بوابة. هل تريد المتابعة؟":"سيتم استعادة الإصدار المختار بعد التحقق والبناء. هل تريد المتابعة؟";
   if(!window.confirm(message))return;
   setBusy(true);setError("");setNotice("");
   try{
@@ -54,7 +54,7 @@ export default function ReleaseCenterClient(){
     <article><small>آخر تحقق</small><b>{latestRun?statusText[latestRun.status]||latestRun.status:"لا توجد عمليات"}</b><span>{latestRun?date(latestRun.createdAt):"—"}</span></article>
    </section>
    <section className="rc-panel"><div className="rc-heading"><div><small>01 · CHANGE SUMMARY</small><h2>ماذا سيتغير للاعبين؟</h2></div><strong>{data.changes.length} ملف</strong></div>
-    {grouped.length?grouped.map(group=><div className="rc-group" key={group.category}><h3>{group.category} <span>{group.items.length}</span></h3>{group.items.map(item=><div className="rc-file" key={item.path}><span>{item.status==="added"?"إضافة":item.status==="removed"?"حذف":item.status==="renamed"?"نقل":"تعديل"}</span><code>{item.path}</code><small>+{item.additions} / −{item.deletions}</small></div>)}</div>):<p className="rc-empty">لا توجد تغييرات بين studio/assets وmain حالياً.</p>}
+    {grouped.length?grouped.map(group=><div className="rc-group" key={group.category}><h3>{group.category} <span>{group.items.length}</span></h3>{group.items.map(item=><div className="rc-file" key={item.path}><span>{item.status==="added"?"إضافة":item.status==="removed"?"حذف":item.status==="renamed"?"نقل":"تعديل"}</span><code>{item.path}</code><small>+{item.additions} / −{item.deletions}</small></div>)}</div>):<p className="rc-empty">لا توجد تغييرات تمت مزامنتها بعد بين studio/assets وmain. إذا كانت لديك مسودات محلية، فسيضيفها زر النشر إلى نسخة المصدر قبل التحقق.</p>}
    </section>
    <section className="rc-panel"><div className="rc-heading"><div><small>02 · VALIDATION GATE</small><h2>التحقق التلقائي</h2></div><span className="rc-note">يُنفذ في GitHub Actions قبل ترقية main</span></div>
     <p>عند النشر يأخذ النظام آخر commit من studio/assets، ويدمجه فوق main الحالي دون حذف تحديثاته، ثم يشغّل الاختبارات وLint وBuild. أي فشل يمنع وصول التغييرات للاعبين.</p>
