@@ -178,14 +178,13 @@ test("stage encounter PATCH route rejects missing config and safe unexpected err
  assert.doesNotMatch(api,/catch\(error\)\{return NextResponse\.json\(\{error:error\.message/);
 });
 
-test("stage persistence UI reports pending, saved, synced and stale-save states",()=>{
+test("stage persistence UI reports pending, local-only, and stale-save states without remote-sync status",()=>{
  const manager=read("app/studio/StageRosterManager.jsx");
  assert.match(manager,/Pending local save · Not yet persisted/);
  assert.match(manager,/Save failed · Local draft preserved/);
- assert.match(manager,/Saved locally · Remote sync not confirmed/);
+ assert.match(manager,/Saved locally · Not synchronized/);
  assert.match(manager,/Remote save result unverified · Reload remote settings before retrying/);
- assert.match(manager,/Syncing to studio\/assets/);
- assert.match(manager,/Synced to studio\/assets/);
+ assert.doesNotMatch(manager,/Syncing to studio\/assets|Synced to studio\/assets|Syncing with Studio source branch|Synced remotely/);
  assert.doesNotMatch(manager,/fetch\("\/api\/studio\/source-sync"/);
  assert.match(manager,/stageReferences=\{farmerId:stageSettings\.farmerId\|\|null,plants:\(stageSettings\.plants\|\|\[\]\)/);
  assert.match(manager,/getStageDraftAssetsToPrepare\(stageReferences,assets\)/);
@@ -196,7 +195,7 @@ test("stage persistence UI reports pending, saved, synced and stale-save states"
  assert.match(manager,/reconcileUnverifiedStageSave\(cd,draft\)/);
  assert.doesNotMatch(manager,/for\(let attempt=0;attempt<3;attempt\+\+\)/);
  assert.match(manager,/await load\(\)/);
- assert.match(manager,/storage==="github"\?"الحفظ محلي فقط":"حفظ المسودة محلياً"/);
+ assert.match(manager,/storage!=="local"\?"افتح مساحة Studio المحلية للحفظ":"حفظ محلي فقط"/);
 });
 
 test("stage review endpoint cannot publish or mutate local stage configuration",()=>{
