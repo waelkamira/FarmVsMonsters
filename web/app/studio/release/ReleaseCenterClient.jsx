@@ -2,6 +2,7 @@
 import {useCallback,useEffect,useState} from "react";
 import Link from "next/link";
 import "./release.css";
+import { loadBattleHudDraft, clearBattleHudDraft } from "../../../game/studio/battleHudDraftStore.mjs";
 
 const statusText={queued:"في الانتظار",in_progress:"جارٍ التنفيذ",completed:"اكتمل",success:"نجح",failure:"فشل",cancelled:"أُلغي",timed_out:"انتهت المهلة"};
 const categoryOrder=["محتوى Studio","المراحل","الواجهة","ملفات وأصول","الكود والإعدادات"];
@@ -13,10 +14,32 @@ export default function ReleaseCenterClient(){
 
  async function start(operation,targetSha=""){
   if(busy)return;
-  const message=operation==="publish"?"سيتم أخذ آخر تعديلات studio/assets ودمجها فوق نسخة اللاعبين الحالية، ثم التحقق منها ونشرها مباشرة إذا نجحت الاختبارات والبناء. هل تريد النشر؟":"سيتم استعادة الإصدار المختار بعد التحقق والبناء. هل تريد المتابعة؟";
+  const message=operation==="publish"?"سيحفظ النظام أولاً كل تغييرات مساحة العمل المحلية ومسودة HUD في مساحة Studio، ثم يراجع نسخة المصدر ويشغّل الاختبارات والبناء. لن تصل التغييرات للاعبين إذا فشلت أي بوابة. هل تريد المتابعة؟":"سيتم استعادة الإصدار المختار بعد التحقق والبناء. هل تريد المتابعة؟";
   if(!window.confirm(message))return;
   setBusy(true);setError("");setNotice("");
-  try{const response=await fetch("/api/studio/release-center",{method:"POST",headers:{"Content-Type":"application/json"},credentials:"same-origin",body:JSON.stringify({operation,sourceSha:data?.source?.sha,targetSha})});const result=await response.json();if(!response.ok)throw Error(result.error||"تعذر بدء العملية");setNotice(result.message);await load();}catch(e){setError(e.message);}finally{setBusy(false);}
+  try{
+   if(operation==="publish"){
+    if(!data?.localDraftSyncAvailable)throw Error("النشر من المسودات المحلية يتطلب فتح Studio من بيئة التطوير المحلية.");
+    const sourceSync=await fetch("/api/studio/source-sync",{method:"POST",credentials:"same-origin"});
+    const sourceResult=await sourceSync.json().catch(()=>({}));
+    if(!sourceSync.ok)throw Error(sourceResult.error||"تعذرت مزامنة ملفات مساحة العمل المحلية. بقيت المسودات المحلية محفوظة.");
+    const draft=await loadBattleHudDraft().catch(()=>null);
+    const changedStages=Array.isArray(draft?.changedStages)?[...new Set(draft.changedStages.map(String))]:[];
+    if(changedStages.length){
+     const layouts=Object.fromEntries(changedStages.filter(key=>draft?.layouts?.[key]).map(key=>[key,draft.layouts[key]]));
+     if(Object.keys(layouts).length){
+      const hudSync=await fetch("/api/studio/battle-hud",{method:"POST",headers:{"Content-Type":"application/json"},credentials:"same-origin",body:JSON.stringify({operation:"sync-local-draft",layouts,baseLayouts:draft.baseLayouts,headSha:draft.headSha})});
+      const hudResult=await hudSync.json().catch(()=>({}));
+      if(!hudSync.ok)throw Error(hudResult.error||"تعذرت مزامنة مسودة شاشة المعركة. بقيت المسودة المحلية محفوظة.");
+      await clearBattleHudDraft();
+     }
+    }
+   }
+   const response=await fetch("/api/studio/release-center",{method:"POST",headers:{"Content-Type":"application/json"},credentials:"same-origin",body:JSON.stringify({operation,targetSha})});
+   const result=await response.json();
+   if(!response.ok)throw Error(result.error||"تعذر بدء العملية");
+   setNotice(result.message);await load();
+  }catch(e){setError(e.message);}finally{setBusy(false);}
  }
  const grouped=categoryOrder.map(category=>({category,items:(data?.changes||[]).filter(item=>item.category===category)})).filter(group=>group.items.length);
  const latestRun=data?.runs?.[0];
@@ -36,9 +59,9 @@ export default function ReleaseCenterClient(){
    <section className="rc-panel"><div className="rc-heading"><div><small>02 · VALIDATION GATE</small><h2>التحقق التلقائي</h2></div><span className="rc-note">يُنفذ في GitHub Actions قبل ترقية main</span></div>
     <p>عند النشر يأخذ النظام آخر commit من studio/assets، ويدمجه فوق main الحالي دون حذف تحديثاته، ثم يشغّل الاختبارات وLint وBuild. أي فشل يمنع وصول التغييرات للاعبين.</p>
     {latestRun&&<div className="rc-run"><b>{statusText[latestRun.status]||latestRun.status} · {latestRun.conclusion?statusText[latestRun.conclusion]||latestRun.conclusion:"بانتظار النتيجة"}</b><span>{date(latestRun.createdAt)}</span><a href={latestRun.url} target="_blank" rel="noreferrer">تفاصيل التحقق</a></div>}
-    <button disabled={busy||loading||data.ahead===0||data.changes.length===0} onClick={()=>start("publish")}>{busy?"جارٍ الإرسال…":"نشر آخر التعديلات للاعبين"}</button>
-    <small className="rc-hint">احفظ التصميم محلياً وعاينه أولاً، ثم نفّذ المزامنة هنا. لا تصل أي تغييرات إلى اللاعبين إلا بعد تشغيل بوابة الاختبار والبناء بنجاح.</small>
-    {data.ahead===0&&<small className="rc-hint">لا توجد commits جديدة لإصدارها.</small>}
+    <button disabled={busy||loading||!data.localDraftSyncAvailable} onClick={()=>start("publish")}>{busy?"جارٍ الإرسال…":"نشر آخر التعديلات للاعبين"}</button>
+    <small className="rc-hint">يحفظ كل محرر محلياً فقط. هذا الزر وحده يزامن ملفات مساحة العمل ومسودة HUD ثم يطلب الإصدار بعد نجاح بوابة الاختبار والبناء.</small>
+    {!data.localDraftSyncAvailable&&<small className="rc-hint">مركز الإصدار يحتاج بيئة Studio المحلية حتى يلتقط المسودات المحلية قبل النشر.</small>}
    </section>
    <section className="rc-panel"><div className="rc-heading"><div><small>03 · RELEASE HISTORY</small><h2>آخر إصدار والاستعادة</h2></div></div>
     {data.releases.length?data.releases.map((release,index)=><div className="rc-release" key={release.id}><div><b>{release.name}</b><span>{release.tag} · {date(release.publishedAt)}</span></div>{index>0&&release.target&&<button className="rc-secondary" disabled={busy} onClick={()=>start("rollback",release.target)}>استعادة هذا الإصدار</button>}<a href={release.url} target="_blank" rel="noreferrer">التفاصيل</a></div>):<p className="rc-empty">لا توجد إصدارات مسجلة بعد. سيُنشأ سجل إصدار تلقائياً بعد أول نشر ناجح.</p>}
