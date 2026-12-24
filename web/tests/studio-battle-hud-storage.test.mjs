@@ -81,6 +81,8 @@ test("Battle HUD editor saves preview drafts to IndexedDB without a GitHub reque
  assert.match(store,/export async function clearBattleHudDraft/);
  assert.match(editor,/saveBattleHudDraft\(\{version:1,layouts,changedStages,headSha,baseLayouts:savedBaseLayouts\}\)/);
  assert.match(editor,/loadBattleHudDraft\(\)/);
+ assert.match(editor,/700/);
+ assert.match(editor,/تم حفظ التعديلات تلقائياً محلياً/);
  assert.doesNotMatch(editor,/fetch\("\/api\/studio\/battle-hud",\{method:"PUT"/);
 });
 test("Battle HUD editor owns the complete preview-save-sync workflow while Release Center owns release review",()=>{
