@@ -58,14 +58,26 @@ test("Phaser applies the stage background and binds text-only HUD elements by pl
  assert.match(battle,/plant-card-/);
 });
 test("battle HUD retries transient GitHub read failures and rejects empty successful responses clearly",()=>{
- assert.match(route,/for\(let attempt=0;attempt<3;attempt\+=1\)/);
+ assert.match(route,/for\(let attempt=0;attempt<2;attempt\+=1\)/);
  assert.match(route,/\[429,502,503,504\]\.includes\(response\.status\)/);
  assert.match(route,/const retryable=!options\.method\|\|options\.method\.toUpperCase\(\)==="GET"/);
- assert.match(route,/AbortSignal\.timeout\(12_000\)/);
+ assert.match(route,/AbortSignal\.timeout\(8_000\)/);
  assert.match(route,/empty or invalid JSON response/);
  assert.match(route,/writeGitTree\(expectedHeadSha,layouts,files\)/);
 });
 
+test("production Battle HUD reads fall back to the pinned raw GitHub file when the API times out",()=>{
+ assert.match(route,/async function readRawLayouts\(ref\)/);
+ assert.match(route,/raw\.githubusercontent\.com/);
+ assert.match(route,/return await readRawLayouts\(ref\)/);
+ assert.match(route,/تعذر قراءة تصميم شاشة المعركة من GitHub عبر API والمصدر البديل/);
+});
+test("Battle HUD local save remains available after the document loads without requiring Phaser preview mode",()=>{
+ assert.doesNotMatch(editor,/if\(!previewMode\|\|!battleFrameReady\)/);
+ assert.match(editor,/disabled=\{busy\|\|!ready\}/);
+ assert.match(editor,/حفظ المسودة محلياً على هذا الجهاز/);
+ assert.match(editor,/saveBattleHudDraft\(\{version:1,layouts,changedStages,headSha,baseLayouts:savedBaseLayouts\}\)/);
+});
 test("BattleScene safely ignores empty or non-JSON HUD responses instead of throwing a JSON parse error",()=>{
  assert.match(battle,/const raw = await response\.text\(\)/);
  assert.match(battle,/JSON\.parse\(raw\)/);
