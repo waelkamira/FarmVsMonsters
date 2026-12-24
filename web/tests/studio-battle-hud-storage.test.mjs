@@ -86,15 +86,20 @@ test("Battle HUD editor saves preview drafts to IndexedDB without a GitHub reque
  assert.match(editor,/setHeadSha\(draft\?\.headSha\|\|layoutPayload\?\.headSha\|\|null\)/);
  assert.doesNotMatch(editor,/fetch\("\/api\/studio\/battle-hud",\{method:"PUT"/);
 });
-test("Battle HUD editor owns the complete preview-save-sync workflow while Release Center owns release review",()=>{
+test("Battle HUD editor saves locally and Release Center alone synchronizes its IndexedDB draft",()=>{
  const release=read("app/studio/release/ReleaseCenterClient.jsx");
- assert.match(editor,/const sync=async\(\)=>/);
- assert.match(editor,/operation:"sync-local-draft"/);
- assert.match(editor,/baseLayouts:savedBaseLayouts/);
- assert.match(editor,/await clearBattleHudDraft\(\)/);
+ assert.doesNotMatch(editor,/const sync=async\(\)=>/);
+ assert.doesNotMatch(editor,/operation:"sync-local-draft"/);
+ assert.doesNotMatch(editor,/clearBattleHudDraft/);
+ assert.match(editor,/تم حفظ المسودة محلياً فقط/);
  assert.match(editor,/battleFrameReady/);
- assert.doesNotMatch(release,/syncLocalDrafts/);
- assert.doesNotMatch(release,/loadBattleHudDraft/);
+ assert.match(release,/loadBattleHudDraft/);
+ assert.match(release,/clearBattleHudDraft/);
+ assert.match(release,/operation:"sync-local-draft"/);
+ assert.match(release,/fetch\("\/api\/studio\/source-sync"/);
+ assert.match(release,/fetch\("\/api\/studio\/release-center"/);
+ assert.ok(release.indexOf('fetch("/api/studio/source-sync"')<release.indexOf('fetch("/api/studio/battle-hud"'));
+ assert.ok(release.indexOf('fetch("/api/studio/battle-hud"')<release.indexOf('fetch("/api/studio/release-center"'));
  assert.match(route,/published:false/);
 });
 test("local Battle HUD drafts can reopen without GitHub and preserve saved plant cards when stage services are offline",()=>{
