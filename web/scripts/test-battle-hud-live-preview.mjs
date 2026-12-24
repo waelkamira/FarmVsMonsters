@@ -359,6 +359,11 @@ try {
   });
   assert.deepEqual(audioSettingsClosed, { active: true, mode: "pause" }, "the audio settings BACK control must return to the pause menu");
   await liveCanvas.click({ position: { x: 560 * previewScale, y: 235 * previewScale } });
+  await page.waitForFunction(() => {
+    const scene = document.querySelector(".bh-live-battle")?.contentWindow?.__farmStudioBattleHudScene;
+    const pause = scene?.scene?.manager?.getScene?.("PauseScene");
+    return pause && !pause.scene.isActive() && scene.isPaused === false;
+  }, null, { timeout: 10000 });
   const pauseClosed = await liveFrame.contentFrame().locator("body").evaluate(() => {
     const pause = window.__farmStudioBattleHudScene?.scene?.manager?.getScene?.("PauseScene");
     const battle = window.__farmStudioBattleHudScene;
