@@ -62,7 +62,7 @@ export async function GET(req){
    publishedConfig(token,SOURCE_BRANCH),publishedConfig(token,"main"),
    readBranchJson(token,SOURCE_BRANCH,"web/public/assets/studio-plant-catalog.json",{version:1,plants:[]}),
    readBranchJson(token,SOURCE_BRANCH,"web/public/assets/studio-monster-catalog.json",{version:1,monsters:[]}),
-   readBranchJson(token,SOURCE_BRANCH,BACKGROUND_CATALOG_PATH,{version:1,backgrounds:[]}),
+   readBranchJson(token,SOURCE_BRANCH,"web/"+BACKGROUND_CATALOG_PATH,{version:1,backgrounds:[]}),
    readBranchJson(token,SOURCE_BRANCH,"web/game/data/studioAssetRegistry.json",{version:1,assets:[]})
   ]);
   const draft=source.config;
