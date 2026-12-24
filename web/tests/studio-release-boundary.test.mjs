@@ -25,6 +25,8 @@ test("legacy stage release endpoint is permanently blocked from publishing",()=>
 
 test("only Release Center starts the player publish workflow",()=>{
  assert.match(releaseCenter,/actions\/workflows\/studio-release\.yml\/dispatches/);
+ assert.match(releaseCenter,/isReleaseCenterRequest\(req\)/);
+ assert.match(releaseCenter,/RELEASE_CENTER_ONLY/);
  assert.match(releaseCenter,/operation/);
  assert.doesNotMatch(stageRelease,/studio-release\.yml/);
 });
@@ -40,6 +42,8 @@ test("stage settings and battle grid remain local until Release Center synchroni
 });
 
 test("Battle HUD local draft sync updates Studio source only and remains unpublished",()=>{
+ assert.match(hud,/isReleaseCenterRequest\(req\)/);
+ assert.match(hud,/canWriteStudioStorage\(\)/);
  assert.match(hud,/writeGitTree\(current\.headSha,layouts,files\)/);
  assert.match(hud,/published:false/);
  assert.doesNotMatch(hud,/studio-release\.yml\/dispatches/);

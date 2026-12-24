@@ -4,6 +4,7 @@ import { promisify } from "node:util";
 import path from "node:path";
 import { verifyStudioSession } from "../../../../game/studio/signedSession.mjs";
 import { canWriteStudioStorage } from "../../../../game/studio/storageDriver.mjs";
+import { isReleaseCenterRequest } from "../../../../game/studio/releaseCenterRequest.mjs";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -16,7 +17,8 @@ function authorized(req) {
 
 export async function POST(req) {
   if (!authorized(req)) return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
-  if (!canWriteStudioStorage()) return NextResponse.json({ error: "Source-branch synchronization is available only in local development." }, { status: 403 });
+  if (!canWriteStudioStorage()) return NextResponse.json({ error: "Source-branch synchronization is available only in the local workspace." }, { status: 403 });
+  if (!isReleaseCenterRequest(req)) return NextResponse.json({ error: "مزامنة مسودات Studio متاحة حصرياً من مركز الإصدار.", code: "RELEASE_CENTER_ONLY" }, { status: 403 });
 
   try {
     const script = path.join(process.cwd(), "scripts", "sync-studio-source-assets.mjs");

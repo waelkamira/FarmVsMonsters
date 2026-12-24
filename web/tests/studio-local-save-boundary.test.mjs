@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import test from "node:test";
+import { isReleaseCenterRequest } from "../game/studio/releaseCenterRequest.mjs";
 
 const root = path.resolve(process.cwd());
 const studioRoot = path.join(root, "app/studio");
@@ -35,6 +36,8 @@ test("stage roster save copy describes local-only persistence until Release Cent
   assert.match(page, /لا يرسلها إلى GitHub/);
   assert.match(page, /تبقى المسودة محلية حتى تضغط/);
   assert.doesNotMatch(page, /«حفظ ومزامنة المسودة» يحفظ التعديلات أولاً/);
+  assert.doesNotMatch(page, /storage\s*===\s*["\x27]github["\x27]/);
+  assert.doesNotMatch(page, /مزامنتها بنجاح إلى فرع studio\/assets/);
 });
 
 test("only Release Center API dispatches the player release workflow", () => {
@@ -71,4 +74,89 @@ test("production Studio APIs cannot write stage or battle-grid drafts directly t
   assert.match(gridPut, /getStudioStorageDriver\(\) !== "local"/);
   assert.match(gridPut, /LOCAL_WORKSPACE_REQUIRED/);
   assert.doesNotMatch(gridPut, /method: "PUT"/);
+});
+
+test("source synchronization APIs reject calls outside the same-origin Release Center page", () => {
+  const helper = read("game/studio/releaseCenterRequest.mjs");
+  const sourceSync = read("app/api/studio/source-sync/route.js");
+  const hud = read("app/api/studio/battle-hud/route.js");
+  assert.match(helper, /requestUrl\.origin/);
+  assert.match(helper, /refererUrl\.pathname === RELEASE_CENTER_PATH/);
+  assert.match(sourceSync, /isReleaseCenterRequest\(req\)/);
+  assert.match(sourceSync, /RELEASE_CENTER_ONLY/);
+  assert.match(hud, /canWriteStudioStorage\(\)/);
+  assert.match(hud, /isReleaseCenterRequest\(req\)/);
+  assert.match(hud, /RELEASE_CENTER_ONLY/);
+  const hudPost = hud.slice(hud.indexOf("export async function POST(req)"));
+  assert.match(hudPost, /LOCAL_WORKSPACE_REQUIRED/);
+  assert.match(hudPost, /RELEASE_CENTER_ONLY/);
+});
+
+test("all player-release workflow dispatches remain exclusive to Release Center", () => {
+  const routes = filesBelow(apiRoot);
+  const dispatchPath = "/actions/workflows/studio-release.yml/dispatches";
+  const dispatchers = routes.filter(file => readFileSync(file, "utf8").includes(dispatchPath));
+  assert.deepEqual(dispatchers.map(file => path.relative(apiRoot, file)), ["release-center/route.js"]);
+  const nonReleaseRoutes = routes.filter(file => !file.endsWith(path.join("release-center", "route.js")));
+  for (const file of nonReleaseRoutes) {
+    const source = readFileSync(file, "utf8");
+    assert.doesNotMatch(source, /actions\/workflows\/studio-release\.yml\/dispatches/);
+  }
+});
+
+test("Release Center request guard accepts only same-origin requests originating on its page", () => {
+  const request = (url, origin, referer) => ({
+    url,
+    headers: new Headers({ ...(origin ? { origin } : {}), ...(referer ? { referer } : {}) })
+  });
+  assert.equal(isReleaseCenterRequest(request(
+    "http://localhost:3000/api/studio/source-sync",
+    "http://localhost:3000",
+    "http://localhost:3000/studio/release"
+  )), true);
+  assert.equal(isReleaseCenterRequest(request(
+    "http://localhost:3000/api/studio/source-sync",
+    "http://localhost:3000",
+    "http://localhost:3000/studio"
+  )), false);
+  assert.equal(isReleaseCenterRequest(request(
+    "http://localhost:3000/api/studio/source-sync",
+    "https://attacker.example",
+    "http://localhost:3000/studio/release"
+  )), false);
+  assert.equal(isReleaseCenterRequest(request(
+    "http://localhost:3000/api/studio/source-sync",
+    null,
+    "http://localhost:3000/studio/release"
+  )), false);
+});
+
+test("Studio authoring pages contain no direct source sync or player release action", () => {
+  const authoringRoots = [studioRoot, path.join(root, "app/fx-studio")];
+  const releaseClient = path.join(studioRoot, "release/ReleaseCenterClient.jsx");
+  const offenders = authoringRoots.flatMap(filesBelow).filter(file => file !== releaseClient).filter(file => {
+    const source = readFileSync(file, "utf8");
+    return /\/api\/studio\/source-sync|sync-local-draft|actions\/workflows\/studio-release\.yml\/dispatches|fetch\(["']https:\/\/api\.github\.com/i.test(source);
+  });
+  assert.deepEqual(offenders, []);
+});
+
+test("every persistent Studio import endpoint is local-workspace-only", () => {
+  const localOnlyImports = [
+    "app/api/studio/cutout-import/route.js",
+    "app/api/studio/plant-package-import/route.js",
+    "app/api/studio/universal-package-import/route.js"
+  ];
+  for (const relative of localOnlyImports) {
+    const route = read(relative);
+    assert.match(route, /process\.env\.NODE_ENV\s*===\s*["']production["']/);
+    assert.match(route, /withLocalStudioStateLock/);
+    assert.match(route, /writeLocalRegistryAtomically/);
+  }
+  const states = read("app/api/studio/character-states/route.js");
+  assert.match(states, /canWriteStudioStorage\(\)/);
+  assert.match(states, /writeLocalRegistryAtomically/);
+  const assets = read("app/api/studio/assets/route.js");
+  assert.match(assets, /if\(!canWriteStudioStorage\(\)\)/);
+  assert.match(assets, /if\(getStudioStorageDriver\(\)==="github"\)return NextResponse\.json/);
 });
