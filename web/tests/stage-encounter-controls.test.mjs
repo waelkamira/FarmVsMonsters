@@ -199,11 +199,13 @@ test("stage persistence UI reports pending, saved, synced and stale-save states"
  assert.match(manager,/storage==="github"\?"حفظ ومزامنة الإعدادات":"حفظ ومزامنة المسودة"/);
 });
 
-test("stage source sync rolls back local publication after a failed remote synchronization",()=>{
+test("stage review endpoint cannot publish or mutate local stage configuration",()=>{
  const route=read("app/api/studio/stage-release/route.js");
- assert.match(route,/previousStageConfigRaw=await readFile\(stageConfigPath,"utf8"\)/);
- assert.match(route,/await atomicWriteFile\(stageConfigPath,previousStageConfigRaw\)/);
- assert.match(route,/STAGE_SYNC_FAILED/);
+ const post=route.slice(route.indexOf("export function createStageReleasePostHandler"));
+ assert.match(post,/code:"RELEASE_CENTER_ONLY"/);
+ assert.match(post,/status:410/);
+ assert.doesNotMatch(post,/writeFile|atomicWriteFile|studio-release\.yml/);
+ assert.match(route,/publishedConfig\(token,SOURCE_BRANCH\)/);
 });
 
 test("all configured stages can finish directly after their final wave",()=>{
@@ -415,7 +417,7 @@ test("stage editing saves a private Studio draft and review never publishes play
  assert.doesNotMatch(release,/studio-release\.yml\/dispatches/);
  assert.match(review,/مركز إصدار جميع تعديلات Studio/);
  assert.match(review,/href="\/studio\/release"/);
- assert.doesNotMatch(review,/publishStage|\/api\/studio\/stage-release|نشر المرحلة للاعبين/);
+ assert.doesNotMatch(review,/publishStage|method:"POST"|نشر المرحلة للاعبين/);
  assert.match(reviewPage,/<Suspense/);
 });
 
@@ -431,14 +433,16 @@ test("stage playtest is restricted to the configured visible roster instead of e
  assert.match(battle,/const stageAllowedTypes = this\.stagePlantRosterConfigured[\s\S]*?this\.stagePlantEntries\.filter\(entry => entry\.unlocked !== false\)\.map/);
 });
 
-test("stage draft saves are separate from Studio source sync validation",()=>{
+test("stage draft saves target the Studio working branch while player publication stays centralized",()=>{
  const api=read("app/api/studio/stage-encounters/route.js");
  const release=read("app/api/studio/stage-release/route.js");
+ const center=read("app/api/studio/release-center/route.js");
  assert.match(api,/await writeLocal\(config,body\.sha\)/);
+ assert.match(api,/writeGithub\(config,body\.sha\)/);
  assert.doesNotMatch(api,/publishAction/);
- assert.ok(release.includes("studioAssetRegistry.json"));
- assert.match(release,/missingPlants/);
- assert.ok(release.includes("scripts/sync-studio-source-assets.mjs"));
+ assert.match(release,/code:"RELEASE_CENTER_ONLY"/);
+ assert.doesNotMatch(release,/studio-release\.yml\/dispatches/);
+ assert.match(center,/studio-release\.yml\/dispatches/);
 });
 
 
@@ -454,14 +458,13 @@ test("stage preview and player battle use the same stage-specific seed loadout a
  assert.doesNotMatch(battle,/stagePlantEntries\.filter\(entry => this\.isStudioPlaytest \|\| entry\.unlocked !== false\)/);
 });
 
-test("stage source sync validates Studio registry plant and monster entries",()=>{
+test("stage review reads registry and catalogs from the Studio draft branch",()=>{
  const route=read("app/api/studio/stage-release/route.js");
- assert.ok(route.includes("studioAssetRegistry.json"));
- const post=route.slice(route.indexOf("export async function POST(req)"));
- assert.doesNotMatch(post,/studio-plant-catalog\.json/);
- assert.doesNotMatch(post,/studio-monster-catalog\.json/);
- assert.match(route,/missingPlants/);
- assert.match(route,/missingMonsters/);
+ assert.match(route,/readBranchJson\(token,SOURCE_BRANCH,"web\/game\/data\/studioAssetRegistry\.json"/);
+ assert.match(route,/readBranchJson\(token,SOURCE_BRANCH,"web\/public\/assets\/studio-plant-catalog\.json"/);
+ assert.match(route,/readBranchJson\(token,SOURCE_BRANCH,"web\/public\/assets\/studio-monster-catalog\.json"/);
+ assert.match(route,/publishedConfig\(token,"main"\)/);
+ assert.match(route,/code:"RELEASE_CENTER_ONLY"/);
 });
 
 
