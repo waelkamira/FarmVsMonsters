@@ -377,6 +377,7 @@ async function applyStudioBattleHudLayout(scene, overrideLayout = null) {
           target.setScale(1).setSize(element.width, element.height);
           target.getData("studioHit")?.setSize(element.width, element.height);
           target.getData("studioArtwork")?.setDisplaySize(element.width, element.height);
+          target.getData("studioArtwork")?.setAlpha(element.opacity);
         }
         const originalPosition = baseline.targets[targetIndex];
         
