@@ -113,7 +113,7 @@ test("uncaught iframe runtime errors and HUD layout failures are surfaced in the
 
 test("HUD preview binds real plant cards and current stage counters",()=>{
  assert.match(battle,/this\.plantCardsByType\[plant\.type\] = this\.createPlantCard/);
- assert.match(battle,/this\.energyValueText = this\.add\.text\(0, 0, String\(this\.energy\)/);
+ assert.match(battle,/this\.energyValueText = this\.add\.text\(82, barY, String\(this\.energy\)/);
  assert.match(battle,/this\.waveText = this\.add\.text/);
  assert.match(buttons,/this\.battleMenuControl = trigger/);
  assert.match(buttons,/const hit = this\.add\.zone\(0, 0, 76, 76\)/);
