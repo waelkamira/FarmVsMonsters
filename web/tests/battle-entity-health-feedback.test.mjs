@@ -11,7 +11,7 @@ test("planted plants retain their authored maximum health without visible health
 
 test("spawned monsters retain health data without a pre-attack warning indicator", () => {
   assert.match(scene, /unifiedCombatState: studioMonster\.unifiedCombatProfile \? createUnifiedCombatState\(\) : null/);
-  assert.match(scene, /state\?\.phase === "attacking"/);
+  assert.match(scene, /state\.phase === "attacking"/);
   assert.doesNotMatch(scene, /warning\.setVisible\(incoming\)/);
 });
 
