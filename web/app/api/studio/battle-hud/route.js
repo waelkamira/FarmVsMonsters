@@ -12,6 +12,7 @@ const stageOf=value=>Number.isInteger(Number(value))&&Number(value)>=1&&Number(v
 const stableValue=value=>Array.isArray(value)?value.map(stableValue):value&&typeof value==="object"?Object.fromEntries(Object.keys(value).sort().map(key=>[key,stableValue(value[key])])):value;
 const sameLayout=(left,right)=>JSON.stringify(stableValue(left??null))===JSON.stringify(stableValue(right??null));
 const branch=()=>process.env.STUDIO_GITHUB_BRANCH||"studio/assets";
+const releaseBranch=()=>process.env.STUDIO_PUBLISH_BRANCH||"main";
 const repo=()=>process.env.STUDIO_GITHUB_REPOSITORY||"waelkamira/FarmVsMonsters";
 const api=(path)=>"https://api.github.com/repos/"+repo()+path;
 const headers=()=>({Authorization:"Bearer "+(process.env.STUDIO_GITHUB_TOKEN||""),Accept:"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28","Content-Type":"application/json"});
@@ -46,8 +47,8 @@ async function github(path,options={},allow404=false){
  }
  throw new Error("تعذر إكمال طلب GitHub ("+path+") بعد محاولتين: "+(lastError?.message||"انتهت مهلة الاتصال."));
 }
-async function readRawLayoutsAtRef(ref){
- const revision=typeof ref==="string"?ref:ref?.object?.sha||branch();
+async function readRawLayoutsAtRef(ref,sourceBranch=branch()){
+ const revision=typeof ref==="string"?ref:ref?.object?.sha||sourceBranch;
  const branchPath=String(revision).split("/").map(encodeURIComponent).join("/");
  const rawUrl="https://raw.githubusercontent.com/"+repo()+"/"+branchPath+"/web/game/data/battleHudLayouts.json";
  const response=await fetch(rawUrl,{headers:process.env.STUDIO_GITHUB_TOKEN?{Authorization:"Bearer "+process.env.STUDIO_GITHUB_TOKEN}:undefined,cache:"no-store",signal:AbortSignal.timeout(10_000)});
@@ -59,14 +60,14 @@ async function readRawLayoutsAtRef(ref){
  if(!layouts||typeof layouts!=="object"||Array.isArray(layouts))throw new Error("بنية ملف تصميم شاشة المعركة غير صالحة.");
  return layouts;
 }
-async function readRawLayouts(ref){
- const layouts=await readRawLayoutsAtRef(ref);
+async function readRawLayouts(ref,sourceBranch=branch()){
+ const layouts=await readRawLayoutsAtRef(ref,sourceBranch);
  return {layouts:layouts||{},sha:null,headSha:ref?.object?.sha||null};
 }
-async function readAll(){
+async function readAll(sourceBranch=branch()){
  let ref=null,apiError=null;
  try{
-  if(process.env.STUDIO_GITHUB_TOKEN)ref=await github("/git/ref/heads/"+branch());
+  if(process.env.STUDIO_GITHUB_TOKEN)ref=await github("/git/ref/heads/"+encodeURIComponent(sourceBranch));
   else throw new Error("STUDIO_GITHUB_TOKEN is unavailable.");
   const headSha=ref?.object?.sha;
   if(!headSha)throw new Error("تعذر تحديد آخر نسخة من فرع Studio.");
@@ -84,7 +85,7 @@ async function readAll(){
   if(!layouts||typeof layouts!=="object"||Array.isArray(layouts))throw new Error("بنية ملف تصميم شاشة المعركة غير صالحة.");
   return {layouts,sha:meta.sha||null,headSha};
  }catch(error){apiError=error;}
- try{return await readRawLayouts(ref);}
+ try{return await readRawLayouts(ref,sourceBranch);}
  catch(rawError){
   throw new Error("تعذر قراءة تصميم شاشة المعركة من GitHub عبر API والمصدر البديل: "+(apiError?.message||"API unavailable")+"؛ "+(rawError?.message||"Raw source unavailable"));
  }
@@ -149,13 +150,15 @@ function storedAssetPath(value){
  }
  return null;
 }
-function previewAssetPath(value){return safeAssetPath(value)&&value.startsWith("/assets/studio/battle-hud/")?"/api/studio/battle-hud?asset="+encodeURIComponent(value):value;}
-function exposeLayoutAssets(layout){
- return {...layout,background:previewAssetPath(layout.background),elements:(Array.isArray(layout.elements)?layout.elements:[]).map(item=>({...item,asset:previewAssetPath(item.asset)}))};
+function previewAssetPath(value,preview=false){return safeAssetPath(value)&&value.startsWith("/assets/studio/battle-hud/")?"/api/studio/battle-hud?asset="+encodeURIComponent(value)+(preview?"&preview=1":""):value;}
+function exposeLayoutAssets(layout,preview=false){
+ return {...layout,background:previewAssetPath(layout.background,preview),elements:(Array.isArray(layout.elements)?layout.elements:[]).map(item=>({...item,asset:previewAssetPath(item.asset,preview)}))};
 }
 export async function GET(req){
  const url=new URL(req.url);
  const assetPath=url.searchParams.get("asset");
+ const preview=url.searchParams.get("preview")==="1"&&authorized(req);
+ const sourceBranch=preview?branch():releaseBranch();
  if(assetPath!==null){
   if(!assetPath.startsWith("/assets/studio/battle-hud/")||assetPath.includes("..")||assetPath.includes("?")||assetPath.includes("#")||assetPath.startsWith("//"))return NextResponse.json({error:"مسار صورة شاشة المعركة غير صالح."},{status:400});
   const extension=assetPath.slice(assetPath.lastIndexOf(".")+1).toLowerCase();
@@ -169,7 +172,7 @@ export async function GET(req){
      try{
       // Prefer the Git blob API for large assets; the Contents API may omit
       // inline content for files larger than its inline-content threshold.
-      const meta=await github("/contents/web/public"+assetPath+"?ref="+encodeURIComponent(branch()));
+      const meta=await github("/contents/web/public"+assetPath+"?ref="+encodeURIComponent(sourceBranch));
       if(!meta||meta.type!=="file"||!meta.sha)throw new Error("صورة شاشة المعركة غير موجودة في فرع Studio.");
       const blob=await github("/git/blobs/"+meta.sha);
       if(blob?.encoding!=="base64"||typeof blob.content!=="string"||!blob.content.trim())throw new Error("تعذر قراءة بيانات صورة شاشة المعركة من GitHub.");
@@ -178,7 +181,7 @@ export async function GET(req){
       return remoteBytes;
      }catch(error){apiError=error;}
     }
-    const branchPath=branch().split("/").map(encodeURIComponent).join("/");
+    const branchPath=sourceBranch.split("/").map(encodeURIComponent).join("/");
     const filePath=("web/public"+assetPath).split("/").map(encodeURIComponent).join("/");
     const rawUrl="https://raw.githubusercontent.com/"+repo()+"/"+branchPath+"/"+filePath;
     const rawResponse=await fetch(rawUrl,{cache:"no-store",signal:AbortSignal.timeout(12_000)});
@@ -196,9 +199,9 @@ export async function GET(req){
  const stage=stageOf(url.searchParams.get("stage")||1);
  if(!stage)return NextResponse.json({error:"رقم المرحلة غير صالح."},{status:400});
  try{
-  const state=await readAll();
+  const state=await readAll(sourceBranch);
   const layout=state.layouts[String(stage)]||{version:1,stage,canvas:{width:1120,height:700},elements:[]};
-  return NextResponse.json({layout:exposeLayoutAssets(layout),layouts:state.layouts,sha:state.sha,headSha:state.headSha},{headers:{"Cache-Control":"no-store"}});
+  return NextResponse.json({layout:exposeLayoutAssets(layout,preview),layouts:state.layouts,sha:state.sha,headSha:state.headSha,sourceBranch},{headers:{"Cache-Control":"no-store"}});
  }catch(error){return NextResponse.json({error:error.message||"تعذر قراءة تصميم شاشة المعركة."},{status:503});}
 }
 export async function POST(req){
