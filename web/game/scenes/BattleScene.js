@@ -1777,6 +1777,7 @@ export default class BattleScene extends Scene {
   updatePlantingPreview(pointer) {
     if (!this.plantingPreview?.active) return;
     this.plantingPreview.clear();
+    this.plantPlacementGhost?.setVisible(false);
     this.plantingPreviewCell = null;
     if (
       !pointer ||
@@ -1809,16 +1810,40 @@ export default class BattleScene extends Scene {
       this.getSeedPacketCooldownRemaining(this.selectedPlant) <= 0 &&
       this.energy >= config.cost
     );
-    const fill = occupied ? 0xe45b4f : canPlant ? 0x9be66b : 0xf3c66b;
-    const stroke = occupied ? 0xffb1a6 : canPlant ? 0xe6ffc0 : 0xffedb2;
+    const fill = hasSelection ? (canPlant ? 0x78ed63 : 0xe45b4f) : 0xf3c66b;
+    const stroke = hasSelection ? (canPlant ? 0xd8ffc0 : 0xffaaa0) : 0xffedb2;
 
-    this.plantingPreview.fillStyle(fill, occupied ? 0.2 : hasSelection ? 0.15 : 0.07);
+    this.plantingPreview.fillStyle(fill, hasSelection ? 0.22 : occupied ? 0.18 : 0.07);
     this.plantingPreview.fillPoints(polygon, true);
-    // Hover feedback remains available before a seed is selected; once a
-    // seed is selected, the outline communicates whether this cell can accept it.
-    if (!occupied) {
-      this.plantingPreview.lineStyle(hasSelection ? 3 : 2, stroke, hasSelection ? 0.92 : 0.58);
-      this.plantingPreview.strokePoints(polygon, true);
+    this.plantingPreview.lineStyle(hasSelection ? 4 : 2, stroke, hasSelection ? 0.98 : 0.58);
+    this.plantingPreview.strokePoints(polygon, true);
+
+    // A translucent copy of the selected plant follows the target cell. It is
+    // visual-only: placement and all validity checks still use the real grid rules.
+    if (hasSelection && studioPlant?.textureKey && this.textures.exists(studioPlant.textureKey)) {
+      const frameName = Array.isArray(studioPlant.atlasFrames) && studioPlant.atlasFrames.length
+        ? getStudioAtlasFrameName(studioPlant, Number(studioPlant.animationProfile?.idle?.startFrame ?? 0))
+        : undefined;
+      const ghostKey = studioPlant.textureKey + ":" + String(frameName ?? "default");
+      if (this.plantPlacementGhostKey !== ghostKey || !this.plantPlacementGhost?.active) {
+        this.plantPlacementGhost?.destroy();
+        this.plantPlacementGhost = this.add.sprite(0, 0, studioPlant.textureKey, frameName)
+          .setOrigin(0.5, 1).setDepth(9.75).setAlpha(0.58);
+        this.plantPlacementGhostKey = ghostKey;
+      }
+      const center = this.plantingCellCenter(col, row);
+      const bounds = polygon.reduce((acc, point) => ({
+        minX: Math.min(acc.minX, point.x), maxX: Math.max(acc.maxX, point.x),
+        minY: Math.min(acc.minY, point.y), maxY: Math.max(acc.maxY, point.y)
+      }), { minX: Infinity, maxX: -Infinity, minY: Infinity, maxY: -Infinity });
+      const targetWidth = Math.max(24, (bounds.maxX - bounds.minX) * 0.72);
+      const targetHeight = Math.max(30, (bounds.maxY - bounds.minY) * 0.82);
+      this.plantPlacementGhost.setPosition(center.x, center.y + targetHeight * 0.36)
+        .setDisplaySize(targetWidth, targetHeight)
+        .setTint(canPlant ? 0xbaff9a : 0xff8e82)
+        .setVisible(true);
+    } else {
+      this.plantPlacementGhost?.setVisible(false);
     }
     this.plantingPreviewCell = { col, row, occupied, canPlant, hasSelection };
   }
@@ -2075,10 +2100,21 @@ export default class BattleScene extends Scene {
     const cooldownLabel = this.add.text(0, 0, "", {
       fontFamily: "Arial", fontSize: "22px", color: "#ffffff", fontStyle: "bold", resolution: 2
     }).setOrigin(0.5).setVisible(false);
+    const selectionFrame = this.add.rectangle(0, 0, 88, 112, 0x78ed63, 0.13)
+      .setStrokeStyle(3, 0x9cff69, 1).setVisible(false);
+    const selectionBadge = this.add.circle(35, -45, 12, 0x239b42, 1)
+      .setStrokeStyle(2, 0xeaffd7, 1).setVisible(false);
+    const selectionCheck = this.add.text(35, -45, "✓", {
+      fontFamily: "Arial", fontSize: "17px", color: "#ffffff", fontStyle: "bold",
+      stroke: "#145b2b", strokeThickness: 2, resolution: 2
+    }).setOrigin(0.5).setVisible(false);
     card.setData("cooldownLabel", cooldownLabel);
-    const panel = this.add.zone(0, 0, 84, 108).setInteractive({ useHandCursor: true });
+    card.setData("selectionFrame", selectionFrame);
+    card.setData("selectionBadge", selectionBadge);
+    card.setData("selectionCheck", selectionCheck);
+    const panel = this.add.zone(0, 0, 88, 112).setInteractive({ useHandCursor: true });
     panel.setData("cooldownLabel", cooldownLabel);
-    card.add([panel, icon, cost, cooldownLabel]);
+    card.add([selectionFrame, panel, icon, cost, cooldownLabel, selectionBadge, selectionCheck]);
     card.setData("plantArtwork", icon).setData("plantCost", cost);
     
     panel.on("pointerdown", () => {
@@ -2086,13 +2122,25 @@ export default class BattleScene extends Scene {
       if (locked) { this.setMessage(title + " is coming soon. Its combat ability is not ready yet."); return; }
       if (this.getSeedPacketCooldownRemaining(type) > 0) { this.setMessage("This seed packet is recharging. Wait for it to recover."); return; }
       this.selectedPlant = type;
-      Object.entries(this.plantCardsByType || {}).forEach(([plantType, plantCard]) => {
-        const selected = plantType === type;
-        plantCard.setAlpha(1);
-      });
+      this.refreshPlantCardSelection();
       this.setMessage((this.studioPlantsByType?.[type]?.name || "Plant") + " selected."); this.refreshHud();
     });
     return card;
+  }
+
+  refreshPlantCardSelection() {
+    Object.entries(this.plantCardsByType || {}).forEach(([plantType, plantCard]) => {
+      const selected = plantType === this.selectedPlant;
+      plantCard.getData("selectionFrame")?.setVisible(selected);
+      plantCard.getData("selectionBadge")?.setVisible(selected);
+      plantCard.getData("selectionCheck")?.setVisible(selected);
+      plantCard.setAlpha(1);
+    });
+    if (!this.selectedPlant) {
+      this.plantingPreview?.clear?.();
+      this.plantingPreviewCell = null;
+      this.plantPlacementGhost?.setVisible(false);
+    }
   }
 
   createCaveman() {
@@ -3448,6 +3496,7 @@ export default class BattleScene extends Scene {
     this.input.on("gameout", () => {
       this.plantingPreview?.clear();
       this.plantingPreviewCell = null;
+      this.plantPlacementGhost?.setVisible(false);
     });
     this.input.on("pointerdown", (pointer) => {
       this.resumeGameAudio();
@@ -3825,6 +3874,10 @@ export default class BattleScene extends Scene {
       plant.idlePhaseMs = ((col * 137) + (row * 223)) % Math.max(1, idleProfile.durationMs);
     }
     this.plants.push(plant);
+    // A successful placement consumes the active selection so the card and
+    // target-cell preview return to their neutral state.
+    this.selectedPlant = null;
+    this.refreshPlantCardSelection();
     this.playPlantingArrivalEffect(x, y, row, plant.view);
     this.startEntityEffects(plant, this.effectIdsForPlantType(type), plant.view, 1);
     this.totalPlantsPlanted += 1;
