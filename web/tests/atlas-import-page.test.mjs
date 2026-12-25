@@ -1149,3 +1149,18 @@ test("Atlas import and saved monster editor keep start, end and Apply controls o
  assert.match(savedRangeRule,/grid-column:4!important;grid-row:1!important/);
  assert.match(savedRangeRule,/@media\(max-width:640px\)[\s\S]*minmax\(58px,auto\)!important/);
 });
+
+
+test("plant projectile range defaults to the full eight-column lane across Atlas, persistence, and battle runtime", () => {
+  const atlasSettings = readFileSync(new URL("../app/fx-studio/AtlasCombatSettings.jsx", import.meta.url), "utf8");
+  const workspaceSettings = readFileSync(new URL("../app/fx-studio/atlasWorkspaceCombatSettings.mjs", import.meta.url), "utf8");
+  const formData = readFileSync(new URL("../app/fx-studio/assetFormData.js", import.meta.url), "utf8");
+  const plantProfiles = readFileSync(new URL("../game/studio/plantProfiles.mjs", import.meta.url), "utf8");
+  assert.match(atlasSettings, /rangeStage: 8/);
+  assert.match(atlasSettings, /settings\.rangeStage \?\? 8/);
+  assert.match(workspaceSettings, /combat\.rangeStage \?\? 8/);
+  assert.match(formData, /combat\.rangeStage \?\? 8/);
+  assert.match(assetsRoute, /previous\?\.rangeStage\?\?8/);
+  assert.match(plantProfiles, /rangeStage = 8/);
+  assert.match(battleScene, /studioProfile\?\.rangeStage \?\? 8/);
+});
