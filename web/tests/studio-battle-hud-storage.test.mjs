@@ -25,7 +25,7 @@ test("battle HUD keeps editor saves local and syncs production drafts only throu
  assert.match(route,/published:false/);
  assert.match(route,/searchParams\.get\("asset"\)/);
  assert.ok(route.includes("/assets/studio/battle-hud/"));
- assert.match(route,/storedAssetPath\(normalized\.background\)/);
+ assert.match(route,/storedAssetPath\(layout\.background\)/);
 });
 
 test("Battle HUD has one canonical GitHub source and Release Center alone writes its saved browser draft",()=>{
