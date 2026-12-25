@@ -1056,6 +1056,7 @@ test("Atlas import workspace and saved monster editor hydrate combat and scale f
   const { getAtlasWorkspaceCombatSettings, normalizeAtlasWorkspaceScalePercent } = await import("../app/fx-studio/atlasWorkspaceCombatSettings.mjs");
   assert.deepEqual(getAtlasWorkspaceCombatSettings({ combat: { mode: "projectile", hp: 240, damage: 42, range: 640 } }), {
     behavior: "projectile", hp: 240, energyCost: 60, damage: 42, cooldownMs: 1800,
+    attackCount: 1, attackCooldownsMs: [1800],
     range: 640, energyAmount: 15, energyIntervalMs: 12000, statusEffectId: ""
   });
   assert.equal(normalizeAtlasWorkspaceScalePercent(45), 100);
