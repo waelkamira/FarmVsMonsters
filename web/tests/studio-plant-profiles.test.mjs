@@ -86,3 +86,10 @@ test("new projectile plants default to the full eight-column lane while preservi
   assert.equal(createStudioPlantCombatProfile({behavior:"projectile",projectile}).rangeStage,8);
   assert.equal(createStudioPlantCombatProfile({behavior:"projectile",projectile,rangeStage:4}).rangeStage,4);
 });
+
+
+test("plant projectile profile persists explicit Atlas range edits for legacy migration",()=>{
+  const projectile={id:"range-shot",path:"/assets/projectiles/range-shot.png"};
+  assert.equal(createStudioPlantCombatProfile({behavior:"projectile",projectile,rangeStage:4}).rangeStageUserEdited,false);
+  assert.equal(createStudioPlantCombatProfile({behavior:"projectile",projectile,rangeStage:4,rangeStageUserEdited:true}).rangeStageUserEdited,true);
+});
