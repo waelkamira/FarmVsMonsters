@@ -497,7 +497,9 @@ function getAtlasFrameDurationsMs(animation, fallbackFps) {
 export default class BattleScene extends Scene {
   constructor() { super("BattleScene"); }
 
-  get homeLocalX() { return -this.gridWidth / 2 - this.cellWidth; }
+  // The farmhouse breach line is the actual left edge of the active grid.
+  // Defeat is triggered only after a monster's lane position crosses this line.
+  get homeLocalX() { return -this.gridWidth / 2; }
 
   get gridWidth() {
     const nodes = this.gridNodes || gridCalibration.grid.controlPoints;
@@ -6468,9 +6470,8 @@ export default class BattleScene extends Scene {
         const previousLocalX = monster.localX;
         monster.localX = isCharmed
           ? Math.min(this.gridWidth / 2, monster.localX + moveLocal)
-          // The calibrated board width is measured from its narrow top edge.
-          // Its left edge is not the farmhouse boundary: monsters must leave
-          // the grid and reach HOME_LOCAL_X to trigger the breach/game-over.
+          // Keep the monster moving beyond the actual grid edge; the breach
+          // check below fires only after its lane position crosses that line.
           : Math.max(this.homeLocalX - this.cellWidth * 0.7, monster.localX - moveLocal);
         const point = this.monsterLanePoint(monster.localX, monster.row);
         monster.x = point.x;
@@ -6509,7 +6510,7 @@ export default class BattleScene extends Scene {
     }
 
     if (!isCharmed && !target && !monster.testArenaSuppressAttacks &&
-        monster.localX <= this.homeLocalX + this.cellWidth * 0.5) {
+        monster.localX <= this.homeLocalX) {
       this.endGame(false);
       return;
     }
