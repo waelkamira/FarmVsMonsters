@@ -20,7 +20,7 @@ test("HUD editor supports direct drag, resize, custom buttons and actions",()=>{
 });
 test("HUD API validates supported actions and preserves stage-scoped storage",()=>{
  assert.match(api,/custom-button-/);
- assert.match(api,/وظيفة الزر غير مدعومة/);
+ assert.match(api,/وظيفة زر غير مدعومة في المرحلة/);
  assert.match(api,/battleHudLayouts\.json/);
  assert.match(api,/body\.headSha/);
  assert.match(api,/verifyStudioSession/);
