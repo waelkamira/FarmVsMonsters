@@ -710,7 +710,7 @@ function readCombatForm(form,projectile,existing){
   cooldownMs:form.get("cooldownMs")??previous?.cooldownMs??1800,
   damage:form.get("damage")??previous?.damage??30,
   range:form.get("range")??previous?.range??500,
-  rangeStage:form.get("rangeStage")??previous?.rangeStage??8,
+  rangeStage:form.get("rangeStage")??previous?.rangeStage??8,\n  rangeStageUserEdited:form.get("rangeStageUserEdited")!=null?String(form.get("rangeStageUserEdited"))==="true":previous?.rangeStageUserEdited===true,
   projectileSpeed:form.get("projectileSpeed")??previous?.projectileSpeed??280,
   projectileHeight:form.get("projectileHeight")??previous?.projectileHeight??0,
   projectileEffectColor:form.get("projectileEffectColor")??previous?.projectileEffectColor??"#ffc247",
