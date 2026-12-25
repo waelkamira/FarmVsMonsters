@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { attackRangeStageToPlantRange, plantRangeToAttackRangeStage } from "../game/studio/attackRangeCells.mjs";
+import { attackRangeStageToPlantRange, plantRangeToAttackRangeStage, normalizeAttackRangeStage } from "../game/studio/attackRangeCells.mjs";
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
 const atlasCombat = read("../app/fx-studio/AtlasCombatSettings.jsx");
@@ -11,17 +11,17 @@ const monsterPage = read("../app/studio/single-image/page.jsx");
 const plantEditor = read("../app/studio/page.js");
 const battleScene = read("../game/scenes/BattleScene.js");
 
-test("plant range stages round-trip to the existing runtime pixel range", () => {
+test("plant range stages are cell counts and legacy pixel values migrate only on read", () => {
   for (let stage = 1; stage <= 8; stage += 1) {
-    assert.equal(plantRangeToAttackRangeStage(attackRangeStageToPlantRange(stage)), stage);
-    assert.equal(attackRangeStageToPlantRange(stage), (stage - 1) * 160 + 1);
+    assert.equal(normalizeAttackRangeStage(attackRangeStageToPlantRange(stage)), stage);
+    assert.equal(attackRangeStageToPlantRange(stage), stage);
   }
   assert.equal(plantRangeToAttackRangeStage(500), 4);
 });
 
 test("Atlas import exposes the same empty-cell range selector for plant and monster attacks", () => {
   assert.match(atlasCombat, /AttackRangeCellsControl/);
-  assert.match(atlasCombat, /plantRangeToAttackRangeStage/);
+  assert.match(atlasCombat, /normalizeAttackRangeStage/);
   assert.match(monsterEditor, /AttackRangeCellsControl/);
   assert.match(monsterEditor, /attack\.rangeStage/);
   assert.match(importer, /<details id=\{\"atlas-projectile-link-\" \+ candidate\.key\}[^>]*open/);
@@ -38,7 +38,7 @@ test("saved plant and monster editors keep their range controls visible", () => 
 test("monster and plant zero-range targeting use exact board-cell occupancy", () => {
   assert.match(battleScene, /resolveUnifiedGridCellDistance/);
   assert.match(battleScene, /attackerColumn,\s*targetColumn/);
-  assert.match(battleScene, /plantRangeToAttackRangeStage/);
+  assert.match(battleScene, /normalizeAttackRangeStage/);
   assert.match(battleScene, /monsterColumn === plantColumn/);
   assert.match(battleScene, /plantRangeStage === 1 \? 0 : plantRangeStage/);
   assert.match(battleScene, /resolveCombatGridCell/);
