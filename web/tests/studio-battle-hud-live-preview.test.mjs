@@ -101,8 +101,10 @@ test("HUD editor handles bind live text values and transparent interactive hit z
  assert.match(battle,/target\.getBounds\?\.\(\)/);
  assert.match(battle,/farm-studio-battle-hud-bindings/);
  assert.match(editor,/farm-studio-battle-hud-bindings/);
- assert.match(editor,/boundElementById\.has\(e\.id\)/);
- assert.match(editor,/left:bounds\.x\*zoom,top:bounds\.y\*zoom,width:bounds\.width\*zoom,height:bounds\.height\*zoom/);
+ assert.match(editor,/const boundElementById=new Map\(battleFrameBindings\.map/);
+ assert.match(editor,/doc\.elements\.filter\(e=>e\.visible\)/);
+ assert.match(editor,/left:e\.x\*zoom,top:e\.y\*zoom,width:e\.width\*zoom,height:e\.height\*zoom/);
+ assert.match(editor,/zIndex:10000\+\(Number\(e\.z\)\|\|0\)/);
  assert.match(editor,/bh-binding-warning/);
  assert.match(editor,/!\["energy","score","health","stage-progress","defeated","wave","monster-count","message","instruction"\]\.includes\(e\.id\)/);
  assert.match(battle,/const hit = scene\.add\.zone/);
@@ -208,8 +210,9 @@ test("Stage 1 Pumpkin is resolved from the actual stage roster and Studio asset 
 });
 
 test("clean preview removes editor hit targets while live game hit zones remain interactive",()=>{
- assert.match(editor,/!previewMode&&doc\.elements\.filter\(e=>e\.visible&&boundElementById\.has\(e\.id\)\)/);
- assert.match(editor,/if\(!previewMode\)pointerDown\(ev,e\)/);
+ assert.match(editor,/!previewMode&&!battleTestMode&&doc\.elements\.filter\(e=>e\.visible\)/);
+ assert.match(editor,/onPointerDown=\{ev=>pointerDown\(ev,e\)\}/);
+ assert.match(editor,/selected===e\.id&&<i className="bh-resize-handle"/);
  assert.match(battle,/panel\.on\("pointerdown"/);
  assert.match(buttons,/hit\.on\("pointerdown"/);
 });
@@ -238,10 +241,9 @@ test("editor binding metadata exposes live values and plant texture without deco
   assert.match(battle, /plantId: element\.plantId/);
   assert.match(battle, /plantCost: primaryTarget\?\.getData\?\.\("plantCost"\)\?\.text/);
   assert.match(battle, /plantTextureKey: plantArtwork\?\.texture\?\.key/);
-  assert.match(editor, /data-live-value=\{bounds\.liveValue\|\|undefined\}/);
-  assert.match(editor, /data-plant-id=\{bounds\.plantId\|\|undefined\}/);
-  assert.match(editor, /data-plant-cost=\{bounds\.plantCost\|\|undefined\}/);
-  assert.match(editor, /data-plant-texture=\{bounds\.plantTextureKey\|\|undefined\}/);
+  assert.match(editor, /setBattleFrameBindings\(Array\.isArray\(event\.data\.bindings\)/);
+  assert.match(editor, /const boundElementById=new Map\(battleFrameBindings\.map/);
+  assert.doesNotMatch(editor, /data-live-value=\{bounds\.liveValue/);
 });
 
 test("live binding metadata exposes real counter values and plant artwork identity", () => {
@@ -343,10 +345,12 @@ test("Battle HUD test control stays visible above the viewport and reports unava
 test("HUD mouse editing captures the pointer on the canvas and scales drags from its rendered bounds",()=>{
  assert.match(editor,/const rect=canvas\?\.getBoundingClientRect\(\)/);
  assert.match(editor,/scale=rect\?\.width\?rect\.width\/W:zoom/);
- assert.match(editor,/canvas\?\.setPointerCapture\(e\.pointerId\)/);
- assert.doesNotMatch(editor,/e\.currentTarget\.setPointerCapture/);
+ assert.match(editor,/window\.addEventListener\("pointermove",pointerMove/);
+ assert.match(editor,/window\.addEventListener\("pointerup",pointerUp/);
+ assert.match(editor,/window\.addEventListener\("pointercancel",pointerUp/);
+ assert.match(editor,/window\.removeEventListener\("pointermove",pointerMove/);
+ assert.doesNotMatch(editor,/setPointerCapture/);
  assert.match(editor,/d\.pointerId!==e\.pointerId/);
- assert.match(editor,/onPointerMove=\{pointerMove\} onPointerUp=\{pointerUp\} onPointerCancel=\{pointerUp\} onLostPointerCapture=\{pointerUp\}/);
  assert.match(editor,/mode==="resize"/);
  assert.match(editor,/update\(d\.id,\{x:Math\.round/);
 });
