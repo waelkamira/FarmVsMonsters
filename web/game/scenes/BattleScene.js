@@ -1777,6 +1777,7 @@ export default class BattleScene extends Scene {
   updatePlantingPreview(pointer) {
     if (!this.plantingPreview?.active) return;
     this.plantingPreview.clear();
+    this.plantPlacementGhost?.setVisible(false);
     this.plantingPreviewCell = null;
     if (
       !pointer ||
@@ -1809,8 +1810,8 @@ export default class BattleScene extends Scene {
       this.getSeedPacketCooldownRemaining(this.selectedPlant) <= 0 &&
       this.energy >= config.cost
     );
-    const fill = canPlant ? 0x78ed63 : 0xe45b4f;
-    const stroke = canPlant ? 0xd8ffc0 : 0xffaaa0;
+    const fill = hasSelection ? (canPlant ? 0x78ed63 : 0xe45b4f) : 0xf3c66b;
+    const stroke = hasSelection ? (canPlant ? 0xd8ffc0 : 0xffaaa0) : 0xffedb2;
 
     this.plantingPreview.fillStyle(fill, hasSelection ? 0.22 : occupied ? 0.18 : 0.07);
     this.plantingPreview.fillPoints(polygon, true);
@@ -3495,6 +3496,7 @@ export default class BattleScene extends Scene {
     this.input.on("gameout", () => {
       this.plantingPreview?.clear();
       this.plantingPreviewCell = null;
+      this.plantPlacementGhost?.setVisible(false);
     });
     this.input.on("pointerdown", (pointer) => {
       this.resumeGameAudio();
