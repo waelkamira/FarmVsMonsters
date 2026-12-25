@@ -75,6 +75,9 @@ export function createStudioPlantCombatProfile({
   if (!Number.isInteger(normalizedAttackCount) || normalizedAttackCount < 1 || normalizedAttackCount > 8) {
     throw new RangeError("attackCount must be an integer from 1 to 8.");
   }
+  if (attackCooldownsMs != null && !Array.isArray(attackCooldownsMs)) {
+    throw new RangeError("attackCooldownsMs must be an array when provided.");
+  }
   const normalizedCooldowns = Array.from({ length: normalizedAttackCount }, (_, index) => {
     const raw = Array.isArray(attackCooldownsMs) ? attackCooldownsMs[index] : null;
     const value = Number(raw ?? cooldownMs);
