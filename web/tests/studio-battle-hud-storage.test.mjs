@@ -90,7 +90,7 @@ test("production Battle HUD reads fall back to the pinned raw GitHub file when t
  assert.match(route,/async function readRawLayoutsAtRef\(ref,sourceBranch=branch\(\)\)/);
  assert.match(route,/catch\(apiError\)[\s\S]*?readRawLayoutsAtRef\(commitSha\)/);
  assert.match(route,/raw\.githubusercontent\.com/);
- assert.match(route,/return await readRawLayouts\(ref\)/);
+ assert.match(route,/return await readRawLayouts\(ref,sourceBranch\)/);
  assert.match(route,/تعذر قراءة تصميم شاشة المعركة من GitHub عبر API والمصدر البديل/);
 });
 test("Battle HUD local save remains available after the document loads without requiring Phaser preview mode",()=>{
