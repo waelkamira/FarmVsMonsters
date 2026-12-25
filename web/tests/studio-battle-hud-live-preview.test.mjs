@@ -49,6 +49,15 @@ test("stage background fills the game canvas and battlefield guide no longer mov
   assert.match(battle, /setDisplaySize\(1120, 680\)\.setPosition\(560, 340\)/);
   assert.doesNotMatch(battle, /battlefield:\s*\[scene\.farmBackground\]/);
 });
+
+test("Battle HUD preview waits for the saved background image to decode before publishing readiness bindings", () => {
+  const backgroundLoad = battle.slice(battle.indexOf("await new Promise((resolve) => {", battle.indexOf("const backgroundKey")), battle.indexOf("} else {", battle.indexOf("const backgroundKey")));
+  assert.match(backgroundLoad, /image\.onload/);
+  assert.match(backgroundLoad, /image\.onerror/);
+  assert.match(backgroundLoad, /stage-background-timeout/);
+  assert.match(backgroundLoad, /applyBackground\(\)/);
+  assert.ok(battle.indexOf("await new Promise((resolve) => {", battle.indexOf("const backgroundKey")) < battle.indexOf("farm-studio-battle-hud-bindings"));
+});
 test("the editor shows the actual Phaser stage and updates its live layout without symbolic stand-ins", () => {
   assert.match(editor, /className=\{"bh-live-battle"/);
   assert.match(editor, /studioHudPreview=1/);
