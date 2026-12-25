@@ -18,7 +18,11 @@ test("plant range stages are cell counts and legacy pixel values migrate only on
     assert.equal(normalizeAttackRangeStage(attackRangeStageToPlantRange(stage)), stage);
     assert.equal(attackRangeStageToPlantRange(stage), stage);
   }
-  assert.equal(plantRangeToAttackRangeStage(500), 4);\n  assert.equal(resolvePlantProjectileRangeStage({ mode: "projectile", rangeStage: 4 }), 8);\n  assert.equal(resolvePlantProjectileRangeStage({ mode: "projectile", rangeStage: 4, rangeStageUserEdited: true }), 4);\n  assert.equal(resolvePlantProjectileRangeStage({ mode: "projectile", rangeStage: 6, rangeStageUserEdited: true }), 6);\n  assert.equal(resolvePlantProjectileRangeStage({ mode: "melee", rangeStage: 4 }), 4);
+  assert.equal(plantRangeToAttackRangeStage(500), 4);
+  assert.equal(resolvePlantProjectileRangeStage({ mode: "projectile", rangeStage: 4 }), 8);
+  assert.equal(resolvePlantProjectileRangeStage({ mode: "projectile", rangeStage: 4, rangeStageUserEdited: true }), 4);
+  assert.equal(resolvePlantProjectileRangeStage({ mode: "projectile", rangeStage: 6, rangeStageUserEdited: true }), 6);
+  assert.equal(resolvePlantProjectileRangeStage({ mode: "melee", rangeStage: 4 }), 4);
 });
 
 test("Atlas import exposes the same empty-cell range selector for plant and monster attacks", () => {
