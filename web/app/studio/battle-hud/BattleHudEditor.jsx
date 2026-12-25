@@ -76,7 +76,6 @@ export default function BattleHudEditor(){
   const next={...container,...patch};
   const scaleX=Number(container.width)>0?Number(next.width)/Number(container.width):1;
   const scaleY=Number(container.height)>0?Number(next.height)/Number(container.height):1;
-  const dx=Number(next.x)-Number(container.x),dy=Number(next.y)-Number(container.y);
   return {...d,elements:d.elements.map(item=>{
    if(item.id===PLANT_CONTAINER_ID)return next;
    if(!item.id.startsWith("plant-card-"))return item;
