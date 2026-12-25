@@ -44,6 +44,14 @@ function buildPlantContainerElement(cards,existing=[]){
  const bottom=Math.max(...cards.map(item=>item.y+item.height/2))+18;
  return {id:PLANT_CONTAINER_ID,label:"حاوية بطاقات النباتات",icon:"▣",x:(left+right)/2,y:(top+bottom)/2,width:Math.max(150,right-left),height:Math.max(130,bottom-top),visible:true,opacity:1,rotation:0,z:8};
 }
+function expandPlantContainerToFit(container,cards){
+ if(!container||!cards.length)return container;
+ const left=Math.min(container.x-container.width/2,...cards.map(item=>item.x-item.width/2-18));
+ const top=Math.min(container.y-container.height/2,...cards.map(item=>item.y-item.height/2-18));
+ const right=Math.max(container.x+container.width/2,...cards.map(item=>item.x+item.width/2+18));
+ const bottom=Math.max(container.y+container.height/2,...cards.map(item=>item.y+item.height/2+18));
+ return {...container,x:(left+right)/2,y:(top+bottom)/2,width:Math.max(150,right-left),height:Math.max(130,bottom-top)};
+}
 async function readJsonResponse(response,fallback){const raw=await response.text();let value;try{value=raw?JSON.parse(raw):null;}catch{throw new Error(fallback+" (HTTP "+response.status+"): "+raw.slice(0,180));}if(!response.ok)throw new Error(value?.error||fallback+" (HTTP "+response.status+")");if(!value)throw new Error(fallback+" (HTTP "+response.status+"): استجابة فارغة");return value;}
 function initial(){return {version:1,stage:1,canvas:{width:W,height:H},background:"",elements:CATALOG.filter(x=>!["custom-button"].includes(x.id)).map(x=>({...x}))};}
 const LAYER_GROUPS=[{id:"plant-cards",label:"بطاقات النباتات"},{id:"indicators",label:"مؤشرات الحالة والموجة"},{id:"controls",label:"الأزرار والتحكم"},{id:"characters",label:"الشخصيات"},{id:"messages",label:"النصوص والرسائل"},{id:"other",label:"عناصر أخرى"}];
@@ -52,7 +60,16 @@ export default function BattleHudEditor(){
  const [stage,setStage]=useState(1),[stageConfigured,setStageConfigured]=useState(false),[stageAvailabilityKnown,setStageAvailabilityKnown]=useState(false),[doc,setDoc]=useState(initial),[plantCards,setPlantCards]=useState([]),[availablePlantCards,setAvailablePlantCards]=useState([]),[newPlantId,setNewPlantId]=useState(""),[selected,setSelected]=useState(""),[zoom,setZoom]=useState(0.7),[busy,setBusy]=useState(false),[notice,setNotice]=useState(""),[tab,setTab]=useState("properties"),[headSha,setHeadSha]=useState(null),[allLayouts,setAllLayouts]=useState({}),[baseLayouts,setBaseLayouts]=useState({}),[ready,setReady]=useState(false),[previewMode,setPreviewMode]=useState(false),[battleFrameReady,setBattleFrameReady]=useState(false),[battleFrameError,setBattleFrameError]=useState(""),[battleFrameAttempt,setBattleFrameAttempt]=useState(0),[battleFrameBindings,setBattleFrameBindings]=useState([]),[battleFrameMissing,setBattleFrameMissing]=useState([]),[battleTestMode,setBattleTestMode]=useState(false);
  const canvasRef=useRef(null),iframeRef=useRef(null),drag=useRef(null),nextElementId=useRef(0),loadedDocSignature=useRef(""),autoSavingRef=useRef(false);
  const current=doc.elements.find(e=>e.id===selected)||null;
- const update=useCallback((id,patch)=>setDoc(d=>({...d,elements:d.elements.map(e=>e.id===id?{...e,...patch}:e)})),[]);
+ const update=useCallback((id,patch)=>setDoc(d=>{
+  let elements=d.elements.map(item=>item.id===id?{...item,...patch}:item);
+  if(id.startsWith("plant-card-")&&["x","y","width","height"].some(key=>Object.prototype.hasOwnProperty.call(patch,key))){
+   const container=elements.find(item=>item.id===PLANT_CONTAINER_ID);
+   const cards=elements.filter(item=>item.id.startsWith("plant-card-"));
+   const expanded=expandPlantContainerToFit(container,cards);
+   if(expanded)elements=elements.map(item=>item.id===PLANT_CONTAINER_ID?expanded:item);
+  }
+  return {...d,elements};
+ }),[]);
  const updatePlantContainer=useCallback(patch=>setDoc(d=>{
   const container=d.elements.find(item=>item.id===PLANT_CONTAINER_ID);
   if(!container)return d;
