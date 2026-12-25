@@ -98,6 +98,14 @@ test("authored single-image motion remains separate from unified combat projecti
   assert.ok(scene.includes("unifiedCombat: true"));
 });
 
+test("Atlas monster attack count resizes independent attack profiles with per-attack cooldown fields", () => {
+  const editor = readFileSync(new URL("../app/fx-studio/UnifiedMonsterCombatEditor.jsx", import.meta.url), "utf8");
+  assert.match(editor, /function setAttackCount\(requestedCount\)/);
+  assert.match(editor, /عدد الهجمات المستقلة/);
+  assert.match(editor, /value=\{attack\.cooldownMs\}/);
+  assert.match(editor, /value=\{attack\.rangeStage \?\? 1\}/);
+});
+
 test("unified projectile attacks respect their Atlas rangeStage and independent attack cooldowns", () => {
   const profile = readFileSync(new URL("../game/studio/unifiedMonsterCombatProfile.mjs", import.meta.url), "utf8");
   const engine = readFileSync(new URL("../game/rules/unifiedCombatEngine.mjs", import.meta.url), "utf8");
