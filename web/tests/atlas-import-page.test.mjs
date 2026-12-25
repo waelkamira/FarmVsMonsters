@@ -1164,3 +1164,16 @@ test("plant projectile range defaults to the full eight-column lane across Atlas
   assert.match(plantProfiles, /rangeStage = 8/);
   assert.match(battleScene, /studioProfile\?\.rangeStage \?\? 8/);
 });
+
+
+test("legacy default plant projectile range migrates to full lane without overriding an explicit Atlas range", () => {
+  const range = readFileSync(new URL("../game/studio/attackRangeCells.mjs", import.meta.url), "utf8");
+  const profile = readFileSync(new URL("../game/studio/plantProfiles.mjs", import.meta.url), "utf8");
+  const formData = readFileSync(new URL("../app/fx-studio/assetFormData.js", import.meta.url), "utf8");
+  assert.match(range, /mode === "projectile" && stage === 4 && combat\?\.rangeStageUserEdited !== true/);
+  assert.match(profile, /rangeStageUserEdited = false/);
+  assert.match(profile, /rangeStageUserEdited: rangeStageUserEdited === true/);
+  assert.match(formData, /rangeStageUserEdited: String\(combat\.rangeStageUserEdited === true\)/);
+  assert.match(battleScene, /resolvePlantProjectileRangeStage\(studioProfile, COLUMNS\)/);
+  assert.match(atlasSettings, /key === "rangeStage" \? \{ rangeStageUserEdited: true \}/);
+});
