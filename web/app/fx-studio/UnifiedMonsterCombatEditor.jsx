@@ -103,7 +103,7 @@ export default function UnifiedMonsterCombatEditor({ asset, assets = [], onSaved
           ...template,
           id: nextId,
           enabled: true,
-          clip: { ...template.clip, file: "" },
+          clip: { ...template.clip },
           projectile: template.projectile ? { ...template.projectile } : null,
           spawnPointPct: { ...template.spawnPointPct },
           hitAreaPct: { ...template.hitAreaPct },
