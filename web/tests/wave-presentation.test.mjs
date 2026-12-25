@@ -53,7 +53,7 @@ test("the progressive bar is a code-drawn overlay with an optional stage-specifi
   assert.match(scene, /resolveWaveProgress/);
   assert.match(scene, /waveProgressGraphics = this\.add\.graphics\(\)/);
   assert.match(scene, /wave-progress-frame|إطار شريط الموجات/);
-  assert.match(scene, /scene\.waveProgressFrameBounds = waveFrameElement/);
+  assert.match(scene, /scene\.waveProgressFrameBounds = waveBoundsSource/);
   assert.match(scene, /scene\.refreshWaveProgressBar\?\.\(\)/);
 });
 
