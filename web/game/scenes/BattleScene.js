@@ -13,6 +13,7 @@ import { getProjectileVFXProfile } from "../vfx/ProjectileVFXProfiles.mjs";
 import { getMonsterReactionProfile, getPlantAnimationProfile } from "../visuals/PlantMonsterVisualProfiles.mjs";
 import { createStudioAnimationProfile } from "../studio/animationProfiles.mjs";
 import { normalizeAttackRangeStage } from "../studio/attackRangeCells.mjs";
+import { normalizePlantAttackCooldowns, advancePlantAttackCooldowns, findReadyPlantAttackIndex } from "../studio/plantAttackCadence.mjs";
 import { createDefaultUnifiedMonsterCombatProfile } from "../studio/unifiedMonsterCombatProfile.mjs";
 import { getSpriteFrameRectangles } from "../studio/spriteSheetGrid.mjs";
 import { getStudioAtlasAnimationDefinitions, getStudioAtlasFrameAnchor, getStudioAtlasFrameName, getStudioAtlasVisibleFrameSize, registerStudioTrimmedAtlasFrames, resolveStudioAtlasAnimationName } from "../studio/atlasRuntime.mjs";
@@ -4427,20 +4428,22 @@ export default class BattleScene extends Scene {
       if (!config) continue;
       // Recover safely if a plant was created by an older or partial runtime
       // state that did not initialize its firing timer.
-      const attackCount = Math.max(1, Math.min(8, Math.floor(Number(studioProfile.attackCount) || 1)));
-      const configuredCooldowns = Array.isArray(studioProfile.attackCooldownsMs) ? studioProfile.attackCooldownsMs : [];
-      const attackCooldowns = Array.isArray(plant.studioAttackCooldowns) ? plant.studioAttackCooldowns : [];
-      plant.studioAttackCooldowns = Array.from({ length: attackCount }, (_, index) => {
-        const previous = Number(attackCooldowns[index]);
-        return advanceCooldown(Number.isFinite(previous) ? previous : 0, deltaMs);
+      const configuredCooldowns = normalizePlantAttackCooldowns({
+        attackCount: studioProfile.attackCount,
+        attackCooldownsMs: studioProfile.attackCooldownsMs,
+        defaultCooldownMs: studioProfile.cooldownMs
       });
-      // One actor plays one attack animation at a time, but every configured
-      // attack slot owns an independent timer and becomes ready independently.
+      const currentCooldowns = Array.isArray(plant.studioAttackCooldowns)
+        ? plant.studioAttackCooldowns : configuredCooldowns.map(() => 0);
+      plant.studioAttackCooldowns = advancePlantAttackCooldowns(
+        configuredCooldowns.map((_, index) => currentCooldowns[index] ?? 0), deltaMs
+      );
+      // One actor plays one attack animation at a time, but each authored
+      // attack slot keeps an independent ready-at timer.
       if (plant.studioAttacking || plant.studioThrowing) continue;
-      const readyAttackIndex = plant.studioAttackCooldowns.findIndex((remaining) => remaining <= 0);
+      const readyAttackIndex = findReadyPlantAttackIndex(plant.studioAttackCooldowns);
       if (readyAttackIndex < 0) continue;
-      const cooldownMs = Math.max(100, Math.min(120000,
-        Number(configuredCooldowns[readyAttackIndex]) || Number(studioProfile.cooldownMs) || 1800));
+      const cooldownMs = configuredCooldowns[readyAttackIndex];
       const plantLaneX = this.worldToLane(plant).localX;
       // Every shooter is lane-locked: it never targets an adjacent row.
       const plantColumn = Number.isInteger(plant.col)
