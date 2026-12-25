@@ -44,7 +44,11 @@ test("battle HUD values stay text-only while the wave bar is generated with Phas
   for (const obsolete of ["hud-wave-frame", "hud-wave-fill", "hud-wave-marker", "hud-wave-icon", "hud-wave-badge", "hud-pause-button", "hud-settings-button", "hud-speed-button"]) {
     assert.equal(scene.includes(obsolete), false, obsolete);
   }
-  assert.match(scene, /waveProgressGraphics = this\.add\.graphics\(\)\.setDepth\(47\)/);\n  assert.match(scene, /refreshWaveProgressBar\(\)/);\n  assert.match(scene, /fillRoundedRect\(trackX, trackY, trackWidth, trackHeight/);\n  assert.match(scene, /fillTriangle\(markerX, markerTop/);\n  assert.doesNotMatch(scene, /waveProgressTrack = this\.add\.rectangle/);
+  assert.match(scene, /waveProgressGraphics = this\.add\.graphics\(\)\.setDepth\(47\)/);
+  assert.match(scene, /refreshWaveProgressBar\(\)/);
+  assert.match(scene, /fillRoundedRect\(trackX, trackY, trackWidth, trackHeight/);
+  assert.match(scene, /fillTriangle\(markerX, markerTop/);
+  assert.doesNotMatch(scene, /waveProgressTrack = this\.add\.rectangle/);
   assert.doesNotMatch(scene, /waveProgressFill = this\.add\.image/);
 });
 
