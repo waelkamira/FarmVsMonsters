@@ -55,7 +55,7 @@ export default function BattleGridEditor() {
         return payload;
       }),
       fetch("/api/studio/stage-encounters", { cache: "no-store" }).then((response) => response.ok ? response.json() : null).catch(() => null),
-      fetch("/api/studio/battle-hud?stage=" + stage, { cache: "no-store", credentials: "same-origin" }).then((response) => response.ok ? response.json() : null).catch(() => null),
+      fetch("/api/studio/battle-hud?stage=" + stage + "&preview=1", { cache: "no-store", credentials: "same-origin" }).then((response) => response.ok ? response.json() : null).catch(() => null),
       loadBattleHudDraft().catch(() => null)
     ]).then(([payload, stageConfig, hudPayload, draft]) => {
       if (!active) return;
