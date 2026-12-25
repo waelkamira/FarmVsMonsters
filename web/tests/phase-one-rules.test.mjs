@@ -194,7 +194,7 @@ test("only Studio-authored defensive profiles are selected as monster blockers b
 
 test("the unified monster engine ends the run when an unblocked monster crosses the final line", () => {
   const updateUnified = scene.slice(scene.indexOf("  updateUnifiedCombatMonster(monster"), scene.indexOf("  updateMonsters(dt, delta) {"));
-  assert.match(updateUnified, /if \(!isCharmed && !target && !monster\.testArenaSuppressAttacks &&\s*monster\.localX <= HOME_LOCAL_X \+ 34\)\s*\{\s*this\.endGame\(false\);\s*return;/);
+  assert.match(updateUnified, /if \(!isCharmed && !target && !monster\.testArenaSuppressAttacks &&\s*monster\.localX <= this\\.homeLocalX \+ 34\)\s*\{\s*this\.endGame\(false\);\s*return;/);
   assert.doesNotMatch(updateUnified, /houseHealth\s*=\s*Math\.max/);
 });
 
