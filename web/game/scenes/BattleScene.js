@@ -497,7 +497,7 @@ function getAtlasFrameDurationsMs(animation, fallbackFps) {
 export default class BattleScene extends Scene {
   constructor() { super("BattleScene"); }
 
-  get homeLocalX() { return -this.gridWidth / 2; }
+  get homeLocalX() { return -this.gridWidth / 2 - this.cellWidth; }
 
   get gridWidth() {
     const nodes = this.gridNodes || gridCalibration.grid.controlPoints;
