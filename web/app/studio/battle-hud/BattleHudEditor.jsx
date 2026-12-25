@@ -166,19 +166,19 @@ export default function BattleHudEditor(){
   iframeRef.current?.contentWindow?.postMessage({type:"farm-studio-battle-hud-editor-grid",stage,visible:true},window.location.origin);
   drag.current={id:item.id,mode,pointerId:e.pointerId,x:e.clientX,y:e.clientY,originX:item.x,originY:item.y,originWidth:item.width,originHeight:item.height,scale};
  };
- const pointerMove=e=>{
+ const pointerMove=useCallback(e=>{
   const d=drag.current;
   if(!d||d.pointerId!==e.pointerId)return;
   e.preventDefault();
   const dx=(e.clientX-d.x)/d.scale,dy=(e.clientY-d.y)/d.scale;
   if(d.mode==="resize")update(d.id,{width:Math.round(Math.max(24,d.originWidth+dx)),height:Math.round(Math.max(24,d.originHeight+dy))});
   else update(d.id,{x:Math.round(Math.max(0,Math.min(W,d.originX+dx))),y:Math.round(Math.max(0,Math.min(H,d.originY+dy)))});
- };
- const pointerUp=e=>{
+ },[update]);
+ const pointerUp=useCallback(e=>{
   if(drag.current&&e?.pointerId!==undefined&&drag.current.pointerId!==e.pointerId)return;
   drag.current=null;
   iframeRef.current?.contentWindow?.postMessage({type:"farm-studio-battle-hud-editor-grid",stage,visible:false},window.location.origin);
- };
+ },[stage]);
  // Track drags at window level: pointer capture on a nested/overlaid canvas
  // can be lost when the live iframe or React replaces the active hit target.
  useEffect(()=>{
@@ -190,7 +190,7 @@ export default function BattleHudEditor(){
    window.removeEventListener("pointerup",pointerUp);
    window.removeEventListener("pointercancel",pointerUp);
   };
- });
+ },[pointerMove,pointerUp]);
  const add=(base)=>{let id;do{nextElementId.current+=1;id=base.id+"-"+nextElementId.current;}while(doc.elements.some(item=>item.id===id));const copy={...base,id,label:base.label+" (جديد)",x:W/2,y:H/2,action:base.id==="custom-button"?"pause":undefined};setDoc(d=>({...d,elements:[...d.elements,copy]}));setSelected(copy.id);};
   const uploadBackground=file=>{if(!file)return;const reader=new FileReader();reader.onload=()=>setDoc(d=>({...d,background:String(reader.result),backgroundName:file.name}));reader.readAsDataURL(file);};
  const uploadElementImage=(file,replaceId=null)=>{
