@@ -38,11 +38,26 @@ test("the real Phaser canvas is centered in the available Studio preview area", 
 test("real stage plant cards render independently without a shared tray dock", () => {
   assert.doesNotMatch(battle, /trayWidth|seedPacketTray|battle-hud-loadout/);
   assert.match(battle, /this\.plantCardsByType\[plant\.type\] = this\.createPlantCard/);
-  assert.match(editor, /buildPlantCardElements\(plants,rawLayout\.elements\|\|\[\]\)/);
+  assert.match(editor, /buildPlantCardElements\(allPlants,rawLayout\.elements\|\|\[\],savedPlantIds\)/);
   assert.match(editor, /setSelected\(plants\.length\?plantElementId\(plants\[0\]\.id\):""\)/);
   assert.match(editor, /item\.id!=="plant-tray"/);
 });
 
+test("plant cards are grouped by a resizable container and keep independent card controls", () => {
+  assert.match(editor, /const PLANT_CONTAINER_ID="plant-cards-container"/);
+  assert.match(editor, /function buildPlantContainerElement\(cards,existing=\[\]\)/);
+  assert.match(editor, /function expandPlantContainerToFit\(container,cards\)/);
+  assert.match(editor, /expandPlantContainerToFit\(container,cards\)/);
+  assert.match(editor, /updatePlantContainer\(patch\)/);
+  assert.match(editor, /bh-plant-cards-container/);
+  assert.match(editor, /＋ إضافة بطاقة نبات/);
+  assert.match(editor, /− إزالة آخر بطاقة/);
+  assert.match(editor, /plantCardIds/);
+  assert.match(css, /\.bh-plant-cards-container/);
+  assert.match(battle, /element\.id === "plant-cards-container"\) continue/);
+  assert.match(battle, /scene\.createPlantCard\(/);
+});
+ 
 test("plant cards stay below depth-sorted battlefield actors, including Studio HUD overrides", () => {
   assert.match(battle, /this\.add\.container\(x, y\)\.setDepth\(9\.8\)/);
   assert.match(battle, /target\.setDepth\(\/\^plant-card-\/\.test\(element\.id\)[\s\S]*?9\.8 \+ PhaserMath\.Clamp\(Number\(element\.z\) \|\| 0, -100, 100\) \/ 10000[\s\S]*?: 50 \+ \(Number\(element\.z\) \|\| 0\)\)/);

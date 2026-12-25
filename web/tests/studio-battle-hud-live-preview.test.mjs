@@ -104,7 +104,7 @@ test("HUD editor handles bind live text values and transparent interactive hit z
  assert.match(editor,/const boundElementById=new Map\(battleFrameBindings\.map/);
  assert.match(editor,/doc\.elements\.filter\(e=>e\.visible\)/);
  assert.match(editor,/left:e\.x\*zoom,top:e\.y\*zoom,width:e\.width\*zoom,height:e\.height\*zoom/);
- assert.match(editor,/zIndex:10000\+\(Number\(e\.z\)\|\|0\)/);
+ assert.match(editor,/zIndex:\(e\.id===PLANT_CONTAINER_ID\?9990:10000\)\+\(Number\(e\.z\)\|\|0\)/);
  assert.match(editor,/bh-binding-warning/);
  assert.match(editor,/selected===e\.id&&<i className="bh-resize-handle"/);
  assert.match(battle,/const hit = scene\.add\.zone/);
@@ -186,7 +186,7 @@ test("plant cards keep sprite geometry independent from removed decorative overl
 });
 test("plant cards stay bound to the real stage roster without rendering a shared tray panel", () => {
   assert.match(editor, /item\.visible!==false&&item\.enabled!==false&&item\.unlocked!==false/);
-  assert.match(editor, /buildPlantCardElements\(plants,rawLayout\.elements\|\|\[\]\)/);
+  assert.match(editor, /buildPlantCardElements\(allPlants,rawLayout\.elements\|\|\[\],savedPlantIds\)/);
   assert.ok(editor.includes('item.id!=="plant-tray"'), "legacy saved tray entries must be discarded");
   assert.doesNotMatch(editor, /\["plant-tray",/);
   assert.doesNotMatch(battle, /seedPacketTray|battle-hud-loadout/);
@@ -210,7 +210,7 @@ test("Stage 1 Pumpkin is resolved from the actual stage roster and Studio asset 
 });
 
 test("clean preview removes editor hit targets while live game hit zones remain interactive",()=>{
- assert.match(editor,/!previewMode&&!battleTestMode&&doc\.elements\.filter\(e=>e\.visible\)/);
+ assert.match(editor,/!previewMode&&!battleTestMode&&<div className="bh-editor-hit-layer"[\s\S]*?doc\.elements\.filter\(e=>e\.visible\)/);
  assert.match(editor,/onPointerDown=\{ev=>pointerDown\(ev,e\)\}/);
  assert.match(editor,/selected===e\.id&&<i className="bh-resize-handle"/);
  assert.match(battle,/panel\.on\("pointerdown"/);
@@ -319,7 +319,7 @@ test("HUD runtime has no replacement artwork layer over live values",()=>{
 });
 test("HUD runtime does not replace Phaser HUD objects with per-element images",()=>{
  assert.doesNotMatch(battle,/studioArtworkVisibility|studioOriginalArtworkState/);
- assert.match(battle,/image\.src = assetSource/);
+ assert.match(battle,/image\.src = imageSource/);
  assert.match(battle,/const hit = scene\.add\.zone/);
 });
 test("Studio HUD editor exposes per-element image upload workflow",()=>{
@@ -344,13 +344,13 @@ test("Battle HUD test control stays visible above the viewport and reports unava
  assert.doesNotMatch(editor,/studioPlaytest=1&studioHudPreview=1&studioHudEditor=1/);
  assert.match(editor,/bh-live-battle-test-mode/);
  assert.match(editor,/tabIndex=\{previewMode\|\|battleTestMode\?0:-1\}/);
- assert.match(editor,/!previewMode&&!battleTestMode&&doc\.elements\.filter/);
+ assert.match(editor,/!previewMode&&!battleTestMode&&<div className="bh-editor-hit-layer"[\s\S]*?doc\.elements\.filter/);
  assert.match(editorCss,/\.bh-viewport > \.bh-battle-test-toggle\{[^}]*position:absolute;[^}]*z-index:9999/s);
  assert.match(editorCss,/\.bh-live-battle\.bh-live-battle-test-mode\{pointer-events:auto\}/);
 });
 
 test("HUD mouse editing captures the pointer on the canvas and scales drags from its rendered bounds",()=>{
- assert.match(editor,/const canvas=canvasRef\.current/);
+ assert.match(editor,/const canvasRef=useRef\(null\)/);
  assert.match(editor,/scale=Number\.isFinite\(zoom\)&&zoom>0\?zoom:1/);
  assert.match(editor,/window\.addEventListener\("pointermove",pointerMove/);
  assert.match(editor,/window\.addEventListener\("pointerup",pointerUp/);
@@ -359,7 +359,7 @@ test("HUD mouse editing captures the pointer on the canvas and scales drags from
  assert.doesNotMatch(editor,/setPointerCapture/);
  assert.match(editor,/d\.pointerId!==e\.pointerId/);
  assert.match(editor,/mode==="resize"/);
- assert.match(editor,/update\(d\.id,\{x:Math\.round/);
+ assert.match(editor,/const patch=\{x:Math\.round[\s\S]*?updatePlantContainer\(patch\)/);
 });
 
 test("custom HUD images are fetched and validated before Phaser decoding, with a static-asset fallback and per-element failure isolation",()=>{
@@ -385,5 +385,5 @@ test("HUD editor uses a dedicated pointer-enabled hit layer above a non-interact
  assert.match(editor,/document\.documentElement\.classList\.remove\("bh-hud-dragging"\)/);
  assert.match(editorCss,/\.bh-canvas>\.bh-editor-hit-layer\{[^}]*z-index:20;pointer-events:none/s);
  assert.match(editorCss,/\.bh-canvas>\.bh-editor-hit-layer>\.bh-hit-target\{[^}]*pointer-events:auto!important/s);
- assert.match(editorCss,/\.bh-canvas>\.bh-live-battle\{z-index:1;pointer-events:none!important\}/);
+ assert.match(editorCss,/\.bh-canvas>\.bh-live-battle\{z-index:1;pointer-events:none!important;?\}/);
 });

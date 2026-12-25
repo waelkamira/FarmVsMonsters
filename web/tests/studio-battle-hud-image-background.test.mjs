@@ -18,7 +18,7 @@ test("uploaded artwork remains draggable and resizable in the editor",()=>{
 });
 test("uploaded element artwork is rendered by Phaser and remains independently resizable",()=>{
  assert.match(scene,/getData\("studioArtwork"\)/);
- assert.match(scene,/image\.src = assetSource/);
+ assert.match(scene,/image\.src = imageSource/);
  assert.match(scene,/studioAssetSource/);
  assert.match(editor,/رفع صورة عنصر/);
  assert.match(editor,/uploadElementImage/);

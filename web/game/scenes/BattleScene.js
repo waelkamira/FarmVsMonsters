@@ -306,6 +306,11 @@ async function applyStudioBattleHudLayout(scene, overrideLayout = null) {
       farmer: [scene.caveman], menu: [scene.battleMenuControl], audio: []
     };
     const plantCards = Object.values(scene.plantCardsByType || {});
+    const plantCardElements = elements.filter(element => /^plant-card-/.test(element.id));
+    if (Array.isArray(activeLayout.plantCardIds) || plantCardElements.length) {
+      const configuredIds = new Set(plantCardElements.filter(element => element.visible !== false).map(element => canonicalPlantId(element.plantId || "")));
+      Object.entries(scene.plantCardsByType || {}).forEach(([type, card]) => card?.setVisible(configuredIds.has(type)));
+    }
     const boundElements = [];
     const missingElements = [];
     const invoke = {
@@ -314,9 +319,31 @@ async function applyStudioBattleHudLayout(scene, overrideLayout = null) {
       plants: () => scene.openCollectionMenuTab?.("plants"), phases: () => scene.openCollectionMenuTab?.("phases"), monsters: () => scene.openCollectionMenuTab?.("monsters")
     };
     for (const element of elements) {
+      if (element.id === "plant-cards-container") continue;
       let targets = (direct[element.id] || []).filter(item => item?.active);
       if (!targets.length && /^plant-card-/.test(element.id)) {
-        const card = element.plantId ? scene.plantCardsByType?.[canonicalPlantId(element.plantId)] : plantCards[Number(element.id.split("-").pop()) - 1];
+        const type = element.plantId ? canonicalPlantId(element.plantId) : "";
+        let card = type ? scene.plantCardsByType?.[type] : plantCards[Number(element.id.split("-").pop()) - 1];
+        if (!card?.active && type) {
+          const plant = scene.studioPlantsByType?.[type];
+          if (plant && typeof scene.createPlantCard === "function") {
+            if (!Array.isArray(scene.stagePlantEntries)) scene.stagePlantEntries = [];
+            if (!scene.stagePlantEntries.some(entry => canonicalPlantId(entry.id) === type)) {
+              scene.stagePlantEntries.push({ id: plant.id, unlocked: true, enabled: true, visible: true });
+            }
+            card = scene.createPlantCard(
+              element.x,
+              String(plant.name || plant.id || type).toUpperCase().slice(0, 18),
+              String(plant.combat?.energyCost ?? 0),
+              type,
+              null,
+              plant.textureKey,
+              element.y
+            );
+            scene.plantCardsByType ||= {};
+            scene.plantCardsByType[type] = card;
+          }
+        }
         if (card?.active) targets = [card];
       }
       if (element.id === "custom-image" || element.id.startsWith("custom-image-")) {

@@ -36,9 +36,20 @@ test("battle runtime renders uploaded per-element artwork inside independent Pha
  assert.match(battle,/invoke\[element\.action\]/);
  assert.match(battle,/const hit = scene\.add\.zone/);
  assert.match(battle,/getData\("studioArtwork"\)/);
- assert.match(battle,/image\.src = assetSource/);
+ assert.match(battle,/image\.src = imageSource/);
 });
 
+test("plant card group supports container transforms and adding/removing real plant cards",()=>{
+ assert.match(editor,/updatePlantContainer/);
+ assert.match(editor,/availablePlantCards/);
+ assert.match(editor,/plantCardIds/);
+ assert.match(editor,/إضافة بطاقة نبات/);
+ assert.match(editor,/إزالة آخر بطاقة/);
+ assert.match(battle,/plantCardElements/);
+ assert.match(battle,/scene\.createPlantCard\(/);
+ assert.match(battle,/plant-cards-container/);
+ assert.match(css,/\.bh-plant-card-actions/);
+});
 test("HUD editor uploads and replaces per-element images independently of the stage background",()=>{
  assert.match(editor,/رفع صورة عنصر/);
  assert.match(editor,/uploadElementImage/);
