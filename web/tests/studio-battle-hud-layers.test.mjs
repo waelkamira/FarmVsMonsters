@@ -54,5 +54,5 @@ test("uploaded custom images always render behind plant cards and HUD elements",
   const hudDepth = 50 + 10;
   assert.ok(imageDepth < plantCardDepth);
   assert.ok(imageDepth < hudDepth);
-  assert.match(scene, /isCustomImage[\\s\\S]*?\\? 8\\.8 \\+/);
+  assert.match(scene, /isCustomImage[\s\S]*?\? 8\.8 \+/);
 });
