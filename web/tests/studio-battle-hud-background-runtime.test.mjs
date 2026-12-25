@@ -20,10 +20,10 @@ test("uploaded stage background is decoded before being applied to the active ba
  assert.match(scene,/studio-battle-hud-background-" \+ scene\.stageNumber/);
 });
 test("battle HUD layout API stores uploaded backgrounds as separate assets and serves them to gameplay",()=>{
- assert.match(route,/const background=imageData\(normalized\.background\)/);
- assert.match(route,/normalized\.background="\/assets\/studio\/battle-hud\/stage-"/);
- assert.match(route,/writeLocalJsonAtomically\(localLayoutPath\(\),layouts,current\.sha/);
- assert.match(route,/persistLocalAssets\(files\)/);
+ assert.match(route,/const background=imageData\(layout\.background\)/);
+ assert.match(route,/layout\.background="\/assets\/studio\/battle-hud\/stage-"/);
+ assert.doesNotMatch(route,/readLocalLayouts|writeLocalJsonAtomically|persistLocalAssets/);
+ assert.doesNotMatch(route,/export async function PUT\(req\)/);
  assert.match(route,/published:false/);
  assert.match(route,/writeGitTree\(current\.headSha,layouts,files\)/);
  assert.match(route,/searchParams\.get\("asset"\)/);
@@ -40,9 +40,9 @@ test("battle HUD layout API stores uploaded backgrounds as separate assets and s
  assert.doesNotMatch(route,/Accept:"application\/vnd\.github\.raw"/);
 });
 
-test("local Battle HUD preview falls back to the Studio branch when the remote asset is absent locally",()=>{
+test("Battle HUD preview reads artwork only from the canonical Studio source branch",()=>{
  assert.match(route,/const readGitHubAsset=async\(\)=>/);
- assert.match(route,/if\(error\.code!=="ENOENT"\)throw error/);
  assert.match(route,/bytes=await readGitHubAsset\(\)/);
- assert.match(route,/A local layout can reference an image stored only on the Studio branch/);
+ assert.doesNotMatch(route,/localPublicRoot|readFile\(|ENOENT/);
+ assert.match(route,/raw\.githubusercontent\.com/);
 });

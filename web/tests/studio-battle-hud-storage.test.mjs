@@ -16,25 +16,28 @@ test("battle HUD reads large layout blobs when the Contents API omits inline con
 });
 
 test("battle HUD keeps editor saves local and syncs production drafts only through Release Center",()=>{
- assert.match(route,/getStudioStorageDriver\(\)==="local"/);
- assert.match(route,/writeLocalJsonAtomically\(localLayoutPath\(\),layouts,current\.sha/);
- assert.match(route,/persistLocalAssets\(files\)/);
- assert.match(route,/getStudioStorageDriver\(\)!=="local"\)/);
+ assert.doesNotMatch(route,/readLocalLayouts|writeLocalJsonAtomically|persistLocalAssets/);
+ assert.doesNotMatch(route,/export async function PUT\(req\)/);
+ assert.match(route,/canWriteStudioStorage\(\)/);
  assert.match(route,/export async function POST\(req\)/);
  assert.match(route,/const current=await readAll\(\)/);
  assert.match(route,/writeGitTree\(current\.headSha,layouts,files\)/);
  assert.match(route,/published:false/);
  assert.match(route,/searchParams\.get\("asset"\)/);
  assert.ok(route.includes("/assets/studio/battle-hud/"));
- assert.match(route,/storedAssetPath\(normalized\.background\)/);
+ assert.match(route,/storedAssetPath\(layout\.background\)/);
 });
 
-test("Release Center source sync includes the locally saved Battle HUD layout and image assets",()=>{
- assert.match(sync,/localBattleHudPath/);
- assert.match(sync,/localBattleHudAssetsPath/);
- assert.ok(sync.includes("web/game/data/battleHudLayouts.json"));
- assert.ok(sync.includes("web/public/assets/studio/battle-hud"));
- assert.match(sync,/Battle HUD draft and images/);
+test("Battle HUD has one canonical GitHub source and Release Center alone writes its saved browser draft",()=>{
+ assert.match(route,/const branch=\(\)=>process\.env\.STUDIO_GITHUB_BRANCH\|\|"studio\/assets"/);
+ assert.match(route,/const FILE="web\/game\/data\/battleHudLayouts\.json"/);
+ assert.match(route,/readRawLayoutsAtRef\(commitSha\)/);
+ assert.match(route,/writeGitTree\(current\.headSha,layouts,files\)/);
+ assert.doesNotMatch(route,/readLocalLayouts|writeLocalJsonAtomically|persistLocalAssets/);
+ assert.doesNotMatch(sync,/localBattleHudPath|localBattleHudAssetsPath|battleHudLayouts\.json/);
+ assert.doesNotMatch(sync,/studio\/battle-hud/);
+ assert.match(route,/export async function POST\(req\)/);
+ assert.match(route,/isReleaseCenterRequest\(req\)/);
 });
 
 test("battle HUD editor reports empty and non-JSON API responses without blindly parsing them",()=>{
@@ -61,13 +64,17 @@ test("battle HUD retries transient GitHub read failures and rejects empty succes
  assert.match(route,/for\(let attempt=0;attempt<2;attempt\+=1\)/);
  assert.match(route,/\[429,502,503,504\]\.includes\(response\.status\)/);
  assert.match(route,/const retryable=!options\.method\|\|options\.method\.toUpperCase\(\)==="GET"/);
- assert.match(route,/AbortSignal\.timeout\(8_000\)/);
+ assert.match(route,/retryable\?8_000:15_000/);
+ assert.match(route,/AbortSignal\.timeout\(timeoutMs\)/);
  assert.match(route,/empty or invalid JSON response/);
+ assert.match(route,/تعذر إكمال طلب GitHub/);
+ assert.ok(route.includes('Promise.all(files.map(file=>github("/git/blobs"'));
  assert.match(route,/writeGitTree\(expectedHeadSha,layouts,files\)/);
 });
 
 test("production Battle HUD reads fall back to the pinned raw GitHub file when the API times out",()=>{
- assert.match(route,/async function readRawLayouts\(ref\)/);
+ assert.match(route,/async function readRawLayoutsAtRef\(ref\)/);
+ assert.match(route,/catch\(apiError\)[\s\S]*?readRawLayoutsAtRef\(commitSha\)/);
  assert.match(route,/raw\.githubusercontent\.com/);
  assert.match(route,/return await readRawLayouts\(ref\)/);
  assert.match(route,/تعذر قراءة تصميم شاشة المعركة من GitHub عبر API والمصدر البديل/);
