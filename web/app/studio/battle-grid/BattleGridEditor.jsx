@@ -119,7 +119,7 @@ export default function BattleGridEditor() {
           ? "تم تحميل شبكة المرحلة المحفوظة من Studio."
           : "لا توجد شبكة مخصصة محفوظة لهذه المرحلة بعد؛ المعروض هو خط الأساس الأصلي. عدّل الشبكة ثم احفظها لتصبح هي المعتمدة في اللعبة.";
       setNotice(loadedBackground ? stageNotice : "تعذر تحميل صورة الخلفية المحفوظة لهذه المرحلة. " + stageNotice);
-    }).catch((error) => {
+    }).catch(async (error) => {
       if (!active) return;
       setServerSha(null);
       setGridLoadError(error.message || "تعذر تحميل هندسة المرحلة.");
