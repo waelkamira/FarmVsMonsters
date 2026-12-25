@@ -85,3 +85,11 @@ test("HUD elements can be individually locked and unlocked without losing their 
  assert.match(css,/\.bh-hit-target\.locked/);
  assert.match(css,/\.bh-lock-toggle/);
 });
+
+test("uploaded HUD images are always decorative layers behind functional gameplay content",()=>{
+ assert.match(editor,/decorativeLayer:"behind"/);
+ assert.match(editor,/lowerThanHud=Math\.min\(0,\.\.\.withWaveProgress\.filter\(other=>other\.id!==item\.id&&!other\.id\.startsWith\("custom-image"\)\)/);
+ assert.match(battle,/\? 6\.5 \+ PhaserMath\.Clamp\(Number\(element\.z\) \|\| 0, -100, 100\) \/ 10000/);
+ assert.match(battle,/Uploaded images are decorative frames\/backgrounds/);
+ assert.match(battle,/setDepth\(6\.5\)/);
+});
