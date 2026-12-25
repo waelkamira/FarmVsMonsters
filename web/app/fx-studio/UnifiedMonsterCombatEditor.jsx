@@ -102,6 +102,7 @@ export default function UnifiedMonsterCombatEditor({ asset, assets = [], onSaved
         attacks.push({
           ...template,
           id: nextId,
+          enabled: true,
           clip: { ...template.clip, file: "" },
           projectile: template.projectile ? { ...template.projectile } : null,
           spawnPointPct: { ...template.spawnPointPct },
@@ -296,8 +297,11 @@ export default function UnifiedMonsterCombatEditor({ asset, assets = [], onSaved
                 onChange={(next) => patchAttack(attack.id, (current) => ({ ...current, effects: next }))} disabled={disabled}/>
             </div>
           </details>
-          <button type="button" onClick={() => setAttackCount(profile.attacks.length - 1)}
-            disabled={disabled || busy || profile.attacks.length <= 1}>حذف هذا الهجوم</button>
+          <button type="button" onClick={() => setProfile((current) => ({
+            ...current,
+            attacks: current.attacks.filter((item) => item.id !== attack.id),
+            clips: current.clips.stateSource === attack.id ? { ...current.clips, stateSource: null, file: "" } : current.clips
+          }))} disabled={disabled || busy || profile.attacks.length <= 1}>حذف هذا الهجوم</button>
         </fieldset>
       </details>)}
     </details>
