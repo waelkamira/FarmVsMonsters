@@ -9,7 +9,9 @@ const api=read("../app/api/studio/battle-hud/route.js");
 test("uploaded artwork remains draggable and resizable in the editor",()=>{
  assert.match(editor,/className=\{"bh-live-battle"/);
  assert.match(editor,/onPointerDown=\{ev=>pointerDown\(ev,e,"resize"\)\}/);
- assert.match(editor,/onPointerMove=\{pointerMove\}/);
+ assert.match(editor,/window\.addEventListener\("pointermove",pointerMove/);
+ assert.match(editor,/window\.addEventListener\("pointerup",pointerUp/);
+ assert.match(editor,/window\.removeEventListener\("pointermove",pointerMove/);
  assert.match(css,/\.bh-live-battle\{[^}]*pointer-events:none/);
 });
 test("uploaded element artwork is rendered by Phaser and remains independently resizable",()=>{

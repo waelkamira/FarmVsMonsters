@@ -5,14 +5,18 @@ const editor=readFileSync(new URL("../app/studio/battle-hud/BattleHudEditor.jsx"
 const css=readFileSync(new URL("../app/studio/battle-hud/battle-hud-editor.css",import.meta.url),"utf8");
 test("battle HUD editor offers a clean preview without selection handles",()=>{
  assert.match(editor,/معاينة بدون علامات التحرير/);
- assert.match(editor,/previewMode\?" bh-preview-mode"/);
- assert.match(editor,/selected===e\.id&&!previewMode/);
+ assert.match(editor,/previewMode\?" bh-live-battle-interactive"/);
+ assert.match(editor,/!previewMode&&!battleTestMode&&doc\.elements\.filter\(e=>e\.visible\)/);
+ assert.match(editor,/selected===e\.id&&<i className="bh-resize-handle"/);
+ assert.doesNotMatch(editor,/bh-preview-mode/);
 });
 test("the editor shows the live game instead of a symbolic battlefield guide",()=>{
  assert.match(editor,/className=\{"bh-live-battle"/);
  assert.doesNotMatch(editor,/bh-battlefield-guide|مساحة المعركة · حدود إرشادية فقط/);
  assert.match(css,/\.bh-object\.bh-hit-target/);
- assert.match(css,/\.bh-object\.bh-hit-target\.bh-preview-mode\{pointer-events:none!important;border-color:transparent!important;background:transparent!important/);
+ assert.match(css,/\.bh-canvas>\.bh-live-battle:not\(\.bh-live-battle-interactive\):not\(\.bh-live-battle-test-mode\)\{pointer-events:none!important;\}/);
+ assert.match(css,/\.bh-live-battle\.bh-live-battle-interactive\{pointer-events:auto\}/);
+ assert.match(css,/\.bh-live-battle\.bh-live-battle-test-mode\{pointer-events:auto\}/);
 });
 
 test("clean preview opens and closes the real settings and audio controls inside the editor",()=>{
@@ -98,5 +102,6 @@ test("selected and hovered HUD elements use outline-only overlays without obscur
 
  assert.match(css,/\.bh-object\.bh-hit-target:hover\{[^}]*background:transparent!important;box-shadow:none!important/);
  assert.match(css,/\.bh-object\.bh-hit-target\.selected\{[^}]*background:transparent!important;box-shadow:none!important;filter:none!important;backdrop-filter:none!important/);
- assert.match(css,/\.bh-object\.bh-hit-target\.bh-preview-mode\{pointer-events:none!important;border-color:transparent!important;background:transparent!important;box-shadow:none!important/);
+ assert.match(css,/\.bh-object\.bh-hit-target\.selected\{[^}]*background:transparent!important;box-shadow:none!important/);
+ assert.match(editor,/!previewMode&&!battleTestMode&&doc\.elements\.filter\(e=>e\.visible\)/);
 });
