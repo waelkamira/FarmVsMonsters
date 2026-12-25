@@ -24,10 +24,10 @@ test("HUD API validates supported actions and preserves stage-scoped storage",()
  assert.match(api,/battleHudLayouts\.json/);
  assert.match(api,/body\.headSha/);
  assert.match(api,/verifyStudioSession/);
- assert.match(api,/writeLocalJsonAtomically\(localLayoutPath\(\),layouts,current\.sha/);
+ assert.doesNotMatch(api,/readLocalLayouts|writeLocalJsonAtomically|persistLocalAssets/);
  assert.match(api,/published:false/);
  assert.match(api,/writeGitTree\(current\.headSha,layouts,files\)/);
- assert.match(sync,/localBattleHudPath/);
+ assert.doesNotMatch(sync,/localBattleHudPath|localBattleHudAssetsPath|battleHudLayouts\.json/);
 });
 test("battle runtime renders uploaded per-element artwork inside independent Phaser containers",()=>{
  assert.ok(battle.indexOf("this.createCaveman();\n    applyStudioBattleHudLayout(this);")>=0);
