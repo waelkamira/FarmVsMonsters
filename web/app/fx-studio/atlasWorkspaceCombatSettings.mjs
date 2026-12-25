@@ -1,3 +1,5 @@
+import { resolvePlantProjectileRangeStage } from "../../game/studio/attackRangeCells.mjs";
+
 const PROJECTILE_COMBAT_FIELDS = Object.freeze([
   "projectileSpeed",
   "projectileHeight",
