@@ -1174,6 +1174,8 @@ test("legacy default plant projectile range migrates to full lane without overri
   assert.match(profile, /rangeStageUserEdited = false/);
   assert.match(profile, /rangeStageUserEdited: rangeStageUserEdited === true/);
   assert.match(formData, /rangeStageUserEdited: String\(combat\.rangeStageUserEdited === true\)/);
+  assert.match(workspace, /rangeStage: resolvePlantProjectileRangeStage\(combat\)/);
+  assert.match(workspace, /rangeStageUserEdited: combat\.rangeStageUserEdited === true/);
   assert.match(battleScene, /resolvePlantProjectileRangeStage\(studioProfile, COLUMNS\)/);
   assert.match(atlasSettings, /key === "rangeStage" \? \{ rangeStageUserEdited: true \}/);
 });
