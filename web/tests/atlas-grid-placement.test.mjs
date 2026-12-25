@@ -56,7 +56,7 @@ test("battle-grid editor never shows an old background while the saved image or 
   assert.match(battleGridEditor, /const background = backgroundState\.stage === stage \? backgroundState\.src : ""/);
   assert.match(battleGridEditor, /await preloadBackgroundImage\(requestedBackground\)/);
   assert.ok(battleGridEditor.indexOf("await preloadBackgroundImage(requestedBackground)") < battleGridEditor.indexOf("setBackgroundState({ stage, src: loadedBackground })"));
-  assert.match(battleGridEditor, /background \?\s*<img className="bge-background"/);
+  assert.match(battleGridEditor, /background\s*\?\s*<img className="bge-background"/);
   assert.match(battleGridEditor, /bge-background-loading/);
   assert.match(battleGridEditor, /farm-studio-battle-hud-bindings/);
   assert.match(battleGridEditor, /previewState\.stage === stage && previewState\.ready/);
