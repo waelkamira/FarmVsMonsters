@@ -73,7 +73,7 @@ test("battle HUD retries transient GitHub read failures and rejects empty succes
 
 test("production Battle HUD reads fall back to the pinned raw GitHub file when the API times out",()=>{
  assert.match(route,/async function readRawLayoutsAtRef\(ref\)/);
- assert.match(route,/catch\(apiError\)[\\s\\S]*?readRawLayoutsAtRef\(commitSha\)/);
+ assert.match(route,/catch\(apiError\)[\s\S]*?readRawLayoutsAtRef\(commitSha\)/);
  assert.match(route,/raw\.githubusercontent\.com/);
  assert.match(route,/return await readRawLayouts\(ref\)/);
  assert.match(route,/تعذر قراءة تصميم شاشة المعركة من GitHub عبر API والمصدر البديل/);
