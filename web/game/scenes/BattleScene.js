@@ -162,7 +162,7 @@ async function applyStudioBattleHudLayout(scene, overrideLayout = null) {
     let payload = null;
     if (!overrideLayout) {
       try {
-        const response = await fetch("/api/studio/battle-hud?stage=" + scene.stageNumber, { cache: "no-store", credentials: "same-origin" });
+        const response = await fetch("/api/studio/battle-hud?stage=" + scene.stageNumber + (studioPreview ? "&preview=1" : ""), { cache: "no-store", credentials: "same-origin" });
         const raw = await response.text();
         try { payload = raw ? JSON.parse(raw) : null; }
         catch {
