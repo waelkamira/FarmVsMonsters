@@ -2221,3 +2221,38 @@
     padding-inline:3px!important;font-size:11px!important;
   }
 }
+
+
+/* Numbered movement speed scale shared by Atlas import and monster editor. */
+.fx-monster-speed-control {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px 12px;
+}
+.fx-monster-speed-control input[type="range"] {
+  grid-column: 1 / -1;
+  width: 100%;
+  accent-color: #3d985b;
+  direction: ltr;
+}
+.fx-monster-speed-control output {
+  min-width: 3.5em;
+  text-align: center;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.fx-monster-speed-scale {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: space-between;
+  direction: ltr;
+  padding-inline: 2px;
+  color: var(--fx-muted, #718078);
+  font-size: 0.78rem;
+  font-variant-numeric: tabular-nums;
+}
+.fx-monster-speed-control > small {
+  grid-column: 1 / -1;
+}
