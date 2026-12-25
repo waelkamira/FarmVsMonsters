@@ -247,6 +247,7 @@ test("editor binding metadata exposes live values and plant texture without deco
   assert.match(editor, /data-plant-id=\{boundElementById\.get\(e\.id\)\?\.plantId\|\|undefined\}/);
   assert.match(editor, /data-plant-cost=\{boundElementById\.get\(e\.id\)\?\.plantCost\|\|undefined\}/);
   assert.match(editor, /data-plant-texture=\{boundElementById\.get\(e\.id\)\?\.plantTextureKey\|\|undefined\}/);
+  assert.match(editor, /data-plant-artwork-visible=\{boundElementById\.get\(e\.id\)\?\.plantArtworkVisible\?"true":"false"\}/);
 });
 
 test("live binding metadata exposes real counter values and plant artwork identity", () => {
@@ -260,6 +261,7 @@ test("live binding metadata exposes real counter values and plant artwork identi
   assert.match(editor, /data-plant-id=\{boundElementById\.get\(e\.id\)\?\.plantId\|\|undefined\}/);
   assert.match(editor, /data-plant-cost=\{boundElementById\.get\(e\.id\)\?\.plantCost\|\|undefined\}/);
   assert.match(editor, /data-plant-texture=\{boundElementById\.get\(e\.id\)\?\.plantTextureKey\|\|undefined\}/);
+  assert.match(editor, /data-plant-artwork-visible=\{boundElementById\.get\(e\.id\)\?\.plantArtworkVisible\?"true":"false"\}/);
 });
 
 test("stage background HTTP, response, decode and fetch failures are reported to the editor", () => {
