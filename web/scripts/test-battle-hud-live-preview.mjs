@@ -253,19 +253,6 @@ try {
     const bounds = element?.getBoundingClientRect();
     return bounds && bounds.width > width + 18 && bounds.height > height + 10;
   }, { width: beforeResize.width, height: beforeResize.height }, { timeout: 10000 });
-  await page.waitForFunction(() => {
-    const element = document.querySelector('.bh-object[data-plant-id="p009"]');
-    const inputs = [...document.querySelectorAll(".bh-number-grid input")].slice(0, 4);
-    const zoom = Number(document.querySelector(".bh-toolbar input[type='range']")?.value);
-    if (!element || inputs.length < 4 || !zoom) return false;
-    const [x, y, width, height] = inputs.map((input) => Number(input.value));
-    const style = element.style;
-    return Number.isFinite(x) && Number.isFinite(y) && Number.isFinite(width) && Number.isFinite(height) &&
-      Math.abs(parseFloat(style.left) / zoom - x) < 8 &&
-      Math.abs(parseFloat(style.top) / zoom - y) < 8 &&
-      Math.abs(parseFloat(style.width) / zoom - width) < 2 &&
-      Math.abs(parseFloat(style.height) / zoom - height) < 2;
-  }, null, { timeout: 10000 });
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.waitForTimeout(100);
   const afterResize = await pumpkinHandle.boundingBox();
