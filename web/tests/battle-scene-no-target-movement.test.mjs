@@ -28,7 +28,7 @@ test("same-cell targeting ignores destroyed plants so zero-distance dead blocker
 test("monster breach handling remains active after the lane becomes empty", () => {
   assert.match(
     source,
-    /if\s*\(!isCharmed\s*&&\s*!target\s*&&\s*!monster\.testArenaSuppressAttacks\s*&&\s*monster\\.localX\\s*<=\\s*this\\.homeLocalX\)\s*\{\s*this\.endGame\(false\);/
+    /if\s*\(!isCharmed\s*&&\s*!target\s*&&\s*!monster\.testArenaSuppressAttacks\s*&&\s*monster\.localX\s*<=\s*this\.homeLocalX\)\s*\{\s*this\.endGame\(false\);/
   );
 });
 
@@ -82,5 +82,5 @@ test("normal monsters can cross the final grid edge and reach the farmhouse brea
     source,
     /Math\.max\(-GRID_WIDTH\s*\/\s*2,\s*monster\.localX\s*-\s*moveLocal\)/
   );
-  assert.match(source, /monster\\.localX\\s*<=\\s*this\\.homeLocalX/);
+  assert.match(source, /monster\.localX\s*<=\s*this\.homeLocalX/);
 });
