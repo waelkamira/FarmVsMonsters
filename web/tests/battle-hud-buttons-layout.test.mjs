@@ -30,7 +30,7 @@ test("layout tolerates controls that are not present yet", () => {
 });
 
 
-test("battle HUD values render without decorative frames, images, or progress-bar shapes", async () => {
+test("battle HUD values stay text-only while the wave bar is generated with Phaser graphics", async () => {
   const { readFileSync } = await import("node:fs");
   const scene = readFileSync(new URL("../game/scenes/BattleScene.js", import.meta.url), "utf8");
   assert.match(scene, /const barY = 30/);
@@ -44,6 +44,10 @@ test("battle HUD values render without decorative frames, images, or progress-ba
   for (const obsolete of ["hud-wave-frame", "hud-wave-fill", "hud-wave-marker", "hud-wave-icon", "hud-wave-badge", "hud-pause-button", "hud-settings-button", "hud-speed-button"]) {
     assert.equal(scene.includes(obsolete), false, obsolete);
   }
+  assert.match(scene, /waveProgressGraphics = this\.add\.graphics\(\)\.setDepth\(47\)/);
+  assert.match(scene, /refreshWaveProgressBar\(\)/);
+  assert.match(scene, /fillRoundedRect\(trackX, trackY, trackWidth, trackHeight/);
+  assert.match(scene, /fillTriangle\(markerX, markerTop/);
   assert.doesNotMatch(scene, /waveProgressTrack = this\.add\.rectangle/);
   assert.doesNotMatch(scene, /waveProgressFill = this\.add\.image/);
 });

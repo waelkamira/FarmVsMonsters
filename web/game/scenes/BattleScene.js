@@ -3,6 +3,7 @@ import { requestBattleRetry } from "../battleRetry.mjs";
 import { loadBattleHudDraft } from "../studio/battleHudDraftStore.mjs";
 import { createBattleHudButtons } from "./BattleHudButtons.js";
 import { formatBattleWaveProgress } from "./BattleHudProgress.mjs";
+import { resolveWaveProgress } from "./WaveProgressBar.mjs";
 import { calculateSeedCardIconLayout } from "./SeedCardIconLayout.mjs";
 import { translate } from "../../app/LocaleProvider";
 import { PhaserAssetManager } from "../services/assetManager.mjs";
@@ -316,6 +317,26 @@ async function applyStudioBattleHudLayout(scene, overrideLayout = null) {
         scene.fallbackFieldLabels?.forEach(label => label.setVisible(true));
       }
     }
+    // A custom image named "wave-progress-frame" is optional. When present,
+    // its bounds become the frame for the generated bar; without it, the bar
+    // uses a neutral default geometry and never requires stage-specific art.
+    const waveFrameElement = elements.find(element =>
+      element.visible !== false && (element.waveProgressFrame === true ||
+      ((element.id === "wave-progress-frame" || element.id.startsWith("custom-image-")) &&
+        /wave-progress-frame|إطار شريط الموجات/i.test(
+          String(element.assetName || "") + " " + String(element.label || "")
+        )))
+    );
+    scene.waveProgressFrameBounds = waveFrameElement
+      ? {
+          x: Number(waveFrameElement.x) || 560,
+          y: Number(waveFrameElement.y) || 82,
+          width: Math.max(120, Number(waveFrameElement.width) || 620),
+          height: Math.max(16, Number(waveFrameElement.height) || 30)
+        }
+      : { x: 560, y: 82, width: 620, height: 30 };
+    scene.refreshWaveProgressBar?.();
+
     const direct = {
       energy: [scene.energyValueText],
       score: [scene.hudValueTexts?.[0]],
@@ -1897,6 +1918,10 @@ export default class BattleScene extends Scene {
       fontFamily: "Arial", fontSize: "14px", color: "#ffffff", fontStyle: "bold",
       resolution: 2, align: "center"
     }).setOrigin(0.5).setDepth(44));
+    // The progress bar is generated at runtime. Stage-specific artwork stays
+    // independent and can be placed behind it as a custom HUD image.
+    this.waveProgressFrameBounds = { x: 560, y: 82, width: 620, height: 30 };
+    this.waveProgressGraphics = this.add.graphics().setDepth(47).setScrollFactor(0);
     this.waveProgressFrame = null;
     this.waveProgressTrack = null;
     this.waveProgressFill = null;
@@ -8126,6 +8151,54 @@ export default class BattleScene extends Scene {
     this.messageText.setText(translate(message, locale));
   }
 
+  refreshWaveProgressBar() {
+    const graphics = this.waveProgressGraphics;
+    if (!graphics?.active) return;
+    const frame = this.waveProgressFrameBounds || { x: 560, y: 82, width: 620, height: 30 };
+    const progressState = resolveWaveProgress({
+      wave: this.wave,
+      totalWaves: this.totalWaves,
+      defeated: this.waveDefeatedMonsters,
+      waveSize: this.waveSize
+    });
+    const totalWaves = progressState.totalWaves;
+    const progress = progressState.progress;
+    const inset = PhaserMath.Clamp(frame.height * 0.22, 3, 8);
+    const trackX = frame.x - frame.width / 2 + inset;
+    const trackY = frame.y - Math.max(7, frame.height * 0.22);
+    const trackWidth = Math.max(20, frame.width - inset * 2);
+    const trackHeight = PhaserMath.Clamp(frame.height * 0.42, 8, 15);
+    const fillWidth = trackWidth * progress;
+    graphics.clear();
+
+    // Recessed green track, soft rim, and a brighter live fill are all vector
+    // shapes so no raster bar needs to be generated for any stage.
+    graphics.fillStyle(0x173b20, 0.94);
+    graphics.fillRoundedRect(trackX, trackY, trackWidth, trackHeight, trackHeight / 2);
+    graphics.lineStyle(2, 0x9bc96a, 0.95);
+    graphics.strokeRoundedRect(trackX, trackY, trackWidth, trackHeight, trackHeight / 2);
+    if (fillWidth > 0.5) {
+      graphics.fillStyle(0x397d35, 1);
+      graphics.fillRoundedRect(trackX + 1, trackY + 1, Math.max(1, fillWidth - 2), trackHeight - 2, (trackHeight - 2) / 2);
+      graphics.fillStyle(0x9bd65b, 0.96);
+      graphics.fillRoundedRect(trackX + 2, trackY + 2, Math.max(1, fillWidth - 4), Math.max(2, (trackHeight - 4) * 0.48), (trackHeight - 4) / 2);
+    }
+    for (let index = 1; index < totalWaves; index += 1) {
+      const tickX = trackX + trackWidth * index / totalWaves;
+      graphics.lineStyle(2, 0xd4e7a4, 0.82);
+      graphics.lineBetween(tickX, trackY - 2, tickX, trackY + trackHeight + 2);
+    }
+    const markerX = PhaserMath.Clamp(trackX + trackWidth * progress, trackX, trackX + trackWidth);
+    const markerTop = trackY - 9;
+    graphics.fillStyle(0xb7e86c, 1);
+    graphics.lineStyle(2, 0x244d24, 1);
+    graphics.fillTriangle(markerX, markerTop, markerX - 7, markerTop - 9, markerX + 7, markerTop - 9);
+    graphics.strokeTriangle(markerX, markerTop, markerX - 7, markerTop - 9, markerX + 7, markerTop - 9);
+    graphics.fillStyle(0xf4f5c5, 1);
+    graphics.fillCircle(markerX, trackY + trackHeight / 2, 2.5);
+    this.waveProgressValue = progress;
+  }
+
   refreshHud() {
     const locale = window.localStorage.getItem("farmVsMonsters.language") || "en";
     const labels = locale === "ar"
@@ -8145,6 +8218,7 @@ export default class BattleScene extends Scene {
       const defeated = Math.min(this.waveDefeatedMonsters || 0, this.waveSize);
       this.waveProgressLabel.setText(formatBattleWaveProgress(this.wave, defeated, this.waveSize, window.localStorage.getItem("farmVsMonsters.language") || "en"));
     }
+    this.refreshWaveProgressBar();
     for (const [type, panel] of Object.entries(this.plantCardsByType || {})) {
       const remaining = this.getSeedPacketCooldownRemaining(type);
       const label = panel.getData("cooldownLabel");

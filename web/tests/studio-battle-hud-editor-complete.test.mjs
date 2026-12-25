@@ -58,3 +58,9 @@ test("HUD editor uploads and replaces per-element images independently of the st
  assert.match(editor,/تغيير خلفية المرحلة/);
  assert.match(editor,/saveBattleHudDraft/);
 });
+
+test("custom HUD images can be assigned as the independent wave progress frame", () => {
+  assert.match(editor, /waveProgressFrame===true/);
+  assert.match(editor, /waveProgressFrame:e\.target\.checked/);
+  assert.match(battle, /element\.waveProgressFrame === true/);
+});
