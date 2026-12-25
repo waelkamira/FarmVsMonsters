@@ -4437,7 +4437,11 @@ export default class BattleScene extends Scene {
         : PhaserMath.Clamp(Math.floor(((plantLaneX + this.gridWidth / 2) / this.gridWidth) * COLUMNS), 0, COLUMNS - 1);
       const plantRangeStage = normalizeAttackRangeStage(studioProfile?.rangeStage ?? 4, COLUMNS);
       // Stage 1 is same-cell contact; stage 2 reaches across one empty cell.
-      const maxColumnDelta = plantRangeStage === 1 ? 0 : plantRangeStage;
+      // Projectile plants can attack the nearest valid monster anywhere in their lane.
+      // Keep authored grid range only for melee/contact attacks.
+      const maxColumnDelta = studioProfile?.mode === "projectile"
+        ? COLUMNS - 1
+        : plantRangeStage === 1 ? 0 : plantRangeStage;
       const target = this.monsters
         .filter((monster) => {
           if (!monster?.alive || monster.charmed || monster.row !== plant.row ||
@@ -6289,6 +6293,18 @@ export default class BattleScene extends Scene {
           ? { ...attack, means: "bite", projectile: null, rangeStage: 1, minRange: 0 }
           : attack;
         const rangeStage = usableAttack.rangeStage ?? 1;
+        if (usableAttack.means === "projectile") {
+          // A projectile attack is lane-wide: same cell through the farthest
+          // column. Its target selection remains nearest-first and its cadence
+          // still comes from the authored cooldownMs.
+          return {
+            ...usableAttack,
+            rangeStage,
+            minRange: 0,
+            cooldownMs,
+            maxRange: COLUMNS - 1
+          };
+        }
         return rangeStage >= 1 && rangeStage <= 8
           ? { ...usableAttack, rangeStage, cooldownMs, maxRange: resolveUnifiedGridAttackRangeUnits({ ...usableAttack, rangeStage }) }
           : { ...usableAttack, rangeStage, cooldownMs };
