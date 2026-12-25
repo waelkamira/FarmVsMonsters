@@ -58,7 +58,8 @@ export function getAtlasWorkspaceCombatSettings(asset = {}) {
       ? combat.attackCooldownsMs.slice(0, 8).map((value) => Math.max(100, Number(value) || Number(combat.cooldownMs) || 1800))
       : [combat.cooldownMs ?? 1800],
     range: combat.range ?? 500,
-    rangeStage: combat.rangeStage ?? 8,
+    rangeStage: resolvePlantProjectileRangeStage(combat),
+    rangeStageUserEdited: combat.rangeStageUserEdited === true,
     energyAmount: combat.energyAmount ?? 15,
     energyIntervalMs: combat.energyIntervalMs ?? 12000,
     statusEffectId: combat.statusEffectId || ""
