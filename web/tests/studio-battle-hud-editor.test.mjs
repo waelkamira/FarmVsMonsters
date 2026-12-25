@@ -10,8 +10,8 @@ const battle=read("../game/scenes/BattleScene.js");
 test("Studio exposes a per-stage visual battle HUD editor",()=>{
  assert.match(page,/BattleHudEditor/);
  assert.match(nav,/href: "\/studio\/battle-hud"/);
- assert.match(editor,/setPointerCapture/);
- assert.match(editor,/doc\.elements\.filter\(e=>e\.visible\)\.map\(e=>\{const bounds=boundElementById\.get\(e\.id\)\|\|e;/);
+ assert.match(editor,/window\.addEventListener\("pointermove",pointerMove/);
+ assert.match(editor,/doc\.elements\.filter\(e=>e\.visible\)\.map\(e=><button/);\n assert.match(editor,/left:e\.x\*zoom,top:e\.y\*zoom,width:e\.width\*zoom,height:e\.height\*zoom/);\n assert.match(editor,/selected===e\.id&&<i className="bh-resize-handle"/);
  assert.match(editor,/onPointerMove=\{pointerMove\}/);
  assert.match(editor,/width/);
  assert.match(editor,/height/);
