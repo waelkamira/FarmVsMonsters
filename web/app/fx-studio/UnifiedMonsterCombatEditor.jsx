@@ -87,9 +87,28 @@ export default function UnifiedMonsterCombatEditor({ asset, assets = [], onSaved
       return { ...current, attacks, clips };
     });
   }
-  function addAttack() {
-    const nextId = "attack-" + (profile.attacks.length + 1);
-    setProfile((current) => ({ ...current, attacks: [...current.attacks, createAttack(nextId, asset)] }));
+  function setAttackCount(requestedCount) {
+    const count = Math.max(1, Math.min(8, Math.floor(Number(requestedCount) || 1)));
+    setProfile((current) => {
+      const attacks = [...current.attacks];
+      while (attacks.length < count) {
+        let suffix = 1;
+        let nextId = "attack-slot-" + suffix;
+        while (attacks.some((attack) => attack.id === nextId)) {
+          suffix += 1;
+          nextId = "attack-slot-" + suffix;
+        }
+        attacks.push(createAttack(nextId, asset));
+      }
+      const nextAttacks = attacks.slice(0, count);
+      const sourceStillExists = current.clips.stateSource == null ||
+        nextAttacks.some((attack) => attack.id === current.clips.stateSource);
+      return {
+        ...current,
+        attacks: nextAttacks,
+        clips: sourceStillExists ? current.clips : { ...current.clips, stateSource: null, file: "" }
+      };
+    });
   }
 
   async function save(event) {
@@ -193,10 +212,11 @@ export default function UnifiedMonsterCombatEditor({ asset, assets = [], onSaved
     </details>
 
     <details className="fx-unified-editor-section" open>
-      <summary>هجمات الوحش ({profile.attacks.length})</summary>
+      <summary>هجمات الوحش المستقلة ({profile.attacks.length})</summary>
       <div className="fx-panel-heading">
-        <div><small>إعدادات الهجوم والمدى والتوقيت</small></div>
-        <button type="button" onClick={addAttack} disabled={disabled || busy}>إضافة هجوم</button>
+        <div><small>كل هجمة لها مدى Atlas وفاصل انتظار مستقل، وتتكرر تلقائياً ما دام الهدف صالحاً.</small></div>
+        <NumberField label="عدد الهجمات المستقلة" value={profile.attacks.length} min={1} max={8}
+          onChange={setAttackCount} disabled={disabled || busy}/>
       </div>
       {profile.attacks.map((attack, index) => <details className="fx-unified-attack-details" key={attack.id} open>
         <summary>الهجوم {index + 1}</summary>
@@ -267,11 +287,8 @@ export default function UnifiedMonsterCombatEditor({ asset, assets = [], onSaved
                 onChange={(next) => patchAttack(attack.id, (current) => ({ ...current, effects: next }))} disabled={disabled}/>
             </div>
           </details>
-          <button type="button" onClick={() => setProfile((current) => ({
-            ...current,
-            attacks: current.attacks.filter((item) => item.id !== attack.id),
-            clips: current.clips.stateSource === attack.id ? { ...current.clips, stateSource: null, file: "" } : current.clips
-          }))} disabled={disabled || busy}>حذف هذا الهجوم</button>
+          <button type="button" onClick={() => setAttackCount(profile.attacks.length - 1)}
+            disabled={disabled || busy || profile.attacks.length <= 1}>حذف هذا الهجوم</button>
         </fieldset>
       </details>)}
     </details>
