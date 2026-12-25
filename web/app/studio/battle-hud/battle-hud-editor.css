@@ -61,7 +61,7 @@
 /* A dedicated interaction plane keeps editor handles above the Phaser iframe. */
 .bh-canvas>.bh-editor-hit-layer{position:absolute;inset:0;z-index:20;pointer-events:none;isolation:isolate;}
 .bh-canvas>.bh-editor-hit-layer>.bh-hit-target{position:absolute;pointer-events:auto!important;z-index:1;touch-action:none;}
-.bh-canvas>.bh-live-battle{z-index:1;pointer-events:none!important;}
+
 .bh-editor-hit-layer .bh-hit-target .bh-resize-handle{pointer-events:auto!important;z-index:3;}
 html.bh-hud-dragging,html.bh-hud-dragging *{cursor:grabbing!important;user-select:none!important;-webkit-user-select:none!important;}
 
