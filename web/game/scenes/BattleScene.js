@@ -307,7 +307,7 @@ async function applyStudioBattleHudLayout(scene, overrideLayout = null) {
     };
     const plantCards = Object.values(scene.plantCardsByType || {});
     const plantCardElements = elements.filter(element => /^plant-card-/.test(element.id));
-    if (scene.isStudioHudEditorPreview) {
+    if (Array.isArray(activeLayout.plantCardIds) || plantCardElements.length) {
       const configuredIds = new Set(plantCardElements.filter(element => element.visible !== false).map(element => canonicalPlantId(element.plantId || "")));
       Object.entries(scene.plantCardsByType || {}).forEach(([type, card]) => card?.setVisible(configuredIds.has(type)));
     }
@@ -327,6 +327,10 @@ async function applyStudioBattleHudLayout(scene, overrideLayout = null) {
         if (!card?.active && type) {
           const plant = scene.studioPlantsByType?.[type];
           if (plant && typeof scene.createPlantCard === "function") {
+            if (!Array.isArray(scene.stagePlantEntries)) scene.stagePlantEntries = [];
+            if (!scene.stagePlantEntries.some(entry => canonicalPlantId(entry.id) === type)) {
+              scene.stagePlantEntries.push({ id: plant.id, unlocked: true, enabled: true, visible: true });
+            }
             card = scene.createPlantCard(
               element.x,
               String(plant.name || plant.id || type).toUpperCase().slice(0, 18),
