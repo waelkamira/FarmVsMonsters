@@ -1057,7 +1057,7 @@ test("Atlas import workspace and saved monster editor hydrate combat and scale f
   assert.deepEqual(getAtlasWorkspaceCombatSettings({ combat: { mode: "projectile", hp: 240, damage: 42, range: 640 } }), {
     behavior: "projectile", hp: 240, energyCost: 60, damage: 42, cooldownMs: 1800,
     attackCount: 1, attackCooldownsMs: [1800],
-    range: 640, rangeStage: 8, energyAmount: 15, energyIntervalMs: 12000, statusEffectId: ""
+    range: 640, rangeStage: 8, rangeStageUserEdited: false, energyAmount: 15, energyIntervalMs: 12000, statusEffectId: ""
   });
   assert.equal(normalizeAtlasWorkspaceScalePercent(45), 100);
   assert.equal(normalizeAtlasWorkspaceScalePercent(550), 550);
@@ -1167,6 +1167,7 @@ test("plant projectile range defaults to the full eight-column lane across Atlas
 
 
 test("legacy default plant projectile range migrates to full lane without overriding an explicit Atlas range", () => {
+  const workspaceSettings = readFileSync(new URL("../app/fx-studio/atlasWorkspaceCombatSettings.mjs", import.meta.url), "utf8");
   const range = readFileSync(new URL("../game/studio/attackRangeCells.mjs", import.meta.url), "utf8");
   const profile = readFileSync(new URL("../game/studio/plantProfiles.mjs", import.meta.url), "utf8");
   const formData = readFileSync(new URL("../app/fx-studio/assetFormData.js", import.meta.url), "utf8");
