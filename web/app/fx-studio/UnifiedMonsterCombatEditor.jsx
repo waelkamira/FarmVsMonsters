@@ -180,6 +180,7 @@ export default function UnifiedMonsterCombatEditor({ asset, assets = [], onSaved
           <input type="range" min="1" max="10" step="1" value={profile.movement?.speedLevel ?? 1}
             disabled={disabled} onChange={(event) => patchMovement("speedLevel", Number(event.target.value))}/>
           <output>{profile.movement?.speedLevel ?? 1} / 10</output>
+          <span className="fx-monster-speed-scale" aria-hidden="true">{Array.from({ length: 10 }, (_, index) => <span key={index}>{index + 1}</span>)}</span>
           <small className="fx-help">تزيد سرعة المشي والركض ومعدل إطارات حركاتهما معاً. المستوى 1 هو السرعة الطبيعية.</small>
         </label>
         <NumberField label="التبريد العام للهجمة الواحدة (ms)" value={profile.globalCooldownMs ?? 0} min={0} max={120000}
