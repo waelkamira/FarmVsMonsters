@@ -271,13 +271,19 @@ export function selectProjectileTarget({ monsters, row, localX, collisionRadius 
     !Number.isFinite(localX) || !Number.isFinite(collisionRadius) || collisionRadius < 0
   ) throw new RangeError("INVALID_PROJECTILE_TARGET_QUERY");
 
-  // Preserve the live game's first-match rule (monster array order).
-  return monsters.find((monster) =>
-    monster?.alive &&
-    monster.row === row &&
-    Number.isFinite(monster.localX) &&
-    Math.abs(monster.localX - localX) <= collisionRadius * (monster.widthScale || 1)
-  ) ?? null;
+  // When multiple monsters overlap the projectile's collision area,
+  // hit the one nearest to the projectile rather than whichever happens
+  // to appear first in the scene array.
+  let nearest = null;
+  let nearestDistance = Infinity;
+  for (const monster of monsters) {
+    if (!monster?.alive || monster.row !== row || !Number.isFinite(monster.localX)) continue;
+    const distance = Math.abs(monster.localX - localX);
+    if (distance > collisionRadius * (monster.widthScale || 1) || distance >= nearestDistance) continue;
+    nearest = monster;
+    nearestDistance = distance;
+  }
+  return nearest;
 }
 
 export function selectFarmerMeleeTarget({
