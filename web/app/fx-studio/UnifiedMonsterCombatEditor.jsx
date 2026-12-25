@@ -176,8 +176,8 @@ export default function UnifiedMonsterCombatEditor({ asset, assets = [], onSaved
           onChange={(next) => patchRoot("collision", { ...profile.collision, widthPct: next })} disabled={disabled}/>
         <NumberField label="إزاحة التصادم X (%)" value={profile.collision?.offsetXPct} min={-100} max={100}
           onChange={(next) => patchRoot("collision", { ...profile.collision, offsetXPct: next })} disabled={disabled}/>
-        <NumberField label="التبريد العام (ms)" value={profile.globalCooldownMs ?? 0} min={0} max={120000}
-          onChange={(next) => patchRoot("globalCooldownMs", next)} disabled={disabled}/>
+        <NumberField label="التبريد العام للهجمة الواحدة (ms)" value={profile.globalCooldownMs ?? 0} min={0} max={120000}
+          onChange={(next) => patchRoot("globalCooldownMs", next)} disabled={disabled || profile.attacks.length > 1}/>
         <label>يمكنه الحركة<input type="checkbox" checked={profile.movement?.canMove === true} disabled={disabled}
           onChange={(event) => patchMovement("canMove", event.target.checked)}/></label>
         <label>يتوقف أثناء الهجوم<input type="checkbox" checked={profile.movement?.stopWhenAttacking !== false} disabled={disabled}
