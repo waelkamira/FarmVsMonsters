@@ -321,11 +321,11 @@ async function applyStudioBattleHudLayout(scene, overrideLayout = null) {
     // its bounds become the frame for the generated bar; without it, the bar
     // uses a neutral default geometry and never requires stage-specific art.
     const waveFrameElement = elements.find(element =>
-      element.waveProgressFrame === true ||
+      element.visible !== false && (element.waveProgressFrame === true ||
       ((element.id === "wave-progress-frame" || element.id.startsWith("custom-image-")) &&
         /wave-progress-frame|إطار شريط الموجات/i.test(
           String(element.assetName || "") + " " + String(element.label || "")
-        ))
+        )))
     );
     scene.waveProgressFrameBounds = waveFrameElement
       ? {
