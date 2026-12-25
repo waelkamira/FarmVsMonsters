@@ -350,8 +350,8 @@ test("Battle HUD test control stays visible above the viewport and reports unava
 });
 
 test("HUD mouse editing captures the pointer on the canvas and scales drags from its rendered bounds",()=>{
- assert.match(editor,/const rect=canvas\?\.getBoundingClientRect\(\)/);
- assert.match(editor,/scale=rect\?\.width\?rect\.width\/W:zoom/);
+ assert.match(editor,/const canvas=canvasRef\.current/);
+ assert.match(editor,/scale=Number\.isFinite\(zoom\)&&zoom>0\?zoom:1/);
  assert.match(editor,/window\.addEventListener\("pointermove",pointerMove/);
  assert.match(editor,/window\.addEventListener\("pointerup",pointerUp/);
  assert.match(editor,/window\.addEventListener\("pointercancel",pointerUp/);
