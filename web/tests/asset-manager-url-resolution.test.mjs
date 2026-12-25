@@ -43,6 +43,7 @@ test("preserves absolute asset URLs and resolves only relative manifest paths", 
         urls: [
           { key: "cdn-image", url: "https://cdn.example.com/plants/leaf.png", type: "image" },
           { key: "protocol-image", url: "//cdn.example.com/plants/root.png", type: "image" },
+          { key: "data-image", url: "data:image/png;base64,AAAA", type: "image" },
           { key: "local-image", url: "plants/seed.png", type: "image" }
         ]
       }
@@ -54,6 +55,7 @@ test("preserves absolute asset URLs and resolves only relative manifest paths", 
   assert.deepEqual(queued.map(({ key, url }) => ({ key, url })), [
     { key: "cdn-image", url: "https://cdn.example.com/plants/leaf.png" },
     { key: "protocol-image", url: "//cdn.example.com/plants/root.png" },
+    { key: "data-image", url: "data:image/png;base64,AAAA" },
     { key: "local-image", url: "/assets/plants/seed.png" }
   ]);
 
