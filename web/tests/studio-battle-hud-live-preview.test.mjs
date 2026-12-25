@@ -241,7 +241,7 @@ test("editor binding metadata exposes live values and plant texture without deco
   assert.match(battle, /plantId: element\.plantId/);
   assert.match(battle, /plantCost: primaryTarget\?\.getData\?\.\("plantCost"\)\?\.text/);
   assert.match(battle, /plantTextureKey: plantArtwork\?\.texture\?\.key/);
-  assert.match(editor, /setBattleFrameBindings\(Array\.isArray\(event\.data\.bindings\)/);
+  assert.match(editor, /setBattleFrameBindings\(Array\.isArray\(event\.data\.elements\)/);
   assert.match(editor, /const boundElementById=new Map\(battleFrameBindings\.map/);
   assert.doesNotMatch(editor, /data-live-value=\{bounds\.liveValue/);
 });
@@ -251,7 +251,7 @@ test("live binding metadata exposes real counter values and plant artwork identi
   assert.match(battle, /plantId: element\.plantId/);
   assert.match(battle, /plantCost: primaryTarget\?\.getData\?\.\("plantCost"\)\?\.text/);
   assert.match(battle, /plantTextureKey: plantArtwork\?\.texture\?\.key/);
-  assert.match(editor, /setBattleFrameBindings\(Array\.isArray\(event\.data\.bindings\)/);
+  assert.match(editor, /setBattleFrameBindings\(Array\.isArray\(event\.data\.elements\)/);
   assert.match(editor, /const boundElementById=new Map\(battleFrameBindings\.map/);
   assert.doesNotMatch(editor, /data-live-value=\{bounds\.liveValue/);
 });
