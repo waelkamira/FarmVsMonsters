@@ -636,7 +636,9 @@ function processTick(state, input, events) {
   if (inRange.length === 0) return movementDirective(profile, "onOutOfRange");
 
   const selected = selectAttack(state, inRange);
-  if (!selected || state.globalReadyAt > state.timeMs) {
+  // Multi-attack profiles are independent slots: each attackReadyAt timestamp
+  // governs its own cadence. A shared global cooldown must not serialize them.
+  if (!selected || (profile.attacks.length <= 1 && state.globalReadyAt > state.timeMs)) {
     return movementDirective(profile, "onAllOnCooldown");
   }
   events.push(beginAttack(state, selected, target));

@@ -8,7 +8,9 @@ const atlasCombat = read("../app/fx-studio/AtlasCombatSettings.jsx");
 const monsterEditor = read("../app/fx-studio/UnifiedMonsterCombatEditor.jsx");
 const importer = read("../app/fx-studio/AtlasFolderImport.jsx");
 const monsterPage = read("../app/studio/single-image/page.jsx");
-const plantEditor = read("../app/studio/page.js");
+const plantEditor = read("../app/studio/atlas-import/page.jsx");
+const plantAtlasSettings = read("../app/fx-studio/AtlasCombatSettings.jsx");
+const folderImporter = read("../app/fx-studio/AtlasFolderImport.jsx");
 const battleScene = read("../game/scenes/BattleScene.js");
 
 test("plant range stages are cell counts and legacy pixel values migrate only on read", () => {
@@ -27,11 +29,13 @@ test("Atlas import exposes the same empty-cell range selector for plant and mons
   assert.match(importer, /<details id=\{\"atlas-projectile-link-\" \+ candidate\.key\}[^>]*open/);
 });
 
-test("saved plant and monster editors keep their range controls visible", () => {
-  assert.match(plantEditor, /AttackRangeCellsControl/);
-  assert.match(plantEditor, /attackRangeStageToPlantRange/);
-  assert.match(monsterPage, /<details id=\"atlas-projectile-link\"[^>]*open/);
-  assert.match(monsterEditor, /<details className=\"fx-unified-attack-details\" key=\{attack\.id\} open/);
+test("saved plant and monster editors keep their Atlas range controls visible", () => {
+  assert.match(plantEditor, /<AtlasImportPanel assets=\{assets\}/);
+  assert.match(plantAtlasSettings, /AttackRangeCellsControl/);
+  assert.match(plantAtlasSettings, /rangeStage/);
+  assert.match(folderImporter, /characterCombatSettings=\{/);
+  assert.match(monsterPage, /<details id="atlas-projectile-link"[^>]*open/);
+  assert.match(monsterEditor, /<details className="fx-unified-attack-details" key=\{attack\.id\} open/);
 });
 
 

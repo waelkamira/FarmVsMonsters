@@ -13,6 +13,7 @@ import { getProjectileVFXProfile } from "../vfx/ProjectileVFXProfiles.mjs";
 import { getMonsterReactionProfile, getPlantAnimationProfile } from "../visuals/PlantMonsterVisualProfiles.mjs";
 import { createStudioAnimationProfile } from "../studio/animationProfiles.mjs";
 import { normalizeAttackRangeStage } from "../studio/attackRangeCells.mjs";
+import { normalizePlantAttackCooldowns, advancePlantAttackCooldowns, findReadyPlantAttackIndex } from "../studio/plantAttackCadence.mjs";
 import { createDefaultUnifiedMonsterCombatProfile } from "../studio/unifiedMonsterCombatProfile.mjs";
 import { getSpriteFrameRectangles } from "../studio/spriteSheetGrid.mjs";
 import { getStudioAtlasAnimationDefinitions, getStudioAtlasFrameAnchor, getStudioAtlasFrameName, getStudioAtlasVisibleFrameSize, registerStudioTrimmedAtlasFrames, resolveStudioAtlasAnimationName } from "../studio/atlasRuntime.mjs";
@@ -4427,9 +4428,22 @@ export default class BattleScene extends Scene {
       if (!config) continue;
       // Recover safely if a plant was created by an older or partial runtime
       // state that did not initialize its firing timer.
-      const cooldownMs = Number.isFinite(plant.cooldown) ? plant.cooldown : 0;
-      plant.cooldown = advanceCooldown(cooldownMs, deltaMs);
-      if (plant.cooldown > 0) continue;
+      const configuredCooldowns = normalizePlantAttackCooldowns({
+        attackCount: studioProfile.attackCount,
+        attackCooldownsMs: studioProfile.attackCooldownsMs,
+        defaultCooldownMs: studioProfile.cooldownMs
+      });
+      const currentCooldowns = Array.isArray(plant.studioAttackCooldowns)
+        ? plant.studioAttackCooldowns : configuredCooldowns.map(() => 0);
+      plant.studioAttackCooldowns = advancePlantAttackCooldowns(
+        configuredCooldowns.map((_, index) => currentCooldowns[index] ?? 0), deltaMs
+      );
+      // One actor plays one attack animation at a time, but each authored
+      // attack slot keeps an independent ready-at timer.
+      if (plant.studioAttacking || plant.studioThrowing) continue;
+      const readyAttackIndex = findReadyPlantAttackIndex(plant.studioAttackCooldowns);
+      if (readyAttackIndex < 0) continue;
+      const cooldownMs = configuredCooldowns[readyAttackIndex];
       const plantLaneX = this.worldToLane(plant).localX;
       // Every shooter is lane-locked: it never targets an adjacent row.
       const plantColumn = Number.isInteger(plant.col)
@@ -4437,6 +4451,8 @@ export default class BattleScene extends Scene {
         : PhaserMath.Clamp(Math.floor(((plantLaneX + this.gridWidth / 2) / this.gridWidth) * COLUMNS), 0, COLUMNS - 1);
       const plantRangeStage = normalizeAttackRangeStage(studioProfile?.rangeStage ?? 4, COLUMNS);
       // Stage 1 is same-cell contact; stage 2 reaches across one empty cell.
+      // Atlas range is authoritative for every attack type: stage 1 is the
+      // same occupied cell, and stages 2–8 reach that many column steps.
       const maxColumnDelta = plantRangeStage === 1 ? 0 : plantRangeStage;
       const target = this.monsters
         .filter((monster) => {
@@ -4506,7 +4522,7 @@ export default class BattleScene extends Scene {
       } else {
         this.fireThorn(plant, target);
       }
-      plant.cooldown = Number.isFinite(config.cooldownMs) ? config.cooldownMs : config.cooldown;
+      plant.studioAttackCooldowns[readyAttackIndex] = cooldownMs;
     }
   }
 
@@ -6289,8 +6305,11 @@ export default class BattleScene extends Scene {
           ? { ...attack, means: "bite", projectile: null, rangeStage: 1, minRange: 0 }
           : attack;
         const rangeStage = usableAttack.rangeStage ?? 1;
+        // Both ranged and contact attacks use the range authored for this
+        // attack in Atlas. Projectile speed/flight never expands target range.
         return rangeStage >= 1 && rangeStage <= 8
-          ? { ...usableAttack, rangeStage, cooldownMs, maxRange: resolveUnifiedGridAttackRangeUnits({ ...usableAttack, rangeStage }) }
+          ? { ...usableAttack, rangeStage, minRange: usableAttack.means === "projectile" ? 0 : usableAttack.minRange, cooldownMs,
+              maxRange: resolveUnifiedGridAttackRangeUnits({ ...usableAttack, rangeStage }) }
           : { ...usableAttack, rangeStage, cooldownMs };
       })
     };

@@ -6,7 +6,8 @@ import { normalizeAttackRangeStage } from "../../game/studio/attackRangeCells.mj
 
 const DEFAULTS = Object.freeze({
   behavior: "melee", energyCost: 60, hp: 150, cooldownMs: 1800,
-  damage: 30, rangeStage: 4, energyAmount: 15, energyIntervalMs: 12000,
+  damage: 30, rangeStage: 4, attackCount: 1, attackCooldownsMs: [1800],
+  energyAmount: 15, energyIntervalMs: 12000,
   statusEffectId: "",
   projectileSpeed: 280, projectileHeight: 0, projectileSizePercent: 100,
   projectileCollisionRadius: 24, projectileRotation: 0,
@@ -16,6 +17,19 @@ const DEFAULTS = Object.freeze({
 export default function AtlasCombatSettings({ value, onChange, type = "plant", disabled = false, assets = [], projectileId = "", onProjectileChange = () => {}, projectileEditorManaged = false }) {
   const settings = { ...DEFAULTS, ...(value || {}) };
   const set = (key, next) => onChange({ ...settings, [key]: next });
+  const setAttackCount = (nextCount) => {
+    const count = Math.max(1, Math.min(8, Math.floor(Number(nextCount) || 1)));
+    const current = Array.isArray(settings.attackCooldownsMs) ? settings.attackCooldownsMs : [];
+    const cooldowns = Array.from({ length: count }, (_, index) =>
+      Math.max(100, Number(current[index]) || Number(settings.cooldownMs) || 1800));
+    onChange({ ...settings, attackCount: count, attackCooldownsMs: cooldowns });
+  };
+  const setAttackCooldown = (index, next) => {
+    const cooldowns = Array.from({ length: settings.attackCount }, (_, slot) =>
+      Number(settings.attackCooldownsMs?.[slot]) || Number(settings.cooldownMs) || 1800);
+    cooldowns[index] = Math.max(100, Math.min(120000, Number(next) || 100));
+    set("attackCooldownsMs", cooldowns);
+  };
   const isMonster = type === "monster";
   return <section className="fx-panel fx-atlas-dashboard-card fx-atlas-combat-settings" aria-label={isMonster ? "سلوك الوحش في المعركة" : "سلوك النبتة في المعركة"}>
     <div className="fx-panel-heading"><div><small>إعدادات الشخصية داخل اللعبة</small><h2>{isMonster ? "سلوك الوحش في المعركة" : "سلوك النبتة في المعركة"}</h2></div></div>
@@ -33,8 +47,12 @@ export default function AtlasCombatSettings({ value, onChange, type = "plant", d
       <label>تكلفة {isMonster ? "استدعاء الوحش" : "زراعة النبتة"}<input type="number" min="0" max="250" value={settings.energyCost} disabled={disabled} onChange={event => set("energyCost", Number(event.target.value))}/></label>
       {!isMonster && settings.behavior !== "blocker" && settings.behavior !== "energy" && <>
         <label>الضرر<input type="number" min="1" max="1000" value={settings.damage} disabled={disabled} onChange={event => set("damage", Number(event.target.value))}/></label>
-        <label>فاصل الهجوم (مللي ثانية)<input type="number" min="250" max="30000" value={settings.cooldownMs} disabled={disabled} onChange={event => set("cooldownMs", Number(event.target.value))}/></label>
-        <AttackRangeCellsControl label="عدد المربعات الفارغة بين النبتة والوحش" value={normalizeAttackRangeStage(settings.rangeStage ?? 4)} onChange={(stage) => set("rangeStage", stage)} disabled={disabled}/>
+        <label>عدد الهجمات المستقلة<input type="number" min="1" max="8" step="1" value={settings.attackCount} disabled={disabled} onChange={event => setAttackCount(event.target.value)}/></label>
+        <AttackRangeCellsControl label="مدى الهجوم (خلايا الشبكة)" value={normalizeAttackRangeStage(settings.rangeStage ?? 4)} onChange={(stage) => set("rangeStage", stage)} disabled={disabled}/>
+        {Array.from({ length: settings.attackCount }, (_, index) => <label key={"attack-cooldown-" + index}>فاصل الهجمة {index + 1} (ms)
+          <input type="number" min="100" max="120000" value={settings.attackCooldownsMs?.[index] ?? settings.cooldownMs}
+            disabled={disabled} onChange={event => setAttackCooldown(index, event.target.value)}/>
+        </label>)}
       </>}
       {!isMonster && settings.behavior === "energy" && <>
         <label>كمية الطاقة المنتجة<input type="number" min="1" max="100" value={settings.energyAmount} disabled={disabled} onChange={event => set("energyAmount", Number(event.target.value))}/></label>
@@ -66,6 +84,6 @@ export default function AtlasCombatSettings({ value, onChange, type = "plant", d
     </label>}
     {isMonster
       ? <p className="fx-help">إعدادات هجمات الوحش ومدياتها وتوقيتها والقذائف تُدار من محرر محرك القتال الموحد في مكتبة الوحوش أسفل معاينة Atlas؛ لا تُنشئ إعداد هجوم موازياً هنا.</p>
-      : <p className="fx-help">تُحفظ هذه الإعدادات في ملف القتال نفسه الذي تستخدمه اللعبة، ويمكن تعديلها لاحقاً من تفاصيل الأصل في Studio.</p> }
+      : <p className="fx-help">كل هجمة لها مؤقت مستقل، وتُعاد دورة الهجمات تلقائياً ما دام هناك هدف صالح ضمن المدى. مدى الهجوم يُحسب من خلايا الشبكة ولا يتأثر بسرعة القذيفة.</p> }
   </section>;
 }

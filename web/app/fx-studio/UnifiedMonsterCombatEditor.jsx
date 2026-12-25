@@ -87,9 +87,38 @@ export default function UnifiedMonsterCombatEditor({ asset, assets = [], onSaved
       return { ...current, attacks, clips };
     });
   }
-  function addAttack() {
-    const nextId = "attack-" + (profile.attacks.length + 1);
-    setProfile((current) => ({ ...current, attacks: [...current.attacks, createAttack(nextId, asset)] }));
+  function setAttackCount(requestedCount) {
+    const count = Math.max(1, Math.min(8, Math.floor(Number(requestedCount) || 1)));
+    setProfile((current) => {
+      const attacks = [...current.attacks];
+      while (attacks.length < count) {
+        let suffix = 1;
+        let nextId = "attack-slot-" + suffix;
+        while (attacks.some((attack) => attack.id === nextId)) {
+          suffix += 1;
+          nextId = "attack-slot-" + suffix;
+        }
+        const template = attacks[0] || createAttack(nextId, asset);
+        attacks.push({
+          ...template,
+          id: nextId,
+          enabled: true,
+          clip: { ...template.clip },
+          projectile: template.projectile ? { ...template.projectile } : null,
+          spawnPointPct: { ...template.spawnPointPct },
+          hitAreaPct: { ...template.hitAreaPct },
+          effects: [...(template.effects || [])]
+        });
+      }
+      const nextAttacks = attacks.slice(0, count);
+      const sourceStillExists = current.clips.stateSource == null ||
+        nextAttacks.some((attack) => attack.id === current.clips.stateSource);
+      return {
+        ...current,
+        attacks: nextAttacks,
+        clips: sourceStillExists ? current.clips : { ...current.clips, stateSource: null, file: "" }
+      };
+    });
   }
 
   async function save(event) {
@@ -147,8 +176,8 @@ export default function UnifiedMonsterCombatEditor({ asset, assets = [], onSaved
           onChange={(next) => patchRoot("collision", { ...profile.collision, widthPct: next })} disabled={disabled}/>
         <NumberField label="إزاحة التصادم X (%)" value={profile.collision?.offsetXPct} min={-100} max={100}
           onChange={(next) => patchRoot("collision", { ...profile.collision, offsetXPct: next })} disabled={disabled}/>
-        <NumberField label="التبريد العام (ms)" value={profile.globalCooldownMs ?? 0} min={0} max={120000}
-          onChange={(next) => patchRoot("globalCooldownMs", next)} disabled={disabled}/>
+        <NumberField label="التبريد العام للهجمة الواحدة (ms)" value={profile.globalCooldownMs ?? 0} min={0} max={120000}
+          onChange={(next) => patchRoot("globalCooldownMs", next)} disabled={disabled || profile.attacks.length > 1}/>
         <label>يمكنه الحركة<input type="checkbox" checked={profile.movement?.canMove === true} disabled={disabled}
           onChange={(event) => patchMovement("canMove", event.target.checked)}/></label>
         <label>يتوقف أثناء الهجوم<input type="checkbox" checked={profile.movement?.stopWhenAttacking !== false} disabled={disabled}
@@ -193,10 +222,11 @@ export default function UnifiedMonsterCombatEditor({ asset, assets = [], onSaved
     </details>
 
     <details className="fx-unified-editor-section" open>
-      <summary>هجمات الوحش ({profile.attacks.length})</summary>
+      <summary>هجمات الوحش المستقلة ({profile.attacks.length})</summary>
       <div className="fx-panel-heading">
-        <div><small>إعدادات الهجوم والمدى والتوقيت</small></div>
-        <button type="button" onClick={addAttack} disabled={disabled || busy}>إضافة هجوم</button>
+        <div><small>كل هجمة لها مدى Atlas وفاصل انتظار مستقل، وتتكرر تلقائياً ما دام الهدف صالحاً.</small></div>
+        <NumberField label="عدد الهجمات المستقلة" value={profile.attacks.length} min={1} max={8}
+          onChange={setAttackCount} disabled={disabled || busy}/>
       </div>
       {profile.attacks.map((attack, index) => <details className="fx-unified-attack-details" key={attack.id} open>
         <summary>الهجوم {index + 1}</summary>
@@ -271,7 +301,7 @@ export default function UnifiedMonsterCombatEditor({ asset, assets = [], onSaved
             ...current,
             attacks: current.attacks.filter((item) => item.id !== attack.id),
             clips: current.clips.stateSource === attack.id ? { ...current.clips, stateSource: null, file: "" } : current.clips
-          }))} disabled={disabled || busy}>حذف هذا الهجوم</button>
+          }))} disabled={disabled || busy || profile.attacks.length <= 1}>حذف هذا الهجوم</button>
         </fieldset>
       </details>)}
     </details>
