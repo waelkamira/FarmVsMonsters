@@ -320,6 +320,9 @@ async function applyStudioBattleHudLayout(scene, overrideLayout = null) {
     // A custom image named "wave-progress-frame" is optional. When present,
     // its bounds become the frame for the generated bar; without it, the bar
     // uses a neutral default geometry and never requires stage-specific art.
+    const waveProgressElement = elements.find(element =>
+      element.id === "wave-progress-bar"
+    );
     const waveFrameElement = elements.find(element =>
       element.visible !== false && (element.waveProgressFrame === true ||
       ((element.id === "wave-progress-frame" || element.id.startsWith("custom-image-")) &&
@@ -327,14 +330,16 @@ async function applyStudioBattleHudLayout(scene, overrideLayout = null) {
           String(element.assetName || "") + " " + String(element.label || "")
         )))
     );
-    scene.waveProgressFrameBounds = waveFrameElement
+    const waveBoundsSource = waveProgressElement || waveFrameElement;
+    scene.waveProgressFrameBounds = waveBoundsSource
       ? {
-          x: Number(waveFrameElement.x) || 560,
-          y: Number(waveFrameElement.y) || 82,
-          width: Math.max(120, Number(waveFrameElement.width) || 620),
-          height: Math.max(16, Number(waveFrameElement.height) || 30)
+          x: Number(waveBoundsSource.x) || 560,
+          y: Number(waveBoundsSource.y) || 82,
+          width: Math.max(120, Number(waveBoundsSource.width) || 620),
+          height: Math.max(16, Number(waveBoundsSource.height) || 30)
         }
       : { x: 560, y: 82, width: 620, height: 30 };
+    scene.waveProgressGraphics?.setVisible(waveProgressElement?.visible !== false);
     scene.refreshWaveProgressBar?.();
 
     const direct = {
