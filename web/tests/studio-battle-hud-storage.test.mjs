@@ -67,7 +67,7 @@ test("battle HUD retries transient GitHub read failures and rejects empty succes
  assert.match(route,/AbortSignal\.timeout\(8_000\)/);
  assert.match(route,/empty or invalid JSON response/);
  assert.match(route,/تعذر إكمال طلب GitHub/);
- assert.match(route,/Promise\.all\(files\.map\(file=>github\("\\/git\\/blobs"/);
+ assert.ok(route.includes('Promise.all(files.map(file=>github("/git/blobs"'));
  assert.match(route,/writeGitTree\(expectedHeadSha,layouts,files\)/);
 });
 
