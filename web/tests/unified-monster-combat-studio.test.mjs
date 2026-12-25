@@ -47,14 +47,19 @@ test("trimmed Atlas geometry resolves percentages against the full source frame 
 test("default unified monster profile exposes editable v4 movement, collision, state clips and attack fields", () => {
   const profile = createDefaultUnifiedMonsterCombatProfile(monster);
   assert.equal(profile.kind, "monster");
+  assert.equal(profile.movement.speedLevel, 1);
   assert.deepEqual(profile.movement, {
     canMove: true, stopWhenAttacking: true,
     onNoTarget: "advance", onOutOfRange: "advance",
-    onAllOnCooldown: "wait", resumeAfterTargetLost: true
+    onAllOnCooldown: "wait", resumeAfterTargetLost: true, speedLevel: 1
   });
   assert.equal(profile.collision.widthPct, 30);
   assert.equal(profile.globalCooldownMs, 0);
   assert.equal(profile.attacks[0].interruptible, "windup_only");
+  const faster = normalizeUnifiedMonsterCombatProfile({
+    ...profile, movement: { ...profile.movement, speedLevel: 10 }
+  }, monster, []);
+  assert.equal(faster.movement.speedLevel, 10);
   assert.equal(profile.attacks[0].clip.releaseFrame, 1, "impact defaults to the first attack frame");
   assert.equal(profile.attacks[0].clip.reloadDoneFrame, 48);
   assert.equal(profile.targeting.blockersOnly, false);
