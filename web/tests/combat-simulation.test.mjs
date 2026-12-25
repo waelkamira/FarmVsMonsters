@@ -169,6 +169,11 @@ test("monster lane stepping clamps movement at plant bite reach without tunnelin
   }), /INVALID_MONSTER_LANE_STEP/);
 });
 
+test("projectile plants can target the full eight-column lane while melee keeps its authored range", () => {
+  assert.match(scene, /studioProfile\?\.mode === "projectile"\s*\?\s*COLUMNS - 1/);
+  assert.match(scene, /plantRangeStage === 1 \? 0 : plantRangeStage/);
+});
+
 test("projectile lane stepping uses elapsed seconds and rejects invalid values", () => {
   assert.equal(resolveProjectileLaneStep({
     localX: 10, speed: 320, deltaSeconds: 0.25
@@ -272,7 +277,7 @@ test("plant target selection routes contact eligibility through the shared neare
   assert.match(scene, /studioProfile\?\.mode !== "contact" \|\| monster\.isEating/);
 });
 
-test("projectile targeting preserves same-lane first-match and scaled hit radius", () => {
+test("projectile targeting selects the nearest same-lane monster and preserves scaled hit radius", () => {
   const first = { row: 1, localX: 1.1, alive: true, widthScale: 2, id: "first" };
   const closer = { row: 1, localX: 1.01, alive: true, id: "closer" };
   const result = selectProjectileTarget({
@@ -286,7 +291,7 @@ test("projectile targeting preserves same-lane first-match and scaled hit radius
     localX: 1,
     collisionRadius: 0.1
   });
-  assert.equal(result, first);
+  assert.equal(result, closer);
   assert.equal(selectProjectileTarget({ monsters: [], row: 1, localX: 1, collisionRadius: 0.1 }), null);
 });
 
