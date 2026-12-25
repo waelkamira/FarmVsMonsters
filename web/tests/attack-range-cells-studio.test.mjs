@@ -11,17 +11,17 @@ const monsterPage = read("../app/studio/single-image/page.jsx");
 const plantEditor = read("../app/studio/page.js");
 const battleScene = read("../game/scenes/BattleScene.js");
 
-test("plant range stages remain grid-cell units and never convert through a fixed pixel size", () => {
+test("plant range stages round-trip to the existing runtime pixel range", () => {
   for (let stage = 1; stage <= 8; stage += 1) {
     assert.equal(plantRangeToAttackRangeStage(attackRangeStageToPlantRange(stage)), stage);
-    assert.equal(attackRangeStageToPlantRange(stage), stage);
+    assert.equal(attackRangeStageToPlantRange(stage), (stage - 1) * 160 + 1);
   }
-  assert.equal(plantRangeToAttackRangeStage(4), 4);\n  assert.equal(plantRangeToAttackRangeStage(8, 6), 6);
+  assert.equal(plantRangeToAttackRangeStage(500), 4);
 });
 
 test("Atlas import exposes the same empty-cell range selector for plant and monster attacks", () => {
   assert.match(atlasCombat, /AttackRangeCellsControl/);
-  assert.match(atlasCombat, /normalizeAttackRangeStage/);
+  assert.match(atlasCombat, /plantRangeToAttackRangeStage/);
   assert.match(monsterEditor, /AttackRangeCellsControl/);
   assert.match(monsterEditor, /attack\.rangeStage/);
   assert.match(importer, /<details id=\{\"atlas-projectile-link-\" \+ candidate\.key\}[^>]*open/);
@@ -38,7 +38,7 @@ test("saved plant and monster editors keep their range controls visible", () => 
 test("monster and plant zero-range targeting use exact board-cell occupancy", () => {
   assert.match(battleScene, /resolveUnifiedGridCellDistance/);
   assert.match(battleScene, /attackerColumn,\s*targetColumn/);
-  assert.match(battleScene, /normalizeAttackRangeStage/);
+  assert.match(battleScene, /plantRangeToAttackRangeStage/);
   assert.match(battleScene, /monsterColumn === plantColumn/);
   assert.match(battleScene, /plantRangeStage === 1 \? 0 : plantRangeStage/);
   assert.match(battleScene, /resolveCombatGridCell/);

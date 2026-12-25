@@ -2,11 +2,11 @@
 
 import { MONSTER_STATUS_EFFECT_DEFINITIONS } from "../../game/studio/monsterStatusEffects.mjs";
 import AttackRangeCellsControl from "./AttackRangeCellsControl.jsx";
-import { normalizeAttackRangeStage } from "../../game/studio/attackRangeCells.mjs";
+import { plantRangeToAttackRangeStage, attackRangeStageToPlantRange } from "../../game/studio/attackRangeCells.mjs";
 
 const DEFAULTS = Object.freeze({
   behavior: "melee", energyCost: 60, hp: 150, cooldownMs: 1800,
-  damage: 30, rangeStage: 4, energyAmount: 15, energyIntervalMs: 12000,
+  damage: 30, range: 500, energyAmount: 15, energyIntervalMs: 12000,
   statusEffectId: "",
   projectileSpeed: 280, projectileHeight: 0, projectileSizePercent: 100,
   projectileCollisionRadius: 24, projectileRotation: 0,
@@ -34,7 +34,7 @@ export default function AtlasCombatSettings({ value, onChange, type = "plant", d
       {!isMonster && settings.behavior !== "blocker" && settings.behavior !== "energy" && <>
         <label>الضرر<input type="number" min="1" max="1000" value={settings.damage} disabled={disabled} onChange={event => set("damage", Number(event.target.value))}/></label>
         <label>فاصل الهجوم (مللي ثانية)<input type="number" min="250" max="30000" value={settings.cooldownMs} disabled={disabled} onChange={event => set("cooldownMs", Number(event.target.value))}/></label>
-        <AttackRangeCellsControl label="عدد المربعات الفارغة بين النبتة والوحش" value={normalizeAttackRangeStage(settings.rangeStage ?? 4)} onChange={(stage) => set("rangeStage", stage)} disabled={disabled}/>
+        <AttackRangeCellsControl label="عدد المربعات الفارغة بين النبتة والوحش" value={plantRangeToAttackRangeStage(settings.range)} onChange={(stage) => set("range", attackRangeStageToPlantRange(stage))} disabled={disabled}/>
       </>}
       {!isMonster && settings.behavior === "energy" && <>
         <label>كمية الطاقة المنتجة<input type="number" min="1" max="100" value={settings.energyAmount} disabled={disabled} onChange={event => set("energyAmount", Number(event.target.value))}/></label>

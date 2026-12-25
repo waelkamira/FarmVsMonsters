@@ -1,5 +1,4 @@
 import { Scene, Input, Math as PhaserMath } from "phaser";
-import { requestBattleRetry } from "../battleRetry.mjs";
 import { loadBattleHudDraft } from "../studio/battleHudDraftStore.mjs";
 import { createBattleHudButtons } from "./BattleHudButtons.js";
 import { formatBattleWaveProgress } from "./BattleHudProgress.mjs";
@@ -12,7 +11,7 @@ import { getPlantVFXProfile } from "../vfx/PlantVFXProfiles.mjs";
 import { getProjectileVFXProfile } from "../vfx/ProjectileVFXProfiles.mjs";
 import { getMonsterReactionProfile, getPlantAnimationProfile } from "../visuals/PlantMonsterVisualProfiles.mjs";
 import { createStudioAnimationProfile } from "../studio/animationProfiles.mjs";
-import { normalizeAttackRangeStage } from "../studio/attackRangeCells.mjs";
+import { plantRangeToAttackRangeStage } from "../studio/attackRangeCells.mjs";
 import { createDefaultUnifiedMonsterCombatProfile } from "../studio/unifiedMonsterCombatProfile.mjs";
 import { getSpriteFrameRectangles } from "../studio/spriteSheetGrid.mjs";
 import { getStudioAtlasAnimationDefinitions, getStudioAtlasFrameAnchor, getStudioAtlasFrameName, getStudioAtlasVisibleFrameSize, registerStudioTrimmedAtlasFrames, resolveStudioAtlasAnimationName } from "../studio/atlasRuntime.mjs";
@@ -469,7 +468,7 @@ async function applyStudioBattleHudLayout(scene, overrideLayout = null) {
 // Reversible visual rarity palette for the current monster 01 archetypes.
 // White is the baseline; stronger archetypes receive progressively richer tints.
 const MONSTER_TIER_TINTS = { standard: 0xffffff };
-
+const HOME_LOCAL_X = -300;
 const CAVEMAN_RETURN_SPEED = 420;
 
 function getLanePerspectiveScale(laneYs, row) {
@@ -497,7 +496,7 @@ function getAtlasFrameDurationsMs(animation, fallbackFps) {
 export default class BattleScene extends Scene {
   constructor() { super("BattleScene"); }
 
-  get homeLocalX() { return -this.gridWidth / 2; }\n\n  get gridWidth() {
+  get gridWidth() {
     const nodes = this.gridNodes || gridCalibration.grid.controlPoints;
     return nodes[0][COLUMNS].x - nodes[0][0].x;
   }
@@ -809,7 +808,6 @@ export default class BattleScene extends Scene {
   }
 
   create() {
-    this.restartRequested = false;
     if (typeof window !== "undefined") window.__farmBattleSceneCreatePhase = "initialize-stage";
     this.isPaused = false;
     const requestedStage = Number(new URLSearchParams(window.location.search).get("stage"));
@@ -4354,7 +4352,7 @@ export default class BattleScene extends Scene {
       const plantColumn = Number.isInteger(plant.col)
         ? PhaserMath.Clamp(plant.col, 0, COLUMNS - 1)
         : PhaserMath.Clamp(Math.floor(((plantLaneX + this.gridWidth / 2) / this.gridWidth) * COLUMNS), 0, COLUMNS - 1);
-      const plantRangeStage = normalizeAttackRangeStage(studioProfile?.rangeStage ?? 4, COLUMNS);
+      const plantRangeStage = plantRangeToAttackRangeStage(studioProfile?.range ?? this.gridWidth);
       // Stage 1 is same-cell contact; stage 2 reaches across one empty cell.
       const maxColumnDelta = Number(studioProfile?.range) >= this.gridWidth
         ? COLUMNS - 1
@@ -6471,7 +6469,7 @@ export default class BattleScene extends Scene {
           // The calibrated board width is measured from its narrow top edge.
           // Its left edge is not the farmhouse boundary: monsters must leave
           // the grid and reach HOME_LOCAL_X to trigger the breach/game-over.
-          : Math.max(this.homeLocalX - this.cellWidth * 0.7, monster.localX - moveLocal);
+          : Math.max(HOME_LOCAL_X - 48, monster.localX - moveLocal);
         const point = this.monsterLanePoint(monster.localX, monster.row);
         monster.x = point.x;
         monster.y = point.y;
@@ -6509,7 +6507,7 @@ export default class BattleScene extends Scene {
     }
 
     if (!isCharmed && !target && !monster.testArenaSuppressAttacks &&
-        monster.localX <= this.homeLocalX + this.cellWidth * 0.5) {
+        monster.localX <= HOME_LOCAL_X + 34) {
       this.endGame(false);
       return;
     }
@@ -7688,15 +7686,6 @@ export default class BattleScene extends Scene {
     this.playSfx("sfx-defeat", this.effectsVolume * 0.82);
   }
 
-  restartBattleRun() {
-    if (this.restartRequested) return;
-    this.restartRequested = true;
-    requestBattleRetry(() => {
-      this.restartRequested = false;
-      this.scene.restart();
-    });
-  }
-
   endGame(won) {
     if (this.gameOver) return;
     won = Boolean(won);
@@ -7811,7 +7800,7 @@ export default class BattleScene extends Scene {
           wordWrap: { width: 306, useAdvancedWrap: true }
         }).setOrigin(0.5).setDepth(64);
       });
-      this.createGameOverButton(445, 575, "PLAY AGAIN", 0x347e50, () => this.restartBattleRun());
+      this.createGameOverButton(445, 575, "PLAY AGAIN", 0x347e50, () => this.scene.restart());
       this.createGameOverButton(675, 575, "CAMPAIGN MAP", 0x8caa57, () => {
         if (typeof window !== "undefined") window.location.assign("/stages");
       });
@@ -7905,7 +7894,7 @@ export default class BattleScene extends Scene {
       }).setOrigin(0.5).setDepth(64);
     });
 
-    this.createGameOverButton(445, 535, "RETRY", 0x347e50, () => this.restartBattleRun());
+    this.createGameOverButton(445, 535, "RETRY", 0x347e50, () => this.scene.restart());
     this.createGameOverButton(675, 535, "HOME", 0x8caa57, () => {
       if (typeof window !== "undefined") window.location.assign("/");
     });
