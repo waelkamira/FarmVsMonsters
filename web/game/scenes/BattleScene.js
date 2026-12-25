@@ -407,7 +407,9 @@ async function applyStudioBattleHudLayout(scene, overrideLayout = null) {
           (element.id === "message" && !String(target.text || "").trim() || element.id === "instruction");
         target.setVisible(element.visible !== false && !emptyEditorStatusMessage);
         target.setRotation((Number(element.rotation) || 0) * Math.PI / 180);
-        target.setDepth(50 + (Number(element.z) || 0));
+        target.setDepth(/^plant-card-/.test(element.id)
+          ? 9.8 + PhaserMath.Clamp(Number(element.z) || 0, -100, 100) / 10000
+          : 50 + (Number(element.z) || 0));
         if (target.setDisplaySize && element.id === "battlefield") target.setDisplaySize(element.width, element.height);
         else if (target.setScale && target.type !== "Text" && !element.id.startsWith("custom-button-") && element.id !== "custom-image" && !element.id.startsWith("custom-image-")) {
           target.setScale(originalPosition.scaleX * scaleX, originalPosition.scaleY * scaleY);
@@ -1956,7 +1958,8 @@ export default class BattleScene extends Scene {
   }
 
   createPlantCard(x, title, costLabel, type, drawIcon, imageKey = null, y = 619, locked = false) {
-    const card = this.add.container(x, y).setDepth(45);
+    // Keep seed cards above the planting mesh but below all depth-sorted battlefield actors.
+    const card = this.add.container(x, y).setDepth(9.8);
     let icon;
     if (imageKey && this.textures.exists(imageKey)) {
       const studioPlant = this.studioPlantsByType?.[type];
