@@ -59,4 +59,7 @@ test("plant combat profile rejects invalid attack counts and per-attack cooldown
   assert.throws(() => createStudioPlantCombatProfile({
     attackCount: 2, attackCooldownsMs: [500, 20]
   }), /cooldown/);
+  assert.throws(() => createStudioPlantCombatProfile({
+    attackCount: 2, attackCooldownsMs: "500,1200"
+  }), /must be an array/);
 });
