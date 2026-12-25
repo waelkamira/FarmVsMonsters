@@ -1,5 +1,6 @@
 import { Scene } from "phaser";
 import { translate } from "../../app/LocaleProvider";
+import { requestBattleRetry } from "../battleRetry.mjs";
 
 const AUDIO_CHANNELS = [
   { key: "musicVolume", label: "Background music", initial: 70 },
@@ -28,6 +29,7 @@ export default class PauseScene extends Scene {
   }
 
   create() {
+    this.restartRequested = false;
     const studioParams = new URLSearchParams(window.location.search);
     this.isStudioPlaytest = studioParams.get("studioPlaytest") === "1" ||
       studioParams.get("studioHudPreview") === "1" ||
@@ -184,8 +186,13 @@ export default class PauseScene extends Scene {
   }
 
   restartBattle() {
+    if (this.restartRequested) return;
+    this.restartRequested = true;
     const battle = this.scene.get("BattleScene");
-    if (battle && battle.scene.isActive()) battle.scene.stop();
-    this.scene.start("BattleScene");
+    requestBattleRetry(() => {
+      this.restartRequested = false;
+      if (battle && battle.scene.isActive()) battle.scene.stop();
+      this.scene.start("BattleScene");
+    });
   }
 }
