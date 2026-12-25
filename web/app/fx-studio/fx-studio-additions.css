@@ -2235,7 +2235,7 @@
   grid-column: 1 / -1;
   width: 100%;
   accent-color: #3d985b;
-  direction: ltr;
+  direction: rtl;
 }
 .fx-monster-speed-control output {
   min-width: 3.5em;
@@ -2247,16 +2247,16 @@
   grid-column: 1 / -1;
   display: flex;
   justify-content: space-between;
-  direction: ltr;
+  direction: rtl;
   padding-inline: 2px;
   color: var(--fx-muted, #718078);
   font-size: 0.78rem;
   font-variant-numeric: tabular-nums;
   border-top: 1px solid color-mix(in srgb, currentColor 35%, transparent);
-  background-image: repeating-linear-gradient(to right, transparent 0, transparent calc(1.111% - 1px), color-mix(in srgb, currentColor 55%, transparent) calc(1.111% - 1px), color-mix(in srgb, currentColor 55%, transparent) 1.111%);
+  background-image: repeating-linear-gradient(to left, transparent 0, transparent calc(1.111% - 1px), color-mix(in srgb, currentColor 55%, transparent) calc(1.111% - 1px), color-mix(in srgb, currentColor 55%, transparent) 1.111%);
   background-repeat: no-repeat;
   background-size: 100% 5px;
-  background-position: left top;
+  background-position: right top;
   padding-top: 7px;
 }
 .fx-monster-speed-control > small {
