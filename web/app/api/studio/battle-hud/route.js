@@ -120,7 +120,7 @@ async function writeGitTree(expectedHeadSha,layouts,files){
  if(!expectedHeadSha){const conflict=new Error("تعذر التحقق من نسخة أساس تصميم شاشة المعركة. أعد تحميل التصميم قبل المزامنة.");conflict.code="STUDIO_WRITE_CONFLICT";throw conflict;}
  if(parentSha!==expectedHeadSha){const conflict=new Error("تغير فرع Studio أثناء المزامنة. بقيت المسودة المحلية محفوظة؛ اضغط المزامنة مرة أخرى.");conflict.code="STUDIO_WRITE_CONFLICT";throw conflict;}
  const parent=await github("/git/commits/"+parentSha);
- const json=JSON.stringify(layouts,null,2)+"\\n";
+ const json=JSON.stringify(layouts,null,2)+"\n";
  const [assetBlobs,layoutBlob]=await Promise.all([
   Promise.all(files.map(file=>github("/git/blobs",{method:"POST",timeoutMs:15_000,body:JSON.stringify({content:file.content,encoding:file.encoding})}))),
   github("/git/blobs",{method:"POST",timeoutMs:15_000,body:JSON.stringify({content:json,encoding:"utf-8"} )})
