@@ -98,6 +98,17 @@ test("authored single-image motion remains separate from unified combat projecti
   assert.ok(scene.includes("unifiedCombat: true"));
 });
 
+test("unified projectile attacks use the full eight-column lane while retaining authored cooldown", () => {
+  const profile = readFileSync(new URL("../game/studio/unifiedMonsterCombatProfile.mjs", import.meta.url), "utf8");
+  const runtime = scene.slice(scene.indexOf("  updateUnifiedCombatMonster(monster"), scene.indexOf("  updateMonsters(dt, delta)"));
+  assert.match(runtime, /usableAttack\.means === "projectile"/);
+  assert.match(runtime, /minRange: 0/);
+  assert.match(runtime, /maxRange: COLUMNS - 1/);
+  assert.match(runtime, /cooldownMs,/);
+  assert.match(runtime, /selectNearestLaneTarget\(\{/);
+  assert.match(profile, /raw\.cooldownMs/);
+});
+
 test("legacy melee attack settings are migrated to editable unified attacks", () => {
   const profile = readFileSync(new URL("../game/studio/unifiedMonsterCombatProfile.mjs", import.meta.url), "utf8");
   assert.ok(profile.includes("raw.damageMultiplier"));
