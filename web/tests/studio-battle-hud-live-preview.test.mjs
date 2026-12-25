@@ -385,5 +385,6 @@ test("HUD editor uses a dedicated pointer-enabled hit layer above a non-interact
  assert.match(editor,/document\.documentElement\.classList\.remove\("bh-hud-dragging"\)/);
  assert.match(editorCss,/\.bh-canvas>\.bh-editor-hit-layer\{[^}]*z-index:20;pointer-events:none/s);
  assert.match(editorCss,/\.bh-canvas>\.bh-editor-hit-layer>\.bh-hit-target\{[^}]*pointer-events:auto!important/s);
- assert.match(editorCss,/\.bh-canvas>\.bh-live-battle:not\(\.bh-live-battle-interactive\):not\(\.bh-live-battle-test-mode\)\{pointer-events:none!important;\}/);\n  assert.doesNotMatch(editorCss,/\.bh-canvas>\.bh-live-battle\{[^}]*pointer-events:none!important/);
+ assert.match(editorCss,/\.bh-canvas>\.bh-live-battle:not\(\.bh-live-battle-interactive\):not\(\.bh-live-battle-test-mode\)\{pointer-events:none!important;\}/);
+  assert.doesNotMatch(editorCss,/\.bh-canvas>\.bh-live-battle\{[^}]*pointer-events:none!important/);
 });
