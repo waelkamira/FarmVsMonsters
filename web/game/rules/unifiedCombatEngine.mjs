@@ -636,7 +636,9 @@ function processTick(state, input, events) {
   if (inRange.length === 0) return movementDirective(profile, "onOutOfRange");
 
   const selected = selectAttack(state, inRange);
-  if (!selected || state.globalReadyAt > state.timeMs) {
+  // Projectile attack slots are independent streams: their own attackReadyAt
+  // timestamps govern them. A shared global cooldown must not serialize them.
+  if (!selected || (selected.means !== "projectile" && state.globalReadyAt > state.timeMs)) {
     return movementDirective(profile, "onAllOnCooldown");
   }
   events.push(beginAttack(state, selected, target));
