@@ -16,7 +16,7 @@ const DEFAULTS = Object.freeze({
 
 export default function AtlasCombatSettings({ value, onChange, type = "plant", disabled = false, assets = [], projectileId = "", onProjectileChange = () => {}, projectileEditorManaged = false }) {
   const settings = { ...DEFAULTS, ...(value || {}) };
-  const set = (key, next) => onChange({ ...settings, [key]: next });
+  const set = (key, next) => onChange({ ...settings, [key]: next, ...(key === "rangeStage" ? { rangeStageUserEdited: true } : {}) });
   const setAttackCount = (nextCount) => {
     const count = Math.max(1, Math.min(8, Math.floor(Number(nextCount) || 1)));
     const current = Array.isArray(settings.attackCooldownsMs) ? settings.attackCooldownsMs : [];
