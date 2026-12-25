@@ -1162,7 +1162,7 @@ test("plant projectile range defaults to the full eight-column lane across Atlas
   assert.match(formData, /combat\.rangeStage \?\? 8/);
   assert.match(assetsRoute, /previous\?\.rangeStage\?\?8/);
   assert.match(plantProfiles, /rangeStage = 8/);
-  assert.match(battleScene, /studioProfile\?\.rangeStage \?\? 8/);
+  assert.match(battleScene, /resolvePlantProjectileRangeStage\(studioProfile, COLUMNS\)/);
 });
 
 
