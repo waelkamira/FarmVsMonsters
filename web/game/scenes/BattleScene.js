@@ -12,7 +12,7 @@ import { getPlantVFXProfile } from "../vfx/PlantVFXProfiles.mjs";
 import { getProjectileVFXProfile } from "../vfx/ProjectileVFXProfiles.mjs";
 import { getMonsterReactionProfile, getPlantAnimationProfile } from "../visuals/PlantMonsterVisualProfiles.mjs";
 import { createStudioAnimationProfile } from "../studio/animationProfiles.mjs";
-import { plantRangeToAttackRangeStage } from "../studio/attackRangeCells.mjs";
+import { normalizeAttackRangeStage } from "../studio/attackRangeCells.mjs";
 import { createDefaultUnifiedMonsterCombatProfile } from "../studio/unifiedMonsterCombatProfile.mjs";
 import { getSpriteFrameRectangles } from "../studio/spriteSheetGrid.mjs";
 import { getStudioAtlasAnimationDefinitions, getStudioAtlasFrameAnchor, getStudioAtlasFrameName, getStudioAtlasVisibleFrameSize, registerStudioTrimmedAtlasFrames, resolveStudioAtlasAnimationName } from "../studio/atlasRuntime.mjs";
@@ -469,7 +469,7 @@ async function applyStudioBattleHudLayout(scene, overrideLayout = null) {
 // Reversible visual rarity palette for the current monster 01 archetypes.
 // White is the baseline; stronger archetypes receive progressively richer tints.
 const MONSTER_TIER_TINTS = { standard: 0xffffff };
-const HOME_LOCAL_X = -300;
+
 const CAVEMAN_RETURN_SPEED = 420;
 
 function getLanePerspectiveScale(laneYs, row) {
@@ -497,6 +497,8 @@ function getAtlasFrameDurationsMs(animation, fallbackFps) {
 export default class BattleScene extends Scene {
   constructor() { super("BattleScene"); }
 
+  get homeLocalX() { return -this.gridWidth / 2; }
+
   get gridWidth() {
     const nodes = this.gridNodes || gridCalibration.grid.controlPoints;
     return nodes[0][COLUMNS].x - nodes[0][0].x;
@@ -509,7 +511,7 @@ export default class BattleScene extends Scene {
 
   get cellWidth() { return this.gridWidth / COLUMNS; }
   get cellHeight() { return this.gridHeight / LANES; }
-  get spawnLocalX() { return this.gridWidth / 2 + 28; }
+  get spawnLocalX() { return this.gridWidth / 2 + this.cellWidth * 0.5; }
 
   preload() {
     this.load.on("progress", (progress) => {
@@ -4354,11 +4356,9 @@ export default class BattleScene extends Scene {
       const plantColumn = Number.isInteger(plant.col)
         ? PhaserMath.Clamp(plant.col, 0, COLUMNS - 1)
         : PhaserMath.Clamp(Math.floor(((plantLaneX + this.gridWidth / 2) / this.gridWidth) * COLUMNS), 0, COLUMNS - 1);
-      const plantRangeStage = plantRangeToAttackRangeStage(studioProfile?.range ?? this.gridWidth);
+      const plantRangeStage = normalizeAttackRangeStage(studioProfile?.rangeStage ?? 4, COLUMNS);
       // Stage 1 is same-cell contact; stage 2 reaches across one empty cell.
-      const maxColumnDelta = Number(studioProfile?.range) >= this.gridWidth
-        ? COLUMNS - 1
-        : plantRangeStage === 1 ? 0 : plantRangeStage;
+      const maxColumnDelta = plantRangeStage === 1 ? 0 : plantRangeStage;
       const target = this.monsters
         .filter((monster) => {
           if (!monster?.alive || monster.charmed || monster.row !== plant.row ||
@@ -6471,7 +6471,7 @@ export default class BattleScene extends Scene {
           // The calibrated board width is measured from its narrow top edge.
           // Its left edge is not the farmhouse boundary: monsters must leave
           // the grid and reach HOME_LOCAL_X to trigger the breach/game-over.
-          : Math.max(HOME_LOCAL_X - 48, monster.localX - moveLocal);
+          : Math.max(this.homeLocalX - this.cellWidth * 0.7, monster.localX - moveLocal);
         const point = this.monsterLanePoint(monster.localX, monster.row);
         monster.x = point.x;
         monster.y = point.y;
@@ -6509,7 +6509,7 @@ export default class BattleScene extends Scene {
     }
 
     if (!isCharmed && !target && !monster.testArenaSuppressAttacks &&
-        monster.localX <= HOME_LOCAL_X + 34) {
+        monster.localX <= this.homeLocalX + this.cellWidth * 0.5) {
       this.endGame(false);
       return;
     }
