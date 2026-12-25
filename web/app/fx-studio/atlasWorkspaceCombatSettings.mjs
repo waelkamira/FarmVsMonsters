@@ -53,7 +53,8 @@ export function getAtlasWorkspaceCombatSettings(asset = {}) {
     energyCost: combat.energyCost ?? 60,
     damage: combat.damage ?? 30,
     cooldownMs: combat.cooldownMs ?? 1800,
-    range: combat.range ?? 500,\n    rangeStage: combat.rangeStage ?? 4,
+    range: combat.range ?? 500,
+    rangeStage: combat.rangeStage ?? 4,
     energyAmount: combat.energyAmount ?? 15,
     energyIntervalMs: combat.energyIntervalMs ?? 12000,
     statusEffectId: combat.statusEffectId || ""
