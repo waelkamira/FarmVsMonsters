@@ -17,8 +17,8 @@ test("battle HUD reads large layout blobs when the Contents API omits inline con
 
 test("battle HUD keeps editor saves local and syncs production drafts only through Release Center",()=>{
  assert.match(route,/getStudioStorageDriver\(\)==="local"/);
- assert.match(route,/writeLocalJsonAtomically\(localLayoutPath\(\),layouts,current\.sha/);
- assert.match(route,/persistLocalAssets\(files\)/);
+ assert.doesNotMatch(route,/readLocalLayouts|writeLocalJsonAtomically|persistLocalAssets/);
+ assert.doesNotMatch(route,/export async function PUT\(req\)/);
  assert.match(route,/getStudioStorageDriver\(\)!=="local"\)/);
  assert.match(route,/export async function POST\(req\)/);
  assert.match(route,/const current=await readAll\(\)/);
@@ -29,12 +29,16 @@ test("battle HUD keeps editor saves local and syncs production drafts only throu
  assert.match(route,/storedAssetPath\(normalized\.background\)/);
 });
 
-test("Release Center source sync includes the locally saved Battle HUD layout and image assets",()=>{
- assert.match(sync,/localBattleHudPath/);
- assert.match(sync,/localBattleHudAssetsPath/);
- assert.ok(sync.includes("web/game/data/battleHudLayouts.json"));
- assert.ok(sync.includes("web/public/assets/studio/battle-hud"));
- assert.match(sync,/Battle HUD draft and images/);
+test("Battle HUD has one canonical GitHub source and Release Center alone writes its saved browser draft",()=>{
+ assert.match(route,/const branch=\(\)=>process\.env\.STUDIO_GITHUB_BRANCH\|\|"studio\/assets"/);
+ assert.match(route,/const FILE="web\/game\/data\/battleHudLayouts\.json"/);
+ assert.match(route,/readRawLayoutsAtRef\(commitSha\)/);
+ assert.match(route,/writeGitTree\(current\.headSha,layouts,files\)/);
+ assert.doesNotMatch(route,/readLocalLayouts|writeLocalJsonAtomically|persistLocalAssets/);
+ assert.doesNotMatch(sync,/localBattleHudPath|localBattleHudAssetsPath|battleHudLayouts\.json/);
+ assert.doesNotMatch(sync,/studio\/battle-hud/);
+ assert.match(route,/export async function POST\(req\)/);
+ assert.match(route,/isReleaseCenterRequest\(req\)/);
 });
 
 test("battle HUD editor reports empty and non-JSON API responses without blindly parsing them",()=>{
