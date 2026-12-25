@@ -53,6 +53,10 @@ export function getAtlasWorkspaceCombatSettings(asset = {}) {
     energyCost: combat.energyCost ?? 60,
     damage: combat.damage ?? 30,
     cooldownMs: combat.cooldownMs ?? 1800,
+    attackCount: Math.max(1, Math.min(8, Math.floor(Number(combat.attackCount) || 1))),
+    attackCooldownsMs: Array.isArray(combat.attackCooldownsMs)
+      ? combat.attackCooldownsMs.slice(0, 8).map((value) => Math.max(100, Number(value) || Number(combat.cooldownMs) || 1800))
+      : [combat.cooldownMs ?? 1800],
     range: combat.range ?? 500,
     rangeStage: combat.rangeStage ?? 4,
     energyAmount: combat.energyAmount ?? 15,
