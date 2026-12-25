@@ -253,19 +253,19 @@ try {
     const bounds = element?.getBoundingClientRect();
     return bounds && bounds.width > width + 18 && bounds.height > height + 10;
   }, { width: beforeResize.width, height: beforeResize.height }, { timeout: 10000 });
-  const editorGeometry = await page.locator(".bh-number-grid input").evaluateAll((inputs) =>
-    inputs.slice(0, 4).map((input) => Number(input.value))
-  );
-  const editorZoom = Number(await page.locator(".bh-toolbar input[type='range']").inputValue());
-  await page.waitForFunction(({ x, y, width, height, zoom }) => {
+  await page.waitForFunction(() => {
     const element = document.querySelector('.bh-object[data-plant-id="p009"]');
-    if (!element || !zoom) return false;
+    const inputs = [...document.querySelectorAll(".bh-number-grid input")].slice(0, 4);
+    const zoom = Number(document.querySelector(".bh-toolbar input[type='range']")?.value);
+    if (!element || inputs.length < 4 || !zoom) return false;
+    const [x, y, width, height] = inputs.map((input) => Number(input.value));
     const style = element.style;
-    return Math.abs(parseFloat(style.left) / zoom - x) < 8 &&
+    return Number.isFinite(x) && Number.isFinite(y) && Number.isFinite(width) && Number.isFinite(height) &&
+      Math.abs(parseFloat(style.left) / zoom - x) < 8 &&
       Math.abs(parseFloat(style.top) / zoom - y) < 8 &&
       Math.abs(parseFloat(style.width) / zoom - width) < 2 &&
       Math.abs(parseFloat(style.height) / zoom - height) < 2;
-  }, { x: editorGeometry[0], y: editorGeometry[1], width: editorGeometry[2], height: editorGeometry[3], zoom: editorZoom }, { timeout: 10000 });
+  }, null, { timeout: 10000 });
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.waitForTimeout(100);
   const afterResize = await pumpkinHandle.boundingBox();
