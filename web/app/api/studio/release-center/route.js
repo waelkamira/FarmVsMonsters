@@ -35,6 +35,11 @@ async function resolveReleaseCommit(token,tag){
   return object?.type==="commit"?object.sha:null;
  }catch{return null;}
 }
+async function resolveBranchHead(token,branch){
+ const reference=await github(token,"/git/ref/heads/"+encodeURIComponent(branch));
+ const sha=reference?.object?.sha;
+ return typeof sha==="string"&&/^[a-f0-9]{40}$/i.test(sha)?sha:null;
+}
 function classify(path){
  if(/studio-(plant|monster|background)-catalog|studioAssetRegistry/.test(path))return "محتوى Studio";
  if(/stageEncounterConfig|stages?\//i.test(path))return "المراحل";
@@ -82,9 +87,12 @@ export async function POST(req){
    if(!canWriteStudioStorage())return NextResponse.json({error:"يجب تشغيل النشر من مساحة العمل المحلية حتى لا تُتجاوز المسودات المحلية.",code:"STUDIO_LOCAL_WORKSPACE_REQUIRED"},{status:403});
    // The Release Center UI has already synchronized local files and its IndexedDB HUD draft.
    // Resolve the branch head now; never publish the stale SHA loaded before that synchronization.
-   const comparison=await github(token,"/compare/main...studio/assets");
-   const sourceSha=comparison.head_commit?.sha,targetSha=comparison.base_commit?.sha;
-   if(!sourceSha||!targetSha)return NextResponse.json({error:"تعذر تحديد آخر نسخة من مسودات Studio أو نسخة اللاعبين."},{status:502});
+   const [comparison,sourceSha,targetSha]=await Promise.all([
+    github(token,"/compare/main...studio/assets"),
+    resolveBranchHead(token,"studio/assets"),
+    resolveBranchHead(token,"main")
+   ]);
+   if(!sourceSha||!targetSha)return NextResponse.json({error:"تعذر تحديد SHA فرع studio/assets أو main من مراجع GitHub المباشرة؛ أُوقف الإصدار دون تغيير نسخة اللاعبين."},{status:502});
    if(Number(comparison.ahead_by||0)<1)return NextResponse.json({error:"لا توجد تغييرات محلية جديدة لإصدارها بعد مزامنة المسودات.",code:"NO_RELEASE_CHANGES"},{status:409});
    inputs.source_sha=sourceSha;
    inputs.target_sha=targetSha;
