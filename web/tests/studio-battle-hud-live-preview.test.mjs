@@ -361,3 +361,18 @@ test("HUD mouse editing captures the pointer on the canvas and scales drags from
  assert.match(editor,/mode==="resize"/);
  assert.match(editor,/update\(d\.id,\{x:Math\.round/);
 });
+
+test("custom HUD images are fetched and validated before Phaser decoding, with a static-asset fallback and per-element failure isolation",()=>{
+ assert.match(battle,/const requestImage = async \(source\) =>/);
+ assert.match(battle,/credentials: "same-origin"/);
+ assert.match(battle,/response\.ok/);
+ assert.match(battle,/response\.blob\(\)/);
+ assert.match(battle,/URL\.createObjectURL\(blob\)/);
+ assert.match(battle,/parsed\.pathname === "\/api\/studio\/battle-hud"/);
+ assert.match(battle,/requestImage\(fallbackSource\)/);
+ assert.match(battle,/URL\.revokeObjectURL\(objectUrl\)/);
+ assert.match(battle,/تعذر فك ترميز الصورة المختارة/);
+ assert.match(battle,/missingElements\.push\(\{ id: element\.id, reason \}\)/);
+ assert.match(battle,/imageElement\.setVisible\(false\);[\s\S]*?continue;/);
+ assert.match(battle,/image\.src = imageSource/);
+});
