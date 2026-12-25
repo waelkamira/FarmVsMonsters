@@ -135,7 +135,7 @@ test("Battle HUD editor saves locally and Release Center alone synchronizes its 
  assert.match(release,/fetch\("\/api\/studio\/source-sync"/);
  assert.match(release,/fetch\("\/api\/studio\/release-center"/);
  const start=release.indexOf("async function start");
- assert.ok(release.indexOf('fetch("/api/studio/source-sync"',start)<release.indexOf('fetch("/api/studio/battle-hud"',start));
+ assert.ok(release.indexOf('fetch("/api/studio/battle-hud"',start)<release.indexOf('fetch("/api/studio/source-sync"',start));
  assert.ok(release.indexOf('fetch("/api/studio/battle-hud"',start)<release.indexOf('fetch("/api/studio/release-center"',start));
  assert.match(route,/published:false/);
 });
