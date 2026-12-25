@@ -186,7 +186,7 @@ test("plant cards keep sprite geometry independent from removed decorative overl
 });
 test("plant cards stay bound to the real stage roster without rendering a shared tray panel", () => {
   assert.match(editor, /item\.visible!==false&&item\.enabled!==false&&item\.unlocked!==false/);
-  assert.match(editor, /buildPlantCardElements\(plants,rawLayout\.elements\|\|\[\]\)/);
+  assert.match(editor, /buildPlantCardElements\(allPlants,rawLayout\.elements\|\|\[\],savedPlantIds\)/);
   assert.ok(editor.includes('item.id!=="plant-tray"'), "legacy saved tray entries must be discarded");
   assert.doesNotMatch(editor, /\["plant-tray",/);
   assert.doesNotMatch(battle, /seedPacketTray|battle-hud-loadout/);
