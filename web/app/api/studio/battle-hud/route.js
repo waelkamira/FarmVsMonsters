@@ -21,7 +21,9 @@ async function github(path,options={},allow404=false){
  for(let attempt=0;attempt<2;attempt+=1){
   let response,raw="",data=null;
   try{
-   response=await fetch(api(path),{...options,headers:headers(),cache:"no-store",signal:AbortSignal.timeout(8_000)});
+   const timeoutMs=options.timeoutMs||(retryable?8_000:15_000);
+   const fetchOptions={...options};delete fetchOptions.timeoutMs;
+   response=await fetch(api(path),{...fetchOptions,headers:headers(),cache:"no-store",signal:AbortSignal.timeout(timeoutMs)});
    raw=await response.text();
    try{data=raw?JSON.parse(raw):null;}catch{data=null;}
   }catch(error){
@@ -42,7 +44,7 @@ async function github(path,options={},allow404=false){
   const delay=Number.isFinite(retryAfter)&&retryAfter>0?Math.min(1500,retryAfter*1000):250*(attempt+1);
   await new Promise(resolve=>setTimeout(resolve,delay));
  }
- throw new Error("تعذر الاتصال بـ GitHub لقراءة تصميم شاشة المعركة بعد عدة محاولات: "+(lastError?.message||"انتهت مهلة الاتصال."));
+ throw new Error("تعذر إكمال طلب GitHub ("+path+") بعد محاولتين: "+(lastError?.message||"انتهت مهلة الاتصال."));
 }
 async function readRawLayoutsAtRef(ref){
  const revision=typeof ref==="string"?ref:ref?.object?.sha||branch();
@@ -118,13 +120,12 @@ async function writeGitTree(expectedHeadSha,layouts,files){
  if(!expectedHeadSha){const conflict=new Error("تعذر التحقق من نسخة أساس تصميم شاشة المعركة. أعد تحميل التصميم قبل المزامنة.");conflict.code="STUDIO_WRITE_CONFLICT";throw conflict;}
  if(parentSha!==expectedHeadSha){const conflict=new Error("تغير فرع Studio أثناء المزامنة. بقيت المسودة المحلية محفوظة؛ اضغط المزامنة مرة أخرى.");conflict.code="STUDIO_WRITE_CONFLICT";throw conflict;}
  const parent=await github("/git/commits/"+parentSha);
- const treeEntries=[];
- for(const file of files){
-  const blob=await github("/git/blobs",{method:"POST",body:JSON.stringify({content:file.content,encoding:file.encoding})});
-  treeEntries.push({path:file.path,mode:"100644",type:"blob",sha:blob.sha});
- }
- const json=JSON.stringify(layouts,null,2)+"\n";
- const layoutBlob=await github("/git/blobs",{method:"POST",body:JSON.stringify({content:json,encoding:"utf-8"})});
+ const json=JSON.stringify(layouts,null,2)+"\\n";
+ const [assetBlobs,layoutBlob]=await Promise.all([
+  Promise.all(files.map(file=>github("/git/blobs",{method:"POST",timeoutMs:15_000,body:JSON.stringify({content:file.content,encoding:file.encoding})}))),
+  github("/git/blobs",{method:"POST",timeoutMs:15_000,body:JSON.stringify({content:json,encoding:"utf-8"} )})
+ ]);
+ const treeEntries=files.map((file,index)=>({path:file.path,mode:"100644",type:"blob",sha:assetBlobs[index].sha}));
  treeEntries.push({path:FILE,mode:"100644",type:"blob",sha:layoutBlob.sha});
  const tree=await github("/git/trees",{method:"POST",body:JSON.stringify({base_tree:parent.tree.sha,tree:treeEntries})});
  const commit=await github("/git/commits",{method:"POST",body:JSON.stringify({message:"studio: save battle HUD draft after preview",tree:tree.sha,parents:[parentSha]})});
