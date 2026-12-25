@@ -56,5 +56,4 @@
 
 /* Keep every editor hit target above the embedded game and receive pointer input. */
 .bh-canvas .bh-object.bh-hit-target{pointer-events:auto!important;position:absolute;isolation:isolate;}
-.bh-canvas>.bh-live-battle{pointer-events:none!important;}
-.bh-canvas{touch-action:none;}
+ .bh-canvas>.bh-live-battle:not(.bh-live-battle-interactive):not(.bh-live-battle-test-mode){pointer-events:none!important;}
