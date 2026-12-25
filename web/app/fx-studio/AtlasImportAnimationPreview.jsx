@@ -5,6 +5,7 @@ import { createAtlasAudioCuePlayer, resolveAtlasAudioPreviewCues, getAtlasAudioS
 import AtlasGameScaleControl from "./AtlasGameScaleControl.jsx";
 import AtlasCombatSettings from "./AtlasCombatSettings.jsx";
 import ProjectileAttachmentEditor from "../components/ProjectileAttachmentEditor.jsx";
+import { resolvePlantProjectileRangeStage } from "../../game/studio/attackRangeCells.mjs";
 
 import {
   getStudioAtlasAnimationWarnings,
@@ -497,7 +498,7 @@ function describeWarning(warning) {
 }
 
 function initialCombat(asset) {
-  if (asset.atlasCombat) return { ...asset.atlasCombat, hitFrame: asset.atlasCombat.hitFrame ?? 0 };
+  if (asset.atlasCombat) return { ...asset.atlasCombat, rangeStage: resolvePlantProjectileRangeStage(asset.atlasCombat), hitFrame: asset.atlasCombat.hitFrame ?? 0 };
   return null;
 }
 

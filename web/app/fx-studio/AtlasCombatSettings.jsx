@@ -6,7 +6,7 @@ import { normalizeAttackRangeStage } from "../../game/studio/attackRangeCells.mj
 
 const DEFAULTS = Object.freeze({
   behavior: "melee", energyCost: 60, hp: 150, cooldownMs: 1800,
-  damage: 30, rangeStage: 4, attackCount: 1, attackCooldownsMs: [1800],
+  damage: 30, rangeStage: 8, attackCount: 1, attackCooldownsMs: [1800],
   energyAmount: 15, energyIntervalMs: 12000,
   statusEffectId: "",
   projectileSpeed: 280, projectileHeight: 0, projectileSizePercent: 100,
@@ -16,7 +16,7 @@ const DEFAULTS = Object.freeze({
 
 export default function AtlasCombatSettings({ value, onChange, type = "plant", disabled = false, assets = [], projectileId = "", onProjectileChange = () => {}, projectileEditorManaged = false }) {
   const settings = { ...DEFAULTS, ...(value || {}) };
-  const set = (key, next) => onChange({ ...settings, [key]: next });
+  const set = (key, next) => onChange({ ...settings, [key]: next, ...(key === "rangeStage" ? { rangeStageUserEdited: true } : {}) });
   const setAttackCount = (nextCount) => {
     const count = Math.max(1, Math.min(8, Math.floor(Number(nextCount) || 1)));
     const current = Array.isArray(settings.attackCooldownsMs) ? settings.attackCooldownsMs : [];
@@ -48,7 +48,7 @@ export default function AtlasCombatSettings({ value, onChange, type = "plant", d
       {!isMonster && settings.behavior !== "blocker" && settings.behavior !== "energy" && <>
         <label>الضرر<input type="number" min="1" max="1000" value={settings.damage} disabled={disabled} onChange={event => set("damage", Number(event.target.value))}/></label>
         <label>عدد الهجمات المستقلة<input type="number" min="1" max="8" step="1" value={settings.attackCount} disabled={disabled} onChange={event => setAttackCount(event.target.value)}/></label>
-        <AttackRangeCellsControl label="مدى الهجوم (خلايا الشبكة)" value={normalizeAttackRangeStage(settings.rangeStage ?? 4)} onChange={(stage) => set("rangeStage", stage)} disabled={disabled}/>
+        <AttackRangeCellsControl label="مدى الهجوم (خلايا الشبكة)" value={normalizeAttackRangeStage(settings.rangeStage ?? 8)} onChange={(stage) => set("rangeStage", stage)} disabled={disabled}/>
         {Array.from({ length: settings.attackCount }, (_, index) => <label key={"attack-cooldown-" + index}>فاصل الهجمة {index + 1} (ms)
           <input type="number" min="100" max="120000" value={settings.attackCooldownsMs?.[index] ?? settings.cooldownMs}
             disabled={disabled} onChange={event => setAttackCooldown(index, event.target.value)}/>
