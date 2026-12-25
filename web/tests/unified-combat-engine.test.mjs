@@ -335,7 +335,7 @@ test("multi-attack profiles use each attack cooldown independently instead of a 
   const target = { id: "plant-1", alive: true };
   const first = advanceUnifiedCombat(state, { profile, deltaMs: 1, target, distance: 20 });
   assert.equal(first.events.find((event) => event.type === "attack-start")?.attackId, "slot-a");
-  advanceUnifiedCombat(state, { profile, deltaMs: 200, target, distance: 20 });
+  advanceUnifiedCombat(state, { profile, deltaMs: 167, target, distance: 20 });
   assert.equal(state.phase, "idle");
   const second = advanceUnifiedCombat(state, { profile, deltaMs: 1, target, distance: 20 });
   assert.equal(second.events.find((event) => event.type === "attack-start")?.attackId, "slot-b");
