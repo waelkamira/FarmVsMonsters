@@ -46,6 +46,8 @@ test("real stage plant cards render independently without a shared tray dock", (
 test("plant cards are grouped by a resizable container and keep independent card controls", () => {
   assert.match(editor, /const PLANT_CONTAINER_ID="plant-cards-container"/);
   assert.match(editor, /function buildPlantContainerElement\(cards,existing=\[\]\)/);
+  assert.match(editor, /function expandPlantContainerToFit\(container,cards\)/);
+  assert.match(editor, /expandPlantContainerToFit\(container,cards\)/);
   assert.match(editor, /updatePlantContainer\(patch\)/);
   assert.match(editor, /bh-plant-cards-container/);
   assert.match(editor, /＋ إضافة بطاقة نبات/);
