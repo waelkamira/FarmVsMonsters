@@ -600,7 +600,8 @@ async function writeProductionRegistryRelease(token,branch,asset,releaseRequest)
  const tombstone={id:asset.id,type:asset.type,path:asset.path,filename:asset.filename,deletedAt:asset.deletedAt||releaseRequest.requestedAt||new Date().toISOString(),releaseRequest:{...releaseRequest,operation:"delete"}};
  const oldIndex=registry.deletedAssetIds.findIndex((entry)=>typeof entry==="string"?entry===asset.id:entry?.id===asset.id);
  if(oldIndex>=0)registry.deletedAssetIds[oldIndex]=tombstone;else registry.deletedAssetIds.push(tombstone);
- const content=JSON.stringify(registry,null,2)+"\n";
+ const content=JSON.stringify(registry,null,2)+"
+";
  if(document?.content===content)return;
  await githubPut(REGISTRY_PATH,Buffer.from(content),"studio: record delete request for "+asset.id,token,branch,document?.sha??null);
 }
@@ -608,11 +609,13 @@ async function removeLocalAssetManifestReferences(assetPaths,assetIds=[]){
   const target=path.join(process.cwd(),"public/assets/asset-manifest.json");
   try{
    const manifest=removeManifestAssetReferences(JSON.parse(await readFile(target,"utf8")),assetPaths,assetIds);
-   await atomicWriteFile(target,JSON.stringify(manifest,null,2)+"\n");
+   await atomicWriteFile(target,JSON.stringify(manifest,null,2)+"
+");
    const auditPath=path.join(process.cwd(),"public/assets/asset-audit.json");
    try{
     const audit=synchronizeAssetAudit(JSON.parse(await readFile(auditPath,"utf8")),manifest,assetIds);
-    await atomicWriteFile(auditPath,JSON.stringify(audit,null,2)+"\n");
+    await atomicWriteFile(auditPath,JSON.stringify(audit,null,2)+"
+");
    }catch(error){if(error.code!=="ENOENT")throw error;}
   }catch(error){if(error.code!=="ENOENT")throw error;}
  }
@@ -709,7 +712,8 @@ function readCombatForm(form,projectile,existing){
   hp:form.get("hp")??previous?.hp??150,
   cooldownMs:form.get("cooldownMs")??previous?.cooldownMs??1800,
   damage:form.get("damage")??previous?.damage??30,
-  range:form.get("range")??previous?.range??500,\n  rangeStage:form.get("rangeStage")??previous?.rangeStage??4,
+  range:form.get("range")??previous?.range??500,
+  rangeStage:form.get("rangeStage")??previous?.rangeStage??4,
   projectileSpeed:form.get("projectileSpeed")??previous?.projectileSpeed??280,
   projectileHeight:form.get("projectileHeight")??previous?.projectileHeight??0,
   projectileEffectColor:form.get("projectileEffectColor")??previous?.projectileEffectColor??"#ffc247",
@@ -1564,7 +1568,8 @@ export async function PATCH(req){
         const deletedBackground=[...closureIds].map(deletedId=>removedRecords.get(deletedId)).find(record=>record?.type==="background"&&stage.background===record.path);
         if(deletedBackground){delete stage.background;changed=true;}
        }
-       if(changed)await atomicWriteFile(stageConfigPath,JSON.stringify(stageConfig,null,2)+"\n");
+       if(changed)await atomicWriteFile(stageConfigPath,JSON.stringify(stageConfig,null,2)+"
+");
       }catch(error){if(error.code!=="ENOENT")throw error;}
       for(const [catalogPath,key] of [["public/assets/studio-plant-catalog.json","plants"],["public/assets/studio-monster-catalog.json","monsters"],["public/assets/studio-background-catalog.json","backgrounds"],["public/assets/studio-test/plant-catalog.json","plants"]]){
        const target=path.join(root,catalogPath);
@@ -1572,7 +1577,8 @@ export async function PATCH(req){
         const catalog=JSON.parse(await readFile(target,"utf8"));
         if(Array.isArray(catalog[key])){
          const filtered=catalog[key].filter(item=>!closureIds.has(String(item?.id)));
-         if(filtered.length!==catalog[key].length){catalog[key]=filtered;await atomicWriteFile(target,JSON.stringify(catalog,null,2)+"\n");}
+         if(filtered.length!==catalog[key].length){catalog[key]=filtered;await atomicWriteFile(target,JSON.stringify(catalog,null,2)+"
+");}
         }
        }catch(error){if(error.code!=="ENOENT")throw error;}
       }
@@ -1799,7 +1805,8 @@ export async function PATCH(req){
       const catalog=JSON.parse(document.content),items=Array.isArray(catalog[key])?catalog[key]:[];
       if(!items.some((item)=>item.id===id))continue;
       catalog[key]=items.filter((item)=>item.id!==id);
-      await githubPut(catalogPath,Buffer.from(JSON.stringify(catalog,null,2)+"\n"),"studio: remove "+asset.type+" "+id,token,releaseBranch,document.sha);
+      await githubPut(catalogPath,Buffer.from(JSON.stringify(catalog,null,2)+"
+"),"studio: remove "+asset.type+" "+id,token,releaseBranch,document.sha);
      }
      for(const assetPath of deletionPlan.removablePaths){
       await githubDeleteIfExists("web/public"+assetPath,"studio: remove unused production asset file for "+id,token,releaseBranch);
