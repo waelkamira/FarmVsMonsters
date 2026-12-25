@@ -13,7 +13,7 @@ const battleScene = read("../game/scenes/BattleScene.js");
 
 test("plant range stages are persisted as cell counts and legacy pixels are migrated only on read", () => {
   for (let stage = 1; stage <= 8; stage += 1) {
-    assert.equal(plantRangeToAttackRangeStage(attackRangeStageToPlantRange(stage)), stage);
+    assert.equal(normalizeAttackRangeStage(attackRangeStageToPlantRange(stage)), stage);
     assert.equal(attackRangeStageToPlantRange(stage), (stage - 1) * 160 + 1);
   }
   assert.equal(plantRangeToAttackRangeStage(500), 4);
