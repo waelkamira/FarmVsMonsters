@@ -46,7 +46,7 @@ export function createStudioPlantCombatProfile({
   attackCooldownsMs = null,
   damage = 30,
   range = 500,
-  rangeStage = 4,
+  rangeStage = 8,
   projectileSpeed = 280,
   projectileHeight = 0,
   projectileEffectColor = "#ffc247",
