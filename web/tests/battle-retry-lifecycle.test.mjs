@@ -58,17 +58,17 @@ test("non-browser previews retain a safe scene-manager fallback", async () => {
 });
 
 test("victory and defeat result buttons both route through the full battle retry lifecycle", () => {
-  assert.match(battleScene, /"PLAY AGAIN"[\\s\\S]*?this\\.restartBattleRun\\(\\)/);
-  assert.match(battleScene, /"RETRY"[\\s\\S]*?this\\.restartBattleRun\\(\\)/);
-  assert.match(battleScene, /restartBattleRun\\(\\) \\{/);
-  assert.match(pauseScene, /restartBattle\\(\\) \\{/);
-  assert.match(pauseScene, /requestBattleRetry\\(/);
+  assert.match(battleScene, /"PLAY AGAIN"[\s\S]*?this\.restartBattleRun\(\)/);
+  assert.match(battleScene, /"RETRY"[\s\S]*?this\.restartBattleRun\(\)/);
+  assert.match(battleScene, /restartBattleRun\(\) \{/);
+  assert.match(pauseScene, /restartBattle\(\) \{/);
+  assert.match(pauseScene, /requestBattleRetry\(/);
 });
 
 test("the React host tears down and recreates Phaser when a battle retry is requested", () => {
-  assert.match(gameHost, /import \\{ BATTLE_RETRY_EVENT \\} from "\\.\\/battleRetry\\.mjs"/);
-  assert.match(gameHost, /event\\.preventDefault\\(\\)/);
-  assert.match(gameHost, /setAttempt\\(\\(value\\) => value \\+ 1\\)/);
-  assert.match(gameHost, /window\\.addEventListener\\(BATTLE_RETRY_EVENT, handleBattleRetry\\)/);
-  assert.match(gameHost, /window\\.removeEventListener\\(BATTLE_RETRY_EVENT, handleBattleRetry\\)/);
+  assert.match(gameHost, /import \{ BATTLE_RETRY_EVENT \} from "\.\/battleRetry\.mjs"/);
+  assert.match(gameHost, /event\.preventDefault\(\)/);
+  assert.match(gameHost, /setAttempt\(\(value\) => value \+ 1\)/);
+  assert.match(gameHost, /window\.addEventListener\(BATTLE_RETRY_EVENT, handleBattleRetry\)/);
+  assert.match(gameHost, /window\.removeEventListener\(BATTLE_RETRY_EVENT, handleBattleRetry\)/);
 });
