@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import {
   mergeStudioReleaseRegistry,
   mergeStudioReleaseStageConfig
@@ -58,4 +59,11 @@ test("release battle grid merge keeps the Studio grid when production only has a
     remote: { version: 1, stages: { "1": { columns: 8, rows: 5, controlPoints: [[{ x: 1, y: 2 }]] } } }
   });
   assert.equal(result.stages["1"].controlPoints[0][0].x, 1);
+});
+
+test("release workflow resolves only known Studio JSON conflicts and blocks any remaining conflict", () => {
+  const workflow = readFileSync(new URL("../../.github/workflows/studio-release.yml", import.meta.url), "utf8");
+  assert.match(workflow, /resolve-studio-release-conflicts\.mjs/);
+  assert.match(workflow, /git diff --name-only --diff-filter=U/);
+  assert.match(workflow, /No files were published/);
 });
