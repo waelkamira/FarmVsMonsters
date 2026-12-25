@@ -323,16 +323,19 @@ test("Studio HUD editor exposes per-element image upload workflow",()=>{
 });
 
 
-test("Battle HUD editor exposes an in-arena test button that starts the real playable stage with the saved local HUD draft",()=>{
- assert.match(editor,/className=\{\"bh-battle-test-toggle\"/);
+test("Battle HUD test control stays visible above the viewport and reports unavailable stages when clicked",()=>{
+ assert.match(editor,/<div className="bh-viewport"><button type="button" className=\{\"bh-battle-test-toggle\"/);
  assert.match(editor,/onClick=\{toggleBattleTest\}/);
- assert.match(editor,/disabled=\{busy\|\|!stageConfigured\|\|!ready\}/);
- assert.match(editor,/const saved=await save\(\);if\(!saved\)return;[\s\S]*?setBattleTestMode\(true\)/);
+ assert.match(editor,/disabled=\{busy\}/);
+ assert.doesNotMatch(editor,/disabled=\{busy\|\|!stageConfigured\|\|!ready\}/);
+ assert.match(editor,/if\(!ready\|\|!stageConfigured\)\{setNotice\(/);
+ assert.doesNotMatch(editor,/<div className="bh-canvas"[^>]*>[\\s\\S]*?bh-battle-test-toggle/);
+ assert.match(editor,/const saved=await save\(\);if\(!saved\)return;[\\s\\S]*?setBattleTestMode\(true\)/);
  assert.match(editor,/studioPlaytest=1&studioHudPreview=1/);
  assert.doesNotMatch(editor,/studioPlaytest=1&studioHudPreview=1&studioHudEditor=1/);
  assert.match(editor,/bh-live-battle-test-mode/);
  assert.match(editor,/tabIndex=\{previewMode\|\|battleTestMode\?0:-1\}/);
- assert.match(editor,/!previewMode&&!battleTestMode&&doc\.elements\.filter/);
- assert.match(editorCss,/\.bh-battle-test-toggle\{[^}]*position:absolute;[^}]*z-index:260/s);
- assert.match(editorCss,/\.bh-live-battle\.bh-live-battle-test-mode\{pointer-events:auto\}/);
+ assert.match(editor,/!previewMode&&!battleTestMode&&doc\\.elements\\.filter/);
+ assert.match(editorCss,/\.bh-viewport > \.bh-battle-test-toggle\\{[^}]*position:absolute;[^}]*z-index:9999/s);
+ assert.match(editorCss,/\.bh-live-battle\\.bh-live-battle-test-mode\\{pointer-events:auto\\}/);
 });
