@@ -48,3 +48,18 @@ test("arrival animation does not alter monster logical spawn coordinates", () =>
   assert.match(scene, /row, x: spawn\.x, y: spawn\.y, localX: SPAWN_LOCAL_X/);
 });
 
+
+test("the progressive bar is a code-drawn overlay with an optional stage-specific frame image", () => {
+  assert.match(scene, /resolveWaveProgress/);
+  assert.match(scene, /waveProgressGraphics = this\.add\.graphics\(\)/);
+  assert.match(scene, /wave-progress-frame\|إطار شريط الموجات/);
+  assert.match(scene, /scene\.waveProgressFrameBounds = waveFrameElement/);
+  assert.match(scene, /scene\.refreshWaveProgressBar\?\.\(\)/);
+});
+
+test("the bar uses defeated-monster progress across configured waves and draws a movable marker", () => {
+  assert.match(scene, /defeated: this\.waveDefeatedMonsters/);
+  assert.match(scene, /const progress = progressState\.progress/);
+  assert.match(scene, /const markerX = PhaserMath\.Clamp\(trackX \+ trackWidth \* progress/);
+  assert.match(scene, /graphics\.fillTriangle\(markerX/);
+});
