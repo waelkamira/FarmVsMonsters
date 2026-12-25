@@ -69,7 +69,14 @@ jobs:
               fail "There are no unpublished Studio changes."
             fi
             git checkout -B release-work "$CURRENT_MAIN"
-            git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" merge --no-ff --no-edit "$SOURCE_SHA" || fail "Could not merge Studio changes cleanly into current production. No files were published; resolve the conflicts in Studio and retry."
+            if ! git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" merge --no-ff --no-edit "$SOURCE_SHA"; then
+              MERGE_BASE="$(git merge-base "$CURRENT_MAIN" "$SOURCE_SHA")" || fail "Could not resolve the common base for Studio release conflict recovery."
+              node web/scripts/resolve-studio-release-conflicts.mjs "$MERGE_BASE" "$CURRENT_MAIN" "$SOURCE_SHA" || fail "Studio release JSON conflicts could not be merged safely. No files were published."
+              git add -- web/game/data/battleGridLayouts.json web/game/data/stageEncounterConfig.json web/game/data/studioAssetRegistry.json
+              UNRESOLVED="$(git diff --name-only --diff-filter=U)"
+              [[ -z "$UNRESOLVED" ]] || fail "Unresolved release conflicts remain: $UNRESOLVED. No files were published."
+              git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit --no-edit || fail "Could not complete the safely resolved Studio release merge. No files were published."
+            fi
             RELEASE_SHA="$(git rev-parse HEAD)"
           elif [[ "$OPERATION" == "rollback" ]]; then
             [[ "$TARGET_SHA" =~ ^[0-9a-f]{40}$ ]] || fail "Rollback requires a full 40-character target_sha."
