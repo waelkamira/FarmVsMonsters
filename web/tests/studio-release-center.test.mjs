@@ -26,6 +26,10 @@ test("Release Center compares Studio source with production and dispatches a dir
  assert.match(page,/loadBattleHudDraft/);
  assert.match(page,/clearBattleHudDraft/);
  assert.match(page,/api\/studio\/source-sync/);
+ const hudDraftRead=page.indexOf("const draft=await loadBattleHudDraft()");
+ const hudDraftSync=page.indexOf('fetch("/api/studio/battle-hud"');
+ const sourceSync=page.indexOf('fetch("/api/studio/source-sync"');
+ assert.ok(hudDraftRead>=0&&hudDraftSync>hudDraftRead&&sourceSync>hudDraftSync,"HUD draft and its images must sync before source-sync advances studio/assets");
  assert.doesNotMatch(page,/data\.ahead===0\|\|data\.changes\.length===0/);
 });
 

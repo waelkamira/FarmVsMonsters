@@ -14,15 +14,14 @@ export default function ReleaseCenterClient(){
 
  async function start(operation,targetSha=""){
   if(busy)return;
-  const message=operation==="publish"?"سيزامن النظام أولاً ملفات Studio المحلية المؤهلة للإصدار، وإعدادات المراحل والشبكة، ومسودة HUD إلى مساحة Studio، ثم يراجع نسخة المصدر ويشغّل الاختبارات والبناء. لن تصل التغييرات للاعبين إذا فشلت أي بوابة. هل تريد المتابعة؟":"سيتم استعادة الإصدار المختار بعد التحقق والبناء. هل تريد المتابعة؟";
+  const message=operation==="publish"?"سيزامن النظام أولاً مسودة HUD وصورها إلى مساحة Studio، ثم ملفات Studio المحلية وإعدادات المراحل والشبكة، وبعدها يراجع نسخة المصدر ويشغّل الاختبارات والبناء. لن تصل التغييرات للاعبين إذا فشلت أي بوابة. هل تريد المتابعة؟":"سيتم استعادة الإصدار المختار بعد التحقق والبناء. هل تريد المتابعة؟";
   if(!window.confirm(message))return;
   setBusy(true);setError("");setNotice("");
   try{
    if(operation==="publish"){
     if(!data?.localDraftSyncAvailable)throw Error("النشر من المسودات المحلية يتطلب فتح Studio من بيئة التطوير المحلية.");
-    const sourceSync=await fetch("/api/studio/source-sync",{method:"POST",credentials:"same-origin"});
-    const sourceResult=await sourceSync.json().catch(()=>({}));
-    if(!sourceSync.ok)throw Error(sourceResult.error||"تعذرت مزامنة ملفات مساحة العمل المحلية. بقيت المسودات المحلية محفوظة.");
+    // Sync the HUD draft before source-sync: the HUD writer validates its
+    // captured studio/assets headSha, while source-sync advances that branch.
     const draft=await loadBattleHudDraft();
     const savedStageKeys=Array.isArray(draft?.changedStages)?[...new Set(draft.changedStages.map(String))]:[];
     const changedStages=savedStageKeys.length?savedStageKeys:Object.keys(draft?.layouts||{});
@@ -34,6 +33,9 @@ export default function ReleaseCenterClient(){
      if(!hudSync.ok)throw Error(hudResult.error||"تعذرت مزامنة مسودة شاشة المعركة. بقيت المسودة المحلية محفوظة.");
      await clearBattleHudDraft();
     }
+    const sourceSync=await fetch("/api/studio/source-sync",{method:"POST",credentials:"same-origin"});
+    const sourceResult=await sourceSync.json().catch(()=>({}));
+    if(!sourceSync.ok)throw Error(sourceResult.error||"تعذرت مزامنة ملفات مساحة العمل المحلية. بقيت المسودات المحلية محفوظة؛ مسودة HUD التي تمت مزامنتها محفوظة على فرع Studio.");
    }
    const response=await fetch("/api/studio/release-center",{method:"POST",headers:{"Content-Type":"application/json"},credentials:"same-origin",body:JSON.stringify({operation,targetSha})});
    const result=await response.json();
