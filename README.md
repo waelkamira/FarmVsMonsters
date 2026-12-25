@@ -1,45 +1,10 @@
-# FARM VS MONSTERS
+# FarmVsMonsters Battle HUD artwork pack
 
-لعبة دفاع ومزرعة ثنائية الأبعاد بأسلوب كرتوني وشخصيات أصلية.
+Extracted transparent UI components from the supplied sprite sheet.
 
-## القرار التقني الحالي — 2026-11-19
+Contains selected-plant-frame, wave-progress-frame, pause/speed/settings-button-frame, base-health-frame, plant-list-frame, plant-card-ready/selected/locked, status-bars, grid-panel, loadout-dock, shovel, and magic-card.
 
-- **محرك التطوير واللعب الأساسي: Phaser 3** داخل تطبيق Next.js الموجود في مجلد `web/`.
-- **طريقة التطوير والاختبار:** تشغيل اللعبة محلياً في Google Chrome على Windows. يجب أن تكون تجربة المتصفح ممكنة خلال التطوير، لا بعد اكتمال اللعبة فقط.
-- **Android APK:** ليس ضمن العمل الحالي. عند اكتمال اللعبة نختار طريقة تغليف نسخة Phaser/الويب لإنتاج APK، بعد اختبارها، من دون إعادة كتابة اللعبة في محرك آخر.
-
-Phaser داخل web هو المحرك الوحيد المعتمد؛ لا تُستخدم مشاريع Unity أو Godot في التطوير أو البناء النشط.
-
-## تشغيل اللعبة في Chrome
-
-1. افتح مجلد `web/` وثبّت Node.js LTS مرة واحدة إذا لم يكن مثبتاً.
-2. انقر نقراً مزدوجاً على `web/OPEN_IN_CHROME.bat`.
-3. في أول تشغيل يقوم الملف بتثبيت اعتماديات المشروع تلقائياً، ثم يبدأ خادم التطوير ويفتح `http://localhost:3000` في Chrome.
-4. اترك نافذة التشغيل مفتوحة أثناء اللعب. أوقف الخادم بإغلاقها أو الضغط على Ctrl+C.
-
-التشغيل محلي على جهازك ولا ينشر اللعبة على الإنترنت. التفاصيل في [web/README.md](web/README.md).
-
-## قواعد اللعب المعتمدة
-
-- النباتات ثابتة في خلاياها وتهاجم من موضعها.
-- الوحوش تتقدم عبر المسارات نحو المزرعة.
-- رجل الكهف يزرع النباتات؛ ويستخدم العصا في وضع الطوارئ عندما تفقد المزرعة دفاعاتها.
-- المراحل والموجات والاقتصاد والقتال تطوّر داخل Phaser وتختبر في Chrome.
-
-## بنية المستودع
-
-- `web/`: المشروع النشط (Next.js + React + Phaser 3)، الأصول، قواعد اللعب، الاختبارات.
-- `Documentation/`: مواصفات اللعبة وسجلات القرارات والتصميم.
-
-لا تحذف أو تستبدل الأصول الأصلية أثناء التطوير. اختبر التغييرات الفعلية في Chrome قبل اعتبار أي ميزة مكتملة.
+This pack is a visual asset delivery only; it is not yet wired into the Phaser scene.
 
 
-## Current product strategy
-
-The active strategy is a connected farm-and-battle world, with polished core gameplay and organic player discovery as the first growth priority. The current execution plan is documented here:
-
-- [Game vision](Documentation/GAME_VISION.md)
-- [Master roadmap](Documentation/MASTER_ROADMAP.md)
-- [Game systems architecture](Documentation/GAME_SYSTEMS_ARCHITECTURE.md)
-- [Phase 0 source audit](Documentation/PHASE_ZERO_AUDIT.md)
-- [Game design document](Documentation/GAME_DESIGN_DOCUMENT.md)
+Extract this archive at the repository root. The included paths are rooted at web/public/assets/battle-hud/.
