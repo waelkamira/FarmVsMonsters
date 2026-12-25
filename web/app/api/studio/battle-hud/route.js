@@ -1,15 +1,12 @@
 import {NextResponse} from "next/server";
 import {createHash} from "node:crypto";
-import {readFile} from "node:fs/promises";
-import path from "node:path";
-import {canWriteStudioStorage,getStudioStorageDriver} from "../../../../game/studio/storageDriver.mjs";
+import {canWriteStudioStorage} from "../../../../game/studio/storageDriver.mjs";
 import {isReleaseCenterRequest} from "../../../../game/studio/releaseCenterRequest.mjs";
 import {verifyStudioSession} from "../../../../game/studio/signedSession.mjs";
 export const runtime="nodejs";
 export const dynamic="force-dynamic";
 const COOKIE="fvm_studio_session";
 const FILE="web/game/data/battleHudLayouts.json";
-const localPublicRoot=()=>path.join(process.cwd(),"public");
 const authorized=req=>verifyStudioSession(process.env.STUDIO_SESSION_SECRET||"",req.cookies.get(COOKIE)?.value||"");
 const stageOf=value=>Number.isInteger(Number(value))&&Number(value)>=1&&Number(value)<=100?Number(value):0;
 const stableValue=value=>Array.isArray(value)?value.map(stableValue):value&&typeof value==="object"?Object.fromEntries(Object.keys(value).sort().map(key=>[key,stableValue(value[key])])):value;
@@ -191,20 +188,7 @@ export async function GET(req){
     if(!rawBytes.length)throw new Error("ملف صورة شاشة المعركة فارغ.");
     return rawBytes;
    };
-   if(getStudioStorageDriver()==="local"){
-    const target=path.resolve(localPublicRoot(),assetPath.slice(1));
-    const root=path.resolve(localPublicRoot());
-    if(!target.startsWith(root+path.sep))return NextResponse.json({error:"مسار صورة شاشة المعركة غير صالح."},{status:400});
-    try{
-     bytes=await readFile(target);
-    }catch(error){
-     if(error.code!=="ENOENT")throw error;
-     // A local layout can reference an image stored only on the Studio branch.
-     bytes=await readGitHubAsset();
-    }
-   }else{
-    bytes=await readGitHubAsset();
-   }
+   bytes=await readGitHubAsset();
    return new NextResponse(bytes,{headers:{"Content-Type":contentType,"Cache-Control":"public, max-age=300","X-Content-Type-Options":"nosniff"}});
   }catch(error){return NextResponse.json({error:error.message||"تعذر تحميل صورة شاشة المعركة."},{status:502});}
  }
