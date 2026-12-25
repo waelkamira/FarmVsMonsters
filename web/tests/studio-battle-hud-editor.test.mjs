@@ -4,6 +4,7 @@ import {readFileSync} from "node:fs";
 const read=path=>readFileSync(new URL(path,import.meta.url),"utf8");
 const page=read("../app/studio/battle-hud/page.js");
 const editor=read("../app/studio/battle-hud/BattleHudEditor.jsx");
+const editorCss=read("../app/studio/battle-hud/battle-hud-editor.css");
 const route=read("../app/api/studio/battle-hud/route.js");
 const nav=read("../app/studio/StudioNavigation.jsx");
 const battle=read("../game/scenes/BattleScene.js");
@@ -15,6 +16,9 @@ test("Studio exposes a per-stage visual battle HUD editor",()=>{
  assert.match(editor,/left:e\.x\*zoom,top:e\.y\*zoom,width:e\.width\*zoom,height:e\.height\*zoom/);
  assert.match(editor,/selected===e\.id&&<i className="bh-resize-handle"/);
  assert.match(editor,/height/);
+ assert.match(editorCss,/\.bh-canvas>\.bh-live-battle:not\(\.bh-live-battle-interactive\):not\(\.bh-live-battle-test-mode\)\{pointer-events:none!important;\}/);
+ assert.match(editorCss,/\.bh-live-battle\.bh-live-battle-interactive\{pointer-events:auto\}/);
+ assert.match(editorCss,/\.bh-live-battle\.bh-live-battle-test-mode\{pointer-events:auto\}/);
  assert.match(editor,/rotation/);
  assert.match(editor,/opacity/);
  assert.match(editor,/accept="image\/\*"/);
