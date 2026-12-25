@@ -66,11 +66,14 @@ test("battle HUD retries transient GitHub read failures and rejects empty succes
  assert.match(route,/const retryable=!options\.method\|\|options\.method\.toUpperCase\(\)==="GET"/);
  assert.match(route,/AbortSignal\.timeout\(8_000\)/);
  assert.match(route,/empty or invalid JSON response/);
+ assert.match(route,/تعذر إكمال طلب GitHub/);
+ assert.match(route,/Promise\.all\(files\.map\(file=>github\("\\/git\\/blobs"/);
  assert.match(route,/writeGitTree\(expectedHeadSha,layouts,files\)/);
 });
 
 test("production Battle HUD reads fall back to the pinned raw GitHub file when the API times out",()=>{
  assert.match(route,/async function readRawLayoutsAtRef\(ref\)/);
+ assert.match(route,/catch\(apiError\)[\\s\\S]*?readRawLayoutsAtRef\(commitSha\)/);
  assert.match(route,/raw\.githubusercontent\.com/);
  assert.match(route,/return await readRawLayouts\(ref\)/);
  assert.match(route,/تعذر قراءة تصميم شاشة المعركة من GitHub عبر API والمصدر البديل/);
