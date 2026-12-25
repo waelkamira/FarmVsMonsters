@@ -60,6 +60,6 @@ test("plant cards are grouped by a resizable container and keep independent card
  
 test("plant cards stay below depth-sorted battlefield actors, including Studio HUD overrides", () => {
   assert.match(battle, /this\.add\.container\(x, y\)\.setDepth\(9\.8\)/);
-  assert.match(battle, /target\.setDepth\(\/\^plant-card-\/\.test\(element\.id\)[\s\S]*?9\.8 \+ PhaserMath\.Clamp\(Number\(element\.z\) \|\| 0, -100, 100\) \/ 10000[\s\S]*?: 50 \+ \(Number\(element\.z\) \|\| 0\)\)/);
+  assert.match(battle, /target\.setDepth\(isCustomImage[\s\S]*?8\.8 \+ PhaserMath\.Clamp\(Number\(element\.z\) \|\| 0, -100, 100\) \/ 10000[\s\S]*?: \/\^plant-card-\/\.test\(element\.id\)[\s\S]*?9\.8 \+ PhaserMath\.Clamp\(Number\(element\.z\) \|\| 0, -100, 100\) \/ 10000[\s\S]*?: 50 \+ \(Number\(element\.z\) \|\| 0\)\)/);
   assert.match(battle, /const depthForY = \(y\) => 10 \+ y \/ 1000/);
 });

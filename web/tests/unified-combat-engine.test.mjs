@@ -107,6 +107,24 @@ test("validates an independent attack profile and rejects ambiguous frame contra
   ])), /projectile is required/);
 });
 
+test("movement speed level is bounded and does not alter authored attack frame timing", () => {
+  const profile = makeProfile();
+  profile.movement.speedLevel = 1;
+  assert.equal(validateUnifiedCombatProfile(profile), true);
+  profile.movement.speedLevel = 10;
+  assert.equal(validateUnifiedCombatProfile(profile), true);
+  for (const invalid of [0, 11, 1.5, "2"]) {
+    assert.throws(() => validateUnifiedCombatProfile(makeProfile([], {
+      movement: { ...makeProfile().movement, speedLevel: invalid }
+    })), /movement.speedLevel/);
+  }
+  const attack = makeAttack();
+  const baseline = getUnifiedAttackTiming(attack);
+  const fastProfile = makeProfile([attack], { movement: { ...makeProfile().movement, speedLevel: 10 } });
+  assert.equal(validateUnifiedCombatProfile(fastProfile), true);
+  assert.deepEqual(getUnifiedAttackTiming(attack), baseline);
+});
+
 test("fixed-step simulation produces the same event timeline for different delta partitions", () => {
   const profile = makeProfile();
   const a = createUnifiedCombatState({ fixedStepMs: 1 });

@@ -108,6 +108,10 @@ export function validateUnifiedCombatProfile(profile) {
   if (profile.movement.walkSpeed !== undefined && (!finite(profile.movement.walkSpeed) || profile.movement.walkSpeed < 0)) {
     fail("movement.walkSpeed", "must be a non-negative number when provided.");
   }
+  if (profile.movement.speedLevel !== undefined &&
+      (!Number.isInteger(profile.movement.speedLevel) || profile.movement.speedLevel < 1 || profile.movement.speedLevel > 10)) {
+    fail("movement.speedLevel", "must be an integer from 1 to 10.");
+  }
 
   if (profile.globalCooldownMs !== undefined &&
       (!finite(profile.globalCooldownMs) || profile.globalCooldownMs < 0)) {

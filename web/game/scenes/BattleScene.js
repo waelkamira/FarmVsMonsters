@@ -5974,6 +5974,10 @@ export default class BattleScene extends Scene {
       moving: requestedState === "walk" || requestedState === "run"
     });
     if (!resolvedState) return false;
+    const movementSpeedLevel = kind === "monster"
+      ? Math.max(1, Math.min(10, Number(asset.unifiedCombatProfile?.movement?.speedLevel) || 1))
+      : 1;
+    if (sprite.anims) sprite.anims.timeScale = ["walk", "run"].includes(resolvedState) ? movementSpeedLevel : 1;
     if (kind === "monster" && currentState !== resolvedState) {
       this.playAtlasCharacterAudio(asset, resolvedState, view);
     }
@@ -6058,7 +6062,8 @@ export default class BattleScene extends Scene {
     else if(motionState==="attack")monster.singleImageMotion.attackElapsed+=Math.max(0,Number(deltaMs)||0)*profile.speed;
     monster.singleImageMotion.controller.setState(motionState,{restart:false});
     const baseSpeed=Math.max(1,Number(monster.combatProfile?.maxSpeed)||30);
-    const movementTempo=fxMove?1:(["walk","run"].includes(visualState)?Math.max(.5,Math.min(1.8,(Number(monster.speed)||baseSpeed)/baseSpeed)):1);
+    const movementSpeedLevel = Math.max(1, Math.min(10, Number(monster.studioMonster?.unifiedCombatProfile?.movement?.speedLevel) || 1));
+    const movementTempo=fxMove?movementSpeedLevel:(["walk","run"].includes(visualState)?Math.max(.5,Math.min(10,((Number(monster.speed)||baseSpeed)/baseSpeed)*movementSpeedLevel)):1);
     const pose=monster.singleImageMotion.controller.update(deltaMs*movementTempo,{motionOverride:authoredMotion?.override||profile.stateMotionOverrides?.[visualState],enabled:profile.states?.[visualState]!==false});
     if(!pose||!sprite.active)return;
     const motion=monster.singleImageMotion,textureKey=sprite.texture?.key;
@@ -6072,7 +6077,7 @@ export default class BattleScene extends Scene {
     if(profile.enabled&&fxMove&&((visualState==="idle"&&profile.idle)||(["walk","run"].includes(visualState)&&profile.locomotion))){
       const idleAmp=Math.max(0,Math.min(1,Number(fxMove.idleAmp??.25)));
       const speedFactor=Math.max(0,Math.min(1.6,(Number(monster.speed)||0)/Math.max(1,Number(fxMove.refSpeed)||60)));
-      const tempo=visualState==="idle"?1:Math.max(.5,Math.min(1.8,speedFactor));
+      const tempo=visualState==="idle"?1:Math.max(.5,Math.min(10,speedFactor*movementSpeedLevel));
       monster.singleImageMotion.phase+=Math.max(0,Number(deltaMs)||0)/1000*Math.max(0,Number(fxMove.speed)||0)*profile.speed*tempo;
       const amplitude=(idleAmp+(1-idleAmp)*speedFactor)*profile.intensity;
       const offset=moveOffsets(fxMove,monster.singleImageMotion.phase,amplitude);
@@ -6526,7 +6531,8 @@ export default class BattleScene extends Scene {
     if (result.movement === "advance" && statusModifiers.speedMultiplier > 0 && !statusModifiers.stunned) {
       const movementStep = resolveMonsterLaneStep({
         localX: isCharmed ? -monster.localX : monster.localX,
-        speed: Math.max(0, monster.speed * statusModifiers.speedMultiplier * jump.movementMultiplier),
+        speed: Math.max(0, monster.speed * statusModifiers.speedMultiplier * jump.movementMultiplier *
+          Math.max(1, Math.min(10, Number(profile.movement?.speedLevel) || 1))),
         deltaSeconds: dt
       });
       const proposedLocalX = isCharmed ? -movementStep.localX : movementStep.localX;
