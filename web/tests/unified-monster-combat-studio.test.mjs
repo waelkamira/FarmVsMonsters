@@ -232,7 +232,7 @@ test("unified combat editor exposes the saved attack release frame and shared 1�
   const editor = await readFile(new URL("../app/fx-studio/UnifiedMonsterCombatEditor.jsx", import.meta.url), "utf8");
   assert.match(editor, /"releaseFrame"/);
   assert.match(editor, /releaseFrame:"إطار إطلاق الهجوم"/);
-  assert.match(editor, /type="range" min="1" max="10" step="1"/);
+  assert.match(editor, /type="range" min="1" max="10" step="0\.1"/);
   assert.match(editor, /patchMovement\("speedLevel"/);
   assert.match(editor, /profile\.movement\?\.speedLevel \?\? 1/);
 });
