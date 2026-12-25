@@ -333,6 +333,6 @@ test("Battle HUD editor exposes an in-arena test button that starts the real pla
  assert.match(editor,/bh-live-battle-test-mode/);
  assert.match(editor,/tabIndex=\{previewMode\|\|battleTestMode\?0:-1\}/);
  assert.match(editor,/!previewMode&&!battleTestMode&&doc\.elements\.filter/);
- assert.match(css,/\.bh-battle-test-toggle\{[^}]*position:absolute;[^}]*z-index:260/s);
- assert.match(css,/\.bh-live-battle\.bh-live-battle-test-mode\{pointer-events:auto\}/);
+ assert.match(editorCss,/\.bh-battle-test-toggle\{[^}]*position:absolute;[^}]*z-index:260/s);
+ assert.match(editorCss,/\.bh-live-battle\.bh-live-battle-test-mode\{pointer-events:auto\}/);
 });
