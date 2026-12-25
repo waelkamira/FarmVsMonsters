@@ -107,7 +107,7 @@ test("unified projectile attacks respect their Atlas rangeStage and independent 
   assert.match(runtime, /selectNearestLaneTarget\(\{/);
   assert.match(profile, /raw\.cooldownMs/);
   assert.match(engine, /state\.attackReadyAt\[attack\.id\] = state\.timeMs \+ attack\.cooldownMs/);
-  assert.match(engine, /selected\.means !== "projectile" && state\.globalReadyAt > state\.timeMs/);
+  assert.match(engine, /profile\.attacks\.length <= 1 && state\.globalReadyAt > state\.timeMs/);
 });
 
 test("plant projectile targeting uses the authored Atlas range and independent attack slots", () => {
