@@ -26,15 +26,15 @@ const headers=()=>({Authorization:"Bearer "+(process.env.STUDIO_GITHUB_TOKEN||""
 async function github(path,options={},allow404=false){
  const retryable=!options.method||options.method.toUpperCase()==="GET";
  let lastError=null;
- for(let attempt=0;attempt<3;attempt+=1){
+ for(let attempt=0;attempt<2;attempt+=1){
   let response,raw="",data=null;
   try{
-   response=await fetch(api(path),{...options,headers:headers(),cache:"no-store",signal:AbortSignal.timeout(12_000)});
+   response=await fetch(api(path),{...options,headers:headers(),cache:"no-store",signal:AbortSignal.timeout(8_000)});
    raw=await response.text();
    try{data=raw?JSON.parse(raw):null;}catch{data=null;}
   }catch(error){
    lastError=error;
-   if(!retryable||attempt===2)break;
+   if(!retryable||attempt===1)break;
    await new Promise(resolve=>setTimeout(resolve,250*(attempt+1)));
    continue;
   }
@@ -44,7 +44,7 @@ async function github(path,options={},allow404=false){
    return data;
   }
   const message=data?.message||"GitHub request failed ("+response.status+").";
-  if(!retryable||![429,502,503,504].includes(response.status)||attempt===2)throw new Error(message);
+  if(!retryable||![429,502,503,504].includes(response.status)||attempt===1)throw new Error(message);
   lastError=new Error(message);
   const retryAfter=Number(response.headers.get("retry-after"));
   const delay=Number.isFinite(retryAfter)&&retryAfter>0?Math.min(1500,retryAfter*1000):250*(attempt+1);
@@ -52,25 +52,44 @@ async function github(path,options={},allow404=false){
  }
  throw new Error("تعذر الاتصال بـ GitHub لقراءة تصميم شاشة المعركة بعد عدة محاولات: "+(lastError?.message||"انتهت مهلة الاتصال."));
 }
-async function readAll(){
- if(!process.env.STUDIO_GITHUB_TOKEN)throw new Error("STUDIO_GITHUB_TOKEN is required to persist battle HUD layouts.");
- const ref=await github("/git/ref/heads/"+branch());
- const headSha=ref?.object?.sha;
- if(!headSha)throw new Error("تعذر تحديد آخر نسخة من فرع Studio.");
- const path="/contents/"+FILE+"?ref="+encodeURIComponent(headSha);
- const meta=await github(path,{},true);
- if(!meta)return {layouts:{},sha:null,headSha};
- let encoded=typeof meta.content==="string"?meta.content.trim():"";
- if(!encoded){
-  if(!meta.sha)throw new Error("GitHub returned an empty layout file without a blob SHA.");
-  const blob=await github("/git/blobs/"+meta.sha);
-  encoded=String(blob.content||"").replace(/\s/g,"");
- }
- if(!encoded)throw new Error("GitHub returned an empty battle HUD layout blob.");
+async function readRawLayouts(ref){
+ const branchRef=ref?.object?.sha||branch();
+ const branchPath=String(branchRef).split("/").map(encodeURIComponent).join("/");
+ const rawUrl="https://raw.githubusercontent.com/"+repo()+"/"+branchPath+"/web/game/data/battleHudLayouts.json";
+ const response=await fetch(rawUrl,{headers:process.env.STUDIO_GITHUB_TOKEN?{Authorization:"Bearer "+process.env.STUDIO_GITHUB_TOKEN}:undefined,cache:"no-store",signal:AbortSignal.timeout(10_000)});
+ if(response.status===404)return {layouts:{},sha:null,headSha:ref?.object?.sha||null};
+ if(!response.ok)throw new Error("تعذر تحميل تصميم شاشة المعركة من مصدر GitHub البديل (HTTP "+response.status+").");
+ const raw=await response.text();
  let layouts;
- try{const decoded=Buffer.from(encoded,"base64").toString("utf8").replace(/\\n\s*$/,"");layouts=JSON.parse(decoded);}catch{throw new Error("ملف تصميم شاشة المعركة على فرع Studio ليس JSON صالحاً.");}
+ try{layouts=raw?JSON.parse(raw):null;}catch{throw new Error("مصدر GitHub البديل أعاد ملف تصميم شاشة المعركة بصيغة JSON غير صالحة.");}
  if(!layouts||typeof layouts!=="object"||Array.isArray(layouts))throw new Error("بنية ملف تصميم شاشة المعركة غير صالحة.");
- return {layouts,sha:meta.sha||null,headSha};
+ return {layouts,sha:null,headSha:ref?.object?.sha||null};
+}
+async function readAll(){
+ let ref=null,apiError=null;
+ try{
+  if(process.env.STUDIO_GITHUB_TOKEN)ref=await github("/git/ref/heads/"+branch());
+  else throw new Error("STUDIO_GITHUB_TOKEN is unavailable.");
+  const headSha=ref?.object?.sha;
+  if(!headSha)throw new Error("تعذر تحديد آخر نسخة من فرع Studio.");
+  const meta=await github("/contents/"+FILE+"?ref="+encodeURIComponent(headSha),{},true);
+  if(!meta)return {layouts:{},sha:null,headSha};
+  let encoded=typeof meta.content==="string"?meta.content.trim():"";
+  if(!encoded){
+   if(!meta.sha)throw new Error("GitHub returned an empty layout file without a blob SHA.");
+   const blob=await github("/git/blobs/"+meta.sha);
+   encoded=String(blob.content||"").replace(/\s/g,"");
+  }
+  if(!encoded)throw new Error("GitHub returned an empty battle HUD layout blob.");
+  let layouts;
+  try{const decoded=Buffer.from(encoded,"base64").toString("utf8").replace(/\\n\s*$/,"");layouts=JSON.parse(decoded);}catch{throw new Error("ملف تصميم شاشة المعركة على فرع Studio ليس JSON صالحاً.");}
+  if(!layouts||typeof layouts!=="object"||Array.isArray(layouts))throw new Error("بنية ملف تصميم شاشة المعركة غير صالحة.");
+  return {layouts,sha:meta.sha||null,headSha};
+ }catch(error){apiError=error;}
+ try{return await readRawLayouts(ref);}
+ catch(rawError){
+  throw new Error("تعذر قراءة تصميم شاشة المعركة من GitHub عبر API والمصدر البديل: "+(apiError?.message||"API unavailable")+"؛ "+(rawError?.message||"Raw source unavailable"));
+ }
 }
 async function readLayoutsAtCommit(commitSha){
  const meta=await github("/contents/"+FILE+"?ref="+encodeURIComponent(commitSha),{},true);

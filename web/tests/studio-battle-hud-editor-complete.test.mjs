@@ -13,8 +13,9 @@ test("HUD editor supports direct drag, resize, custom buttons and actions",()=>{
  assert.match(editor,/custom-button/);
  assert.match(editor,/وظيفة الزر/);
  assert.match(editor,/accept="image\/\*"/);
- assert.match(editor,/if\(!previewMode\|\|!battleFrameReady\)\{setNotice\(/);
- assert.match(editor,/disabled=\{busy\|\|!previewMode\|\|!battleFrameReady\|\|!ready\}/);
+ assert.doesNotMatch(editor,/if\(!previewMode\|\|!battleFrameReady\)\{setNotice\(/);
+ assert.match(editor,/disabled=\{busy\|\|!ready\}/);
+ assert.match(editor,/حفظ المسودة محلياً على هذا الجهاز/);
  assert.match(css,/\.bh-resize-handle/);
 });
 test("HUD API validates supported actions and preserves stage-scoped storage",()=>{
