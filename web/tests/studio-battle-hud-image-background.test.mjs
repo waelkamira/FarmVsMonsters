@@ -13,6 +13,8 @@ test("uploaded artwork remains draggable and resizable in the editor",()=>{
  assert.match(editor,/window\.addEventListener\("pointerup",pointerUp/);
  assert.match(editor,/window\.removeEventListener\("pointermove",pointerMove/);
  assert.match(css,/\.bh-live-battle\{[^}]*pointer-events:none/);
+ assert.match(editor,/className="bh-editor-hit-layer"/);
+ assert.match(css,/\.bh-canvas>\.bh-editor-hit-layer>\.bh-hit-target\{[^}]*pointer-events:auto!important/s);
 });
 test("uploaded element artwork is rendered by Phaser and remains independently resizable",()=>{
  assert.match(scene,/getData\("studioArtwork"\)/);

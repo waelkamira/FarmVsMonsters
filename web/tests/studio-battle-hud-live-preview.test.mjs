@@ -350,8 +350,8 @@ test("Battle HUD test control stays visible above the viewport and reports unava
 });
 
 test("HUD mouse editing captures the pointer on the canvas and scales drags from its rendered bounds",()=>{
- assert.match(editor,/const rect=canvas\?\.getBoundingClientRect\(\)/);
- assert.match(editor,/scale=rect\?\.width\?rect\.width\/W:zoom/);
+ assert.match(editor,/const canvas=canvasRef\.current/);
+ assert.match(editor,/scale=Number\.isFinite\(zoom\)&&zoom>0\?zoom:1/);
  assert.match(editor,/window\.addEventListener\("pointermove",pointerMove/);
  assert.match(editor,/window\.addEventListener\("pointerup",pointerUp/);
  assert.match(editor,/window\.addEventListener\("pointercancel",pointerUp/);
@@ -375,4 +375,15 @@ test("custom HUD images are fetched and validated before Phaser decoding, with a
  assert.match(battle,/missingElements\.push\(\{ id: element\.id, reason \}\)/);
  assert.match(battle,/imageElement\.setVisible\(false\);[\s\S]*?continue;/);
  assert.match(battle,/image\.src = imageSource/);
+});
+
+test("HUD editor uses a dedicated pointer-enabled hit layer above a non-interactive Phaser iframe",()=>{
+ assert.match(editor,/className="bh-editor-hit-layer"/);
+ assert.match(editor,/doc\.elements\.filter\(e=>e\.visible\)\.map/);
+ assert.match(editor,/scale=Number\.isFinite\(zoom\)&&zoom>0\?zoom:1/);
+ assert.match(editor,/document\.documentElement\.classList\.add\("bh-hud-dragging"\)/);
+ assert.match(editor,/document\.documentElement\.classList\.remove\("bh-hud-dragging"\)/);
+ assert.match(editorCss,/\.bh-canvas>\.bh-editor-hit-layer\{[^}]*z-index:20;pointer-events:none/s);
+ assert.match(editorCss,/\.bh-canvas>\.bh-editor-hit-layer>\.bh-hit-target\{[^}]*pointer-events:auto!important/s);
+ assert.match(editorCss,/\.bh-canvas>\.bh-live-battle\{z-index:1;pointer-events:none!important\}/);
 });

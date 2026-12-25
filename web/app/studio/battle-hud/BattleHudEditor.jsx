@@ -159,12 +159,11 @@ export default function BattleHudEditor(){
  const boundElementById=new Map(battleFrameBindings.map(item=>[item.id,item]));
   const pointerDown=(e,item,mode="move")=>{
   e.preventDefault();e.stopPropagation();
-  const canvas=canvasRef.current;
-  const rect=canvas?.getBoundingClientRect();
-  const scale=rect?.width?rect.width/W:zoom;
+  const scale=Number.isFinite(zoom)&&zoom>0?zoom:1;
   setSelected(item.id);
   iframeRef.current?.contentWindow?.postMessage({type:"farm-studio-battle-hud-editor-grid",stage,visible:true},window.location.origin);
   drag.current={id:item.id,mode,pointerId:e.pointerId,x:e.clientX,y:e.clientY,originX:item.x,originY:item.y,originWidth:item.width,originHeight:item.height,scale};
+  document.documentElement.classList.add("bh-hud-dragging");
  };
  const pointerMove=useCallback(e=>{
   const d=drag.current;
@@ -177,6 +176,7 @@ export default function BattleHudEditor(){
  const pointerUp=useCallback(e=>{
   if(drag.current&&e?.pointerId!==undefined&&drag.current.pointerId!==e.pointerId)return;
   drag.current=null;
+  document.documentElement.classList.remove("bh-hud-dragging");
   iframeRef.current?.contentWindow?.postMessage({type:"farm-studio-battle-hud-editor-grid",stage,visible:false},window.location.origin);
  },[stage]);
  // Track drags at window level: pointer capture on a nested/overlaid canvas
@@ -189,6 +189,8 @@ export default function BattleHudEditor(){
    window.removeEventListener("pointermove",pointerMove);
    window.removeEventListener("pointerup",pointerUp);
    window.removeEventListener("pointercancel",pointerUp);
+   drag.current=null;
+   document.documentElement.classList.remove("bh-hud-dragging");
   };
  },[pointerMove,pointerUp]);
  const add=(base)=>{let id;do{nextElementId.current+=1;id=base.id+"-"+nextElementId.current;}while(doc.elements.some(item=>item.id===id));const copy={...base,id,label:base.label+" (جديد)",x:W/2,y:H/2,action:base.id==="custom-button"?"pause":undefined};setDoc(d=>({...d,elements:[...d.elements,copy]}));setSelected(copy.id);};
@@ -236,8 +238,8 @@ export default function BattleHudEditor(){
   </aside>
   <section className="bh-stage"><div className="bh-stage-top"><b>ساحة المعركة الفعلية · المرحلة {stage}</b><span>{busy?"جارٍ تحميل بيانات المرحلة…":!stageAvailabilityKnown?"تعذر التحقق من إعدادات المرحلة":!stageConfigured?"بيانات المعركة لهذه المرحلة غير مهيأة":battleFrameError?"تعذر تشغيل Phaser":battleFrameReady?"اتصال Phaser جاهز · عناصر اللعبة الفعلية":"جارٍ تحميل عناصر اللعبة الفعلية…"}</span></div>{battleFrameError&&<div className="bh-preview-error" role="alert"><span>{battleFrameError}</span><button type="button" onClick={()=>{setBattleFrameReady(false);setBattleFrameError("");setBattleFrameBindings([]);setBattleFrameMissing([]);setBattleFrameAttempt(value=>value+1);}}>إعادة تشغيل المعاينة</button></div>}<div className="bh-viewport"><button type="button" className={"bh-battle-test-toggle"+(battleTestMode?" active":"")} onClick={toggleBattleTest} disabled={busy} aria-pressed={battleTestMode}>{battleTestMode?"إنهاء الاختبار":"▶ اختبار المعركة"}</button><div className="bh-canvas" ref={canvasRef} style={{width:W*zoom,height:H*zoom}} onClick={e=>{if(e.target===e.currentTarget)setSelected("");}}>
    {busy?<div className="bh-stage-loading" role="status">جارٍ تحميل بيانات المرحلة…</div>:stageConfigured?<iframe ref={iframeRef} className={"bh-live-battle"+(previewMode?" bh-live-battle-interactive":"")+(battleTestMode?" bh-live-battle-test-mode":"")} data-stage={stage} key={stage+"-"+battleFrameAttempt+"-"+(battleTestMode?"test":"editor")} src={battleTestMode?"/game?stage="+stage+"&studioPlaytest=1&studioHudPreview=1":"/game?stage="+stage+"&studioHudPreview=1&studioHudEditor=1"} title={"ساحة المعركة الحقيقية للمرحلة "+stage} tabIndex={previewMode||battleTestMode?0:-1} aria-hidden={!previewMode&&!battleTestMode} />:stageAvailabilityKnown?<div className="bh-stage-unavailable" role="status"><b>هذه المرحلة غير مهيأة للعب بعد</b><span>لا توجد لها بيانات مرحلة معتمدة في Studio (الخلفية، النباتات، والموجات). يمكنك إعداد تصميم HUD وحفظه، وستظهر المعاينة الحقيقية عند إضافة بيانات المرحلة.</span></div>:<div className="bh-stage-unavailable" role="alert"><b>تعذر التحقق من إعدادات المرحلة</b><span>لم نتمكن من قراءة بيانات المرحلة من Studio؛ لم نعرض ساحة افتراضية حتى لا تبدو المعاينة كأنها مرحلة حقيقية.</span></div>}
-   {!previewMode&&!battleTestMode&&doc.elements.filter(e=>e.visible).map(e=><button key={e.id} type="button" aria-label={e.label} className={"bh-object bh-hit-target "+(selected===e.id?"selected":"")} style={{left:e.x*zoom,top:e.y*zoom,width:e.width*zoom,height:e.height*zoom,opacity:1,transform:"translate(-50%,-50%) rotate("+e.rotation+"deg)",zIndex:10000+(Number(e.z)||0),pointerEvents:"auto"}} onPointerDown={ev=>pointerDown(ev,e)} onClick={ev=>{ev.stopPropagation();setSelected(e.id);}} title={e.label} data-live-value={boundElementById.get(e.id)?.liveValue||undefined} data-plant-id={boundElementById.get(e.id)?.plantId||undefined} data-plant-cost={boundElementById.get(e.id)?.plantCost||undefined} data-plant-texture={boundElementById.get(e.id)?.plantTextureKey||undefined} data-plant-artwork-visible={boundElementById.get(e.id)?.plantArtworkVisible?"true":"false"}>
+   {!previewMode&&!battleTestMode&&<div className="bh-editor-hit-layer" aria-label="طبقة تحديد عناصر HUD">{doc.elements.filter(e=>e.visible).map(e=><button key={e.id} type="button" aria-label={e.label} className={"bh-object bh-hit-target "+(selected===e.id?"selected":"")} style={{left:e.x*zoom,top:e.y*zoom,width:e.width*zoom,height:e.height*zoom,opacity:1,transform:"translate(-50%,-50%) rotate("+e.rotation+"deg)",zIndex:10000+(Number(e.z)||0),pointerEvents:"auto"}} onPointerDown={ev=>pointerDown(ev,e)} onClick={ev=>{ev.stopPropagation();setSelected(e.id);}} title={e.label} data-live-value={boundElementById.get(e.id)?.liveValue||undefined} data-plant-id={boundElementById.get(e.id)?.plantId||undefined} data-plant-cost={boundElementById.get(e.id)?.plantCost||undefined} data-plant-texture={boundElementById.get(e.id)?.plantTextureKey||undefined} data-plant-artwork-visible={boundElementById.get(e.id)?.plantArtworkVisible?"true":"false"}>
     {selected===e.id&&<i className="bh-resize-handle" onPointerDown={ev=>pointerDown(ev,e,"resize")} title="تغيير الحجم بالماوس"/>}
-   </button>)}{!previewMode&&!battleTestMode&&battleFrameMissing.length>0&&<div className="bh-binding-warning" role="status">تعذر ربط {battleFrameMissing.length} عنصر HUD بمكونات Phaser الفعلية: {battleFrameMissing.map(item=>item.id+" ("+(item.reason||"سبب غير محدد")+")").join("، ")}</div>}</div></div></section></div>
+   </button>)}</div>}{!previewMode&&!battleTestMode&&battleFrameMissing.length>0&&<div className="bh-binding-warning" role="status">تعذر ربط {battleFrameMissing.length} عنصر HUD بمكونات Phaser الفعلية: {battleFrameMissing.map(item=>item.id+" ("+(item.reason||"سبب غير محدد")+")").join("، ")}</div>}</div></div></section></div>
  </main>;
 }
