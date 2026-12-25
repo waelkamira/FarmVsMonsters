@@ -210,7 +210,9 @@ async function applyStudioBattleHudLayout(scene, overrideLayout = null) {
       const applyBackground = () => {
         if (!scene.sys?.isActive() || !scene.farmBackground?.active ||
             scene.studioHudBackgroundSource !== backgroundAsset || !scene.textures.exists(backgroundKey)) return false;
-        scene.farmBackground.setTexture(backgroundKey).setDisplaySize(1120, 680).setPosition(560, 340).setDepth(-5);
+        scene.farmBackground.setTexture(backgroundKey).setDisplaySize(1120, 680).setPosition(560, 340).setDepth(-5).setVisible(true);
+        scene.fallbackFieldGraphics?.setVisible(false);
+        scene.fallbackFieldLabels?.forEach(label => label.setVisible(false));
         return true;
       };
       if (!scene.textures.exists(backgroundKey)) {
@@ -290,11 +292,30 @@ async function applyStudioBattleHudLayout(scene, overrideLayout = null) {
       scene.studioHudBackgroundSource = "";
       const baseKey = scene.baseFarmBackgroundTexture || "farm-battlefield";
       if (scene.textures.exists(baseKey)) {
-        scene.farmBackground.setTexture(baseKey).setDisplaySize(1120, 597.33).setPosition(560, 340).setDepth(-5);
+        scene.farmBackground.setTexture(baseKey).setDisplaySize(1120, 597.33).setPosition(560, 340).setDepth(-5).setVisible(true);
+        scene.fallbackFieldGraphics?.setVisible(false);
+        scene.fallbackFieldLabels?.forEach(label => label.setVisible(false));
+      } else {
+        scene.farmBackground?.setVisible(false);
+        scene.fallbackFieldGraphics?.setVisible(true);
+        scene.fallbackFieldLabels?.forEach(label => label.setVisible(true));
       }
     }
 
     if (applyVersion !== scene.studioHudLayoutApplyVersion) return;
+    // Keep the battlefield hidden until the single resolved background source
+    // has either loaded or definitively fallen back. Never flash the old image. 
+    if (scene.farmBackground?.active && !scene.farmBackground.visible) {
+      const fallbackKey = scene.baseFarmBackgroundTexture || "farm-battlefield";
+      if (scene.textures.exists(fallbackKey)) {
+        scene.farmBackground.setTexture(fallbackKey).setDisplaySize(1120, 597.33).setPosition(560, 340).setDepth(-5).setVisible(true);
+        scene.fallbackFieldGraphics?.setVisible(false);
+        scene.fallbackFieldLabels?.forEach(label => label.setVisible(false));
+      } else {
+        scene.fallbackFieldGraphics?.setVisible(true);
+        scene.fallbackFieldLabels?.forEach(label => label.setVisible(true));
+      }
+    }
     const direct = {
       energy: [scene.energyValueText],
       score: [scene.hudValueTexts?.[0]],
@@ -535,6 +556,17 @@ async function applyStudioBattleHudLayout(scene, overrideLayout = null) {
     }
   } catch (error) {
     const message = error?.message || String(error);
+    // A failed layout request must resolve to the one explicit fallback, not
+    // leave an older background visible underneath or above it.
+    if (scene.farmBackground?.active) {
+      const fallbackKey = scene.baseFarmBackgroundTexture || "farm-battlefield";
+      if (scene.textures.exists(fallbackKey)) scene.farmBackground.setTexture(fallbackKey).setDisplaySize(1120, 597.33).setPosition(560, 340).setDepth(-5).setVisible(true);
+      else {
+        scene.farmBackground.setVisible(false);
+        scene.fallbackFieldGraphics?.setVisible(true);
+        scene.fallbackFieldLabels?.forEach(label => label.setVisible(true));
+      }
+    }
     console.warn("Studio battle HUD layout could not be applied.", error);
     if (new URLSearchParams(window.location.search).get("studioHudEditor") === "1" && window.parent !== window) {
       window.parent.postMessage({
@@ -1508,7 +1540,8 @@ export default class BattleScene extends Scene {
 
   drawField() {
     // Fallback art only. When the uploaded background loads it is rendered above this layer.
-    const g = this.add.graphics().setDepth(-10);
+    const g = this.add.graphics().setDepth(-10).setVisible(false);
+    this.fallbackFieldGraphics = g;
     // No full-screen green wash behind the battlefield fallback artwork.
     g.fillStyle(0x8a603b, 1); g.fillRoundedRect(185, 115, 690, 500, 24);
     g.fillStyle(0x9c7047, 1); g.fillRoundedRect(195, 125, 670, 480, 18);
@@ -1521,30 +1554,27 @@ export default class BattleScene extends Scene {
     g.fillStyle(0xf0d6a5, 1); g.fillTriangle(145, 354, 130, 380, 160, 380);
     g.fillStyle(0x9b4d58, 1); g.fillCircle(145, 342, 15);
     g.fillStyle(0xf3c96d, 1); g.fillCircle(145, 346, 9);
-    this.add.text(145, 386, translate("PRINCESS", window.localStorage.getItem("farmVsMonsters.language") || "ar"), { fontFamily: "Arial", fontSize: "10px", color: "#fff4d4", fontStyle: "bold" }).setOrigin(0.5).setData("localeKey", "PRINCESS");
-    this.add.text(94, 555, translate("FARMHOUSE", window.localStorage.getItem("farmVsMonsters.language") || "ar"), { fontFamily: "Arial", fontSize: "13px", color: "#fff3d4", fontStyle: "bold" }).setOrigin(0.5).setData("localeKey", "FARMHOUSE");
-    this.add.text(1000, 95, translate("MONSTER GATE", window.localStorage.getItem("farmVsMonsters.language") || "ar"), { fontFamily: "Arial", fontSize: "13px", color: "#563c2c", fontStyle: "bold" }).setOrigin(0.5).setData("localeKey", "MONSTER GATE");
+    this.fallbackFieldLabels = [
+      this.add.text(145, 386, translate("PRINCESS", window.localStorage.getItem("farmVsMonsters.language") || "ar"), { fontFamily: "Arial", fontSize: "10px", color: "#fff4d4", fontStyle: "bold" }).setOrigin(0.5).setData("localeKey", "PRINCESS").setVisible(false),
+      this.add.text(94, 555, translate("FARMHOUSE", window.localStorage.getItem("farmVsMonsters.language") || "ar"), { fontFamily: "Arial", fontSize: "13px", color: "#fff3d4", fontStyle: "bold" }).setOrigin(0.5).setData("localeKey", "FARMHOUSE").setVisible(false),
+      this.add.text(1000, 95, translate("MONSTER GATE", window.localStorage.getItem("farmVsMonsters.language") || "ar"), { fontFamily: "Arial", fontSize: "13px", color: "#563c2c", fontStyle: "bold" }).setOrigin(0.5).setData("localeKey", "MONSTER GATE").setVisible(false)
+    ];
   }
 
   createFarmBackground() {
     const backgroundKey = this.textures.exists("stage-background") ? "stage-background" : "farm-battlefield";
-    if (!this.textures.exists(backgroundKey)) return;
+    if (!this.textures.exists(backgroundKey)) {
+      this.fallbackFieldGraphics?.setVisible(true);
+      this.fallbackFieldLabels?.forEach(label => label.setVisible(true));
+      return;
+    }
 
-    // Keep environment artwork separate from interactive gameplay objects.
-    // Fit the 16:9 image inside the current viewport without stretching it.
+    // One background owner: the image is deliberately hidden until the
+    // persisted HUD layout has resolved its background (or selected this fallback).
     this.baseFarmBackgroundTexture = backgroundKey;
     this.farmBackground = this.add.image(560, 340, backgroundKey)
       .setDisplaySize(1120, 597.33).setPosition(560, 340)
-      .setDepth(-5);
-
-    const studioBackgroundKey = "studio-battle-hud-background-" + this.stageNumber;
-    if (this.textures.exists(studioBackgroundKey)) this.farmBackground.setTexture(studioBackgroundKey);
-
-    // The uploaded artwork already contains the farmhouse and garden props.
-    // Remove temporary vector labels so they do not float over the real art.
-    this.children.list
-      .filter((child) => child.type === "Text" && ["PRINCESS", "FARMHOUSE", "MONSTER GATE"].includes(child.text))
-      .forEach((child) => child.destroy());
+      .setDepth(-5).setVisible(false);
   }
 
   // Piecewise-bilinear mapping over the 9 × 6 artwork control-node mesh.
