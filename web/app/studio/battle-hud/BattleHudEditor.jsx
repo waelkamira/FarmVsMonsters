@@ -66,7 +66,7 @@ export default function BattleHudEditor(){
   if(id.startsWith("plant-card-")&&["x","y","width","height"].some(key=>Object.prototype.hasOwnProperty.call(patch,key))){
    const container=elements.find(item=>item.id===PLANT_CONTAINER_ID);
    const cards=elements.filter(item=>item.id.startsWith("plant-card-"));
-   const expanded=expandPlantContainerToFit(container,cards);
+   const expanded=container?.locked?container:expandPlantContainerToFit(container,cards);
    if(expanded)elements=elements.map(item=>item.id===PLANT_CONTAINER_ID?expanded:item);
   }
   return {...d,elements};
@@ -79,11 +79,12 @@ export default function BattleHudEditor(){
   const scaleY=Number(container.height)>0?Number(next.height)/Number(container.height):1;
   return {...d,elements:d.elements.map(item=>{
    if(item.id===PLANT_CONTAINER_ID)return next;
-   if(!item.id.startsWith("plant-card-"))return item;
+   if(!item.id.startsWith("plant-card-")||item.locked)return item;
    return {...item,x:Number(next.x)+(item.x-container.x)*scaleX,y:Number(next.y)+(item.y-container.y)*scaleY,width:Math.max(24,Math.round(item.width*scaleX)),height:Math.max(24,Math.round(item.height*scaleY))};
   })};
  }),[]);
  const removePlantCard=id=>{
+  if(doc.elements.find(item=>item.id===id)?.locked){setNotice("هذه البطاقة مقفلة. افتح قفلها قبل حذفها.");return;}
   const removedPlantId=doc.elements.find(item=>item.id===id)?.plantId;
   setDoc(d=>({...d,plantCardIds:(d.plantCardIds||d.elements.filter(item=>item.id.startsWith("plant-card-")).map(item=>item.plantId)).filter(plantId=>plantElementId(plantId)!==id),elements:d.elements.filter(item=>item.id!==id)}));
   if(removedPlantId)setNewPlantId(removedPlantId);
