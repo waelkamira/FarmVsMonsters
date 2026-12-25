@@ -16,10 +16,9 @@ test("battle HUD reads large layout blobs when the Contents API omits inline con
 });
 
 test("battle HUD keeps editor saves local and syncs production drafts only through Release Center",()=>{
- assert.match(route,/getStudioStorageDriver\(\)==="local"/);
  assert.doesNotMatch(route,/readLocalLayouts|writeLocalJsonAtomically|persistLocalAssets/);
  assert.doesNotMatch(route,/export async function PUT\(req\)/);
- assert.match(route,/getStudioStorageDriver\(\)!=="local"\)/);
+ assert.match(route,/canWriteStudioStorage\(\)/);
  assert.match(route,/export async function POST\(req\)/);
  assert.match(route,/const current=await readAll\(\)/);
  assert.match(route,/writeGitTree\(current\.headSha,layouts,files\)/);
@@ -71,7 +70,7 @@ test("battle HUD retries transient GitHub read failures and rejects empty succes
 });
 
 test("production Battle HUD reads fall back to the pinned raw GitHub file when the API times out",()=>{
- assert.match(route,/async function readRawLayouts\(ref\)/);
+ assert.match(route,/async function readRawLayoutsAtRef\(ref\)/);
  assert.match(route,/raw\.githubusercontent\.com/);
  assert.match(route,/return await readRawLayouts\(ref\)/);
  assert.match(route,/تعذر قراءة تصميم شاشة المعركة من GitHub عبر API والمصدر البديل/);
