@@ -21,3 +21,17 @@ export function plantRangeToAttackRangeStage(legacyRange, maxColumns = MAX_ATTAC
 export function attackRangeStageToPlantRange(stage, maxColumns = MAX_ATTACK_RANGE_STAGE) {
   return normalizeAttackRangeStage(stage, maxColumns);
 }
+
+/**
+ * Migrate the historical projectile default (stage 4) to the full eight-column
+ * lane unless the player explicitly edited that value in Atlas. Explicit range
+ * choices remain authoritative and are never widened.
+ */
+export function resolvePlantProjectileRangeStage(combat, maxColumns = MAX_ATTACK_RANGE_STAGE) {
+  const mode = combat?.mode ?? combat?.behavior;
+  const stage = Number(combat?.rangeStage);
+  if (mode === "projectile" && stage === 4 && combat?.rangeStageUserEdited !== true) {
+    return normalizeAttackRangeStage(maxColumns, maxColumns);
+  }
+  return normalizeAttackRangeStage(combat?.rangeStage ?? maxColumns, maxColumns);
+}
