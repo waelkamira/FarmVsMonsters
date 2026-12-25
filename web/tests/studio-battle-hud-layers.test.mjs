@@ -26,7 +26,7 @@ test("HUD layers can select, hide, show, and reorder the actual Phaser depth", (
   assert.match(editor, /update\(item.id,\{visible:!item.visible\}\)/);
   assert.match(editor, /moveLayer\(item.id,-1\)/);
   assert.match(editor, /moveLayer\(item.id,1\)/);
-  assert.match(scene, /target\\.setDepth\\(\\/\\^plant-card-\\/\\.test\\(element\\.id\\)[\\s\\S]*?\\? 9\\.8 \\+ PhaserMath\\.Clamp\\(Number\\(element\\.z\\) \\|\\| 0, -100, 100\\) \\/ 10000[\\s\\S]*?: 50 \\+ \\(Number\\(element\\.z\\) \\|\\| 0\\)\\)/);
+  assert.match(scene, /target\.setDepth\(\/\^plant-card-\/\.test\(element\.id\)[\s\S]*?\? 9\.8 \+ PhaserMath\.Clamp\(Number\(element\.z\) \|\| 0, -100, 100\) \/ 10000[\s\S]*?: 50 \+ \(Number\(element\.z\) \|\| 0\)\)/);
   assert.match(css, /\.bh-layer-row/);
 });
 
