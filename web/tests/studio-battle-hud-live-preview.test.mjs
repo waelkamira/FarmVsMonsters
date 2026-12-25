@@ -243,7 +243,10 @@ test("editor binding metadata exposes live values and plant texture without deco
   assert.match(battle, /plantTextureKey: plantArtwork\?\.texture\?\.key/);
   assert.match(editor, /setBattleFrameBindings\(Array\.isArray\(event\.data\.elements\)/);
   assert.match(editor, /const boundElementById=new Map\(battleFrameBindings\.map/);
-  assert.doesNotMatch(editor, /data-live-value=\{bounds\.liveValue/);
+  assert.match(editor, /data-live-value=\{boundElementById\.get\(e\.id\)\?\.liveValue\|\|undefined\}/);
+  assert.match(editor, /data-plant-id=\{boundElementById\.get\(e\.id\)\?\.plantId\|\|undefined\}/);
+  assert.match(editor, /data-plant-cost=\{boundElementById\.get\(e\.id\)\?\.plantCost\|\|undefined\}/);
+  assert.match(editor, /data-plant-texture=\{boundElementById\.get\(e\.id\)\?\.plantTextureKey\|\|undefined\}/);
 });
 
 test("live binding metadata exposes real counter values and plant artwork identity", () => {
@@ -253,7 +256,10 @@ test("live binding metadata exposes real counter values and plant artwork identi
   assert.match(battle, /plantTextureKey: plantArtwork\?\.texture\?\.key/);
   assert.match(editor, /setBattleFrameBindings\(Array\.isArray\(event\.data\.elements\)/);
   assert.match(editor, /const boundElementById=new Map\(battleFrameBindings\.map/);
-  assert.doesNotMatch(editor, /data-live-value=\{bounds\.liveValue/);
+  assert.match(editor, /data-live-value=\{boundElementById\.get\(e\.id\)\?\.liveValue\|\|undefined\}/);
+  assert.match(editor, /data-plant-id=\{boundElementById\.get\(e\.id\)\?\.plantId\|\|undefined\}/);
+  assert.match(editor, /data-plant-cost=\{boundElementById\.get\(e\.id\)\?\.plantCost\|\|undefined\}/);
+  assert.match(editor, /data-plant-texture=\{boundElementById\.get\(e\.id\)\?\.plantTextureKey\|\|undefined\}/);
 });
 
 test("stage background HTTP, response, decode and fetch failures are reported to the editor", () => {
