@@ -12,6 +12,20 @@ const WIDTH = calibration.gameplayCanvas.width;
 const HEIGHT = calibration.gameplayCanvas.height;
 const COLUMNS = calibration.grid.columns;
 const ROWS = calibration.grid.rows;
+const DEFAULT_BATTLE_BACKGROUND = "/assets/backgrounds/farm-battlefield-clean.svg";
+
+function preloadBackgroundImage(source) {
+  return new Promise((resolve) => {
+    if (typeof source !== "string" || !source) { resolve(""); return; }
+    const image = new Image();
+    const timeout = window.setTimeout(() => resolve(""), 12000);
+    const finish = (value) => { window.clearTimeout(timeout); resolve(value); };
+    image.onload = () => finish(source);
+    image.onerror = () => finish("");
+    image.src = source;
+    if (image.complete) finish(image.naturalWidth > 0 ? source : "");
+  });
+}
 
 export default function BattleGridEditor() {
   const [stage, setStage] = useState(1);
@@ -24,11 +38,18 @@ export default function BattleGridEditor() {
   const [gridLoadError, setGridLoadError] = useState("");
   const [saving, setSaving] = useState(false);
   const [draftSaving, setDraftSaving] = useState(false);
-  const [backgroundName, setBackgroundName] = useState("");
+  const [backgroundNameState, setBackgroundNameState] = useState({ stage: 1, name: "" });
   const [backgroundDirty, setBackgroundDirty] = useState(false);
+  const [backgroundState, setBackgroundState] = useState({ stage: 1, src: "" });
+  const [backgroundLoading, setBackgroundLoading] = useState(true);
+  const [previewState, setPreviewState] = useState({ stage: 1, ready: false, error: "" });
   const [releaseHeadSha, setReleaseHeadSha] = useState(null);
-  const [background, setBackground] = useState("/assets/backgrounds/farm-battlefield-clean.svg");
   const [selection, setSelection] = useState(null);
+  const previewBackgroundFailedRef = useRef(false);
+  const background = backgroundState.stage === stage ? backgroundState.src : "";
+  const backgroundName = backgroundNameState.stage === stage ? backgroundNameState.name : "";
+  const previewReady = previewState.stage === stage && previewState.ready;
+  const previewError = previewState.stage === stage ? previewState.error : "";
   const initialNodesRef = useRef(cloneGridNodes(calibration.grid.controlPoints));
   const frameRef = useRef(null);
   const dragRef = useRef(null);
@@ -47,6 +68,11 @@ export default function BattleGridEditor() {
     setSaved(false);
     setGridLoadError("");
     setInvalidReason("");
+    setBackgroundState({ stage, src: "" });
+    setBackgroundLoading(true);
+    setBackgroundDirty(false);
+    setPreviewState({ stage, ready: false, error: "" });
+    previewBackgroundFailedRef.current = false;
     setNotice("جارٍ تحميل هندسة المرحلة المحفوظة من Studio...");
     Promise.all([
       fetch("/api/studio/battle-grid?stage=" + stage, { cache: "no-store" }).then(async (response) => {
@@ -57,7 +83,7 @@ export default function BattleGridEditor() {
       fetch("/api/studio/stage-encounters", { cache: "no-store" }).then((response) => response.ok ? response.json() : null).catch(() => null),
       fetch("/api/studio/battle-hud?stage=" + stage + "&preview=1", { cache: "no-store", credentials: "same-origin" }).then((response) => response.ok ? response.json() : null).catch(() => null),
       loadBattleHudDraft().catch(() => null)
-    ]).then(([payload, stageConfig, hudPayload, draft]) => {
+    ]).then(async ([payload, stageConfig, hudPayload, draft]) => {
       if (!active) return;
       setServerSha(payload.sha || null);
       setStorage(payload.storage || "local");
@@ -72,22 +98,38 @@ export default function BattleGridEditor() {
       const remoteBackground = hudPayload?.layout?.background;
       const draftLayout = draft?.layouts?.[String(stage)];
       const useDraft = (draft?.changedStages || []).map(String).includes(String(stage)) && typeof draftLayout?.background === "string" && draftLayout.background;
-      setBackground(useDraft ? draftLayout.background : (typeof remoteBackground === "string" && remoteBackground ? remoteBackground : (typeof stageBackground === "string" && stageBackground ? stageBackground : "/assets/backgrounds/farm-battlefield-clean.svg")));
-      setBackgroundName(useDraft ? (draftLayout.backgroundName || "خلفية محلية محفوظة") : (hudPayload?.layout?.backgroundName || ""));
+      const requestedBackground = useDraft
+        ? draftLayout.background
+        : (typeof remoteBackground === "string" && remoteBackground
+          ? remoteBackground
+          : (typeof stageBackground === "string" && stageBackground ? stageBackground : DEFAULT_BATTLE_BACKGROUND));
+      const loadedBackground = await preloadBackgroundImage(requestedBackground);
+      if (!active) return;
+      setBackgroundState({ stage, src: loadedBackground });
+      setBackgroundLoading(false);
+      setBackgroundNameState({
+        stage,
+        name: useDraft ? (draftLayout.backgroundName || "خلفية محلية محفوظة") : (hudPayload?.layout?.backgroundName || "")
+      });
       setBackgroundDirty(false);
       setReleaseHeadSha(hudPayload?.headSha || draft?.headSha || null);
-      setNotice(useDraft
+      const stageNotice = useDraft
         ? "تم تحميل الخلفية المحلية المحفوظة للاختبار."
         : hasSavedStageGrid
           ? "تم تحميل شبكة المرحلة المحفوظة من Studio."
-          : "لا توجد شبكة مخصصة محفوظة لهذه المرحلة بعد؛ المعروض هو خط الأساس الأصلي. عدّل الشبكة ثم احفظها لتصبح هي المعتمدة في اللعبة.");
-    }).catch((error) => {
+          : "لا توجد شبكة مخصصة محفوظة لهذه المرحلة بعد؛ المعروض هو خط الأساس الأصلي. عدّل الشبكة ثم احفظها لتصبح هي المعتمدة في اللعبة.";
+      setNotice(loadedBackground ? stageNotice : "تعذر تحميل صورة الخلفية المحفوظة لهذه المرحلة. " + stageNotice);
+    }).catch(async (error) => {
       if (!active) return;
       setServerSha(null);
       setGridLoadError(error.message || "تعذر تحميل هندسة المرحلة.");
       setNodes(cloneGridNodes(calibration.grid.controlPoints));
-      setBackground("/assets/backgrounds/farm-battlefield-clean.svg");
-      setBackgroundName("");
+      setBackgroundNameState({ stage, name: "" });
+      setBackgroundLoading(true);
+      const fallbackBackground = await preloadBackgroundImage(DEFAULT_BATTLE_BACKGROUND);
+      if (!active) return;
+      setBackgroundState({ stage, src: fallbackBackground });
+      setBackgroundLoading(false);
       setBackgroundDirty(false);
       setNotice(error.message + " عُرضت المعايرة الأصلية مؤقتاً.");
     });
@@ -102,9 +144,22 @@ export default function BattleGridEditor() {
     const handlePreviewReady = (event) => {
       if (event.source !== frameRef.current?.contentWindow ||
           event.origin !== window.location.origin ||
-          event.data?.type !== "farm-studio-battle-scene-ready" ||
-          Number(event.data.stage) !== stage) return;
-      publish(nodes);
+          Number(event.data?.stage) !== stage) return;
+      if (event.data?.type === "farm-studio-battle-scene-ready") {
+        publish(nodes);
+        return;
+      }
+      if (event.data?.type === "farm-studio-battle-scene-error") {
+        const phase = String(event.data.phase || "");
+        if (phase.startsWith("stage-background")) {
+          previewBackgroundFailedRef.current = true;
+          setPreviewState({ stage, ready: false, error: event.data.message || "تعذر تحميل خلفية المعاينة." });
+        }
+        return;
+      }
+      if (event.data?.type === "farm-studio-battle-hud-bindings" && !previewBackgroundFailedRef.current) {
+        setPreviewState({ stage, ready: true, error: "" });
+      }
     };
     window.addEventListener("message", handlePreviewReady);
     return () => window.removeEventListener("message", handlePreviewReady);
@@ -205,8 +260,9 @@ export default function BattleGridEditor() {
       const value = String(reader.result || "");
       const image = new Image();
       image.onload = () => {
-        setBackground(value);
-        setBackgroundName(file.name);
+        setBackgroundState({ stage, src: value });
+        setBackgroundLoading(false);
+        setBackgroundNameState({ stage, name: file.name });
         setBackgroundDirty(true);
         setSaved(false);
         setNotice("تم تحميل الخلفية للمعاينة فقط. احفظها محلياً ثم اختبرها في اللعبة.");
@@ -284,7 +340,9 @@ export default function BattleGridEditor() {
         <div className="bge-stage-title"><strong>معاينة الخلفية والشبكة · المرحلة {stage}</strong><span>حدد نقطة أو خطاً لإظهار أدواته فقط · Esc لإلغاء التحديد</span></div>
         <div className="bge-canvas-wrap">
           <div className="bge-canvas">
-            <img className="bge-background" src={background} alt="خلفية ساحة المعركة" draggable="false" />
+            {background
+              ? <img className="bge-background" src={background} alt="خلفية ساحة المعركة" draggable="false" />
+              : <div className="bge-background-loading" role="status">{backgroundLoading ? "جارٍ تحميل خلفية المرحلة..." : "تعذر تحميل صورة الخلفية."}</div>}
             <svg ref={svgRef} viewBox={`0 0 ${WIDTH} ${HEIGHT}`} preserveAspectRatio="none" onPointerMove={moveDrag} onPointerUp={stopDrag} onPointerCancel={stopDrag} onLostPointerCapture={stopDrag}>
               {Array.from({ length: ROWS }, (_, row) => Array.from({ length: COLUMNS }, (_, col) => {
                 const polygon = gridCellPolygon(nodes, col, row);
@@ -335,7 +393,10 @@ export default function BattleGridEditor() {
       <aside className="bge-preview">
         <h2>معاينة Phaser الحية</h2>
         <p>هذه المعاينة تستقبل نقاط الشبكة أثناء السحب. الحفظ يكتب الهندسة إلى مصدر بيانات Studio للمرحلة، وتقرأها اللعبة عند تشغيلها.</p>
-        <div className="bge-frame"><iframe ref={frameRef} src={"/game?stage=" + stage + "&studioHudPreview=1&studioHudEditor=1"} title="معاينة ساحة المعركة الحية" onLoad={() => publish(nodes)} /></div>
+        <div className="bge-frame">
+          {!previewReady && <div className="bge-frame-loading" role="status">{previewError || "جارٍ تطبيق خلفية المرحلة في معاينة Phaser..."}</div>}
+          <iframe ref={frameRef} src={"/game?stage=" + stage + "&studioHudPreview=1&studioHudEditor=1"} title="معاينة ساحة المعركة الحية" style={{ visibility: previewReady ? "visible" : "hidden" }} onLoad={() => publish(nodes)} />
+        </div>
         <div className="bge-legend"><span><i className="blue" /> حدد نقطة التقاطع لتعديلها</span><span><i className="green" /> تحريك خط كامل</span><span><i className="purple" /> تدوير الخط</span><span><i className="orange" /> زاوية الشبكة</span></div>
         {saved && <p className="bge-saved">تم حفظ شبكة المرحلة في مصدر Studio.</p>}
       </aside>

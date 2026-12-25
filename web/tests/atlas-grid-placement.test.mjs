@@ -51,6 +51,19 @@ test("a failed stage-grid load blocks publishing and saving fallback calibration
   assert.ok(battleGridEditor.includes("if (gridLoadError) { setNotice"));
 });
 
+test("battle-grid editor never shows an old background while the saved image or Phaser preview is loading", () => {
+  assert.match(battleGridEditor, /const \[backgroundState, setBackgroundState\] = useState\(\{ stage: 1, src: "" \}\)/);
+  assert.match(battleGridEditor, /const background = backgroundState\.stage === stage \? backgroundState\.src : ""/);
+  assert.match(battleGridEditor, /await preloadBackgroundImage\(requestedBackground\)/);
+  assert.ok(battleGridEditor.indexOf("await preloadBackgroundImage(requestedBackground)") < battleGridEditor.indexOf("setBackgroundState({ stage, src: loadedBackground })"));
+  assert.match(battleGridEditor, /background\s*\?\s*<img className="bge-background"/);
+  assert.match(battleGridEditor, /bge-background-loading/);
+  assert.match(battleGridEditor, /farm-studio-battle-hud-bindings/);
+  assert.match(battleGridEditor, /previewState\.stage === stage && previewState\.ready/);
+  assert.match(battleGridEditor, /visibility: previewReady \? "visible" : "hidden"/);
+  assert.match(battleGridEditor, /bge-frame-loading/);
+});
+
 test("an unconfigured stage explicitly identifies the calibration fallback instead of claiming saved geometry loaded", () => {
   assert.match(battleGridEditor, /hasSavedStageGrid = validateGridNodes\(payload\.controlPoints, COLUMNS, ROWS\)\.valid/);
   assert.match(battleGridEditor, /لا توجد شبكة مخصصة محفوظة لهذه المرحلة بعد/);
