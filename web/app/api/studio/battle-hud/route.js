@@ -98,11 +98,11 @@ async function readLayoutsAtCommit(commitSha){
   if(!encoded){
    if(!meta.sha)throw new Error("GitHub returned an empty historical layout file without a blob SHA.");
    const blob=await github("/git/blobs/"+meta.sha);
-   encoded=String(blob.content||"").replace(/\\s/g,"");
+   encoded=String(blob.content||"").replace(/\s/g,"");
   }
   if(!encoded)throw new Error("GitHub returned an empty historical battle HUD layout blob.");
   let layouts;
-  try{layouts=JSON.parse(Buffer.from(encoded,"base64").toString("utf8").replace(/\\\\n\\s*$/,""));}catch{throw new Error("تعذر قراءة نسخة أساس مسودة شاشة المعركة القديمة.");}
+  try{layouts=JSON.parse(Buffer.from(encoded,"base64").toString("utf8").replace(/\\n\s*$/,""));}catch{throw new Error("تعذر قراءة نسخة أساس مسودة شاشة المعركة القديمة.");}
   if(!layouts||typeof layouts!=="object"||Array.isArray(layouts))throw new Error("بنية نسخة أساس شاشة المعركة القديمة غير صالحة.");
   return layouts;
  }catch(apiError){
