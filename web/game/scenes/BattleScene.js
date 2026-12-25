@@ -4449,7 +4449,7 @@ export default class BattleScene extends Scene {
       const plantColumn = Number.isInteger(plant.col)
         ? PhaserMath.Clamp(plant.col, 0, COLUMNS - 1)
         : PhaserMath.Clamp(Math.floor(((plantLaneX + this.gridWidth / 2) / this.gridWidth) * COLUMNS), 0, COLUMNS - 1);
-      const plantRangeStage = normalizeAttackRangeStage(studioProfile?.rangeStage ?? 4, COLUMNS);
+      const plantRangeStage = normalizeAttackRangeStage(studioProfile?.rangeStage ?? 8, COLUMNS);
       // Stage 1 is same-cell contact; stage 2 reaches across one empty cell.
       // Atlas range is authoritative for every attack type: stage 1 is the
       // same occupied cell, and stages 2–8 reach that many column steps.
