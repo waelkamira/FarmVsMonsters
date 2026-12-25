@@ -106,7 +106,7 @@ test("HUD editor handles bind live text values and transparent interactive hit z
  assert.match(editor,/left:e\.x\*zoom,top:e\.y\*zoom,width:e\.width\*zoom,height:e\.height\*zoom/);
  assert.match(editor,/zIndex:10000\+\(Number\(e\.z\)\|\|0\)/);
  assert.match(editor,/bh-binding-warning/);
- assert.match(editor,/!\["energy","score","health","stage-progress","defeated","wave","monster-count","message","instruction"\]\.includes\(e\.id\)/);
+ assert.match(editor,/selected===e\.id&&<i className="bh-resize-handle"/);
  assert.match(battle,/const hit = scene\.add\.zone/);
  assert.match(editor,/رفع صورة عنصر/);
 });
