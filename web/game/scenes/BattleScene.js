@@ -367,7 +367,9 @@ async function applyStudioBattleHudLayout(scene, overrideLayout = null) {
       plants: () => scene.openCollectionMenuTab?.("plants"), phases: () => scene.openCollectionMenuTab?.("phases"), monsters: () => scene.openCollectionMenuTab?.("monsters")
     };
     for (const element of elements) {
-      if (element.id === "plant-cards-container") continue;
+      // The generated progress bar is rendered by waveProgressGraphics and
+      // controlled through waveProgressFrameBounds, not a standalone Phaser object.
+      if (element.id === "plant-cards-container" || element.id === "wave-progress-bar") continue;
       let targets = (direct[element.id] || []).filter(item => item?.active);
       if (!targets.length && /^plant-card-/.test(element.id)) {
         const type = element.plantId ? canonicalPlantId(element.plantId) : "";
