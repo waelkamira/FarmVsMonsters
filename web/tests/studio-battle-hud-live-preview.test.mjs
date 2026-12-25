@@ -182,7 +182,7 @@ test("default editor element coordinates match the text-only Phaser HUD",()=>{
 test("plant cards keep sprite geometry independent from removed decorative overlays",()=>{
  assert.match(battle,/icon\.setOrigin\(iconLayout\.originX, iconLayout\.originY\)/);
  assert.match(battle,/card\.add\(\[panel, icon, cost, cooldownLabel\]\)/);
- assert.match(battle,/image\.src = assetSource/);
+ assert.match(battle,/image\.src = imageSource/);
 });
 test("plant cards stay bound to the real stage roster without rendering a shared tray panel", () => {
   assert.match(editor, /item\.visible!==false&&item\.enabled!==false&&item\.unlocked!==false/);
