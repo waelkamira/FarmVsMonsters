@@ -12,7 +12,7 @@ import { getPlantVFXProfile } from "../vfx/PlantVFXProfiles.mjs";
 import { getProjectileVFXProfile } from "../vfx/ProjectileVFXProfiles.mjs";
 import { getMonsterReactionProfile, getPlantAnimationProfile } from "../visuals/PlantMonsterVisualProfiles.mjs";
 import { createStudioAnimationProfile } from "../studio/animationProfiles.mjs";
-import { normalizeAttackRangeStage, resolvePlantProjectileRangeStage } from "../studio/attackRangeCells.mjs";
+import { resolvePlantProjectileRangeStage } from "../studio/attackRangeCells.mjs";
 import { normalizePlantAttackCooldowns, advancePlantAttackCooldowns, findReadyPlantAttackIndex } from "../studio/plantAttackCadence.mjs";
 import { createDefaultUnifiedMonsterCombatProfile } from "../studio/unifiedMonsterCombatProfile.mjs";
 import { getSpriteFrameRectangles } from "../studio/spriteSheetGrid.mjs";
