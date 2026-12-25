@@ -1167,6 +1167,7 @@ test("plant projectile range defaults to the full eight-column lane across Atlas
 
 
 test("legacy default plant projectile range migrates to full lane without overriding an explicit Atlas range", () => {
+  const atlasSettings = readFileSync(new URL("../app/fx-studio/AtlasCombatSettings.jsx", import.meta.url), "utf8");
   const workspaceSettings = readFileSync(new URL("../app/fx-studio/atlasWorkspaceCombatSettings.mjs", import.meta.url), "utf8");
   const range = readFileSync(new URL("../game/studio/attackRangeCells.mjs", import.meta.url), "utf8");
   const profile = readFileSync(new URL("../game/studio/plantProfiles.mjs", import.meta.url), "utf8");
