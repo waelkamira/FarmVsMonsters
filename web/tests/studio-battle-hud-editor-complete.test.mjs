@@ -72,3 +72,16 @@ test("the generated wave progress bar is a first-class draggable and resizable H
  assert.match(battle,/element\.id === "wave-progress-bar"/);
  assert.match(battle,/scene\.waveProgressGraphics\?\.setVisible\(waveProgressElement\?\.visible !== false\)/);
 });
+
+test("HUD elements can be individually locked and unlocked without losing their saved layout",()=>{
+ assert.match(editor,/locked\)return d/);
+ assert.match(editor,/const toggleLock=id=>/);
+ assert.match(editor,/if\(item\.locked\)\{setSelected\(item\.id\)/);
+ assert.match(editor,/fieldset disabled=\{Boolean\(current\.locked\)\}/);
+ assert.match(editor,/aria-label=\{\(item\.locked\?/);
+ assert.match(editor,/disabled=\{item\.locked\}/);
+ assert.match(editor,/selected===e\.id&&!e\.locked/);
+ assert.match(editor,/item\.locked\)return item/);
+ assert.match(css,/\.bh-hit-target\.locked/);
+ assert.match(css,/\.bh-lock-toggle/);
+});
