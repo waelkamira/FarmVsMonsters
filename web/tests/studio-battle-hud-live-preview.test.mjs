@@ -344,13 +344,13 @@ test("Battle HUD test control stays visible above the viewport and reports unava
  assert.doesNotMatch(editor,/studioPlaytest=1&studioHudPreview=1&studioHudEditor=1/);
  assert.match(editor,/bh-live-battle-test-mode/);
  assert.match(editor,/tabIndex=\{previewMode\|\|battleTestMode\?0:-1\}/);
- assert.match(editor,/!previewMode&&!battleTestMode&&doc\.elements\.filter/);
+ assert.match(editor,/!previewMode&&!battleTestMode&&<div className="bh-editor-hit-layer"[\s\S]*?doc\.elements\.filter/);
  assert.match(editorCss,/\.bh-viewport > \.bh-battle-test-toggle\{[^}]*position:absolute;[^}]*z-index:9999/s);
  assert.match(editorCss,/\.bh-live-battle\.bh-live-battle-test-mode\{pointer-events:auto\}/);
 });
 
 test("HUD mouse editing captures the pointer on the canvas and scales drags from its rendered bounds",()=>{
- assert.match(editor,/const canvas=canvasRef\.current/);
+ assert.match(editor,/const canvasRef=useRef\(null\)/);
  assert.match(editor,/scale=Number\.isFinite\(zoom\)&&zoom>0\?zoom:1/);
  assert.match(editor,/window\.addEventListener\("pointermove",pointerMove/);
  assert.match(editor,/window\.addEventListener\("pointerup",pointerUp/);
@@ -359,7 +359,7 @@ test("HUD mouse editing captures the pointer on the canvas and scales drags from
  assert.doesNotMatch(editor,/setPointerCapture/);
  assert.match(editor,/d\.pointerId!==e\.pointerId/);
  assert.match(editor,/mode==="resize"/);
- assert.match(editor,/update\(d\.id,\{x:Math\.round/);
+ assert.match(editor,/const patch=\{x:Math\.round[\s\S]*?updatePlantContainer\(patch\)/);
 });
 
 test("custom HUD images are fetched and validated before Phaser decoding, with a static-asset fallback and per-element failure isolation",()=>{
@@ -385,5 +385,5 @@ test("HUD editor uses a dedicated pointer-enabled hit layer above a non-interact
  assert.match(editor,/document\.documentElement\.classList\.remove\("bh-hud-dragging"\)/);
  assert.match(editorCss,/\.bh-canvas>\.bh-editor-hit-layer\{[^}]*z-index:20;pointer-events:none/s);
  assert.match(editorCss,/\.bh-canvas>\.bh-editor-hit-layer>\.bh-hit-target\{[^}]*pointer-events:auto!important/s);
- assert.match(editorCss,/\.bh-canvas>\.bh-live-battle\{z-index:1;pointer-events:none!important\}/);
+ assert.match(editorCss,/\.bh-canvas>\.bh-live-battle\{z-index:1;pointer-events:none!important;?\}/);
 });
