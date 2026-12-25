@@ -27,9 +27,10 @@ test("plant attack cooldowns advance independently and expose each ready slot", 
   const after600 = advancePlantAttackCooldowns(timers, 600);
   assert.deepEqual(after600, [0, 600, 1800]);
   assert.equal(findReadyPlantAttackIndex(after600), 0);
+  after600[0] = 2000; // the first slot fired and started its own cooldown
   const afterAnother700 = advancePlantAttackCooldowns(after600, 700);
-  assert.deepEqual(afterAnother700, [0, 0, 1100]);
-  assert.equal(findReadyPlantAttackIndex(afterAnother700), 0);
+  assert.deepEqual(afterAnother700, [1300, 0, 1100]);
+  assert.equal(findReadyPlantAttackIndex(afterAnother700), 1);
 });
 
 test("plant attack slots are bounded to the supported Atlas count and cooldown range", () => {
