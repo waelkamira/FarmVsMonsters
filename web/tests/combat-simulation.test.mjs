@@ -169,9 +169,11 @@ test("monster lane stepping clamps movement at plant bite reach without tunnelin
   }), /INVALID_MONSTER_LANE_STEP/);
 });
 
-test("projectile plants can target the full eight-column lane while melee keeps its authored range", () => {
-  assert.match(scene, /studioProfile\?\.mode === "projectile"\s*\?\s*COLUMNS - 1/);
-  assert.match(scene, /plantRangeStage === 1 \? 0 : plantRangeStage/);
+test("projectile plants respect their authored Atlas range just like close-range attacks", () => {
+  const plantRuntime = scene.slice(scene.indexOf("  updatePlants(delta)"), scene.indexOf("  spawnStudioEnergy("));
+  assert.match(plantRuntime, /normalizeAttackRangeStage\(studioProfile\?\.rangeStage \?\? 4, COLUMNS\)/);
+  assert.match(plantRuntime, /plantRangeStage === 1 \? 0 : plantRangeStage/);
+  assert.doesNotMatch(plantRuntime, /studioProfile\?\.mode === "projectile"\s*\?\s*COLUMNS - 1/);
 });
 
 test("projectile lane stepping uses elapsed seconds and rejects invalid values", () => {
