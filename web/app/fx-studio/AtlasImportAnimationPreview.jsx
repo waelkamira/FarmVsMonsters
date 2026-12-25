@@ -5,6 +5,7 @@ import { createAtlasAudioCuePlayer, resolveAtlasAudioPreviewCues, getAtlasAudioS
 import AtlasGameScaleControl from "./AtlasGameScaleControl.jsx";
 import AtlasCombatSettings from "./AtlasCombatSettings.jsx";
 import ProjectileAttachmentEditor from "../components/ProjectileAttachmentEditor.jsx";
+import { resolvePlantProjectileRangeStage } from "../../game/studio/attackRangeCells.mjs";
 
 import {
   getStudioAtlasAnimationWarnings,
