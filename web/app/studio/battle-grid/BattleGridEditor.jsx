@@ -222,7 +222,7 @@ export default function BattleGridEditor() {
     try {
       const [previous, remote] = await Promise.all([
         loadBattleHudDraft().catch(() => null),
-        fetch("/api/studio/battle-hud?stage=" + stage, { cache: "no-store", credentials: "same-origin" }).then(async (response) => {
+        fetch("/api/studio/battle-hud?stage=" + stage + "&preview=1", { cache: "no-store", credentials: "same-origin" }).then(async (response) => {
           const raw = await response.text();
           let value = null; try { value = raw ? JSON.parse(raw) : null; } catch {}
           if (!response.ok) throw new Error(value?.error || "تعذر قراءة تصميم المرحلة.");
