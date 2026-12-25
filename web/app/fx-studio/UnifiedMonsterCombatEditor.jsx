@@ -98,7 +98,16 @@ export default function UnifiedMonsterCombatEditor({ asset, assets = [], onSaved
           suffix += 1;
           nextId = "attack-slot-" + suffix;
         }
-        attacks.push(createAttack(nextId, asset));
+        const template = attacks[0] || createAttack(nextId, asset);
+        attacks.push({
+          ...template,
+          id: nextId,
+          clip: { ...template.clip, file: "" },
+          projectile: template.projectile ? { ...template.projectile } : null,
+          spawnPointPct: { ...template.spawnPointPct },
+          hitAreaPct: { ...template.hitAreaPct },
+          effects: [...(template.effects || [])]
+        });
       }
       const nextAttacks = attacks.slice(0, count);
       const sourceStillExists = current.clips.stateSource == null ||
