@@ -324,6 +324,23 @@ test("frame timing uses the authored fps and playback rate without rounding", ()
   assert.equal(timing.durationMs, (25 / (24 * 1.25)) * 1000);
 });
 
+test("multi-attack profiles use each attack cooldown independently instead of a shared global cooldown", () => {
+  const makeQuick = (id) => makeAttack({
+    id,
+    cooldownMs: 900,
+    clip: { ...makeAttack().clip, startFrame: 1, endFrame: 2, releaseFrame: 1, windupEndFrame: 1 }
+  });
+  const profile = makeProfile([makeQuick("slot-a"), makeQuick("slot-b")], { globalCooldownMs: 5000 });
+  const state = createUnifiedCombatState();
+  const target = { id: "plant-1", alive: true };
+  const first = advanceUnifiedCombat(state, { profile, deltaMs: 1, target, distance: 20 });
+  assert.equal(first.events.find((event) => event.type === "attack-start")?.attackId, "slot-a");
+  advanceUnifiedCombat(state, { profile, deltaMs: 200, target, distance: 20 });
+  assert.equal(state.phase, "idle");
+  const second = advanceUnifiedCombat(state, { profile, deltaMs: 1, target, distance: 20 });
+  assert.equal(second.events.find((event) => event.type === "attack-start")?.attackId, "slot-b");
+});
+
 test("global cooldown prevents a second attack after an attack clip completes", () => {
   const attack = makeAttack({
     id: "quick",
