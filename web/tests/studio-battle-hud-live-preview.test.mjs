@@ -251,10 +251,9 @@ test("live binding metadata exposes real counter values and plant artwork identi
   assert.match(battle, /plantId: element\.plantId/);
   assert.match(battle, /plantCost: primaryTarget\?\.getData\?\.\("plantCost"\)\?\.text/);
   assert.match(battle, /plantTextureKey: plantArtwork\?\.texture\?\.key/);
-  assert.match(editor, /data-live-value=\{bounds\.liveValue\|\|undefined\}/);
-  assert.match(editor, /data-plant-id=\{bounds\.plantId\|\|undefined\}/);
-  assert.match(editor, /data-plant-cost=\{bounds\.plantCost\|\|undefined\}/);
-  assert.match(editor, /data-plant-texture=\{bounds\.plantTextureKey\|\|undefined\}/);
+  assert.match(editor, /setBattleFrameBindings\(Array\.isArray\(event\.data\.bindings\)/);
+  assert.match(editor, /const boundElementById=new Map\(battleFrameBindings\.map/);
+  assert.doesNotMatch(editor, /data-live-value=\{bounds\.liveValue/);
 });
 
 test("stage background HTTP, response, decode and fetch failures are reported to the editor", () => {
