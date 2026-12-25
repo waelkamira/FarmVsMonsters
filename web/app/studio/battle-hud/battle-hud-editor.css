@@ -53,3 +53,8 @@
 .bh-battle-test-toggle:disabled{opacity:.45;cursor:not-allowed}
 .bh-battle-test-toggle.active{background:linear-gradient(180deg,#e9a18b,#9d4534);border-color:#f2c0a9;color:#fff4e9}
 .bh-live-battle.bh-live-battle-test-mode{pointer-events:auto}
+
+/* Keep every editor hit target above the embedded game and receive pointer input. */
+.bh-canvas .bh-object.bh-hit-target{pointer-events:auto!important;position:absolute;isolation:isolate;}
+.bh-canvas>.bh-live-battle{pointer-events:none!important;}
+.bh-canvas{touch-action:none;}
