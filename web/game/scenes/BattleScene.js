@@ -158,6 +158,7 @@ async function applyStudioBattleHudLayout(scene, overrideLayout = null) {
       scene.studioBattleGridMessageHandler = meshHandler;
       scene.events.once("shutdown", () => window.removeEventListener("message", meshHandler));
     }
+    const studioPreview = new URLSearchParams(window.location.search).get("studioHudPreview") === "1";
     let payload = null;
     if (!overrideLayout) {
       try {
