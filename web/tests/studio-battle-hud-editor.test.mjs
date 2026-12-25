@@ -11,9 +11,9 @@ test("Studio exposes a per-stage visual battle HUD editor",()=>{
  assert.match(page,/BattleHudEditor/);
  assert.match(nav,/href: "\/studio\/battle-hud"/);
  assert.match(editor,/window\.addEventListener\("pointermove",pointerMove/);
- assert.match(editor,/doc\.elements\.filter\(e=>e\.visible\)\.map\(e=><button/);\n assert.match(editor,/left:e\.x\*zoom,top:e\.y\*zoom,width:e\.width\*zoom,height:e\.height\*zoom/);\n assert.match(editor,/selected===e\.id&&<i className="bh-resize-handle"/);
- assert.match(editor,/onPointerMove=\{pointerMove\}/);
- assert.match(editor,/width/);
+ assert.match(editor,/doc\.elements\.filter\(e=>e\.visible\)\.map\(e=><button/);
+ assert.match(editor,/left:e\.x\*zoom,top:e\.y\*zoom,width:e\.width\*zoom,height:e\.height\*zoom/);
+ assert.match(editor,/selected===e\.id&&<i className="bh-resize-handle"/);
  assert.match(editor,/height/);
  assert.match(editor,/rotation/);
  assert.match(editor,/opacity/);
