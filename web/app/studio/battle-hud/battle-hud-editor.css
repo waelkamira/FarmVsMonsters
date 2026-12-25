@@ -44,3 +44,11 @@
 }
 
 .bh-workflow{max-width:1600px;margin:0 auto 12px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}.bh-workflow-step{padding:8px 12px;border:1px solid #51472e;border-radius:999px;background:#1a1e16;color:#9e987d;font-size:12px}.bh-workflow-step.done{border-color:#668d49;background:#263a22;color:#d9efbd}.bh-workflow-step.current{border-color:#c49b4c;background:#3b2e19;color:#ffe1a0}
+
+
+/* The battle test control stays above the live Phaser canvas. */
+.bh-battle-test-toggle{position:absolute;top:12px;left:12px;z-index:260;border:1px solid #e8d18a;border-radius:9px;padding:9px 14px;background:linear-gradient(180deg,#f1d78d,#b9873d);color:#24190d;font-weight:800;box-shadow:0 3px 12px #0008;cursor:pointer}
+.bh-battle-test-toggle:hover:not(:disabled){filter:brightness(1.08);transform:translateY(-1px)}
+.bh-battle-test-toggle:disabled{opacity:.45;cursor:not-allowed}
+.bh-battle-test-toggle.active{background:linear-gradient(180deg,#e9a18b,#9d4534);border-color:#f2c0a9;color:#fff4e9}
+.bh-live-battle.bh-live-battle-test-mode{pointer-events:auto}
