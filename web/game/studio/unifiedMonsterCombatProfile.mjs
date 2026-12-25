@@ -205,7 +205,8 @@ export function createDefaultUnifiedMonsterCombatProfile(asset = {}, options = {
       onNoTarget: "advance",
       onOutOfRange: "advance",
       onAllOnCooldown: "wait",
-      resumeAfterTargetLost: true
+      resumeAfterTargetLost: true,
+      speedLevel: 1
     },
     clips: {
       file: "",
@@ -232,6 +233,7 @@ export function normalizeUnifiedMonsterCombatProfile(value, asset, assets = []) 
   const profile = JSON.parse(JSON.stringify(value));
   profile.id = asset.id;
   profile.kind = "monster";
+  profile.movement = { ...(profile.movement || {}), speedLevel: profile.movement?.speedLevel ?? 1 };
   const safeVideoPath = (file) => typeof file === "string" &&
     file.startsWith("/assets/") && !file.includes("..") &&
     /\.(mp4|webm)$/i.test(file);
