@@ -327,30 +327,77 @@ async function applyStudioBattleHudLayout(scene, overrideLayout = null) {
         }
         const assetSource = typeof element.asset === "string" ? element.asset : "";
         if (assetSource && imageElement.getData("studioAssetSource") !== assetSource) {
-          const allowedSource = assetSource.startsWith("data:image/") ||
-            (assetSource.startsWith("/assets/") && !assetSource.includes("..")) ||
-            (assetSource.startsWith("/api/studio/battle-hud?asset=") && !assetSource.includes(".."));
-          if (!allowedSource) throw new Error("مسار صورة العنصر غير صالح: " + element.id);
-          imageElement.removeAll(true);
-          const textureKey = "studio-hud-image-" + scene.stageNumber + "-" + element.id.replace(/[^a-zA-Z0-9_-]/g, "-");
-          if (scene.textures.exists(textureKey)) scene.textures.remove(textureKey);
-          const image = new Image();
-          await new Promise((resolve, reject) => {
-            image.onload = () => {
-              if (!scene.sys?.isActive() || applyVersion !== scene.studioHudLayoutApplyVersion) { resolve(); return; }
-              scene.textures.addImage(textureKey, image);
-              const artwork = scene.add.image(0, 0, textureKey).setDisplaySize(element.width, element.height);
-              imageElement.add(artwork);
-              const hit = scene.add.zone(0, 0, element.width, element.height).setSize(element.width, element.height);
-              imageElement.add(hit);
-              imageElement.setData("studioHit", hit);
-              imageElement.setData("studioArtwork", artwork);
-              imageElement.setData("studioAssetSource", assetSource);
-              resolve();
-            };
-            image.onerror = () => reject(new Error("تعذر تحميل صورة العنصر: " + (element.assetName || element.label || element.id)));
-            image.src = assetSource;
-          });
+          try {
+            const allowedSource = assetSource.startsWith("data:image/") ||
+              (assetSource.startsWith("/assets/") && !assetSource.includes("..")) ||
+              (assetSource.startsWith("/api/studio/battle-hud?asset=") && !assetSource.includes(".."));
+            if (!allowedSource) throw new Error("مسار صورة العنصر غير صالح: " + element.id);
+            imageElement.removeAll(true);
+            const textureKey = "studio-hud-image-" + scene.stageNumber + "-" + element.id.replace(/[^a-zA-Z0-9_-]/g, "-");
+            if (scene.textures.exists(textureKey)) scene.textures.remove(textureKey);
+            const image = new Image();
+            let imageSource = assetSource;
+            let objectUrl = null;
+            if (!assetSource.startsWith("data:image/")) {
+              const requestImage = async (source) => {
+                const response = await fetch(source, { cache: "no-store", credentials: "same-origin" });
+                if (!response.ok) {
+                  const details = (await response.text().catch(() => "")).slice(0, 160);
+                  throw new Error("HTTP " + response.status + " " + response.statusText + (details ? ": " + details : ""));
+                }
+                const blob = await response.blob();
+                const contentType = (blob.type || response.headers.get("content-type") || "").split(";")[0].toLowerCase();
+                if (!blob.size || (contentType && !contentType.startsWith("image/") && contentType !== "application/octet-stream")) {
+                  throw new Error("استجابة الملف ليست صورة صالحة (" + (contentType || "نوع غير معروف") + ", " + blob.size + " bytes).");
+                }
+                return blob;
+              };
+              let blob;
+              try {
+                blob = await requestImage(assetSource);
+              } catch (primaryError) {
+                let fallbackSource = "";
+                try {
+                  const parsed = new URL(assetSource, window.location.origin);
+                  if (parsed.pathname === "/api/studio/battle-hud") fallbackSource = parsed.searchParams.get("asset") || "";
+                } catch {}
+                if (!fallbackSource || !fallbackSource.startsWith("/assets/studio/battle-hud/") || fallbackSource.includes("..")) throw primaryError;
+                try {
+                  blob = await requestImage(fallbackSource);
+                } catch (fallbackError) {
+                  throw new Error("تعذر تحميل الملف من معاينة Studio (" + primaryError.message + ") أو من مجلد الأصول المحلي (" + fallbackError.message + ").");
+                }
+              }
+              objectUrl = URL.createObjectURL(blob);
+              imageSource = objectUrl;
+            }
+            try {
+              await new Promise((resolve, reject) => {
+                image.onload = () => {
+                  if (!scene.sys?.isActive() || applyVersion !== scene.studioHudLayoutApplyVersion) { resolve(); return; }
+                  scene.textures.addImage(textureKey, image);
+                  const artwork = scene.add.image(0, 0, textureKey).setDisplaySize(element.width, element.height);
+                  imageElement.add(artwork);
+                  const hit = scene.add.zone(0, 0, element.width, element.height).setSize(element.width, element.height);
+                  imageElement.add(hit);
+                  imageElement.setData("studioHit", hit);
+                  imageElement.setData("studioArtwork", artwork);
+                  imageElement.setData("studioAssetSource", assetSource);
+                  resolve();
+                };
+                image.onerror = () => reject(new Error("تعذر فك ترميز الصورة المختارة."));
+                image.src = imageSource;
+              });
+            } finally {
+              if (objectUrl) URL.revokeObjectURL(objectUrl);
+            }
+          } catch (error) {
+            const reason = "تعذر تحميل صورة العنصر " + (element.assetName || element.label || element.id) + ": " + (error?.message || String(error));
+            console.warn("[BattleHUD] " + reason, { stage: scene.stageNumber, elementId: element.id, assetSource });
+            imageElement.setVisible(false);
+            missingElements.push({ id: element.id, reason });
+            continue;
+          }
         }
         imageElement.setSize(element.width, element.height);
         targets = [imageElement];
