@@ -1134,3 +1134,12 @@ Final anti-tunneling check: replay now compares the claimed travelled distance w
 - Immediately after `destroy()`, the manager-wide observers are detached while the two batch-scoped `complete`/`loaderror` handlers remain until Phaser settles the in-flight batch.
 - After the completion event, the batch handlers must also be removed; the test additionally retains the existing rollback, zero-reference, and scene-detachment assertions.
 - Test-only change. The connected GitHub environment was used to update the development branch, but no local Node.js execution was available in this run; a fresh Web quality gate is required before this test is considered passing. No Chrome runtime verification is claimed.
+
+
+## 2026-12-25 — Preserve non-hierarchical asset URI schemes
+
+- Reviewed the Phase 1 asset URL resolver after the CDN/protocol-relative URL fix.
+- Found that the resolver's absolute-URL check required `://`, which still corrupted valid `data:` asset URIs by prefixing the local `/assets/` base path.
+- Updated scheme detection to preserve any absolute URI scheme while retaining root-relative, protocol-relative, and manifest-relative behavior.
+- Extended `asset-manager-url-resolution.test.mjs` with a data-URI regression case and added `PHASE1_ASSET_DATA_URI_RESOLUTION_2026-12-25.md`.
+- GitHub Actions and browser verification for these commits are pending. No local Node.js test, lint, production build, or Chrome runtime result is claimed.
