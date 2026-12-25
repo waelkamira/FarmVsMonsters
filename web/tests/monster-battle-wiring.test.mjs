@@ -98,15 +98,27 @@ test("authored single-image motion remains separate from unified combat projecti
   assert.ok(scene.includes("unifiedCombat: true"));
 });
 
-test("unified projectile attacks use the full eight-column lane while retaining authored cooldown", () => {
+test("unified projectile attacks respect their Atlas rangeStage and independent attack cooldowns", () => {
   const profile = readFileSync(new URL("../game/studio/unifiedMonsterCombatProfile.mjs", import.meta.url), "utf8");
+  const engine = readFileSync(new URL("../game/rules/unifiedCombatEngine.mjs", import.meta.url), "utf8");
   const runtime = scene.slice(scene.indexOf("  updateUnifiedCombatMonster(monster"), scene.indexOf("  updateMonsters(dt, delta)"));
-  assert.match(runtime, /usableAttack\.means === "projectile"/);
-  assert.match(runtime, /minRange: 0/);
-  assert.match(runtime, /maxRange: COLUMNS - 1/);
-  assert.match(runtime, /cooldownMs,/);
+  assert.match(runtime, /resolveUnifiedGridAttackRangeUnits\(\{ \.\.\.usableAttack, rangeStage \}\)/);
+  assert.doesNotMatch(runtime, /maxRange: COLUMNS - 1/);
   assert.match(runtime, /selectNearestLaneTarget\(\{/);
   assert.match(profile, /raw\.cooldownMs/);
+  assert.match(engine, /state\.attackReadyAt\[attack\.id\] = state\.timeMs \+ attack\.cooldownMs/);
+  assert.match(engine, /selected\.means !== "projectile" && state\.globalReadyAt > state\.timeMs/);
+});
+
+test("plant projectile targeting uses the authored Atlas range and independent attack slots", () => {
+  const cadence = readFileSync(new URL("../game/studio/plantAttackCadence.mjs", import.meta.url), "utf8");
+  const plantRuntime = scene.slice(scene.indexOf("  updatePlants(delta)"), scene.indexOf("  spawnStudioEnergy("));
+  assert.match(plantRuntime, /normalizePlantAttackCooldowns/);
+  assert.match(plantRuntime, /findReadyPlantAttackIndex/);
+  assert.match(plantRuntime, /plantRangeStage === 1 \? 0 : plantRangeStage/);
+  assert.doesNotMatch(plantRuntime, /studioProfile\?\.mode === "projectile"\s*\?\s*COLUMNS - 1/);
+  assert.match(cadence, /export function normalizePlantAttackCooldowns/);
+  assert.match(cadence, /export function advancePlantAttackCooldowns/);
 });
 
 test("legacy melee attack settings are migrated to editable unified attacks", () => {
