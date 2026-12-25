@@ -1,4 +1,5 @@
 import { Scene, Input, Math as PhaserMath } from "phaser";
+import { requestBattleRetry } from "../battleRetry.mjs";
 import { loadBattleHudDraft } from "../studio/battleHudDraftStore.mjs";
 import { createBattleHudButtons } from "./BattleHudButtons.js";
 import { formatBattleWaveProgress } from "./BattleHudProgress.mjs";
@@ -808,6 +809,7 @@ export default class BattleScene extends Scene {
   }
 
   create() {
+    this.restartRequested = false;
     if (typeof window !== "undefined") window.__farmBattleSceneCreatePhase = "initialize-stage";
     this.isPaused = false;
     const requestedStage = Number(new URLSearchParams(window.location.search).get("stage"));
@@ -7686,6 +7688,15 @@ export default class BattleScene extends Scene {
     this.playSfx("sfx-defeat", this.effectsVolume * 0.82);
   }
 
+  restartBattleRun() {
+    if (this.restartRequested) return;
+    this.restartRequested = true;
+    requestBattleRetry(() => {
+      this.restartRequested = false;
+      this.scene.restart();
+    });
+  }
+
   endGame(won) {
     if (this.gameOver) return;
     won = Boolean(won);
@@ -7800,7 +7811,7 @@ export default class BattleScene extends Scene {
           wordWrap: { width: 306, useAdvancedWrap: true }
         }).setOrigin(0.5).setDepth(64);
       });
-      this.createGameOverButton(445, 575, "PLAY AGAIN", 0x347e50, () => this.scene.restart());
+      this.createGameOverButton(445, 575, "PLAY AGAIN", 0x347e50, () => this.restartBattleRun());
       this.createGameOverButton(675, 575, "CAMPAIGN MAP", 0x8caa57, () => {
         if (typeof window !== "undefined") window.location.assign("/stages");
       });
@@ -7894,7 +7905,7 @@ export default class BattleScene extends Scene {
       }).setOrigin(0.5).setDepth(64);
     });
 
-    this.createGameOverButton(445, 535, "RETRY", 0x347e50, () => this.scene.restart());
+    this.createGameOverButton(445, 535, "RETRY", 0x347e50, () => this.restartBattleRun());
     this.createGameOverButton(675, 535, "HOME", 0x8caa57, () => {
       if (typeof window !== "undefined") window.location.assign("/");
     });
