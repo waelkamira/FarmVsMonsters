@@ -159,7 +159,6 @@ export default function BattleHudEditor(){
  const boundElementById=new Map(battleFrameBindings.map(item=>[item.id,item]));
   const pointerDown=(e,item,mode="move")=>{
   e.preventDefault();e.stopPropagation();
-  const canvas=canvasRef.current;
   const scale=Number.isFinite(zoom)&&zoom>0?zoom:1;
   setSelected(item.id);
   iframeRef.current?.contentWindow?.postMessage({type:"farm-studio-battle-hud-editor-grid",stage,visible:true},window.location.origin);
@@ -190,6 +189,8 @@ export default function BattleHudEditor(){
    window.removeEventListener("pointermove",pointerMove);
    window.removeEventListener("pointerup",pointerUp);
    window.removeEventListener("pointercancel",pointerUp);
+   drag.current=null;
+   document.documentElement.classList.remove("bh-hud-dragging");
   };
  },[pointerMove,pointerUp]);
  const add=(base)=>{let id;do{nextElementId.current+=1;id=base.id+"-"+nextElementId.current;}while(doc.elements.some(item=>item.id===id));const copy={...base,id,label:base.label+" (جديد)",x:W/2,y:H/2,action:base.id==="custom-button"?"pause":undefined};setDoc(d=>({...d,elements:[...d.elements,copy]}));setSelected(copy.id);};
