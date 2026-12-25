@@ -44,6 +44,21 @@ export default function PhaserGame({ studioHudEditorPreview = false } = {}) {
     let sceneStartupTimer = null;
     let loaderProgress = null;
     const failedAssets = [];
+    // Give each Phaser instance its own DOM island. Phaser may finish booting
+    // or removing a canvas asynchronously; a detached old host can never
+    // append a stale canvas beside the next run after Retry.
+    const instanceHost = document.createElement("div");
+    instanceHost.className = "phaser-instance";
+    instanceHost.dataset.attempt = String(attempt);
+    hostRef.current?.appendChild(instanceHost);
+
+    const destroyInstance = () => {
+      if (game) {
+        game.destroy(true);
+        game = null;
+      }
+      instanceHost.remove();
+    };
 
     const showError = (error) => {
       if (cancelled) return;
@@ -54,10 +69,7 @@ export default function PhaserGame({ studioHudEditorPreview = false } = {}) {
       if (studioPreview && window.parent !== window) {
         window.parent.postMessage({ type: "farm-studio-battle-scene-error", stage: Number(new URLSearchParams(window.location.search).get("stage")) || 1, phase: "startup", message: message.slice(0, 240) }, window.location.origin);
       }
-      if (game) {
-        game.destroy(true);
-        game = null;
-      }
+      destroyInstance();
     };
 
     const handleBattleSceneError = (event) => {
@@ -138,13 +150,13 @@ export default function PhaserGame({ studioHudEditorPreview = false } = {}) {
       import("./scenes/BattleScene"),
       import("./scenes/PauseScene")
     ]).then(([phaserModule, sceneModule, pauseModule]) => {
-      if (cancelled || !hostRef.current) return;
+      if (cancelled || !hostRef.current || !instanceHost.isConnected) return;
 
       try {
         const { Game, AUTO, Scale } = phaserModule;
         game = new Game({
           type: AUTO,
-          parent: hostRef.current,
+          parent: instanceHost,
           width: 1120,
           height: 680,
           resolution: getGameRenderResolution(
@@ -190,10 +202,7 @@ export default function PhaserGame({ studioHudEditorPreview = false } = {}) {
       window.removeEventListener("farm-battle-scene-ready", handleBattleSceneReady);
       window.removeEventListener(BATTLE_RETRY_EVENT, handleBattleRetry);
       if (sceneStartupTimer) window.clearTimeout(sceneStartupTimer);
-      if (game) {
-        game.destroy(true);
-        game = null;
-      }
+      destroyInstance();
     };
   }, [attempt]);
 

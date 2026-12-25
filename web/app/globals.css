@@ -3094,3 +3094,21 @@ body {
  .seed-select-secondary,.seed-select-start{min-width:0;width:100%;padding-inline:10px}
 }
 @media(prefers-reduced-motion:reduce){.seed-select-grid-reference .seed-select-card,.seed-select-secondary,.seed-select-start{transition:none}}
+
+
+/* Each retry owns an isolated Phaser mount point so late canvas cleanup
+   from the previous run cannot leak into the new battlefield. */
+.phaser-instance {
+  display:grid;
+  place-items:center;
+  width:100%;
+  height:100%;
+  min-width:0;
+  min-height:0;
+  overflow:hidden;
+}
+.phaser-instance canvas {
+  display:block;
+  max-width:100%;
+  max-height:100%;
+}
