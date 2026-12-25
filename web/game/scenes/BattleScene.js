@@ -177,7 +177,6 @@ async function applyStudioBattleHudLayout(scene, overrideLayout = null) {
       }
     }
     let activeLayout = overrideLayout || payload?.layout || {};
-    const studioPreview = new URLSearchParams(window.location.search).get("studioHudPreview") === "1";
     if (!overrideLayout && studioPreview) {
       try {
         const draft = await loadBattleHudDraft();
