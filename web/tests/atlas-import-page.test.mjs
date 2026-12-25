@@ -1057,7 +1057,7 @@ test("Atlas import workspace and saved monster editor hydrate combat and scale f
   assert.deepEqual(getAtlasWorkspaceCombatSettings({ combat: { mode: "projectile", hp: 240, damage: 42, range: 640 } }), {
     behavior: "projectile", hp: 240, energyCost: 60, damage: 42, cooldownMs: 1800,
     attackCount: 1, attackCooldownsMs: [1800],
-    range: 640, rangeStage: 4, energyAmount: 15, energyIntervalMs: 12000, statusEffectId: ""
+    range: 640, rangeStage: 8, energyAmount: 15, energyIntervalMs: 12000, statusEffectId: ""
   });
   assert.equal(normalizeAtlasWorkspaceScalePercent(45), 100);
   assert.equal(normalizeAtlasWorkspaceScalePercent(550), 550);
@@ -1158,7 +1158,7 @@ test("plant projectile range defaults to the full eight-column lane across Atlas
   const plantProfiles = readFileSync(new URL("../game/studio/plantProfiles.mjs", import.meta.url), "utf8");
   assert.match(atlasSettings, /rangeStage: 8/);
   assert.match(atlasSettings, /settings\.rangeStage \?\? 8/);
-  assert.match(workspaceSettings, /combat\.rangeStage \?\? 8/);
+  assert.match(workspaceSettings, /rangeStage: resolvePlantProjectileRangeStage\(combat\)/);
   assert.match(formData, /combat\.rangeStage \?\? 8/);
   assert.match(assetsRoute, /previous\?\.rangeStage\?\?8/);
   assert.match(plantProfiles, /rangeStage = 8/);
@@ -1174,8 +1174,8 @@ test("legacy default plant projectile range migrates to full lane without overri
   assert.match(profile, /rangeStageUserEdited = false/);
   assert.match(profile, /rangeStageUserEdited: rangeStageUserEdited === true/);
   assert.match(formData, /rangeStageUserEdited: String\(combat\.rangeStageUserEdited === true\)/);
-  assert.match(workspace, /rangeStage: resolvePlantProjectileRangeStage\(combat\)/);
-  assert.match(workspace, /rangeStageUserEdited: combat\.rangeStageUserEdited === true/);
+  assert.match(workspaceSettings, /rangeStage: resolvePlantProjectileRangeStage\(combat\)/);
+  assert.match(workspaceSettings, /rangeStageUserEdited: combat\.rangeStageUserEdited === true/);
   assert.match(battleScene, /resolvePlantProjectileRangeStage\(studioProfile, COLUMNS\)/);
   assert.match(atlasSettings, /key === "rangeStage" \? \{ rangeStageUserEdited: true \}/);
 });
