@@ -20,8 +20,8 @@ test("uploaded stage background is decoded before being applied to the active ba
  assert.match(scene,/studio-battle-hud-background-" \+ scene\.stageNumber/);
 });
 test("battle HUD layout API stores uploaded backgrounds as separate assets and serves them to gameplay",()=>{
- assert.match(route,/const background=imageData\(normalized\.background\)/);
- assert.match(route,/normalized\.background="\/assets\/studio\/battle-hud\/stage-"/);
+ assert.match(route,/const background=imageData\(layout\.background\)/);
+ assert.match(route,/layout\.background="\/assets\/studio\/battle-hud\/stage-"/);
  assert.doesNotMatch(route,/readLocalLayouts|writeLocalJsonAtomically|persistLocalAssets/);
  assert.doesNotMatch(route,/export async function PUT\(req\)/);
  assert.match(route,/published:false/);
