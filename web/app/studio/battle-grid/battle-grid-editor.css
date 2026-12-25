@@ -23,3 +23,7 @@
 .bge-point-hit{fill:transparent;stroke:none;pointer-events:all;cursor:grab}
 .bge-point-handle,.bge-corner-handle,.bge-point-center{opacity:0;transition:opacity .12s ease}
 .bge-point-control:hover .bge-point-handle,.bge-point-control:hover .bge-corner-handle,.bge-point-control:hover .bge-point-center,.bge-point-control.is-selected .bge-point-handle,.bge-point-control.is-selected .bge-corner-handle,.bge-point-control.is-selected .bge-point-center{opacity:1}
+
+.bge-background-loading{position:absolute;left:0;top:6.0784%;width:100%;height:87.843%;display:grid;place-items:center;box-sizing:border-box;padding:16px;background:#1b282e;color:#aab8c1;font-size:13px;text-align:center;pointer-events:none}
+.bge-frame{position:relative}
+.bge-frame-loading{position:absolute;inset:0;z-index:2;display:grid;place-items:center;box-sizing:border-box;padding:18px;background:#0d141a;color:#aab8c1;font-size:13px;text-align:center}
