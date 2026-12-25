@@ -69,10 +69,11 @@ export default function BattleGridEditor() {
       setNodes(loadedNodes);
       setSelection(null);
       const stageBackground = stageConfig?.stages?.[String(stage)]?.background;
+      const remoteBackground = hudPayload?.layout?.background;
       const draftLayout = draft?.layouts?.[String(stage)];
       const useDraft = (draft?.changedStages || []).map(String).includes(String(stage)) && typeof draftLayout?.background === "string" && draftLayout.background;
-      setBackground(useDraft ? draftLayout.background : (typeof stageBackground === "string" && stageBackground ? stageBackground : "/assets/backgrounds/farm-battlefield-clean.svg"));
-      setBackgroundName(useDraft ? (draftLayout.backgroundName || "خلفية محلية محفوظة") : "");
+      setBackground(useDraft ? draftLayout.background : (typeof remoteBackground === "string" && remoteBackground ? remoteBackground : (typeof stageBackground === "string" && stageBackground ? stageBackground : "/assets/backgrounds/farm-battlefield-clean.svg")));
+      setBackgroundName(useDraft ? (draftLayout.backgroundName || "خلفية محلية محفوظة") : (hudPayload?.layout?.backgroundName || ""));
       setBackgroundDirty(false);
       setReleaseHeadSha(hudPayload?.headSha || draft?.headSha || null);
       setNotice(useDraft
