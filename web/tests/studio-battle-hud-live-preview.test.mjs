@@ -51,7 +51,9 @@ test("stage background fills the game canvas and battlefield guide no longer mov
 });
 
 test("Battle HUD preview waits for the saved background image to decode before publishing readiness bindings", () => {
-  const backgroundLoad = battle.slice(battle.indexOf("await new Promise((resolve) => {", battle.indexOf("const backgroundKey")), battle.indexOf("} else {", battle.indexOf("const backgroundKey")));
+  const decodeStart = battle.indexOf("await new Promise((resolve) => {", battle.indexOf("const backgroundKey"));
+  const decodeEnd = battle.indexOf("image.src = objectUrl;", decodeStart);
+  const backgroundLoad = battle.slice(decodeStart, decodeEnd);
   assert.match(backgroundLoad, /image\.onload/);
   assert.match(backgroundLoad, /image\.onerror/);
   assert.match(backgroundLoad, /stage-background-timeout/);
