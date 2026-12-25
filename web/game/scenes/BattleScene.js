@@ -510,7 +510,7 @@ export default class BattleScene extends Scene {
 
   get cellWidth() { return this.gridWidth / COLUMNS; }
   get cellHeight() { return this.gridHeight / LANES; }
-  get spawnLocalX() { return this.gridWidth / 2 + 28; }
+  get spawnLocalX() { return this.gridWidth / 2 + this.cellWidth * 0.5; }
 
   preload() {
     this.load.on("progress", (progress) => {
