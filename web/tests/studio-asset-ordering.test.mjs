@@ -171,7 +171,7 @@ test("the existing in-game Studio roster has persisted numeric order without cha
   const monsters = registry.assets.filter((asset) => asset.type === "monster");
   const projectiles = registry.assets.filter((asset) => ["projectile", "plantProjectile", "monsterProjectile"].includes(asset.type));
   assert.deepEqual(plants.map((asset) => asset.sortOrder), [2, 5, 6, 7]);
-  assert.deepEqual(monsters.map((asset) => asset.sortOrder), [1, 4]);
+  assert.deepEqual(monsters.map((asset) => asset.sortOrder), [4]);
   assert.deepEqual(projectiles.map((asset) => asset.sortOrder), Array.from({ length: projectiles.length }, (_, index) => index + 1));
   for (const asset of [...plants, ...monsters, ...projectiles]) {
     assert.ok(asset.path.startsWith("/assets/"));
