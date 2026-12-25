@@ -3,6 +3,7 @@ import { requestBattleRetry } from "../battleRetry.mjs";
 import { loadBattleHudDraft } from "../studio/battleHudDraftStore.mjs";
 import { createBattleHudButtons } from "./BattleHudButtons.js";
 import { formatBattleWaveProgress } from "./BattleHudProgress.mjs";
+import { resolveWaveProgress } from "./WaveProgressBar.mjs";
 import { calculateSeedCardIconLayout } from "./SeedCardIconLayout.mjs";
 import { translate } from "../../app/LocaleProvider";
 import { PhaserAssetManager } from "../services/assetManager.mjs";
@@ -8151,12 +8152,14 @@ export default class BattleScene extends Scene {
     const graphics = this.waveProgressGraphics;
     if (!graphics?.active) return;
     const frame = this.waveProgressFrameBounds || { x: 560, y: 82, width: 620, height: 30 };
-    const totalWaves = Math.max(1, Math.floor(Number(this.totalWaves) || 1));
-    const wave = PhaserMath.Clamp(Math.floor(Number(this.wave) || 1), 1, totalWaves);
-    const waveSize = Math.max(0, Math.floor(Number(this.waveSize) || 0));
-    const defeated = PhaserMath.Clamp(Math.floor(Number(this.waveDefeatedMonsters) || 0), 0, waveSize);
-    const withinWave = waveSize > 0 ? defeated / waveSize : 0;
-    const progress = PhaserMath.Clamp(((wave - 1) + withinWave) / totalWaves, 0, 1);
+    const progressState = resolveWaveProgress({
+      wave: this.wave,
+      totalWaves: this.totalWaves,
+      defeated: this.waveDefeatedMonsters,
+      waveSize: this.waveSize
+    });
+    const totalWaves = progressState.totalWaves;
+    const progress = progressState.progress;
     const inset = PhaserMath.Clamp(frame.height * 0.22, 3, 8);
     const trackX = frame.x - frame.width / 2 + inset;
     const trackY = frame.y - Math.max(7, frame.height * 0.22);
