@@ -335,7 +335,7 @@ function sync() {
 
     git(["commit", "-m", "studio: sync tested assets and stage config to source branch"], worktreePath);
     git(["push", "origin", "HEAD:refs/heads/" + sourceBranch], worktreePath);
-    process.stdout.write("Synced " + roots.length + " tested game asset(s), " + closure.length + " total asset record(s), " + copiedPaths.size + " file path(s), " + catalogChangedPaths.size + " catalog(s), and " + (stageConfigChanged ? "stage configuration" : "unchanged stage configuration") + ", " + ", " + (battleGridChanged ? "battle grid layout" : "unchanged battle grid layout") + " to origin/" + sourceBranch + ".\n");
+    process.stdout.write("Synced " + roots.length + " tested game asset(s), " + closure.length + " total asset record(s), " + copiedPaths.size + " file path(s), " + catalogChangedPaths.size + " catalog(s), and " + (stageConfigChanged ? "stage configuration" : "unchanged stage configuration") + ", " + (battleGridChanged ? "battle grid layout" : "unchanged battle grid layout") + " to origin/" + sourceBranch + ".\n");
   } finally {
     if (worktreeAdded) git(["worktree", "remove", "--force", worktreePath], repoRoot, true);
     if (branchCreated) git(["branch", "-D", tempBranch], repoRoot, true);
