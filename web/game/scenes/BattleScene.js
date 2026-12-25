@@ -237,23 +237,43 @@ async function applyStudioBattleHudLayout(scene, overrideLayout = null) {
             } else {
               const image = new Image();
               const objectUrl = blob ? URL.createObjectURL(blob) : backgroundAsset;
-              image.onload = () => {
-                if (blob) URL.revokeObjectURL(objectUrl);
-                if (!scene.sys?.isActive()) return;
-                if (!scene.textures.exists(backgroundKey)) scene.textures.addImage(backgroundKey, image);
-                applyBackground();
-              };
-              image.onerror = () => {
-                if (blob) URL.revokeObjectURL(objectUrl);
-                const message = "Browser could not decode stage background image (" + contentType + ").";
-                console.error("[BattleHUD] " + message, {
-                  stage: scene.stageNumber,
-                  bytes: blob?.size ?? null,
-                  source: blob ? "fetched-blob" : "data-url"
-                });
-                reportStudioHudError("stage-background-decode", message);
-              };
-              image.src = objectUrl;
+              await new Promise((resolve) => {
+                let completed = false;
+                let timeoutId = null;
+                const finish = () => {
+                  if (completed) return;
+                  completed = true;
+                  if (timeoutId !== null) window.clearTimeout(timeoutId);
+                  if (blob) URL.revokeObjectURL(objectUrl);
+                  resolve();
+                };
+                timeoutId = window.setTimeout(() => {
+                  const message = "Stage background image decoding timed out.";
+                  console.error("[BattleHUD] " + message, { stage: scene.stageNumber, url: backgroundAsset });
+                  reportStudioHudError("stage-background-timeout", message);
+                  finish();
+                }, 12_000);
+                image.onload = () => {
+                  if (!scene.sys?.isActive() || applyVersion !== scene.studioHudLayoutApplyVersion) {
+                    finish();
+                    return;
+                  }
+                  if (!scene.textures.exists(backgroundKey)) scene.textures.addImage(backgroundKey, image);
+                  applyBackground();
+                  finish();
+                };
+                image.onerror = () => {
+                  const message = "Browser could not decode stage background image (" + contentType + ").";
+                  console.error("[BattleHUD] " + message, {
+                    stage: scene.stageNumber,
+                    bytes: blob?.size ?? null,
+                    source: blob ? "fetched-blob" : "data-url"
+                  });
+                  reportStudioHudError("stage-background-decode", message);
+                  finish();
+                };
+                image.src = objectUrl;
+              });
             }
           }
         } catch (error) {
