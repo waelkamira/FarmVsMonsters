@@ -15,6 +15,11 @@ test("Release Center compares Studio source with production and dispatches a dir
  assert.match(route,/commits\/studio\/assets/);
  assert.match(route,/NO_RELEASE_CHANGES/);
  assert.match(route,/inputs\.source_sha=sourceSha/);
+ assert.match(route,/async function resolveBranchHead\(token,branch\)/);
+ assert.match(route,/git\/ref\/heads\//);
+ assert.match(route,/resolveBranchHead\(token,"studio\/assets"\)/);
+ assert.match(route,/resolveBranchHead\(token,"main"\)/);
+ assert.doesNotMatch(route,/comparison\.head_commit\?\.sha|comparison\.base_commit\?\.sha/);
  assert.match(page,/ماذا سيتغير للاعبين/);
  assert.match(page,/نشر آخر التعديلات للاعبين/);
  assert.match(page,/استعادة هذا الإصدار/);
