@@ -46,7 +46,7 @@ test("saved plant and monster editors keep their Atlas range controls visible", 
 test("monster and plant zero-range targeting use exact board-cell occupancy", () => {
   assert.match(battleScene, /resolveUnifiedGridCellDistance/);
   assert.match(battleScene, /attackerColumn,\s*targetColumn/);
-  assert.match(battleScene, /normalizeAttackRangeStage/);
+  assert.match(battleScene, /resolvePlantProjectileRangeStage/);
   assert.match(battleScene, /monsterColumn === plantColumn/);
   assert.match(battleScene, /plantRangeStage === 1 \? 0 : plantRangeStage/);
   assert.match(battleScene, /resolveCombatGridCell/);
