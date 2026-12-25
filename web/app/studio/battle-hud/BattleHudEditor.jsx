@@ -44,7 +44,7 @@ export default function BattleHudEditor(){
   try{
    const draft=await loadBattleHudDraft().catch(()=>null);
    const responses=await Promise.allSettled([
-    fetch("/api/studio/battle-hud?stage="+n,{cache:"no-store",credentials:"same-origin"}),
+    fetch("/api/studio/battle-hud?stage="+n+"&preview=1",{cache:"no-store",credentials:"same-origin"}),
     fetch("/api/studio/stage-encounters",{cache:"no-store",credentials:"same-origin"}),
     fetch("/api/studio/assets",{cache:"no-store",credentials:"same-origin"})
    ]);

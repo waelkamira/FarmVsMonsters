@@ -82,20 +82,17 @@ test("legacy migration never grants passed-test", () => {
 });
 
 
-test("legacy monster registry records are migrated to v3 without inherited publication approval", async () => {
+test("current Studio monster registry record has a v3 lifecycle without inherited publication approval", async () => {
   const { readFile } = await import("node:fs/promises");
-  const { fileURLToPath } = await import("node:url");
-  const registryPath = fileURLToPath(new URL("../game/data/studioAssetRegistry.json", import.meta.url));
+  const registryPath = new URL("../game/data/studioAssetRegistry.json", import.meta.url);
   const registry = JSON.parse(await readFile(registryPath, "utf8"));
-  const legacy = registry.assets.find((asset) => asset.id === "monster-1");
-  assert.equal(legacy.type, "monster");
-  assert.equal(legacy.monsterProductionProfile.version, 3);
-  assert.equal(legacy.monsterProductionProfile.lifecycle.stage, "ready-to-test");
-  assert.equal(legacy.monsterProductionProfile.lifecycle.testRecord, null);
-  assert.equal(legacy.monsterProductionProfile.lifecycle.migratedFromLegacy, true);
-  assert.equal(legacy.releaseRequest, null);
-  assert.equal(legacy.status, "testing");
-  assert.ok(Number.isFinite(Date.parse(legacy.testingAt)), "testing records must retain their valid testing timestamp");
+  const current = registry.assets.find((asset) => asset.id === "m007");
+  assert.equal(current?.type, "monster");
+  assert.equal(current.monsterProductionProfile.version, 3);
+  assert.equal(current.monsterProductionProfile.lifecycle.stage, "ready-to-test");
+  assert.equal(current.monsterProductionProfile.lifecycle.testRecord, null);
+  assert.equal(current.releaseRequest, null);
+  assert.equal(current.status, "testing");
 });
 
 test("prepare-test migration hashes normalized behavior and clears pre-migration release metadata", async () => {

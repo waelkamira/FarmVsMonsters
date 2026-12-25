@@ -5,6 +5,7 @@ import test from "node:test";
 const read=path=>readFileSync(new URL("../"+path,import.meta.url),"utf8");
 const route=read("app/api/studio/battle-hud/route.js");
 const editor=read("app/studio/battle-hud/BattleHudEditor.jsx");
+const gridEditor=read("app/studio/battle-grid/BattleGridEditor.jsx");
 const battle=read("game/scenes/BattleScene.js");
 const sync=read("scripts/sync-studio-source-assets.mjs");
 const game=read("app/game/page.js");
@@ -13,6 +14,19 @@ test("battle HUD reads large layout blobs when the Contents API omits inline con
  assert.match(route,/if\(!encoded\)[\s\S]*?github\("\/git\/blobs\/"\+meta\.sha\)/);
  assert.match(route,/Buffer\.from\(encoded,"base64"\)\.toString\("utf8"\)/);
  assert.match(route,/replace\(\/\\\\n/);
+});
+
+
+test("public gameplay reads the published HUD snapshot while authenticated Studio previews read studio/assets",()=>{
+ assert.match(route,/const releaseBranch=\(\)=>process\.env\.STUDIO_PUBLISH_BRANCH\|\|"main"/);
+ assert.match(route,/url\.searchParams\.get\("preview"\)==="1"&&authorized\(req\)/);
+ assert.match(route,/const sourceBranch=preview\?branch\(\):releaseBranch\(\)/);
+ assert.match(route,/readAll\(sourceBranch\)/);
+ assert.match(route,/previewAssetPath\(layout\.background,preview\)/);
+ assert.match(battle,/studioPreview \? "&preview=1" : ""/);
+ assert.match(editor,/battle-hud\?stage="\+n\+"&preview=1/);
+ assert.match(gridEditor,/battle-hud\?stage=" \+ stage \+ "&preview=1/);
+ assert.match(gridEditor,/const remoteBackground = hudPayload\?\.layout\?\.background/);
 });
 
 test("battle HUD keeps editor saves local and syncs production drafts only through Release Center",()=>{
@@ -73,10 +87,10 @@ test("battle HUD retries transient GitHub read failures and rejects empty succes
 });
 
 test("production Battle HUD reads fall back to the pinned raw GitHub file when the API times out",()=>{
- assert.match(route,/async function readRawLayoutsAtRef\(ref\)/);
+ assert.match(route,/async function readRawLayoutsAtRef\(ref,sourceBranch=branch\(\)\)/);
  assert.match(route,/catch\(apiError\)[\s\S]*?readRawLayoutsAtRef\(commitSha\)/);
  assert.match(route,/raw\.githubusercontent\.com/);
- assert.match(route,/return await readRawLayouts\(ref\)/);
+ assert.match(route,/return await readRawLayouts\(ref,sourceBranch\)/);
  assert.match(route,/تعذر قراءة تصميم شاشة المعركة من GitHub عبر API والمصدر البديل/);
 });
 test("Battle HUD local save remains available after the document loads without requiring Phaser preview mode",()=>{

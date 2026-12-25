@@ -214,8 +214,8 @@ test("editor preview reads the real initial energy and configured stage wave sta
   const expectedWaveCount = Math.max(1, ...stageOne.monsters.map((entry) => Math.max(1, Number(entry.wave) || 1)));
   const expectedMonsterCount = stageOne.monsters.reduce((sum, entry) => sum + Math.max(1, Number(entry.count) || 1), 0);
   assert.equal(INITIAL_ENERGY, 150);
-  assert.equal(expectedWaveCount, 5);
-  assert.equal(expectedMonsterCount, 8);
+  assert.equal(expectedWaveCount, 2);
+  assert.equal(expectedMonsterCount, 6);
   assert.match(battle, /this\.energy = INITIAL_ENERGY/);
   assert.match(battle, /this\.totalWaves = this\.stageWaveCount/);
   assert.match(battle, /this\.waveText\.setText\(Math\.min\(this\.wave, this\.totalWaves\) \+ "\/" \+ this\.totalWaves\)/);

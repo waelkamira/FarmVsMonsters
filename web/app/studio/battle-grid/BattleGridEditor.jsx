@@ -55,7 +55,7 @@ export default function BattleGridEditor() {
         return payload;
       }),
       fetch("/api/studio/stage-encounters", { cache: "no-store" }).then((response) => response.ok ? response.json() : null).catch(() => null),
-      fetch("/api/studio/battle-hud?stage=" + stage, { cache: "no-store", credentials: "same-origin" }).then((response) => response.ok ? response.json() : null).catch(() => null),
+      fetch("/api/studio/battle-hud?stage=" + stage + "&preview=1", { cache: "no-store", credentials: "same-origin" }).then((response) => response.ok ? response.json() : null).catch(() => null),
       loadBattleHudDraft().catch(() => null)
     ]).then(([payload, stageConfig, hudPayload, draft]) => {
       if (!active) return;
@@ -69,10 +69,11 @@ export default function BattleGridEditor() {
       setNodes(loadedNodes);
       setSelection(null);
       const stageBackground = stageConfig?.stages?.[String(stage)]?.background;
+      const remoteBackground = hudPayload?.layout?.background;
       const draftLayout = draft?.layouts?.[String(stage)];
       const useDraft = (draft?.changedStages || []).map(String).includes(String(stage)) && typeof draftLayout?.background === "string" && draftLayout.background;
-      setBackground(useDraft ? draftLayout.background : (typeof stageBackground === "string" && stageBackground ? stageBackground : "/assets/backgrounds/farm-battlefield-clean.svg"));
-      setBackgroundName(useDraft ? (draftLayout.backgroundName || "خلفية محلية محفوظة") : "");
+      setBackground(useDraft ? draftLayout.background : (typeof remoteBackground === "string" && remoteBackground ? remoteBackground : (typeof stageBackground === "string" && stageBackground ? stageBackground : "/assets/backgrounds/farm-battlefield-clean.svg")));
+      setBackgroundName(useDraft ? (draftLayout.backgroundName || "خلفية محلية محفوظة") : (hudPayload?.layout?.backgroundName || ""));
       setBackgroundDirty(false);
       setReleaseHeadSha(hudPayload?.headSha || draft?.headSha || null);
       setNotice(useDraft
@@ -222,7 +223,7 @@ export default function BattleGridEditor() {
     try {
       const [previous, remote] = await Promise.all([
         loadBattleHudDraft().catch(() => null),
-        fetch("/api/studio/battle-hud?stage=" + stage, { cache: "no-store", credentials: "same-origin" }).then(async (response) => {
+        fetch("/api/studio/battle-hud?stage=" + stage + "&preview=1", { cache: "no-store", credentials: "same-origin" }).then(async (response) => {
           const raw = await response.text();
           let value = null; try { value = raw ? JSON.parse(raw) : null; } catch {}
           if (!response.ok) throw new Error(value?.error || "تعذر قراءة تصميم المرحلة.");

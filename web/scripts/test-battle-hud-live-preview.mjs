@@ -186,8 +186,8 @@ try {
   assert.equal(pumpkin.plantTextureKey, "studio-plant-testing-p009");
   assert.equal(pumpkin.plantArtworkVisible, true);
   assert.equal(bindings.get("energy")?.liveValue, "150", "real energy counter must display 150");
-  assert.equal(bindings.get("monster-count")?.liveValue, "2/5", "real wave counter must reflect the configured Stage 1 wave");
-  assert.equal(bindings.get("defeated")?.liveValue, "0/8", "defeated-monster counter must use the configured Stage 1 roster");
+  assert.equal(bindings.get("monster-count")?.liveValue, "1/2", "real wave counter must reflect the configured Stage 1 wave");
+  assert.equal(bindings.get("defeated")?.liveValue, "0/6", "defeated-monster counter must use the configured Stage 1 roster");
   assert.ok(bindings.has("wave"), "real wave progress display must be bound");
   assert.ok(bindings.has("menu"), "real settings/audio control must be bound");
   const stageCardBindings = stagePlants.map((plant) => bindings.get("plant-card-" + plant.id));

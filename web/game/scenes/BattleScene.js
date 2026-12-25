@@ -158,10 +158,11 @@ async function applyStudioBattleHudLayout(scene, overrideLayout = null) {
       scene.studioBattleGridMessageHandler = meshHandler;
       scene.events.once("shutdown", () => window.removeEventListener("message", meshHandler));
     }
+    const studioPreview = new URLSearchParams(window.location.search).get("studioHudPreview") === "1";
     let payload = null;
     if (!overrideLayout) {
       try {
-        const response = await fetch("/api/studio/battle-hud?stage=" + scene.stageNumber, { cache: "no-store", credentials: "same-origin" });
+        const response = await fetch("/api/studio/battle-hud?stage=" + scene.stageNumber + (studioPreview ? "&preview=1" : ""), { cache: "no-store", credentials: "same-origin" });
         const raw = await response.text();
         try { payload = raw ? JSON.parse(raw) : null; }
         catch {
@@ -176,7 +177,6 @@ async function applyStudioBattleHudLayout(scene, overrideLayout = null) {
       }
     }
     let activeLayout = overrideLayout || payload?.layout || {};
-    const studioPreview = new URLSearchParams(window.location.search).get("studioHudPreview") === "1";
     if (!overrideLayout && studioPreview) {
       try {
         const draft = await loadBattleHudDraft();
