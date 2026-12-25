@@ -105,7 +105,7 @@ export function createStudioPlantCombatProfile({
     damage: mode === "blocker" || mode === "energy"
       ? 0
       : boundedNumber(damage, "damage", 30),
-    range: boundedNumber(range, "range", 180),
+    range: boundedNumber(range, "range", 180),\n    rangeStage: (() => { const stage = Number(rangeStage); if (!Number.isInteger(stage) || stage < 1 || stage > 8) throw new RangeError("rangeStage must be an integer from 1 to 8."); return stage; })(),
     rangeStage: (() => { const stage = Number(rangeStage); if (!Number.isInteger(stage) || stage < 1 || stage > 8) throw new RangeError("rangeStage must be an integer from 1 to 8."); return stage; })(),
     projectileSpeed: boundedNumber(projectileSpeed, "projectileSpeed", 280),
     projectileHeight: boundedNumber(projectileHeight, "projectileHeight", 0),
