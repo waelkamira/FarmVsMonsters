@@ -17,6 +17,7 @@ test("the editor shows the live game instead of a symbolic battlefield guide",()
  assert.match(css,/\.bh-canvas>\.bh-live-battle:not\(\.bh-live-battle-interactive\):not\(\.bh-live-battle-test-mode\)\{pointer-events:none!important;\}/);
  assert.match(css,/\.bh-live-battle\.bh-live-battle-interactive\{pointer-events:auto\}/);
  assert.match(css,/\.bh-live-battle\.bh-live-battle-test-mode\{pointer-events:auto\}/);
+ assert.doesNotMatch(css,/\.bh-canvas>\.bh-live-battle\{[^}]*pointer-events:none!important/);
 });
 
 test("clean preview opens and closes the real settings and audio controls inside the editor",()=>{
