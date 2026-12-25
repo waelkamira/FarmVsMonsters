@@ -104,7 +104,7 @@ test("HUD editor handles bind live text values and transparent interactive hit z
  assert.match(editor,/const boundElementById=new Map\(battleFrameBindings\.map/);
  assert.match(editor,/doc\.elements\.filter\(e=>e\.visible\)/);
  assert.match(editor,/left:e\.x\*zoom,top:e\.y\*zoom,width:e\.width\*zoom,height:e\.height\*zoom/);
- assert.match(editor,/zIndex:10000\+\(Number\(e\.z\)\|\|0\)/);
+ assert.match(editor,/zIndex:\(e\.id===PLANT_CONTAINER_ID\?9990:10000\)\+\(Number\(e\.z\)\|\|0\)/);
  assert.match(editor,/bh-binding-warning/);
  assert.match(editor,/selected===e\.id&&<i className="bh-resize-handle"/);
  assert.match(battle,/const hit = scene\.add\.zone/);
@@ -210,7 +210,7 @@ test("Stage 1 Pumpkin is resolved from the actual stage roster and Studio asset 
 });
 
 test("clean preview removes editor hit targets while live game hit zones remain interactive",()=>{
- assert.match(editor,/!previewMode&&!battleTestMode&&doc\.elements\.filter\(e=>e\.visible\)/);
+ assert.match(editor,/!previewMode&&!battleTestMode&&<div className="bh-editor-hit-layer"[\s\S]*?doc\.elements\.filter\(e=>e\.visible\)/);
  assert.match(editor,/onPointerDown=\{ev=>pointerDown\(ev,e\)\}/);
  assert.match(editor,/selected===e\.id&&<i className="bh-resize-handle"/);
  assert.match(battle,/panel\.on\("pointerdown"/);
@@ -319,7 +319,7 @@ test("HUD runtime has no replacement artwork layer over live values",()=>{
 });
 test("HUD runtime does not replace Phaser HUD objects with per-element images",()=>{
  assert.doesNotMatch(battle,/studioArtworkVisibility|studioOriginalArtworkState/);
- assert.match(battle,/image\.src = assetSource/);
+ assert.match(battle,/image\.src = imageSource/);
  assert.match(battle,/const hit = scene\.add\.zone/);
 });
 test("Studio HUD editor exposes per-element image upload workflow",()=>{
