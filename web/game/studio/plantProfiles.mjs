@@ -42,6 +42,8 @@ export function createStudioPlantCombatProfile({
   energyCost = 60,
   hp = 150,
   cooldownMs = 1800,
+  attackCount = 1,
+  attackCooldownsMs = null,
   damage = 30,
   range = 500,
   rangeStage = 4,
@@ -69,6 +71,18 @@ export function createStudioPlantCombatProfile({
   sizePercent = 100
 } = {}) {
   const mode = behavior;
+  const normalizedAttackCount = Number(attackCount);
+  if (!Number.isInteger(normalizedAttackCount) || normalizedAttackCount < 1 || normalizedAttackCount > 8) {
+    throw new RangeError("attackCount must be an integer from 1 to 8.");
+  }
+  const normalizedCooldowns = Array.from({ length: normalizedAttackCount }, (_, index) => {
+    const raw = Array.isArray(attackCooldownsMs) ? attackCooldownsMs[index] : null;
+    const value = Number(raw ?? cooldownMs);
+    if (!Number.isFinite(value) || value < 100 || value > 120000) {
+      throw new RangeError("Each attack cooldown must be between 100 and 120000 milliseconds.");
+    }
+    return Math.round(value);
+  });
   if (mode !== "projectile" && !Object.hasOwn(STUDIO_PLANT_BEHAVIORS, mode)) {
     throw new RangeError("Choose a supported attack or defense behavior for this character.");
   }
@@ -102,6 +116,8 @@ export function createStudioPlantCombatProfile({
     energyCost: boundedNumber(energyCost, "energyCost", 60),
     hp: boundedNumber(hp, "hp", 150),
     cooldownMs: boundedNumber(cooldownMs, "cooldownMs", 1800),
+    attackCount: normalizedAttackCount,
+    attackCooldownsMs: Object.freeze(normalizedCooldowns),
     damage: mode === "blocker" || mode === "energy"
       ? 0
       : boundedNumber(damage, "damage", 30),
