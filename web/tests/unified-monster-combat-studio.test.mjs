@@ -48,6 +48,9 @@ test("default unified monster profile exposes editable v4 movement, collision, s
   const profile = createDefaultUnifiedMonsterCombatProfile(monster);
   assert.equal(profile.kind, "monster");
   assert.equal(profile.movement.speedLevel, 1);
+  const legacyProfile = { ...profile, movement: { ...profile.movement } };
+  delete legacyProfile.movement.speedLevel;
+  assert.equal(normalizeUnifiedMonsterCombatProfile(legacyProfile, monster, []).movement.speedLevel, 1);
   assert.deepEqual(profile.movement, {
     canMove: true, stopWhenAttacking: true,
     onNoTarget: "advance", onOutOfRange: "advance",
@@ -225,10 +228,13 @@ test("Atlas attack release and windup frames survive profile normalization", () 
   assert.equal(normalized.attacks[0].clip.reloadDoneFrame, 14);
 });
 
-test("unified combat editor exposes the saved attack release frame as an editable field shared by both Atlas workspaces", async () => {
+test("unified combat editor exposes the saved attack release frame and shared 1–10 movement speed control", async () => {
   const editor = await readFile(new URL("../app/fx-studio/UnifiedMonsterCombatEditor.jsx", import.meta.url), "utf8");
   assert.match(editor, /"releaseFrame"/);
   assert.match(editor, /releaseFrame:"إطار إطلاق الهجوم"/);
+  assert.match(editor, /type="range" min="1" max="10" step="1"/);
+  assert.match(editor, /patchMovement\("speedLevel"/);
+  assert.match(editor, /profile\.movement\?\.speedLevel \?\? 1/);
 });
 
 test("Atlas-native profile normalization needs no external video and retains user-editable settings", () => {
@@ -323,6 +329,9 @@ test("Atlas Import exposes the unified monster editor only for selected monsters
 test("every spawned Studio monster is routed through the unified engine without an Atlas fallback", async () => {
   const scene = await readFile(new URL("../game/scenes/BattleScene.js", import.meta.url), "utf8");
   assert.ok(scene.includes("advanceUnifiedCombat"));
+  assert.ok(scene.includes("monster.speed * statusModifiers.speedMultiplier * jump.movementMultiplier"));
+  assert.ok(scene.includes("profile.movement?.speedLevel"));
+  assert.ok(scene.includes('["walk", "run"].includes(resolvedState) ? movementSpeedLevel : 1'));
   assert.ok(scene.includes("studioMonster.unifiedCombatProfile ||= createDefaultUnifiedMonsterCombatProfile(studioMonster, {"));
   assert.ok(scene.includes("defaultDamage: resolvedProfile.plantDamage"));
   assert.ok(scene.includes("defaultCooldownMs: resolvedProfile.attackIntervalMs"));
