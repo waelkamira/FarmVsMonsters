@@ -126,7 +126,8 @@ export function createStudioPlantCombatProfile({
       ? 0
       : boundedNumber(damage, "damage", 30),
     range: boundedNumber(range, "range", 180),
-    rangeStage: (() => { const stage = Number(rangeStage); if (!Number.isInteger(stage) || stage < 1 || stage > 8) throw new RangeError("rangeStage must be an integer from 1 to 8."); return stage; })(),\n    rangeStageUserEdited: rangeStageUserEdited === true,
+    rangeStage: (() => { const stage = Number(rangeStage); if (!Number.isInteger(stage) || stage < 1 || stage > 8) throw new RangeError("rangeStage must be an integer from 1 to 8."); return stage; })(),
+    rangeStageUserEdited: rangeStageUserEdited === true,
     projectileSpeed: boundedNumber(projectileSpeed, "projectileSpeed", 280),
     projectileHeight: boundedNumber(projectileHeight, "projectileHeight", 0),
     projectileEffectColor: (() => { const color = String(projectileEffectColor ?? "#ffc247").trim().toLowerCase(); if (!/^#[0-9a-f]{6}$/.test(color)) throw new RangeError("Invalid character combat setting: projectileEffectColor must be a six-digit hex color."); return color; })(),
