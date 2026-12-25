@@ -9,6 +9,7 @@ import { BATTLE_RETRY_EVENT } from "./battleRetry.mjs";
 export default function PhaserGame({ studioHudEditorPreview = false } = {}) {
   const { t, locale } = useLocale();
   const hostRef = useRef(null);
+  const mountRef = useRef(null);
   const [attempt, setAttempt] = useState(0);
   const [status, setStatus] = useState("loading");
   const [errorMessage, setErrorMessage] = useState("");
@@ -44,13 +45,15 @@ export default function PhaserGame({ studioHudEditorPreview = false } = {}) {
     let sceneStartupTimer = null;
     let loaderProgress = null;
     const failedAssets = [];
-    // Give each Phaser instance its own DOM island. Phaser may finish booting
-    // or removing a canvas asynchronously; a detached old host can never
-    // append a stale canvas beside the next run after Retry.
+    // Keep Phaser inside a dedicated React-owned mount point. Clear that point
+    // before every attempt so a stale host can never sit beside the new canvas.
+    const mount = mountRef.current;
+    if (!mount) return undefined;
+    mount.replaceChildren();
     const instanceHost = document.createElement("div");
     instanceHost.className = "phaser-instance";
     instanceHost.dataset.attempt = String(attempt);
-    hostRef.current?.appendChild(instanceHost);
+    mount.appendChild(instanceHost);
 
     const destroyInstance = () => {
       if (game) {
@@ -150,7 +153,8 @@ export default function PhaserGame({ studioHudEditorPreview = false } = {}) {
       import("./scenes/BattleScene"),
       import("./scenes/PauseScene")
     ]).then(([phaserModule, sceneModule, pauseModule]) => {
-      if (cancelled || !hostRef.current || !instanceHost.isConnected) return;
+      if (cancelled || !mountRef.current?.isConnected || !instanceHost.isConnected ||
+          instanceHost.parentElement !== mountRef.current) return;
 
       try {
         const { Game, AUTO, Scale } = phaserModule;
@@ -208,6 +212,7 @@ export default function PhaserGame({ studioHudEditorPreview = false } = {}) {
 
   return (
     <div className="phaser-host" ref={hostRef} aria-label={t("Farm Vs Monsters playable battle")}>
+      <div className="phaser-mount" ref={mountRef} aria-hidden="true" />
       {isPortraitPhone && (
         <div className="game-orientation-prompt" role="status" aria-live="polite">
           <span className="game-orientation-icon" aria-hidden="true">↻</span>
