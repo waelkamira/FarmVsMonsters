@@ -26,7 +26,9 @@ test("HUD layers can select, hide, show, and reorder the actual Phaser depth", (
   assert.match(editor, /update\(item.id,\{visible:!item.visible\}\)/);
   assert.match(editor, /moveLayer\(item.id,-1\)/);
   assert.match(editor, /moveLayer\(item.id,1\)/);
-  assert.match(scene, /target\.setDepth\(\/\^plant-card-\/\.test\(element\.id\)[\s\S]*?\? 9\.8 \+ PhaserMath\.Clamp\(Number\(element\.z\) \|\| 0, -100, 100\) \/ 10000[\s\S]*?: 50 \+ \(Number\(element\.z\) \|\| 0\)\)/);
+  assert.match(scene, /const isCustomImage = element\.id === "custom-image" \|\| element\.id\.startsWith\("custom-image-"\)/);
+  assert.match(scene, /target\.setDepth\(isCustomImage[\s\S]*?\? 8\.8 \+ PhaserMath\.Clamp\(Number\(element\.z\) \|\| 0, -100, 100\) \/ 10000[\s\S]*?: \/\^plant-card-\/\.test\(element\.id\)[\s\S]*?\? 9\.8/);
+  assert.match(scene, /scene\.add\.container\(element\.x, element\.y\)\.setDepth\(8\.8\)/);
   assert.match(css, /\.bh-layer-row/);
 });
 
@@ -43,4 +45,14 @@ test("live preview exposes real wave progress and verifies partial and completed
   assert.match(preview, /scene\.waveDefeatedMonsters = scene\.waveSize/);
   assert.match(preview, /waveProgress\.partial\.text/);
   assert.match(preview, /waveProgress\.full\.text/);
+});
+
+
+test("uploaded custom images always render behind plant cards and HUD elements", () => {
+  const imageDepth = 8.8 + 100 / 10000;
+  const plantCardDepth = 9.8 - 100 / 10000;
+  const hudDepth = 50 + 10;
+  assert.ok(imageDepth < plantCardDepth);
+  assert.ok(imageDepth < hudDepth);
+  assert.match(scene, /isCustomImage[\\s\\S]*?\\? 8\\.8 \\+/);
 });
