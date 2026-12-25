@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useLocale } from "../app/LocaleProvider";
 import { detectBrowserVFXQuality, getGameRenderResolution } from "./vfx/core/VFXConfig.mjs";
+import { BATTLE_RETRY_EVENT } from "./battleRetry.mjs";
 
 export default function PhaserGame({ studioHudEditorPreview = false } = {}) {
   const { t, locale } = useLocale();
@@ -90,6 +91,17 @@ export default function PhaserGame({ studioHudEditorPreview = false } = {}) {
         }
       }, 20000);
     };
+    const handleBattleRetry = (event) => {
+      if (cancelled) return;
+      event.preventDefault();
+      if (sceneStartupTimer) {
+        window.clearTimeout(sceneStartupTimer);
+        sceneStartupTimer = null;
+      }
+      setErrorMessage("");
+      setStatus("loading");
+      setAttempt((value) => value + 1);
+    };
     const handleBattleSceneReady = (event) => {
       if (cancelled) return;
       if (sceneStartupTimer) window.clearTimeout(sceneStartupTimer);
@@ -119,6 +131,7 @@ export default function PhaserGame({ studioHudEditorPreview = false } = {}) {
     window.addEventListener("farm-battle-scene-load-progress", handleBattleSceneLoadProgress);
     window.addEventListener("farm-battle-scene-load-error", handleBattleSceneLoadError);
     window.addEventListener("farm-battle-scene-ready", handleBattleSceneReady);
+    window.addEventListener(BATTLE_RETRY_EVENT, handleBattleRetry);
 
     Promise.all([
       import("phaser"),
@@ -175,6 +188,7 @@ export default function PhaserGame({ studioHudEditorPreview = false } = {}) {
       window.removeEventListener("farm-battle-scene-load-progress", handleBattleSceneLoadProgress);
       window.removeEventListener("farm-battle-scene-load-error", handleBattleSceneLoadError);
       window.removeEventListener("farm-battle-scene-ready", handleBattleSceneReady);
+      window.removeEventListener(BATTLE_RETRY_EVENT, handleBattleRetry);
       if (sceneStartupTimer) window.clearTimeout(sceneStartupTimer);
       if (game) {
         game.destroy(true);
