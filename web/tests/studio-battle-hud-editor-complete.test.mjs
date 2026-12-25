@@ -64,3 +64,11 @@ test("custom HUD images can be assigned as the independent wave progress frame",
   assert.match(editor, /waveProgressFrame:e\.target\.checked/);
   assert.match(battle, /element\.waveProgressFrame === true/);
 });
+
+test("the generated wave progress bar is a first-class draggable and resizable HUD element", () => {
+ assert.match(editor,/id:"wave-progress-bar",label:"شريط تقدم الموجات"/);
+ assert.match(editor,/current\.id==="wave-progress-bar"/);
+ assert.match(editor,/waveProgressElement/);
+ assert.match(battle,/element\.id === "wave-progress-bar"/);
+ assert.match(battle,/scene\.waveProgressGraphics\?\.setVisible\(waveProgressElement\?\.visible !== false\)/);
+});
