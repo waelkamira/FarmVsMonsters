@@ -339,3 +339,14 @@ test("Battle HUD test control stays visible above the viewport and reports unava
  assert.match(editorCss,/\.bh-viewport > \.bh-battle-test-toggle\{[^}]*position:absolute;[^}]*z-index:9999/s);
  assert.match(editorCss,/\.bh-live-battle\.bh-live-battle-test-mode\{pointer-events:auto\}/);
 });
+
+test("HUD mouse editing captures the pointer on the canvas and scales drags from its rendered bounds",()=>{
+ assert.match(editor,/const rect=canvas\?\.getBoundingClientRect\(\)/);
+ assert.match(editor,/scale=rect\?\.width\?rect\.width\/W:zoom/);
+ assert.match(editor,/canvas\?\.setPointerCapture\(e\.pointerId\)/);
+ assert.doesNotMatch(editor,/e\.currentTarget\.setPointerCapture/);
+ assert.match(editor,/d\.pointerId!==e\.pointerId/);
+ assert.match(editor,/onPointerMove=\{pointerMove\} onPointerUp=\{pointerUp\} onPointerCancel=\{pointerUp\} onLostPointerCapture=\{pointerUp\}/);
+ assert.match(editor,/mode==="resize"/);
+ assert.match(editor,/update\(d\.id,\{x:Math\.round/);
+});
