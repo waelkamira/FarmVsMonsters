@@ -15,7 +15,7 @@ export function appendExistingCombat(form, asset) {
     energyCost: String(combat.energyCost ?? 60), hp: String(combat.hp ?? 150),
     damage: String(combat.damage ?? 30), cooldownMs: String(combat.cooldownMs ?? 1800),
     range: String(combat.range ?? 180),
-    rangeStage: String(combat.rangeStage ?? 4), energyAmount: String(combat.energyAmount ?? 15),
+    rangeStage: String(combat.rangeStage ?? 8), energyAmount: String(combat.energyAmount ?? 15),
     energyIntervalMs: String(combat.energyIntervalMs ?? 12000),
     projectileSpeed: String(combat.projectileSpeed ?? 280),
     projectileCollisionRadius: String(combat.projectileCollisionRadius ?? 22),
