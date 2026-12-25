@@ -26,6 +26,7 @@ test("public gameplay reads the published HUD snapshot while authenticated Studi
  assert.match(battle,/studioPreview \? "&preview=1" : ""/);
  assert.match(editor,/battle-hud\?stage="\+n\+"&preview=1/);
  assert.match(gridEditor,/battle-hud\?stage=" \+ stage \+ "&preview=1/);
+ assert.match(gridEditor,/const remoteBackground = hudPayload\?\.layout\?\.background/);
 });
 
 test("battle HUD keeps editor saves local and syncs production drafts only through Release Center",()=>{
