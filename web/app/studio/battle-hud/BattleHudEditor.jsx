@@ -83,7 +83,11 @@ export default function BattleHudEditor(){
    return {...item,x:Number(next.x)+(item.x-container.x)*scaleX,y:Number(next.y)+(item.y-container.y)*scaleY,width:Math.max(24,Math.round(item.width*scaleX)),height:Math.max(24,Math.round(item.height*scaleY))};
   })};
  }),[]);
- const removePlantCard=id=>setDoc(d=>({...d,plantCardIds:(d.plantCardIds||d.elements.filter(item=>item.id.startsWith("plant-card-")).map(item=>item.plantId)).filter(plantId=>plantElementId(plantId)!==id),elements:d.elements.filter(item=>item.id!==id)}));
+ const removePlantCard=id=>{
+  const removedPlantId=doc.elements.find(item=>item.id===id)?.plantId;
+  setDoc(d=>({...d,plantCardIds:(d.plantCardIds||d.elements.filter(item=>item.id.startsWith("plant-card-")).map(item=>item.plantId)).filter(plantId=>plantElementId(plantId)!==id),elements:d.elements.filter(item=>item.id!==id)}));
+  if(removedPlantId)setNewPlantId(removedPlantId);
+ };
  const addPlantCard=()=>{
   const existingIds=new Set(doc.elements.filter(item=>item.id.startsWith("plant-card-")).map(item=>String(item.plantId)));
   const plant=availablePlantCards.find(item=>String(item.id)===String(newPlantId)&&!existingIds.has(String(item.id)))||availablePlantCards.find(item=>!existingIds.has(String(item.id)));
