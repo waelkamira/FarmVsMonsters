@@ -6,7 +6,7 @@ const timestamp = (value) => {
   return Number.isFinite(parsed) ? parsed : 0;
 };
 const tombstoneId = (entry) => typeof entry === "string" ? entry : entry?.id;
-const tombstoneTime = (entry) => timestamp(typeof entry === "object" ? entry?.deletedAt : null);
+const tombstoneTime = (entry) => typeof entry === "string" ? Number.POSITIVE_INFINITY : (timestamp(entry?.deletedAt) || Number.POSITIVE_INFINITY);
 
 /**
  * Production receives the exact stage records authored on studio/assets.
