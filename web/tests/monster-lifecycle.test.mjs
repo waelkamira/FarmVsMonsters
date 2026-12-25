@@ -87,7 +87,7 @@ test("legacy monster registry records are migrated to v3 without inherited publi
   const { fileURLToPath } = await import("node:url");
   const registryPath = fileURLToPath(new URL("../game/data/studioAssetRegistry.json", import.meta.url));
   const registry = JSON.parse(await readFile(registryPath, "utf8"));
-  const legacy = registry.assets.find((asset) => asset.id === "monster-1");
+  const legacy = registry.assets.find((asset) => asset.id === "m007");
   assert.equal(legacy.type, "monster");
   assert.equal(legacy.monsterProductionProfile.version, 3);
   assert.equal(legacy.monsterProductionProfile.lifecycle.stage, "ready-to-test");
