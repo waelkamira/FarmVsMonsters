@@ -177,9 +177,9 @@ export default function UnifiedMonsterCombatEditor({ asset, assets = [], onSaved
         <NumberField label="إزاحة التصادم X (%)" value={profile.collision?.offsetXPct} min={-100} max={100}
           onChange={(next) => patchRoot("collision", { ...profile.collision, offsetXPct: next })} disabled={disabled}/>
         <label className="fx-monster-speed-control">سرعة الوحش (1–10)
-          <input type="range" min="1" max="10" step="1" value={profile.movement?.speedLevel ?? 1}
-            disabled={disabled} onChange={(event) => patchMovement("speedLevel", Number(event.target.value))}/>
-          <output>{profile.movement?.speedLevel ?? 1} / 10</output>
+          <input type="range" min="1" max="10" step="0.1" value={profile.movement?.speedLevel ?? 1}
+            disabled={disabled} onChange={(event) => patchMovement("speedLevel", Number(Number(event.target.value).toFixed(1)))}/>
+          <output>{Number(profile.movement?.speedLevel ?? 1).toFixed(1)} / 10</output>
           <span className="fx-monster-speed-scale" aria-hidden="true">{Array.from({ length: 10 }, (_, index) => <span key={index}>{index + 1}</span>)}</span>
           <small className="fx-help">تزيد سرعة المشي والركض ومعدل إطارات حركاتهما معاً. المستوى 1 هو السرعة الطبيعية.</small>
         </label>

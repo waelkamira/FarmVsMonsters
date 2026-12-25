@@ -113,7 +113,11 @@ test("movement speed level is bounded and does not alter authored attack frame t
   assert.equal(validateUnifiedCombatProfile(profile), true);
   profile.movement.speedLevel = 10;
   assert.equal(validateUnifiedCombatProfile(profile), true);
-  for (const invalid of [0, 11, 1.5, "2"]) {
+  for (const valid of [1.3, 7.6, 9.9]) {
+    profile.movement.speedLevel = valid;
+    assert.equal(validateUnifiedCombatProfile(profile), true);
+  }
+  for (const invalid of [0, 10.1, 11, "2"]) {
     assert.throws(() => validateUnifiedCombatProfile(makeProfile([], {
       movement: { ...makeProfile().movement, speedLevel: invalid }
     })), /movement.speedLevel/);

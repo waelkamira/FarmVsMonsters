@@ -2252,6 +2252,12 @@
   color: var(--fx-muted, #718078);
   font-size: 0.78rem;
   font-variant-numeric: tabular-nums;
+  border-top: 1px solid color-mix(in srgb, currentColor 35%, transparent);
+  background-image: repeating-linear-gradient(to right, transparent 0, transparent calc(1.111% - 1px), color-mix(in srgb, currentColor 55%, transparent) calc(1.111% - 1px), color-mix(in srgb, currentColor 55%, transparent) 1.111%);
+  background-repeat: no-repeat;
+  background-size: 100% 5px;
+  background-position: left top;
+  padding-top: 7px;
 }
 .fx-monster-speed-control > small {
   grid-column: 1 / -1;
