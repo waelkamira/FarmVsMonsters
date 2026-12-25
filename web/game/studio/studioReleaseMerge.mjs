@@ -38,12 +38,15 @@ export function mergeStudioReleaseRegistry({ production, studio }) {
     }
   }
 
-  const assets = new Map(production.assets.map((asset) => [asset.id, asset]));
+  const assets = new Map();
   for (const asset of studio.assets) {
     if (!asset || typeof asset.id !== "string" || !asset.id) {
       throw new TypeError("Studio registry contains an asset without a stable ID.");
     }
     assets.set(asset.id, asset);
+  }
+  for (const asset of production.assets) {
+    if (asset && typeof asset.id === "string" && asset.id && !assets.has(asset.id)) assets.set(asset.id, asset);
   }
 
   const tombstones = new Map();
