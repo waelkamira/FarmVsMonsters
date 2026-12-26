@@ -38,6 +38,6 @@ test("occupied plant cells keep their contents while empty cells show contextual
   assert.match(scene, /const occupied = this\.plants\.some\(\(plant\) => plant\.alive && plant\.col === col && plant\.row === row\)/);
   assert.match(scene, /const canPlant = Boolean\([\s\S]*?this\.energy >= config\.cost[\s\S]*?\)/);
   assert.match(scene, /this\.plantingPreview\.fillPoints\(polygon, true\)/);
-  assert.match(scene, /this\.plantingPreview\.lineStyle\(hasSelection \? 3 : 2, stroke, hasSelection \? 0\.92 : 0\.58\)/);
+  assert.match(scene, /this\.plantingPreview\.lineStyle\(hasSelection \? 4 : 2, stroke, hasSelection \? 0\.98 : 0\.58\)/);
   assert.match(scene, /this\.plantingPreviewCell = \{ col, row, occupied, canPlant, hasSelection \}/);
 });
