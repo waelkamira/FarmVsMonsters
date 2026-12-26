@@ -399,7 +399,7 @@ async function applyStudioBattleHudLayout(scene, overrideLayout = null) {
       if (element.id === "custom-image" || element.id.startsWith("custom-image-")) {
         let imageElement = scene[element.id];
         if (!imageElement?.active) {
-          imageElement = scene.add.container(element.x, element.y).setDepth(6.5).setSize(element.width, element.height);
+          imageElement = scene.add.container(element.x, element.y).setDepth(-1).setSize(element.width, element.height);
           scene[element.id] = imageElement;
         }
         const assetSource = typeof element.asset === "string" ? element.asset : "";
@@ -535,7 +535,7 @@ async function applyStudioBattleHudLayout(scene, overrideLayout = null) {
         target.setDepth(isCustomImage
           // Uploaded images are decorative frames/backgrounds: keep them
           // above the battlefield background but behind all functional HUD/gameplay content.
-          ? 6.5 + PhaserMath.Clamp(Number(element.z) || 0, -100, 100) / 10000
+          ? -1
           : /^plant-card-/.test(element.id)
             ? 9.8 + PhaserMath.Clamp(Number(element.z) || 0, -100, 100) / 10000
             : 50 + (Number(element.z) || 0));

@@ -89,7 +89,17 @@ test("HUD elements can be individually locked and unlocked without losing their 
 test("uploaded HUD images are always decorative layers behind functional gameplay content",()=>{
  assert.match(editor,/decorativeLayer:"behind"/);
  assert.match(editor,/lowerThanHud=Math\.min\(0,\.\.\.withWaveProgress\.filter\(other=>other\.id!==item\.id&&!other\.id\.startsWith\("custom-image"\)\)/);
- assert.match(battle,/\? 6\.5 \+ PhaserMath\.Clamp\(Number\(element\.z\) \|\| 0, -100, 100\) \/ 10000/);
+ assert.match(battle,/\? -1\s*:/);
  assert.match(battle,/Uploaded images are decorative frames\/backgrounds/);
- assert.match(battle,/setDepth\(6\.5\)/);
+ assert.match(battle,/setDepth\(-1\)/);
+});
+
+
+test("plant cards have explicit group ownership and survive unavailable stage-roster reads",()=>{
+ assert.match(editor,/parentId:PLANT_CONTAINER_ID,groupId:PLANT_CONTAINER_ID/);
+ assert.match(editor,/childIds:cards\.map\(item=>item\.id\)/);
+ assert.match(editor,/groups:\{\.\.\.\(rawLayout\.groups\|\|\{\}\)/);
+ assert.match(editor,/shouldRestorePlantGroup=stageDataAvailable\|\|savedPlantIds\.length>0/);
+ assert.match(editor,/zIndex:e\.id===PLANT_CONTAINER_ID\?Math\.min\(-1,Number\(e\.z\)\|\|0\):100\+/);
+ assert.match(css,/\.bh-editor-hit-layer>\.bh-plant-cards-container\{pointer-events:none!important/);
 });
