@@ -73,7 +73,7 @@ html.bh-hud-dragging,html.bh-hud-dragging *{cursor:grabbing!important;user-selec
   background:rgba(214,154,54,.075)!important;
   box-shadow:inset 0 0 0 1px rgba(255,255,255,.55),0 0 0 1px rgba(88,58,18,.2)!important;
   color:#80551b!important;
-  z-index:9990!important;
+  z-index:0!important;
 }
 .bh-editor-hit-layer .bh-plant-cards-container::after{
   content:"حاوية بطاقات النباتات";
@@ -148,3 +148,7 @@ html.bh-hud-dragging,html.bh-hud-dragging *{cursor:grabbing!important;user-selec
 }
 .bh-properties fieldset:disabled{opacity:.62;cursor:not-allowed}
 .bh-layer-row button:disabled{opacity:.38;cursor:not-allowed}
+
+/* Group frames are non-blocking parents: child card hit targets always paint and receive input above them. */
+.bh-editor-hit-layer>.bh-plant-cards-container{pointer-events:none!important;}
+.bh-editor-hit-layer>.bh-hit-target:not(.bh-plant-cards-container){z-index:2;}
