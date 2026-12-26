@@ -182,3 +182,5 @@ html.bh-hud-dragging,html.bh-hud-dragging *{cursor:grabbing!important;user-selec
 .bh-layer-group h4{padding:6px 8px;border-inline-start:3px solid #9fca68;border-radius:4px;background:rgba(116,151,81,.12)}
 @media(max-width:1000px){.bh-workspace{grid-template-columns:minmax(0,1fr)}.bh-sidebar{order:2}.bh-stage{order:1}}
 @media(max-width:600px){.bh-stage-top{align-items:flex-start;flex-direction:column}.bh-viewport{justify-content:flex-start}.bh-auto-arrange{width:100%}}
+
+.bh-plant-card-actions .bh-empty-note{grid-column:1/-1;margin-top:2px;text-align:right;line-height:1.8}
