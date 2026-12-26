@@ -189,4 +189,4 @@ html.bh-hud-dragging,html.bh-hud-dragging *{cursor:grabbing!important;user-selec
 .bh-editor-hit-layer>.bh-hit-target.bh-plant-cards-frame{pointer-events:none!important;z-index:0!important;}
 
 /* Keep the plant-group resize affordance above child cards without covering their hit targets. */
-.bh-editor-hit-layer>.bh-plant-group-resize-handle{position:absolute;transform:translate(-50%,-50%);width:19px;height:19px;padding:0;border:2px solid #fff;background:#a5e85b;border-radius:4px;cursor:nwse-resize;touch-action:none;pointer-events:auto!important;z-index:30001;}
+.bh-editor-hit-layer>.bh-plant-group-resize-handle{position:absolute;inset:auto!important;left:var(--bh-group-resize-x);top:var(--bh-group-resize-y);right:auto!important;bottom:auto!important;transform:translate(-50%,-50%);display:block;width:19px;height:19px;min-width:19px;min-height:19px;margin:0;padding:0;border:2px solid #fff;background:#a5e85b;border-radius:4px;cursor:nwse-resize;touch-action:none;pointer-events:auto!important;z-index:30001;}
