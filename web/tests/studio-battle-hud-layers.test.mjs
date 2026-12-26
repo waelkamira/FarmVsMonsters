@@ -52,7 +52,7 @@ test("uploaded custom images render in an isolated Phaser layer below functional
   assert.match(scene, /const hasDecorativeImages = elements\.some/);
   assert.match(scene, /scene\.add\.layer\(\)\.setDepth\(0\.5\)/);
   assert.match(scene, /decorativeLayer\.add\(imageElement\)/);
-  assert.match(scene, /imageElement\.parentContainer !== decorativeLayer/);
+  assert.match(scene, /imageElement\.displayList !== decorativeLayer/);
   assert.match(scene, /Depth is local to studioHudDecorativeLayer/);
   assert.match(scene, /\? \(Number\(element\.z\) \|\| 0\)/);
   assert.match(scene, /setDepth\(44\)/);
