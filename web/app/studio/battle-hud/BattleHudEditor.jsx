@@ -152,7 +152,7 @@ export default function BattleHudEditor(){
    const sourceLayout=layoutPayload?(draftChangedStages.includes(String(n))?(draftLayout||remoteLayout):remoteLayout):(draftLayout||remoteLayout);
    const hasSavedLayout=Boolean(sourceLayout?.elements?.length||sourceLayout?.background);
    const rawLayout=hasSavedLayout?{...initial(),...sourceLayout}:{...initial(),stage:n};
-   const savedPlantIds=Array.isArray(rawLayout.plantCardIds)?rawLayout.plantCardIds:plants.map(plant=>plant.id);
+   const savedPlantIds=Array.isArray(rawLayout.plantCardIds)?rawLayout.plantCardIds:(rawLayout.elements||[]).filter(item=>item.id.startsWith("plant-card-")&&item.plantId).map(item=>item.plantId).length?(rawLayout.elements||[]).filter(item=>item.id.startsWith("plant-card-")&&item.plantId).map(item=>item.plantId):plants.map(plant=>plant.id);
    const cards=buildPlantCardElements(allPlants,rawLayout.elements||[],savedPlantIds);
    const existingContainer=rawLayout.elements?.find(item=>item.id===PLANT_CONTAINER_ID);
    const container=stageDataAvailable?(buildPlantContainerElement(cards,rawLayout.elements||[])||existingContainer):existingContainer;
@@ -173,7 +173,7 @@ export default function BattleHudEditor(){
    const mergedLayoutsRaw=layoutPayload?.layouts&&typeof layoutPayload.layouts==="object"?{...layoutPayload.layouts,...Object.fromEntries(draftChangedStages.filter(key=>draft?.layouts?.[key]).map(key=>[key,draft.layouts[key]]))}:(draft?.layouts||{[String(n)]:layout});
    const mergedLayouts=Object.fromEntries(Object.entries(mergedLayoutsRaw).map(([key,value])=>[key,{...value,elements:(value.elements||[]).filter(item=>item.id!=="plant-tray"&&!isLegacyStandaloneAudio(item.id))}]));setAllLayouts(mergedLayouts);
    if(assetWarning)setNotice(assetWarning);
-   setReady(true);setSelected(plants.length?plantElementId(plants[0].id):"");
+   setReady(true);setSelected((groupCards[0]?.id)||(plants.length?plantElementId(plants[0].id):""));
   }catch(error){
    setStageConfigured(false);setStageAvailabilityKnown(false);
    setNotice(error.message||"تعذر تحميل معاينة المرحلة");setHeadSha(null);setAllLayouts({});
