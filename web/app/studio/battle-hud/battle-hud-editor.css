@@ -184,3 +184,7 @@ html.bh-hud-dragging,html.bh-hud-dragging *{cursor:grabbing!important;user-selec
 @media(max-width:600px){.bh-stage-top{align-items:flex-start;flex-direction:column}.bh-viewport{justify-content:flex-start}.bh-auto-arrange{width:100%}}
 
 .bh-plant-card-actions .bh-empty-note{grid-column:1/-1;margin-top:2px;text-align:right;line-height:1.8}
+
+
+/* The decorative frame is not an interactive surface: leave the unused group area available for dragging. */
+.bh-editor-hit-layer>.bh-hit-target.bh-plant-cards-frame{pointer-events:none!important;z-index:0!important;}
