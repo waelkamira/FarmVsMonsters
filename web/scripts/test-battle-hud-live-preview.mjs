@@ -58,6 +58,12 @@ for (const element of elements) {
   }
 }
 elements.push({
+  id: "custom-button-overlap",
+  label: "Overlapping HUD hit area",
+  x: 560, y: 144, width: 396, height: 144,
+  visible: true, opacity: 1, rotation: 0, z: 1000
+});
+elements.push({
   id: "plant-cards-container",
   type: "group",
   childIds: plantCardIds,
@@ -292,6 +298,20 @@ try {
   const groupBefore = await groupHandle.boundingBox();
   const frameBefore = await frameHandle.boundingBox();
   assert.ok(groupBefore && frameBefore, "the plant group and its decorative frame must have measurable bounds");
+  const groupGapHit = await page.evaluate(({ x, y }) => {
+    const target = document.elementFromPoint(x, y);
+    return { className: target?.className || "", label: target?.getAttribute("aria-label") || "" };
+  }, { x: groupBefore.x + 8, y: groupBefore.y + 32 });
+  assert.match(String(groupGapHit.className), /bh-plant-cards-container/,
+    "the group must receive pointer hits in unused space even when another HUD hit target overlaps it");
+  const pumpkinCenter = await pumpkinHandle.boundingBox();
+  const pumpkinHit = await page.evaluate(({ x, y }) => {
+    const target = document.elementFromPoint(x, y);
+    return { className: target?.className || "", plantId: target?.getAttribute("data-plant-id") || "" };
+  }, { x: pumpkinCenter.x + pumpkinCenter.width / 2, y: pumpkinCenter.y + pumpkinCenter.height / 2 });
+  assert.match(String(pumpkinHit.className), /bh-plant-card-hit-target/,
+    "the individual plant card must receive pointer hits above the overlapping group and HUD hit targets");
+  assert.equal(pumpkinHit.plantId, "p009");
   assert.ok(Math.abs(groupBefore.x - frameBefore.x) < 1 &&
     Math.abs(groupBefore.y - frameBefore.y) < 1 &&
     Math.abs(groupBefore.width - frameBefore.width) < 1 &&
