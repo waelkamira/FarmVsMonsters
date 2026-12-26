@@ -103,7 +103,7 @@ test("plant cards have explicit group ownership and survive unavailable stage-ro
  assert.match(editor,/groups:\{\.\.\.\(rawLayout\.groups\|\|\{\}\)/);
  assert.match(editor,/shouldRestorePlantGroup=stageDataAvailable\|\|savedPlantIds\.length>0/);
  assert.match(editor,/zIndex:e\.id===PLANT_CONTAINER_ID\?Math\.min\(-1,Number\(e\.z\)\|\|0\):100\+/);
- assert.match(css,/\.bh-editor-hit-layer>\.bh-plant-cards-container\{pointer-events:none!important/);
+ assert.match(css,/\.bh-editor-hit-layer>\.bh-plant-cards-container\{pointer-events:auto!important;z-index:1!important;touch-action:none;/);
 });
 
 test("Battle HUD editor can arrange top indicators, wave progress and plant cards without overwriting unmarked artwork",()=>{
