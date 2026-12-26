@@ -102,8 +102,8 @@ test("plant cards have explicit group ownership and survive unavailable stage-ro
  assert.match(editor,/childIds:cards\.map\(item=>item\.id\)/);
  assert.match(editor,/groups:\{\.\.\.\(rawLayout\.groups\|\|\{\}\)/);
  assert.match(editor,/shouldRestorePlantGroup=stageDataAvailable\|\|savedPlantIds\.length>0/);
- assert.match(editor,/zIndex:e\.id===PLANT_CONTAINER_ID\?Math\.min\(-1,Number\(e\.z\)\|\|0\):100\+/);
- assert.match(css,/\.bh-editor-hit-layer>\.bh-plant-cards-container\{pointer-events:auto!important;z-index:1!important;touch-action:none;/);
+ assert.match(editor,/zIndex:e\.id===PLANT_CONTAINER_ID\?10000:e\.plantCardsFrame===true\?0:e\.id\.startsWith\("plant-card-"\)\?20000:10\+/);
+ assert.match(css,/\.bh-editor-hit-layer>\.bh-plant-cards-container\{pointer-events:auto!important;touch-action:none;/);
 });
 
 test("Battle HUD editor can arrange top indicators, wave progress and plant cards without overwriting unmarked artwork",()=>{
@@ -134,8 +134,8 @@ test("the assigned plant-card frame follows its container when the group moves o
 });
 
 test("plant container can be dragged and resized without intercepting its child plant cards",()=>{
- assert.match(css,/\.bh-editor-hit-layer>\.bh-plant-cards-container\{pointer-events:auto!important;z-index:1!important;touch-action:none;/);
- assert.match(css,/\.bh-editor-hit-layer>\.bh-hit-target:not\(\.bh-plant-cards-container\)\{pointer-events:auto!important;z-index:2!important;\}/);
+ assert.match(css,/\.bh-editor-hit-layer>\.bh-plant-cards-container\{pointer-events:auto!important;touch-action:none;/);
+ assert.match(css,/\.bh-editor-hit-layer>\.bh-plant-card-hit-target\{pointer-events:auto!important;\}/);
  assert.match(editor,/onPointerDown=\{ev=>pointerDown\(ev,e\)\}/);
  assert.match(editor,/onPointerDown=\{ev=>pointerDown\(ev,e,"resize"\)\}/);
  assert.match(editor,/if\(d\.id===PLANT_CONTAINER_ID\)updatePlantContainer\(patch\);else update\(d\.id,patch\)/);
@@ -149,4 +149,14 @@ test("decorative plant-card frame does not block group dragging and follows grou
  assert.match(editor,/e\.plantCardsFrame===true\?" bh-plant-cards-frame"/);
  assert.match(css, /\.bh-editor-hit-layer>\.bh-hit-target\.bh-plant-cards-frame\{pointer-events:none!important;z-index:0!important;\}/);
  assert.match(editor,/if\(expanded\)elements=elements\.map\(item=>item\.id===PLANT_CONTAINER_ID\?expanded:item\.plantCardsFrame===true\?\{...item,x:Number\(expanded\.x\),y:Number\(expanded\.y\),width:Math\.max\(80,Number\(expanded\.width\)\|\|80\),height:Math\.max\(80,Number\(expanded\.height\)\|\|80\),rotation:Number\(expanded\.rotation\)\|\|0\}:item\)/);
+});
+
+test("plant group and individual card handles stay above overlapping HUD hit areas",()=>{
+ assert.match(editor,/e\.id\.startsWith\("plant-card-"\)\?" bh-plant-card-hit-target"/);
+ assert.match(css,/\.bh-editor-hit-layer>\.bh-plant-cards-container\{pointer-events:auto!important;touch-action:none;/);
+ assert.match(css,/\.bh-editor-hit-layer>\.bh-plant-card-hit-target\{pointer-events:auto!important;\}/);
+ assert.match(editor,/تحديد حاوية بطاقات النباتات/);
+ assert.match(editor,/فتح قفل بطاقات النباتات/);
+ assert.match(editor,/const returnToHudEditor=\(\)=>/);
+ assert.match(editor,/if\(battleTestMode\)\{setBattleTestMode\(false\)/);
 });

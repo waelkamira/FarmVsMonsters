@@ -43,7 +43,8 @@ for (let index = 0; index < stagePlants.length; index += 1) {
     y: 144,
     width: 84,
     height: 108,
-    visible: true,
+    visible: false,
+    locked: true,
     opacity: 1,
     rotation: 0,
     z: 10,
@@ -58,12 +59,18 @@ for (const element of elements) {
   }
 }
 elements.push({
+  id: "custom-button-overlap",
+  label: "Overlapping HUD hit area",
+  x: 560, y: 144, width: 396, height: 144,
+  visible: true, opacity: 1, rotation: 0, z: 1000
+});
+elements.push({
   id: "plant-cards-container",
   type: "group",
   childIds: plantCardIds,
   label: "حاوية بطاقات النباتات",
   x: 560, y: 144, width: 396, height: 144,
-  visible: true, opacity: 1, rotation: 0, z: 8
+  visible: false, locked: true, opacity: 1, rotation: 0, z: 8
 }, {
   id: "custom-image-plant-cards-frame",
   type: "custom-image",
@@ -239,7 +246,21 @@ try {
   await page.goto("http://127.0.0.1:3000/studio/battle-hud", { waitUntil: "domcontentloaded" });
   await page.locator(".bh-live-battle").waitFor({ state: "visible", timeout: 30000 });
   const pumpkinHandle = page.locator('.bh-object[data-plant-id="p009"]');
+  await page.getByRole("button", { name: "معاينة بدون علامات التحرير" }).click();
+  await page.getByRole("button", { name: "تحديد حاوية بطاقات النباتات" }).click();
+  assert.match(await page.locator(".bh-properties h3").textContent(), /حاوية بطاقات النباتات/,
+    "the toolbar must select the group even when its saved hit target is hidden");
+  await page.getByRole("button", { name: "إظهار وفتح قفل بطاقات النباتات" }).click();
   await pumpkinHandle.waitFor({ state: "visible", timeout: 60000 });
+  assert.doesNotMatch(await pumpkinHandle.getAttribute("class"), /locked/,
+    "the explicit recovery action must unlock saved plant cards");
+  const hitTargetPriorities = await page.evaluate(() => ({
+    group: getComputedStyle(document.querySelector(".bh-plant-cards-container")).zIndex,
+    card: getComputedStyle(document.querySelector('.bh-object[data-plant-id="p009"]')).zIndex,
+    overlappingHud: getComputedStyle(document.querySelector('[aria-label="Overlapping HUD hit area"]')).zIndex
+  }));
+  assert.deepEqual(hitTargetPriorities, { group: "10000", card: "20000", overlappingHud: "1010" },
+    "the plant group and cards must be above the overlapping HUD hit target in the editor stacking context");
   assert.equal(await page.locator(".bh-binding-warning").count(), 0, "all default Stage 1 HUD elements must bind to real Phaser objects");
   // The HUD has no per-element image uploader; the live values remain directly inspectable.
   const energyHandle = page.locator('.bh-object[aria-label="الطاقة"]');
@@ -292,6 +313,20 @@ try {
   const groupBefore = await groupHandle.boundingBox();
   const frameBefore = await frameHandle.boundingBox();
   assert.ok(groupBefore && frameBefore, "the plant group and its decorative frame must have measurable bounds");
+  const groupGapHit = await page.evaluate(({ x, y }) => {
+    const target = document.elementFromPoint(x, y);
+    return { className: target?.className || "", label: target?.getAttribute("aria-label") || "" };
+  }, { x: groupBefore.x + 8, y: groupBefore.y + 32 });
+  assert.match(String(groupGapHit.className), /bh-plant-cards-container/,
+    "the group must receive pointer hits in unused space even when another HUD hit target overlaps it");
+  const pumpkinCenter = await pumpkinHandle.boundingBox();
+  const pumpkinHit = await page.evaluate(({ x, y }) => {
+    const target = document.elementFromPoint(x, y);
+    return { className: target?.className || "", plantId: target?.getAttribute("data-plant-id") || "" };
+  }, { x: pumpkinCenter.x + pumpkinCenter.width / 2, y: pumpkinCenter.y + pumpkinCenter.height / 2 });
+  assert.match(String(pumpkinHit.className), /bh-plant-card-hit-target/,
+    "the individual plant card must receive pointer hits above the overlapping group and HUD hit targets");
+  assert.equal(pumpkinHit.plantId, "p009");
   assert.ok(Math.abs(groupBefore.x - frameBefore.x) < 1 &&
     Math.abs(groupBefore.y - frameBefore.y) < 1 &&
     Math.abs(groupBefore.width - frameBefore.width) < 1 &&
