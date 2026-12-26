@@ -288,6 +288,8 @@ try {
   const resizeBounds = await resizeHandle.boundingBox();
   assert.ok(resizeBounds, "selected live plant card must expose its resize handle");
   const beforeResize = await pumpkinHandle.boundingBox();
+  const liveBeforeCardResize = await pumpkinHandle.evaluate(node => ({ width: Number(node.dataset.liveWidth), height: Number(node.dataset.liveHeight) }));
+  assert.ok(liveBeforeCardResize.width > 0 && liveBeforeCardResize.height > 0, "the editor must expose measured bounds from the real Phaser plant card");
   await page.mouse.move(resizeBounds.x + resizeBounds.width / 2, resizeBounds.y + resizeBounds.height / 2);
   await page.mouse.down();
   await page.mouse.move(resizeBounds.x + resizeBounds.width / 2 + 26, resizeBounds.y + resizeBounds.height / 2 + 18, { steps: 5 });
@@ -300,7 +302,14 @@ try {
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.waitForTimeout(100);
   const afterResize = await pumpkinHandle.boundingBox();
-  assert.ok(afterResize.width > beforeResize.width + 18 && afterResize.height > beforeResize.height + 10, "resize must update the real Phaser card bounds");
+  assert.ok(afterResize.width > beforeResize.width + 18 && afterResize.height > beforeResize.height + 10, "resize must update the editor hit target bounds");
+  await page.waitForFunction(({ width, height }) => {
+    const node = document.querySelector('.bh-object[data-plant-id="p009"]');
+    return Number(node?.dataset.liveWidth) > width + 1 && Number(node?.dataset.liveHeight) > height + 1;
+  }, liveBeforeCardResize, { timeout: 10000 });
+  const liveAfterCardResize = await pumpkinHandle.evaluate(node => ({ width: Number(node.dataset.liveWidth), height: Number(node.dataset.liveHeight) }));
+  assert.ok(liveAfterCardResize.width > liveBeforeCardResize.width && liveAfterCardResize.height > liveBeforeCardResize.height,
+    "individual resize must change the actual Phaser card dimensions, not only the transparent editor handle");
   assert.equal(await pumpkinHandle.getAttribute("data-plant-texture"), "studio-plant-testing-p009", "resizing must preserve the real plant texture");
   // Exercise the real plant-card group with a same-bounds decorative frame.
   // The frame must not intercept pointer input in the unused container area.
@@ -313,6 +322,9 @@ try {
   const groupBefore = await groupHandle.boundingBox();
   const frameBefore = await frameHandle.boundingBox();
   assert.ok(groupBefore && frameBefore, "the plant group and its decorative frame must have measurable bounds");
+  const liveFrameBefore = await frameHandle.evaluate(node => ({ x: Number(node.dataset.liveX), y: Number(node.dataset.liveY), width: Number(node.dataset.liveWidth), height: Number(node.dataset.liveHeight) }));
+  assert.ok(Object.values(liveFrameBefore).every(Number.isFinite) && liveFrameBefore.width > 0 && liveFrameBefore.height > 0,
+    "the assigned decorative frame must expose its actual Phaser bounds before the group transform");
   const groupGapHit = await page.evaluate(({ x, y }) => {
     const target = document.elementFromPoint(x, y);
     return { className: target?.className || "", label: target?.getAttribute("aria-label") || "" };
@@ -334,6 +346,10 @@ try {
   "the decorative frame must remain aligned after an individual card is moved/resized");
   const cardsBeforeGroupMove = await page.locator(".bh-object[data-plant-id]").evaluateAll((nodes) =>
     nodes.map((node) => ({ id: node.dataset.plantId, box: node.getBoundingClientRect().toJSON() })));
+  const liveCardsBeforeGroupMove = await page.locator(".bh-object[data-plant-id]").evaluateAll(nodes =>
+    nodes.map(node => ({ id: node.dataset.plantId, x: Number(node.dataset.liveX), y: Number(node.dataset.liveY) })));
+  assert.ok(liveCardsBeforeGroupMove.every(card => Number.isFinite(card.x) && Number.isFinite(card.y)),
+    "every child must expose its actual Phaser position before group movement");
   await page.mouse.move(groupBefore.x + 8, groupBefore.y + 32);
   await page.mouse.down();
   await page.mouse.move(groupBefore.x + 36, groupBefore.y + 50, { steps: 5 });
@@ -345,6 +361,20 @@ try {
       return box.x > before[index].box.x + 20 && box.y > before[index].box.y + 10;
     });
   }, cardsBeforeGroupMove, { timeout: 10000 });
+  await page.waitForFunction((before) => {
+    const cards = [...document.querySelectorAll(".bh-object[data-plant-id]")];
+    return cards.length === before.length && cards.every((node, index) =>
+      Math.abs(Number(node.dataset.liveX) - before[index].x - 40) < 2 &&
+      Math.abs(Number(node.dataset.liveY) - before[index].y - 26) < 2);
+  }, liveCardsBeforeGroupMove, { timeout: 10000 });
+  const liveCardsAfterGroupMove = await page.locator(".bh-object[data-plant-id]").evaluateAll(nodes =>
+    nodes.map(node => ({ id: node.dataset.plantId, x: Number(node.dataset.liveX), y: Number(node.dataset.liveY) })));
+  for (let index = 0; index < liveCardsBeforeGroupMove.length; index += 1) {
+    assert.ok(Math.abs(liveCardsAfterGroupMove[index].x - liveCardsBeforeGroupMove[index].x - 40) < 2,
+      "group movement must translate every real Phaser child by the same world-space X offset");
+    assert.ok(Math.abs(liveCardsAfterGroupMove[index].y - liveCardsBeforeGroupMove[index].y - 26) < 2,
+      "group movement must translate every real Phaser child by the same world-space Y offset");
+  }
   const cardsAfterGroupMove = await page.locator(".bh-object[data-plant-id]").evaluateAll((nodes) =>
     nodes.map((node) => ({ id: node.dataset.plantId, box: node.getBoundingClientRect().toJSON() })));
   for (let index = 0; index < cardsBeforeGroupMove.length; index += 1) {
@@ -359,6 +389,15 @@ try {
     Math.abs(groupAfterMove.x - frameAfterMove.x) < 1 &&
     Math.abs(groupAfterMove.y - frameAfterMove.y) < 1,
   "the decorative frame must move with the group");
+  await page.waitForFunction(({ x, y }) => {
+    const frame = document.querySelector(".bh-plant-cards-frame");
+    return Math.abs(Number(frame?.dataset.liveX) - x - 40) < 2 &&
+      Math.abs(Number(frame?.dataset.liveY) - y - 26) < 2;
+  }, liveFrameBefore, { timeout: 10000 });
+  const liveFrameAfterMove = await frameHandle.evaluate(node => ({ x: Number(node.dataset.liveX), y: Number(node.dataset.liveY) }));
+  assert.ok(Math.abs(liveFrameAfterMove.x - liveFrameBefore.x - 40) < 2 &&
+    Math.abs(liveFrameAfterMove.y - liveFrameBefore.y - 26) < 2,
+  "the actual Phaser decorative frame must receive the same group translation as the plant cards");
   const groupResizeHandle = page.locator(".bh-plant-group-resize-handle");
   const groupResizeBounds = await groupResizeHandle.boundingBox();
   assert.ok(groupResizeBounds, "the selected plant group must expose its resize handle");
@@ -370,6 +409,10 @@ try {
   assert.equal(resizeHitTarget, true, "the group resize handle must be the topmost pointer target above plant cards");
   const cardsBeforeGroupResize = await page.locator(".bh-object[data-plant-id]").evaluateAll((nodes) =>
     nodes.map((node) => ({ id: node.dataset.plantId, box: node.getBoundingClientRect().toJSON() })));
+  const liveCardsBeforeGroupResize = await page.locator(".bh-object[data-plant-id]").evaluateAll(nodes =>
+    nodes.map(node => ({ id: node.dataset.plantId, width: Number(node.dataset.liveWidth), height: Number(node.dataset.liveHeight) })));
+  assert.ok(liveCardsBeforeGroupResize.every(card => card.width > 0 && card.height > 0),
+    "every child must expose actual Phaser dimensions before group resize");
   await page.mouse.move(groupResizeBounds.x + groupResizeBounds.width / 2, groupResizeBounds.y + groupResizeBounds.height / 2);
   await page.mouse.down();
   await page.mouse.move(groupResizeBounds.x + groupResizeBounds.width / 2 + 28, groupResizeBounds.y + groupResizeBounds.height / 2 + 20, { steps: 5 });
@@ -381,6 +424,24 @@ try {
       return box.width > before[index].box.width + 3 && box.height > before[index].box.height + 6;
     });
   }, cardsBeforeGroupResize, { timeout: 10000 });
+  await page.waitForFunction((before) => {
+    const cards = [...document.querySelectorAll(".bh-object[data-plant-id]")];
+    return cards.length === before.length && cards.every((node, index) =>
+      Number(node.dataset.liveWidth) > before[index].width + 1 &&
+      Number(node.dataset.liveHeight) > before[index].height + 1);
+  }, liveCardsBeforeGroupResize, { timeout: 10000 });
+  const liveCardsAfterGroupResize = await page.locator(".bh-object[data-plant-id]").evaluateAll(nodes =>
+    nodes.map(node => ({ id: node.dataset.plantId, width: Number(node.dataset.liveWidth), height: Number(node.dataset.liveHeight) })));
+  const editorCardsAfterGroupResize = await page.locator(".bh-object[data-plant-id]").evaluateAll(nodes =>
+    nodes.map(node => ({ id: node.dataset.plantId, width: node.getBoundingClientRect().width, height: node.getBoundingClientRect().height })));
+  for (let index = 0; index < liveCardsBeforeGroupResize.length; index += 1) {
+    const liveScaleX = liveCardsAfterGroupResize[index].width / liveCardsBeforeGroupResize[index].width;
+    const liveScaleY = liveCardsAfterGroupResize[index].height / liveCardsBeforeGroupResize[index].height;
+    const editorScaleX = editorCardsAfterGroupResize[index].width / cardsBeforeGroupResize[index].box.width;
+    const editorScaleY = editorCardsAfterGroupResize[index].height / cardsBeforeGroupResize[index].box.height;
+    assert.ok(Math.abs(liveScaleX - editorScaleX) < 0.08 && Math.abs(liveScaleY - editorScaleY) < 0.08,
+      "group resize must scale actual Phaser child geometry by the same ratios as the Studio group, for " + liveCardsBeforeGroupResize[index].id);
+  }
   const groupAfterResize = await groupHandle.boundingBox();
   const frameAfterResize = await frameHandle.boundingBox();
   assert.ok(groupAfterResize && frameAfterResize &&
@@ -388,7 +449,18 @@ try {
     Math.abs(groupAfterResize.y - frameAfterResize.y) < 1 &&
     Math.abs(groupAfterResize.width - frameAfterResize.width) < 1 &&
     Math.abs(groupAfterResize.height - frameAfterResize.height) < 1,
-  "the decorative frame must stay aligned when the whole group is resized");
+  "the editor decorative frame must stay aligned when the whole group is resized");
+  await page.waitForFunction(({ width, height }) => {
+    const frame = document.querySelector(".bh-plant-cards-frame");
+    return Number(frame?.dataset.liveWidth) > width + 1 && Number(frame?.dataset.liveHeight) > height + 1;
+  }, liveFrameBefore, { timeout: 10000 });
+  const liveFrameAfterResize = await frameHandle.evaluate(node => ({ width: Number(node.dataset.liveWidth), height: Number(node.dataset.liveHeight) }));
+  const liveFrameScaleX = liveFrameAfterResize.width / liveFrameBefore.width;
+  const liveFrameScaleY = liveFrameAfterResize.height / liveFrameBefore.height;
+  const editorFrameScaleX = frameAfterResize.width / frameBefore.width;
+  const editorFrameScaleY = frameAfterResize.height / frameBefore.height;
+  assert.ok(Math.abs(liveFrameScaleX - editorFrameScaleX) < 0.08 && Math.abs(liveFrameScaleY - editorFrameScaleY) < 0.08,
+    "the actual Phaser decorative frame must scale with the complete plant group");
   const afterGroupResize = await pumpkinHandle.boundingBox();
   assert.ok(afterGroupResize, "the plant card must remain measurable after the group transform");
 

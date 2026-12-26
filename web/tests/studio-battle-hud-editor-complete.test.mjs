@@ -7,6 +7,7 @@ const css=read("../app/studio/battle-hud/battle-hud-editor.css");
 const api=read("../app/api/studio/battle-hud/route.js");
 const battle=read("../game/scenes/BattleScene.js");
 const sync=read("../scripts/sync-studio-source-assets.mjs");
+const livePreview=read("../scripts/test-battle-hud-live-preview.mjs");
 test("HUD editor supports direct drag, resize, custom buttons and actions",()=>{
  assert.match(editor,/pointerDown\(ev,e,"resize"\)/);
  assert.match(editor,/mode==="resize"/);
@@ -159,4 +160,18 @@ test("plant group and individual card handles stay above overlapping HUD hit are
  assert.match(editor,/فتح قفل بطاقات النباتات/);
  assert.match(editor,/const returnToHudEditor=\(\)=>/);
  assert.match(editor,/if\(battleTestMode\)\{setBattleTestMode\(false\)/);
+});
+
+
+test("plant group transforms are verified against measured Phaser geometry, not only editor hit targets",()=>{
+ assert.match(editor,/data-live-x=\{boundElementById\.get\(e\.id\)\?\.x\?\?undefined\}/);
+ assert.match(editor,/data-live-y=\{boundElementById\.get\(e\.id\)\?\.y\?\?undefined\}/);
+ assert.match(editor,/data-live-width=\{boundElementById\.get\(e\.id\)\?\.width\?\?undefined\}/);
+ assert.match(editor,/data-live-height=\{boundElementById\.get\(e\.id\)\?\.height\?\?undefined\}/);
+ assert.match(livePreview,/actual Phaser position before group movement/);
+ assert.match(livePreview,/same world-space X offset/);
+ assert.match(livePreview,/actual Phaser dimensions before group resize/);
+ assert.match(livePreview,/same ratios as the Studio group/);
+ assert.match(livePreview,/actual Phaser decorative frame must receive the same group translation/);
+ assert.match(livePreview,/actual Phaser decorative frame must scale with the complete plant group/);
 });

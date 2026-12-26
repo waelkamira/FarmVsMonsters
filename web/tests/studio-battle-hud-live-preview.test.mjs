@@ -298,7 +298,8 @@ test("browser integration drags and resizes the real Studio-bound Phaser plant c
   assert.match(livePreviewScript, /bh-object\[data-plant-id="p009"\]/);
   assert.match(livePreviewScript, /page\.mouse\.move\(beforeMove\.x/);
   assert.match(livePreviewScript, /\.bh-resize-handle/);
-  assert.match(livePreviewScript, /resize must update the real Phaser card bounds/);
+  assert.match(livePreviewScript, /resize must update the editor hit target bounds/);
+  assert.match(livePreviewScript, /individual resize must change the actual Phaser card dimensions/);
   assert.match(livePreviewScript, /studio-plant-testing-p009/);
 });
 
