@@ -254,6 +254,13 @@ try {
   await pumpkinHandle.waitFor({ state: "visible", timeout: 60000 });
   assert.doesNotMatch(await pumpkinHandle.getAttribute("class"), /locked/,
     "the explicit recovery action must unlock saved plant cards");
+  const hitTargetPriorities = await page.evaluate(() => ({
+    group: getComputedStyle(document.querySelector(".bh-plant-cards-container")).zIndex,
+    card: getComputedStyle(document.querySelector('.bh-object[data-plant-id="p009"]')).zIndex,
+    overlappingHud: getComputedStyle(document.querySelector('[aria-label="Overlapping HUD hit area"]')).zIndex
+  }));
+  assert.deepEqual(hitTargetPriorities, { group: "10000", card: "20000", overlappingHud: "1010" },
+    "the plant group and cards must be above the overlapping HUD hit target in the editor stacking context");
   assert.equal(await page.locator(".bh-binding-warning").count(), 0, "all default Stage 1 HUD elements must bind to real Phaser objects");
   // The HUD has no per-element image uploader; the live values remain directly inspectable.
   const energyHandle = page.locator('.bh-object[aria-label="الطاقة"]');
