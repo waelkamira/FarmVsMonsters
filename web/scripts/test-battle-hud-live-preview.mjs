@@ -348,6 +348,8 @@ try {
     Math.abs(groupAfterResize.width - frameAfterResize.width) < 1 &&
     Math.abs(groupAfterResize.height - frameAfterResize.height) < 1,
   "the decorative frame must stay aligned when the whole group is resized");
+  const afterGroupResize = await pumpkinHandle.boundingBox();
+  assert.ok(afterGroupResize, "the plant card must remain measurable after the group transform");
 
   const editorCardStates = await page.locator(".bh-object[data-plant-id]").evaluateAll((nodes) => nodes.map((node) => ({
     id: node.dataset.plantId,
@@ -489,13 +491,13 @@ try {
       Math.abs(bounds.y - y) < 3 &&
       Math.abs(bounds.width - width) < 3 &&
       Math.abs(bounds.height - height) < 3;
-  }, afterResize, { timeout: 30000 });
+  }, afterGroupResize, { timeout: 30000 });
   const persistedBounds = await persistedPumpkin.boundingBox();
   assert.ok(persistedBounds, "saved Pumpkin card must be restored in the editor after reload");
-  assert.ok(Math.abs(persistedBounds.x - afterResize.x) < 3, "saved Pumpkin X position must survive a full editor reload");
-  assert.ok(Math.abs(persistedBounds.y - afterResize.y) < 3, "saved Pumpkin Y position must survive a full editor reload");
-  assert.ok(Math.abs(persistedBounds.width - afterResize.width) < 3, "saved Pumpkin width must survive a full editor reload");
-  assert.ok(Math.abs(persistedBounds.height - afterResize.height) < 3, "saved Pumpkin height must survive a full editor reload");
+  assert.ok(Math.abs(persistedBounds.x - afterGroupResize.x) < 3, "saved Pumpkin X position must survive a full editor reload");
+  assert.ok(Math.abs(persistedBounds.y - afterGroupResize.y) < 3, "saved Pumpkin Y position must survive a full editor reload");
+  assert.ok(Math.abs(persistedBounds.width - afterGroupResize.width) < 3, "saved Pumpkin width must survive a full editor reload");
+  assert.ok(Math.abs(persistedBounds.height - afterGroupResize.height) < 3, "saved Pumpkin height must survive a full editor reload");
 
   // Switching stages must reload the actual Phaser scene for the selected stage.
   await page.locator(".bh-toolbar select").selectOption("2");
