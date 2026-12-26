@@ -299,9 +299,9 @@ try {
   "the decorative frame must remain aligned after an individual card is moved/resized");
   const cardsBeforeGroupMove = await page.locator(".bh-object[data-plant-id]").evaluateAll((nodes) =>
     nodes.map((node) => ({ id: node.dataset.plantId, box: node.getBoundingClientRect().toJSON() })));
-  await page.mouse.move(groupBefore.x + 8, groupBefore.y + 8);
+  await page.mouse.move(groupBefore.x + 8, groupBefore.y + 32);
   await page.mouse.down();
-  await page.mouse.move(groupBefore.x + 36, groupBefore.y + 26, { steps: 5 });
+  await page.mouse.move(groupBefore.x + 36, groupBefore.y + 50, { steps: 5 });
   await page.mouse.up();
   await page.waitForFunction((before) => {
     const cards = [...document.querySelectorAll(".bh-object[data-plant-id]")];
