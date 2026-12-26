@@ -376,11 +376,11 @@ async function applyStudioBattleHudLayout(scene, overrideLayout = null) {
     }
     const boundElements = [];
     const missingElements = [];
-    // Uploaded artwork uses an isolated Phaser depth-sorting context.
-    // Saved z values can reorder decorations but cannot lift them above functional HUD.
+    // Uploaded images are painted directly above the battlefield background.
+    // This dedicated layer stays below every functional HUD/gameplay object.
     const hasDecorativeImages = elements.some(element => element.id === "custom-image" || element.id.startsWith("custom-image-"));
     const decorativeLayer = hasDecorativeImages
-      ? (scene.studioHudDecorativeLayer?.active ? scene.studioHudDecorativeLayer : scene.add.layer().setDepth(0.5))
+      ? (scene.studioHudDecorativeLayer?.active ? scene.studioHudDecorativeLayer.setDepth(-4.9) : scene.add.layer().setDepth(-4.9))
       : scene.studioHudDecorativeLayer;
     if (hasDecorativeImages) scene.studioHudDecorativeLayer = decorativeLayer;
     const invoke = {
@@ -560,10 +560,9 @@ async function applyStudioBattleHudLayout(scene, overrideLayout = null) {
         target.setRotation((Number(element.rotation) || 0) * Math.PI / 180);
         const isCustomImage = element.id === "custom-image" || element.id.startsWith("custom-image-");
         target.setDepth(isCustomImage
-          // Uploaded images are decorative frames/backgrounds: keep them
-          // above the battlefield background but behind all functional HUD/gameplay content.
-          // Depth is local to studioHudDecorativeLayer; it cannot escape the isolated stack.
-          ? (Number(element.z) || 0)
+          // Per-image ordering is local to the background-art layer only.
+          // Uploaded art cannot cover any real gameplay or HUD element.
+          ? 0
           : /^plant-card-/.test(element.id)
             ? 9.8 + PhaserMath.Clamp(Number(element.z) || 0, -100, 100) / 10000
             : 50 + (Number(element.z) || 0));
