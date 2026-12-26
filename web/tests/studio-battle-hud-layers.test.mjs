@@ -15,9 +15,12 @@ test("HUD editor groups live elements and custom uploaded image layers",()=>{
   assert.match(editor,/بطاقات النباتات/);
   assert.match(editor,/مؤشرات الحالة والموجة/);
   assert.match(editor,/الأزرار والتحكم/);
+  assert.match(editor,/الصور الزخرفية · خلف عناصر اللعب/);
+  assert.match(editor,/const group=layerGroupFor\(target\)/);
+  assert.match(editor,/key==="z"/);
   assert.match(editor,/custom-image-/);
   assert.match(editor,/const lowerThanHud=Math\.min\(0,\.\.\.doc\.elements\.map\(other=>Number\(other\.z\)\|\|0\)\)-10/);
-  assert.match(editor,/Number\(item\.z\)===30/);
+  assert.match(editor,/sort\(\(a,b\)=>\(Number\(b\.z\)\|\|0\)-\(Number\(a\.z\)\|\|0\)\)/);
   assert.match(editor,/z:lowerThanHud/);
   assert.match(editor,/bh-layer-row/);
 });
@@ -27,8 +30,8 @@ test("HUD layers can select, hide, show, and reorder the actual Phaser depth", (
   assert.match(editor, /moveLayer\(item.id,-1\)/);
   assert.match(editor, /moveLayer\(item.id,1\)/);
   assert.match(scene, /const isCustomImage = element\.id === "custom-image" \|\| element\.id\.startsWith\("custom-image-"\)/);
-  assert.match(scene, /target\.setDepth\(isCustomImage[\s\S]*?\? 8\.8 \+ PhaserMath\.Clamp\(Number\(element\.z\) \|\| 0, -100, 100\) \/ 10000[\s\S]*?: \/\^plant-card-\/\.test\(element\.id\)[\s\S]*?\? 9\.8/);
-  assert.match(scene, /scene\.add\.container\(element\.x, element\.y\)\.setDepth\(8\.8\)/);
+  assert.match(scene, /target\.setDepth\(isCustomImage[\s\S]*?\? \(Number\(element\.z\) \|\| 0\)[\s\S]*?: \/\^plant-card-\/\.test\(element\.id\)[\s\S]*?\? 9\.8/);
+  assert.match(scene, /scene\.add\.layer\(\)\.setDepth\(0\.5\)/);
   assert.match(css, /\.bh-layer-row/);
 });
 
@@ -48,11 +51,16 @@ test("live preview exposes real wave progress and verifies partial and completed
 });
 
 
-test("uploaded custom images always render behind plant cards and HUD elements", () => {
-  const imageDepth = 8.8 + 100 / 10000;
-  const plantCardDepth = 9.8 - 100 / 10000;
-  const hudDepth = 50 + 10;
-  assert.ok(imageDepth < plantCardDepth);
-  assert.ok(imageDepth < hudDepth);
-  assert.match(scene, /isCustomImage[\s\S]*?\? 8\.8 \+/);
+test("uploaded custom images render in an isolated Phaser layer below functional HUD", () => {
+  assert.match(scene, /const hasDecorativeImages = elements\.some/);
+  assert.match(scene, /scene\.add\.layer\(\)\.setDepth\(0\.5\)/);
+  assert.match(scene, /decorativeLayer\.add\(imageElement\)/);
+  assert.match(scene, /imageElement\.displayList !== decorativeLayer/);
+  assert.match(scene, /Depth is local to studioHudDecorativeLayer/);
+  assert.match(scene, /\? \(Number\(element\.z\) \|\| 0\)/);
+  assert.match(scene, /setDepth\(44\)/);
+  assert.match(scene, /scene\.add\.layer\(\)\.setDepth\(20\)/);
+  assert.match(scene, /plantCardsLayer\.add\(card\)/);
+  assert.match(scene, /card\.displayList !== plantCardsLayer/);
+  assert.match(scene, /setDepth\(9\.8\)/);
 });

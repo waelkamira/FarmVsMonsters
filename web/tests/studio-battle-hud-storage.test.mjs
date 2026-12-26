@@ -142,8 +142,8 @@ test("Battle HUD editor saves locally and Release Center alone synchronizes its 
 test("local Battle HUD drafts can reopen without GitHub and preserve saved plant cards when stage services are offline",()=>{
  assert.match(editor,/if\(!draft\)throw error/);
  assert.match(editor,/const sourceLayout=layoutPayload\?/);
- assert.match(editor,/stageDataAvailable\?\[/);
- assert.match(editor,/\]:\[\.\.\.\(rawLayout\.elements\|\|\[\]\)\]/);
+ assert.match(editor,/stageDataAvailable\?\(/);
+ assert.match(editor,/shouldRestorePlantGroup=stageDataAvailable\|\|savedPlantIds\.length>0/);
 });
 
 test("Studio sync merges non-conflicting stages and blocks only a stage changed remotely",()=>{

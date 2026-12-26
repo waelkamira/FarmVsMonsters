@@ -46,9 +46,9 @@ test("inventory is a read-only collection view and does not invent item purchase
   assert.doesNotMatch(inventoryCode, /purchasePlant\(|saveCoins\(|this\.coins\s*[-+]=|unlockPlantReward\(/);
 });
 
-test("battle plant cards contain no decorative frame or badge, only sprite, values and interaction",()=>{
+test("battle plant cards keep selection feedback alongside sprite, values and interaction",()=>{
   assert.doesNotMatch(scene, /seed-card-frame|cardArtworkKey|seedFrame|cardGlass|costBadge|cooldownOverlay|frameArtwork/);
-  assert.match(scene, /card\.add\(\[panel, icon, cost, cooldownLabel\]\)/);
+  assert.match(scene, /card\.add\(\[selectionFrame, panel, icon, cost, cooldownLabel, selectionBadge, selectionCheck\]\)/);
   assert.match(scene, /const cost = this\.add\.text/);
   assert.match(scene, /const cooldownLabel = this\.add\.text/);
   assert.match(scene, /panel\.on\("pointerdown"/);

@@ -68,7 +68,7 @@ test("custom HUD images can be assigned as the independent wave progress frame",
 test("the generated wave progress bar is a first-class draggable and resizable HUD element", () => {
  assert.match(editor,/id:"wave-progress-bar",label:"شريط تقدم الموجات"/);
  assert.match(editor,/current\.id==="wave-progress-bar"/);
- assert.match(editor,/waveProgressElement/);
+ assert.match(editor,/waveProgressBar:true/);
  assert.match(battle,/element\.id === "wave-progress-bar"/);
  assert.match(battle,/scene\.waveProgressGraphics\?\.setVisible\(waveProgressElement\?\.visible !== false\)/);
 });
@@ -86,12 +86,14 @@ test("HUD elements can be individually locked and unlocked without losing their 
  assert.match(css,/\.bh-lock-toggle/);
 });
 
-test("uploaded HUD images are always decorative layers behind functional gameplay content",()=>{
+test("uploaded HUD images stay inside an isolated decorative layer below functional gameplay content",()=>{
  assert.match(editor,/decorativeLayer:"behind"/);
- assert.match(editor,/lowerThanHud=Math\.min\(0,\.\.\.withWaveProgress\.filter\(other=>other\.id!==item\.id&&!other\.id\.startsWith\("custom-image"\)\)/);
- assert.match(battle,/\? -1\s*:/);
- assert.match(battle,/Uploaded images are decorative frames\/backgrounds/);
- assert.match(battle,/setDepth\(-1\)/);
+ assert.match(editor,/lowerThanHud=Math\.min\(0,\.\.\.withWaveProgress\.filter/);
+ assert.match(battle,/const hasDecorativeImages = elements\.some/);
+ assert.match(battle,/scene\.add\.layer\(\)\.setDepth\(0\.5\)/);
+ assert.match(battle,/decorativeLayer\.add\(imageElement\)/);
+ assert.match(battle,/imageElement\.displayList !== decorativeLayer/);
+ assert.match(battle,/\? \(Number\(element\.z\) \|\| 0\)/);
 });
 
 

@@ -353,14 +353,33 @@ async function applyStudioBattleHudLayout(scene, overrideLayout = null) {
       instruction: [scene.battleInstructionHint], message: [scene.messageText],
       farmer: [scene.caveman], menu: [scene.battleMenuControl], audio: []
     };
-    const plantCards = Object.values(scene.plantCardsByType || {});
+    const plantCards = Object.values(scene.plantCardsByType || {}).filter(card => card?.active);
     const plantCardElements = elements.filter(element => /^plant-card-/.test(element.id));
+    // Keep the functional seed-card tray in its own higher stacking context.
+    // Decorative artwork can never cover the plant cards, regardless of saved z values.
+    const hasPlantCards = plantCards.length > 0 || plantCardElements.length > 0;
+    const plantCardsLayer = hasPlantCards
+      ? (scene.studioHudPlantCardsLayer?.active ? scene.studioHudPlantCardsLayer : scene.add.layer().setDepth(20))
+      : scene.studioHudPlantCardsLayer;
+    if (hasPlantCards) {
+      scene.studioHudPlantCardsLayer = plantCardsLayer;
+      plantCards.forEach(card => {
+        if (card.displayList !== plantCardsLayer) plantCardsLayer.add(card);
+      });
+    }
     if (Array.isArray(activeLayout.plantCardIds) || plantCardElements.length) {
       const configuredIds = new Set(plantCardElements.filter(element => element.visible !== false).map(element => canonicalPlantId(element.plantId || "")));
       Object.entries(scene.plantCardsByType || {}).forEach(([type, card]) => card?.setVisible(configuredIds.has(type)));
     }
     const boundElements = [];
     const missingElements = [];
+    // Uploaded artwork uses an isolated Phaser depth-sorting context.
+    // Saved z values can reorder decorations but cannot lift them above functional HUD.
+    const hasDecorativeImages = elements.some(element => element.id === "custom-image" || element.id.startsWith("custom-image-"));
+    const decorativeLayer = hasDecorativeImages
+      ? (scene.studioHudDecorativeLayer?.active ? scene.studioHudDecorativeLayer : scene.add.layer().setDepth(0.5))
+      : scene.studioHudDecorativeLayer;
+    if (hasDecorativeImages) scene.studioHudDecorativeLayer = decorativeLayer;
     const invoke = {
       pause: () => scene.pauseGame?.(), settings: () => scene.openSettingsMenu?.(), speed: () => scene.toggleBattleSpeed?.(),
       audio: () => scene.openAudioMenu?.(), journal: () => scene.toggleCollectionMenu?.(), inventory: () => scene.openInventory?.(),
@@ -394,14 +413,19 @@ async function applyStudioBattleHudLayout(scene, overrideLayout = null) {
             scene.plantCardsByType[type] = card;
           }
         }
-        if (card?.active) targets = [card];
+        if (card?.active) {
+          if (plantCardsLayer && card.displayList !== plantCardsLayer) plantCardsLayer.add(card);
+          targets = [card];
+        }
       }
       if (element.id === "custom-image" || element.id.startsWith("custom-image-")) {
         let imageElement = scene[element.id];
         if (!imageElement?.active) {
-          imageElement = scene.add.container(element.x, element.y).setDepth(-1).setSize(element.width, element.height);
+          imageElement = scene.add.container(element.x, element.y).setSize(element.width, element.height);
+          decorativeLayer.add(imageElement);
           scene[element.id] = imageElement;
         }
+        if (imageElement.displayList !== decorativeLayer) decorativeLayer.add(imageElement);
         const assetSource = typeof element.asset === "string" ? element.asset : "";
         if (assetSource && imageElement.getData("studioAssetSource") !== assetSource) {
           try {
@@ -535,7 +559,8 @@ async function applyStudioBattleHudLayout(scene, overrideLayout = null) {
         target.setDepth(isCustomImage
           // Uploaded images are decorative frames/backgrounds: keep them
           // above the battlefield background but behind all functional HUD/gameplay content.
-          ? -1
+          // Depth is local to studioHudDecorativeLayer; it cannot escape the isolated stack.
+          ? (Number(element.z) || 0)
           : /^plant-card-/.test(element.id)
             ? 9.8 + PhaserMath.Clamp(Number(element.z) || 0, -100, 100) / 10000
             : 50 + (Number(element.z) || 0));
