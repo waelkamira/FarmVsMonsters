@@ -127,3 +127,8 @@ test("an empty plant-card group remains selectable and can receive the first rea
  assert.match(editor,/الحاوية جاهزة، لكن لا توجد بطاقات بعد/);
  assert.match(editor,/const addPlantCard=\(\)=>/);
 });
+
+test("the assigned plant-card frame follows its container when the group moves or resizes",()=>{
+ assert.match(editor,/if\(item\.plantCardsFrame===true\)return \{\.\.\.item,x:Number\(next\.x\),y:Number\(next\.y\),width:Math\.max\(80,Number\(next\.width\)\|\|80\),height:Math\.max\(80,Number\(next\.height\)\|\|80\),rotation:Number\(next\.rotation\)\|\|0\}/);
+ assert.match(editor,/item\.plantCardsFrame\)return \{\.\.\.item,x:560,y:cardCenterY,width:trayWidth,height:trayHeight\}/);
+});

@@ -80,6 +80,7 @@ export default function BattleHudEditor(){
   const scaleY=Number(container.height)>0?Number(next.height)/Number(container.height):1;
   return {...d,elements:d.elements.map(item=>{
    if(item.id===PLANT_CONTAINER_ID)return next;
+   if(item.plantCardsFrame===true)return {...item,x:Number(next.x),y:Number(next.y),width:Math.max(80,Number(next.width)||80),height:Math.max(80,Number(next.height)||80),rotation:Number(next.rotation)||0};
    if(!isGroupChild(item,container)||item.locked)return item;
    return {...item,x:Number(next.x)+(item.x-container.x)*scaleX,y:Number(next.y)+(item.y-container.y)*scaleY,width:Math.max(24,Math.round(item.width*scaleX)),height:Math.max(24,Math.round(item.height*scaleY))};
   })};
@@ -354,7 +355,7 @@ export default function BattleHudEditor(){
      const index=cards.findIndex(card=>card.id===item.id);
      return {...item,x:560+(index-(count-1)/2)*cardGap,y:cardCenterY,width:cardWidth,height:cardHeight,z:10};
     }
-    if(item.id.startsWith("custom-image-")&&item.plantCardsFrame)return {...item,x:560,y:cardCenterY};
+    if(item.id.startsWith("custom-image-")&&item.plantCardsFrame)return {...item,x:560,y:cardCenterY,width:trayWidth,height:trayHeight};
     return item;
    });
    setDoc(d=>({...d,elements:nextElements}));
