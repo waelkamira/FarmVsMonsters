@@ -106,7 +106,7 @@ test("HUD editor handles bind live text values and transparent interactive hit z
  assert.match(editor,/left:e\.x\*zoom,top:e\.y\*zoom,width:e\.width\*zoom,height:e\.height\*zoom/);
  assert.match(editor,/zIndex:e\.id===PLANT_CONTAINER_ID\?10000:e\.plantCardsFrame===true\?0:e\.id\.startsWith\("plant-card-"\)\?20000:10\+/);
  assert.match(editor,/bh-binding-warning/);
- assert.match(editor,/selected===e\.id&&!e\.locked&&<i className="bh-resize-handle"/);
+ assert.match(editor,/selected===e\.id&&!e\.locked&&e\.id!==PLANT_CONTAINER_ID&&<i className="bh-resize-handle"/);
  assert.match(battle,/const hit = scene\.add\.zone/);
  assert.match(editor,/رفع صورة عنصر/);
 });
@@ -212,7 +212,7 @@ test("Stage 1 Pumpkin is resolved from the actual stage roster and Studio asset 
 test("clean preview removes editor hit targets while live game hit zones remain interactive",()=>{
  assert.match(editor,/!previewMode&&!battleTestMode&&<div className="bh-editor-hit-layer"[\s\S]*?doc\.elements\.filter\(e=>e\.visible\)/);
  assert.match(editor,/onPointerDown=\{ev=>pointerDown\(ev,e\)\}/);
- assert.match(editor,/selected===e\.id&&!e\.locked&&<i className="bh-resize-handle"/);
+ assert.match(editor,/selected===e\.id&&!e\.locked&&e\.id!==PLANT_CONTAINER_ID&&<i className="bh-resize-handle"/);
  assert.match(battle,/panel\.on\("pointerdown"/);
  assert.match(buttons,/hit\.on\("pointerdown"/);
 });
