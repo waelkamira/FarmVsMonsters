@@ -143,3 +143,10 @@ test("plant container can be dragged and resized without intercepting its child 
  assert.match(editor,/Math\.max\(24,Math\.round\(item\.width\*scaleX\)\)/);
  assert.match(editor,/Math\.max\(24,Math\.round\(item\.height\*scaleY\)\)/);
 });
+
+
+test("decorative plant-card frame does not block group dragging and follows group expansion after individual card edits",()=>{
+ assert.match(editor,/e\.plantCardsFrame===true\?" bh-plant-cards-frame"/);
+ assert.match(css, /\.bh-editor-hit-layer>\.bh-hit-target\.bh-plant-cards-frame\{pointer-events:none!important;z-index:0!important;\}/);
+ assert.match(editor,/if\(expanded\)elements=elements\.map\(item=>item\.id===PLANT_CONTAINER_ID\?expanded:item\.plantCardsFrame===true\?\{...item,x:Number\(expanded\.x\),y:Number\(expanded\.y\),width:Math\.max\(80,Number\(expanded\.width\)\|\|80\),height:Math\.max\(80,Number\(expanded\.height\)\|\|80\),rotation:Number\(expanded\.rotation\)\|\|0\}:item\)/);
+});
