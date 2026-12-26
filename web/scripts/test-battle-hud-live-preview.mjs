@@ -274,7 +274,7 @@ try {
   assert.ok(beforeMove, "the live Pumpkin card must expose a measurable editor handle");
   await page.mouse.move(beforeMove.x + beforeMove.width / 2, beforeMove.y + beforeMove.height / 2);
   await page.mouse.down();
-  await page.mouse.move(beforeMove.x + beforeMove.width / 2 + 28, beforeMove.y + beforeMove.height / 2 + 18, { steps: 5 });
+  await page.mouse.move(beforeMove.x + beforeMove.width / 2 + 90, beforeMove.y + beforeMove.height / 2 + 90, { steps: 9 });
   await page.mouse.up();
   await page.waitForFunction(({ x, y }) => {
     const element = document.querySelector('.bh-object[data-plant-id="p009"]');
