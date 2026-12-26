@@ -93,3 +93,13 @@ test("uploaded HUD images are always decorative layers behind functional gamepla
  assert.match(battle,/Uploaded images are decorative frames\/backgrounds/);
  assert.match(battle,/setDepth\(6\.5\)/);
 });
+
+
+test("plant cards have explicit group ownership and survive unavailable stage-roster reads",()=>{
+ assert.match(editor,/parentId:PLANT_CONTAINER_ID,groupId:PLANT_CONTAINER_ID/);
+ assert.match(editor,/childIds:cards\.map\(item=>item\.id\)/);
+ assert.match(editor,/groups:\{\.\.\.\(rawLayout\.groups\|\|\{\}\)/);
+ assert.match(editor,/shouldRestorePlantGroup=stageDataAvailable\|\|savedPlantIds\.length>0/);
+ assert.match(editor,/zIndex:e\.id===PLANT_CONTAINER_ID\?Math\.min\(-1,Number\(e\.z\)\|\|0\):100\+/);
+ assert.match(css,/\.bh-editor-hit-layer>\.bh-plant-cards-container\{pointer-events:none!important/);
+});
