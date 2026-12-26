@@ -78,7 +78,8 @@ export class PhaserAssetManager {
     }
 
     this.scene = scene;
-    this.basePath = options.basePath || "/assets/";
+    const configuredBasePath = String(options.basePath || "/assets/");
+    this.basePath = configuredBasePath.endsWith("/") ? configuredBasePath : `${configuredBasePath}/`;
     this.manifest = options.manifest || null;
     this.metrics = {
       requested: 0,
