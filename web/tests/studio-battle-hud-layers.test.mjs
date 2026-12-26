@@ -48,11 +48,13 @@ test("live preview exposes real wave progress and verifies partial and completed
 });
 
 
-test("uploaded custom images always render behind plant cards and HUD elements", () => {
-  const imageDepth = 8.8 + 100 / 10000;
-  const plantCardDepth = 9.8 - 100 / 10000;
-  const hudDepth = 50 + 10;
-  assert.ok(imageDepth < plantCardDepth);
-  assert.ok(imageDepth < hudDepth);
-  assert.match(scene, /isCustomImage[\s\S]*?\? 8\.8 \+/);
+test("uploaded custom images render in an isolated Phaser layer below functional HUD", () => {
+  assert.match(scene, /const hasDecorativeImages = elements\.some/);
+  assert.match(scene, /scene\.add\.layer\(\)\.setDepth\(0\.5\)/);
+  assert.match(scene, /decorativeLayer\.add\(imageElement\)/);
+  assert.match(scene, /imageElement\.parentContainer !== decorativeLayer/);
+  assert.match(scene, /Depth is local to studioHudDecorativeLayer/);
+  assert.match(scene, /\? \(Number\(element\.z\) \|\| 0\)/);
+  assert.match(scene, /setDepth\(44\)/);
+  assert.match(scene, /setDepth\(9\.8\)/);
 });
