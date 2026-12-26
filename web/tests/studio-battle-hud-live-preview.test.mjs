@@ -104,7 +104,7 @@ test("HUD editor handles bind live text values and transparent interactive hit z
  assert.match(editor,/const boundElementById=new Map\(battleFrameBindings\.map/);
  assert.match(editor,/doc\.elements\.filter\(e=>e\.visible\)/);
  assert.match(editor,/left:e\.x\*zoom,top:e\.y\*zoom,width:e\.width\*zoom,height:e\.height\*zoom/);
- assert.match(editor,/zIndex:e\.id===PLANT_CONTAINER_ID\?20:e\.plantCardsFrame===true\?0:e\.id\.startsWith\("plant-card-"\)\?30:10\+/);
+ assert.match(editor,/zIndex:e\.id===PLANT_CONTAINER_ID\?10000:e\.plantCardsFrame===true\?0:e\.id\.startsWith\("plant-card-"\)\?20000:10\+/);
  assert.match(editor,/bh-binding-warning/);
  assert.match(editor,/selected===e\.id&&!e\.locked&&<i className="bh-resize-handle"/);
  assert.match(battle,/const hit = scene\.add\.zone/);
