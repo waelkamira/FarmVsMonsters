@@ -362,6 +362,12 @@ try {
   const groupResizeHandle = page.locator(".bh-plant-group-resize-handle");
   const groupResizeBounds = await groupResizeHandle.boundingBox();
   assert.ok(groupResizeBounds, "the selected plant group must expose its resize handle");
+  const resizeHitTarget = await groupResizeHandle.evaluate((node) => {
+    const rect = node.getBoundingClientRect();
+    const hit = document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2);
+    return hit === node || node.contains(hit);
+  });
+  assert.equal(resizeHitTarget, true, "the group resize handle must be the topmost pointer target above plant cards");
   const cardsBeforeGroupResize = await page.locator(".bh-object[data-plant-id]").evaluateAll((nodes) =>
     nodes.map((node) => ({ id: node.dataset.plantId, box: node.getBoundingClientRect().toJSON() })));
   await page.mouse.move(groupResizeBounds.x + groupResizeBounds.width / 2, groupResizeBounds.y + groupResizeBounds.height / 2);
