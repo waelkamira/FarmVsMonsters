@@ -35,6 +35,15 @@ test("the real Phaser canvas is centered in the available Studio preview area", 
   assert.match(editor, /className=\{\"bh-live-battle\"/);
 });
 
+test("legacy empty plant-card selections restore the configured stage roster while explicit empty selections stay empty",()=>{
+ assert.match(editor,/rawLayout\.plantCardIdsExplicit===true\?/);
+ assert.match(editor,/rawLayout\.plantCardIds\.length\?rawLayout\.plantCardIds:legacyElementPlantIds\.length\?legacyElementPlantIds:plants\.map\(plant=>plant\.id\)/);
+ assert.match(editor,/plantCardIdsExplicit:true,plantCardIds:nextIds/);
+ assert.match(editor,/plantCardIdsExplicit:true,plantCardIds:\(d\.plantCardIds/);
+ assert.match(battle,/activeLayout\.plantCardIdsExplicit === true/);
+ assert.match(battle,/plantCardElements\.length/);
+});
+
 test("real stage plant cards render independently without a shared tray dock", () => {
   assert.doesNotMatch(battle, /trayWidth|seedPacketTray|battle-hud-loadout/);
   assert.match(battle, /this\.plantCardsByType\[plant\.type\] = this\.createPlantCard/);
