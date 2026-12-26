@@ -15,6 +15,9 @@ test("HUD editor groups live elements and custom uploaded image layers",()=>{
   assert.match(editor,/بطاقات النباتات/);
   assert.match(editor,/مؤشرات الحالة والموجة/);
   assert.match(editor,/الأزرار والتحكم/);
+  assert.match(editor,/الصور الزخرفية · خلف عناصر اللعب/);
+  assert.match(editor,/const group=layerGroupFor\(target\)/);
+  assert.match(editor,/key==="z"/);
   assert.match(editor,/custom-image-/);
   assert.match(editor,/const lowerThanHud=Math\.min\(0,\.\.\.doc\.elements\.map\(other=>Number\(other\.z\)\|\|0\)\)-10/);
   assert.match(editor,/Number\(item\.z\)===30/);
