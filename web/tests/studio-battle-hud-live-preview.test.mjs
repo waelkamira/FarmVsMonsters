@@ -356,7 +356,9 @@ test("HUD mouse editing captures the pointer on the canvas and scales drags from
  assert.match(editor,/window\.addEventListener\("pointerup",pointerUp/);
  assert.match(editor,/window\.addEventListener\("pointercancel",pointerUp/);
  assert.match(editor,/window\.removeEventListener\("pointermove",pointerMove/);
- assert.doesNotMatch(editor,/setPointerCapture/);
+ assert.match(editor,/e\.currentTarget\.closest\?\.\("\.bh-editor-hit-layer"\)/);
+ assert.match(editor,/hitLayer\.setPointerCapture\(e\.pointerId\)/);
+ assert.match(editor,/bh-editor-hit-layer[^>]*onLostPointerCapture=\{pointerUp\}/);
  assert.match(editor,/window\.addEventListener\("pointermove",pointerMove/);
  assert.match(editor,/window\.addEventListener\("pointerup",pointerUp/);
  assert.match(editor,/d\.pointerId!==e\.pointerId/);
