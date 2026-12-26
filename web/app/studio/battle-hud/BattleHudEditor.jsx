@@ -345,17 +345,16 @@ export default function BattleHudEditor(){
    const cardGap=cardWidth+6;
    const trayWidth=frame?frameWidth+28:Math.max(150,count*90+36);
    const trayHeight=frame?frameHeight+24:148;
-   const cardCenterY=170;
+   const cardCenterY=185;
    const nextElements=doc.elements.map(item=>{
     if(topPositions[item.id])return {...item,...topPositions[item.id]};
-    if(item.id==="wave-progress-bar")return {...item,x:560,y:100,width:620,height:28};
+    if(item.id==="wave-progress-bar")return {...item,x:560,y:70,width:620,height:28};
     if(item.id===PLANT_CONTAINER_ID)return {...item,x:560,y:cardCenterY,width:trayWidth,height:trayHeight,z:8};
     if(item.id.startsWith("plant-card-")){
      const index=cards.findIndex(card=>card.id===item.id);
      return {...item,x:560+(index-(count-1)/2)*cardGap,y:cardCenterY,width:cardWidth,height:cardHeight,z:10};
     }
     if(item.id.startsWith("custom-image-")&&item.plantCardsFrame)return {...item,x:560,y:cardCenterY};
-    if(item.id.startsWith("custom-image-")&&item.waveProgressFrame)return {...item,x:560,y:100};
     return item;
    });
    setDoc(d=>({...d,elements:nextElements}));
