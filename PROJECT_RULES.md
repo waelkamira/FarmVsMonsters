@@ -24,10 +24,11 @@ After changes:
 2. Run the full test suite.
 3. For application changes, run lint and production build.
 4. Compare failures against the recorded base commit. Identify pre-existing failures explicitly; any new or unexplained failure blocks merge.
-5. For gameplay/UI changes, run relevant browser and Phaser integration checks. Use visual checks when appearance or interaction is part of the requirement.
+5. For gameplay/UI changes, run relevant browser and Phaser integration checks. Use visual checks when appearance or interaction is part of the requirement. Prefer repeatable Playwright/browser automation with captured screenshots and interaction assertions, plus Phaser integration tests where applicable.
 6. Review the final diff for unrelated edits, lost fields, changed defaults, and compatibility regressions.
 7. Report exact commands, results, skipped checks, and limitations. Never claim a test, build, or manual visual interaction was performed unless it actually was.
 8. Green CI alone does not prove visual or interactive correctness where those are required.
+9. If the coding agent has no interactive browser or cannot perform the required visual check, it must not stop the task or claim success. It must run the available automated browser/Phaser checks, attach or link available screenshots/artifacts, and provide the user with a concise manual verification checklist identifying exactly what remains unverified.
 
 ## 3. Git and worktree safety
 
@@ -47,17 +48,24 @@ After changes:
 - Never silently drop unknown fields. Preserve them or reject the operation with a clear, actionable validation error.
 - Re-import must not silently overwrite Studio edits. Detect conflicts and offer an explicit resolution path.
 - Keep legacy package compatibility. A unified implementation/feature flag must remain on the legacy path by default until an equivalence gate and regression suite pass.
+- Every package, stage configuration, and persisted entity configuration must declare a `schemaVersion`.
+- Schema migrations must use explicit, ordered migration functions (for example, `migrateConfig`) from supported older versions to the current version. Migrations must preserve custom/unknown fields, be deterministic, and be covered by fixtures and round-trip tests. Never rewrite source data until migration and validation succeed; retain a recoverable original/version snapshot.
 - Imports should be atomic: either the complete validated package is applied, or no partial project mutation remains.
 - A corrupt/invalid package must be isolated; it must not disable the game or corrupt other packages. Studio must identify the package, failure reason, and recovery action rather than silently ignoring it.
+- The unified/legacy equivalence gate is passed only when automated reference tests for P001, M003, and P003 demonstrate 100% agreement for all applicable authored configuration values and observable outputs: damage values, movement speeds, attack range/count, hit-frame timing, animation/state transitions, and import/export round-trip preservation (including custom fields). Include deterministic combat scenarios and compare normalized outputs; any mismatch blocks enabling the unified path by default. Document fields that are intentionally unsupported by a reference asset rather than silently excluding them.
 
 ## 5. Phaser performance and resource lifecycle
 
 - Explicitly manage the lifecycle of Phaser resources, including Textures, audio, animations, and other cached assets, when entities are deleted, packages are replaced, or stages/scenes are unloaded.
 - Before destroying a cached resource, account for shared ownership/references. Never destroy a texture or audio asset that is still used by another live entity, scene, or package.
+- Deleting an entity or farmer must not silently delete its source files. Before physical deletion, compute all references across entities, stages, packages, and Studio projects. If any reference remains, block deletion or detach only the selected reference. For unreferenced files, require explicit user confirmation and prefer a recoverable trash/archive with restore support over immediate permanent deletion. Shared/original source assets must never be removed implicitly.
 - Avoid duplicate cache entries and repeated decoding/loading. Reuse shared resources where appropriate and release them when their final owner is gone.
 - Establish measured, configurable asset budgets for atlas dimensions, encoded file size, frame count, decoded memory, and audio size/duration.
 - Do not impose a universal 2048x2048 or 4096x4096 cap without checking existing assets, target devices, renderer constraints, and measured performance. Prefer validation with actionable Studio feedback, compression, and atlas splitting where needed.
 - Add tests or diagnostics for repeated stage changes, entity deletion, package replacement, and scene teardown to detect stale cache entries and memory growth.
+- On entity destruction or scene shutdown, explicitly dispose of owned timers/time events, tweens, event-bus subscriptions, input/physics listeners, and other callbacks. Prefer scene-scoped event registration and lifecycle cleanup; make teardown idempotent and safe when invoked more than once.
+- Use object pooling for frequently created/destroyed projectiles, particles, and transient combat effects when profiling shows allocation/GC pressure. Reset pooled objects completely on acquire/release (state, listeners, timers, physics, visibility, and references); do not pool indiscriminately when pooling increases complexity or memory use.
+- Drive movement, cooldowns, animation progression, and time-based combat logic from elapsed time (`delta`/time values), not assumptions about a fixed render frame rate. Convert speeds to world-units-per-second and timers to elapsed milliseconds/seconds. Frame-indexed animation events such as `hitFrame` must be scheduled against animation/frame timing or elapsed animation time, not raw render-frame counts. Test equivalent outcomes under different simulated frame rates (for example 30, 60, and 144 FPS) and with variable delta.
 - Profile draw calls, texture switches, overdraw, and memory on representative target devices before optimizing. Do not claim a smaller atlas automatically reduces draw calls.
 
 ## 6. Localization and player-facing text
@@ -92,13 +100,13 @@ After changes:
 - Preview each plant/monster asset before import and verify transparency/background removal.
 - Only import supported audio formats (currently `.ogg` where that is the declared pipeline contract); reject unsupported files clearly.
 - Preserve frame offsets/origins, animation ranges, frame rate, combat metadata, and audio timing through import/export.
-- Keep asset thumbnails representative (first frame, correct crop/scale, transparent artwork on the intended Studio background); do not show an entire sprite sheet where a single frame is expected.
+- Keep asset thumbnails representative (first frame, correct crop/scale, transparent artwork on the intended background); do not show an entire sprite sheet where a single frame is expected. A white thumbnail background is restricted to administrative asset lists/previews inside Studio. It must not leak into player-facing cards, selection screens, or gameplay, which must preserve transparent artwork and the established Farm Green/glassmorphism visual language.
 - Re-importing an existing ID requires explicit confirmation and conflict handling.
 
 ## 10. Combat and gameplay contracts
 
 - Keep combat behavior data-driven (for example range, facing, movement speed, hit frame/events, and attack count); do not add per-character runtime special cases.
-- The Atlas/asset workflow is the source of truth for the configured attack range and attack count where those settings are authored.
+- The entity configuration (Entity Config) is the sole runtime source of truth for attack range, attack count, movement speed, hit-frame/event timing, and other combat parameters. The Atlas import/editor UI is only an authoring interface that validates and writes these values into the entity configuration; BattleScene and all combat runtimes must read the persisted entity configuration, never query or depend on the Atlas page/UI.
 - Apply damage at the configured hit frame/event. Do not retarget in the middle of an attack.
 - Preserve state priorities such as death taking precedence over hurt, and prevent overlapping/restarting attacks from violating the current combat action.
 - Use one consistent grid-distance definition everywhere. A distance of zero empty cells means the entities occupy the same cell; one complete empty cell between them means they are not in zero-distance contact.
@@ -114,10 +122,13 @@ After changes:
 - Legacy layouts and unavailable stage-roster reads must not silently erase saved cards. Explicit empty selection must remain distinct from legacy/unset empty data.
 - Studio preview and live Phaser battle must use the same saved data and layout semantics.
 - Any change to these contracts requires regression coverage for editor behavior and live battle integration.
+- Keep Studio administrative presentation separate from player-facing presentation. White backgrounds for asset thumbnails apply only inside Studio administrative lists/previews; player-facing screens use transparent assets and the established Farm Green visual system.
+- In stage/plant/monster selection screens, prevent horizontal scrolling and size the layout to fit the supported viewport. Vertical scrolling is allowed when content exceeds the available viewport; do not hide overflow in a way that makes selectable entities unreachable. Ensure keyboard/controller navigation can reach content beyond the initial viewport where those input modes are supported.
 
 ## 12. Stage and content ownership
 
 - Stage configuration is the source of truth for the content assigned to that stage.
+- Deleting a stage assignment, farmer, plant, monster, or asset reference is distinct from deleting its underlying source files. File deletion follows the reference scan, explicit confirmation, and recoverable-trash policy in Section 5.
 - Plants, monsters, and farmer assignment must be represented by explicit validated stage data, not duplicated ad hoc state.
 - A stage may have exactly one assigned farmer when the farmer system is enabled; farmer asset deletion must handle its associated files and references safely.
 - Failed stage-grid/config loading must not persist fallback calibration or fabricated settings as if they were valid user data.
@@ -125,7 +136,7 @@ After changes:
 ## 13. Documentation and instruction maintenance
 
 - This file is the canonical cross-project rules document. Tool-specific instruction files should point here and contain only concise tool/workflow guidance or genuinely local constraints.
-- Do not copy the full policy into multiple files. Avoid drift by linking to this document.
+- Do not copy the full policy into multiple files. Avoid drift by linking to this document. Tool entry-point files such as `CLAUDE.md` and `.github/copilot-instructions.md` should be concise pointers to this canonical document, not alternate constitutions. Add separate domain-specific reference files only when their detailed specifications are substantial; they must link back to this file and must not redefine or contradict cross-project rules.
 - Review these rules approximately every three months and after significant incidents; add lessons learned from real regressions.
 - A documentation change alone is not compliance. Convert applicable rules into regression tests, CI checks, validation, runtime diagnostics, and review checklists.
 - When a rule cannot yet be automated, state the manual verification required and record whether it was performed.
