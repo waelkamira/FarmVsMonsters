@@ -157,4 +157,6 @@ test("plant group and individual card handles stay above overlapping HUD hit are
  assert.match(css,/\.bh-editor-hit-layer>\.bh-plant-card-hit-target\{[^}]*z-index:30!important;/);
  assert.match(editor,/تحديد حاوية بطاقات النباتات/);
  assert.match(editor,/فتح قفل بطاقات النباتات/);
+ assert.match(editor,/const returnToHudEditor=\(\)=>/);
+ assert.match(editor,/if\(battleTestMode\)\{setBattleTestMode\(false\)/);
 });
