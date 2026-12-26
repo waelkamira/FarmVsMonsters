@@ -7,7 +7,7 @@ test("battle HUD editor offers a clean preview without selection handles",()=>{
  assert.match(editor,/معاينة بدون علامات التحرير/);
  assert.match(editor,/previewMode\?" bh-live-battle-interactive"/);
  assert.match(editor,/!previewMode&&!battleTestMode&&<div className="bh-editor-hit-layer"[\s\S]*?doc\.elements\.filter\(e=>e\.visible\)/);
- assert.match(editor,/selected===e\.id&&<i className="bh-resize-handle"/);
+ assert.match(editor,/selected===e\.id&&!e\.locked&&<i className="bh-resize-handle"/);
  assert.doesNotMatch(editor,/bh-preview-mode/);
 });
 test("the editor shows the live game instead of a symbolic battlefield guide",()=>{
