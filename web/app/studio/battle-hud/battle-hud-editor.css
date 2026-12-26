@@ -152,3 +152,19 @@ html.bh-hud-dragging,html.bh-hud-dragging *{cursor:grabbing!important;user-selec
 /* Group frames are non-blocking parents: child card hit targets always paint and receive input above them. */
 .bh-editor-hit-layer>.bh-plant-cards-container{pointer-events:none!important;}
 .bh-editor-hit-layer>.bh-hit-target:not(.bh-plant-cards-container){z-index:2;}
+
+/* The React hit layer is only an editor control surface. It must never tint or obscure the live Phaser scene. */
+.bh-editor-hit-layer{position:absolute;inset:0;z-index:80;pointer-events:none}
+.bh-editor-hit-layer .bh-object{pointer-events:auto;background:transparent!important;color:transparent!important;text-shadow:none!important;box-shadow:none}
+.bh-editor-hit-layer .bh-object:not(.selected){border:1px dashed rgba(255,244,190,.48);border-radius:5px}
+.bh-editor-hit-layer .bh-object.selected{background:rgba(255,226,75,.045)!important;border:2px solid #fff26c;box-shadow:0 0 0 2px rgba(78,141,75,.88),0 0 14px rgba(255,228,106,.55)}
+.bh-editor-hit-layer .bh-object.bh-plant-cards-container{background:rgba(150,225,95,.025)!important;border:2px dashed rgba(165,232,91,.9);box-shadow:none}
+.bh-editor-hit-layer .bh-object.bh-plant-cards-container.selected{background:rgba(150,225,95,.06)!important;border:2px solid #b5f178;box-shadow:0 0 0 2px rgba(78,141,75,.8),0 0 14px rgba(181,241,120,.35)}
+.bh-live-battle{position:absolute;inset:0;width:100%;height:100%;border:0;display:block;background:transparent}
+.bh-canvas{isolation:isolate}
+.bh-object.selected{z-index:1000}
+.bh-plant-card-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:center}
+.bh-plant-card-actions>span{grid-column:1/-1;color:#c5e99a;font-size:12px}
+.bh-properties .bh-element-image-preview{display:block;width:100%;max-height:150px;object-fit:contain;background:#11150f;border:1px solid #5b5239;border-radius:8px;padding:8px}
+.bh-properties .bh-lock-toggle{border:1px solid #887449;border-radius:8px;padding:9px;background:#302819;color:#f5dfa8;cursor:pointer}
+.bh-properties .bh-delete{margin-top:8px}
