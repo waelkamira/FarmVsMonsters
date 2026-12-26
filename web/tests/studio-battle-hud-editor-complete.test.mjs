@@ -102,7 +102,7 @@ test("plant cards have explicit group ownership and survive unavailable stage-ro
  assert.match(editor,/childIds:cards\.map\(item=>item\.id\)/);
  assert.match(editor,/groups:\{\.\.\.\(rawLayout\.groups\|\|\{\}\)/);
  assert.match(editor,/shouldRestorePlantGroup=stageDataAvailable\|\|savedPlantIds\.length>0/);
- assert.match(editor,/zIndex:e\.id===PLANT_CONTAINER_ID\?Math\.min\(-1,Number\(e\.z\)\|\|0\):100\+/);
+ assert.match(editor,/zIndex:e\.id===PLANT_CONTAINER_ID\?20:e\.plantCardsFrame===true\?0:e\.id\.startsWith\("plant-card-"\)\?30:10\+/);
  assert.match(css,/\.bh-editor-hit-layer>\.bh-plant-cards-container\{pointer-events:auto!important;z-index:1!important;touch-action:none;/);
 });
 
