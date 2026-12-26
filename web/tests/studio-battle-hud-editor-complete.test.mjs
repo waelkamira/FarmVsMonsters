@@ -103,7 +103,7 @@ test("plant cards have explicit group ownership and survive unavailable stage-ro
  assert.match(editor,/groups:\{\.\.\.\(rawLayout\.groups\|\|\{\}\)/);
  assert.match(editor,/shouldRestorePlantGroup=stageDataAvailable\|\|savedPlantIds\.length>0/);
  assert.match(editor,/zIndex:e\.id===PLANT_CONTAINER_ID\?Math\.min\(-1,Number\(e\.z\)\|\|0\):100\+/);
- assert.match(css,/\.bh-editor-hit-layer>\.bh-plant-cards-container\{pointer-events:none!important/);
+ assert.match(css,/\.bh-editor-hit-layer>\.bh-plant-cards-container\{pointer-events:auto!important;z-index:1!important;touch-action:none;/);
 });
 
 test("Battle HUD editor can arrange top indicators, wave progress and plant cards without overwriting unmarked artwork",()=>{
@@ -131,4 +131,15 @@ test("an empty plant-card group remains selectable and can receive the first rea
 test("the assigned plant-card frame follows its container when the group moves or resizes",()=>{
  assert.match(editor,/if\(item\.plantCardsFrame===true\)return \{\.\.\.item,x:Number\(next\.x\),y:Number\(next\.y\),width:Math\.max\(80,Number\(next\.width\)\|\|80\),height:Math\.max\(80,Number\(next\.height\)\|\|80\),rotation:Number\(next\.rotation\)\|\|0\}/);
  assert.match(editor,/item\.plantCardsFrame\)return \{\.\.\.item,x:560,y:cardCenterY,width:trayWidth,height:trayHeight\}/);
+});
+
+test("plant container can be dragged and resized without intercepting its child plant cards",()=>{
+ assert.match(css,/\.bh-editor-hit-layer>\.bh-plant-cards-container\{pointer-events:auto!important;z-index:1!important;touch-action:none;/);
+ assert.match(css,/\.bh-editor-hit-layer>\.bh-hit-target:not\(\.bh-plant-cards-container\)\{pointer-events:auto!important;z-index:2!important;\}/);
+ assert.match(editor,/onPointerDown=\{ev=>pointerDown\(ev,e\)\}/);
+ assert.match(editor,/onPointerDown=\{ev=>pointerDown\(ev,e,"resize"\)\}/);
+ assert.match(editor,/if\(d\.id===PLANT_CONTAINER_ID\)updatePlantContainer\(patch\);else update\(d\.id,patch\)/);
+ assert.match(editor,/if\(!isGroupChild\(item,container\)\|\|item\.locked\)return item/);
+ assert.match(editor,/Math\.max\(24,Math\.round\(item\.width\*scaleX\)\)/);
+ assert.match(editor,/Math\.max\(24,Math\.round\(item\.height\*scaleY\)\)/);
 });
