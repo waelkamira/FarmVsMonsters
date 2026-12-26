@@ -37,7 +37,7 @@ test("preserves absolute asset URLs and resolves only relative manifest paths", 
     }
   };
   const manager = new PhaserAssetManager(scene, {
-    basePath: "/assets/",
+    basePath: "/assets",
     manifest: {
       groups: {
         urls: [
