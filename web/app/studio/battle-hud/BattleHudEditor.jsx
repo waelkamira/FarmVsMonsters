@@ -152,7 +152,7 @@ export default function BattleHudEditor(){
    const hasSavedLayout=Boolean(sourceLayout?.elements?.length||sourceLayout?.background);
    const rawLayout=hasSavedLayout?{...initial(),...sourceLayout}:{...initial(),stage:n};
    const savedPlantIds=Array.isArray(rawLayout.plantCardIds)?rawLayout.plantCardIds:plants.map(plant=>plant.id);
-   const cards=stageDataAvailable?buildPlantCardElements(allPlants,rawLayout.elements||[],savedPlantIds):[];
+   const cards=buildPlantCardElements(allPlants,rawLayout.elements||[],savedPlantIds);
    const existingContainer=rawLayout.elements?.find(item=>item.id===PLANT_CONTAINER_ID);
    const container=stageDataAvailable?(buildPlantContainerElement(cards,rawLayout.elements||[])||existingContainer):existingContainer;
    const shouldRestorePlantGroup=stageDataAvailable||savedPlantIds.length>0;
