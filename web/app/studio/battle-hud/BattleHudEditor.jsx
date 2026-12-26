@@ -88,7 +88,7 @@ export default function BattleHudEditor(){
  const removePlantCard=id=>{
   if(doc.elements.find(item=>item.id===id)?.locked){setNotice("هذه البطاقة مقفلة. افتح قفلها قبل حذفها.");return;}
   const removedPlantId=doc.elements.find(item=>item.id===id)?.plantId;
-  setDoc(d=>{const childIds=d.elements.filter(item=>item.id.startsWith("plant-card-")&&item.id!==id).map(item=>item.id);return {...d,plantCardIds:(d.plantCardIds||d.elements.filter(item=>item.id.startsWith("plant-card-")).map(item=>item.plantId)).filter(plantId=>plantElementId(plantId)!==id),groups:{...(d.groups||{}),[PLANT_CONTAINER_ID]:{id:PLANT_CONTAINER_ID,type:"group",childIds}},elements:d.elements.filter(item=>item.id!==id).map(item=>item.id===PLANT_CONTAINER_ID?{...item,childIds}:item)};});
+  setDoc(d=>{const childIds=d.elements.filter(item=>item.id.startsWith("plant-card-")&&item.id!==id).map(item=>item.id);return {...d,plantCardIdsExplicit:true,plantCardIds:(d.plantCardIds||d.elements.filter(item=>item.id.startsWith("plant-card-")).map(item=>item.plantId)).filter(plantId=>plantElementId(plantId)!==id),groups:{...(d.groups||{}),[PLANT_CONTAINER_ID]:{id:PLANT_CONTAINER_ID,type:"group",childIds}},elements:d.elements.filter(item=>item.id!==id).map(item=>item.id===PLANT_CONTAINER_ID?{...item,childIds}:item)};});
   if(removedPlantId)setNewPlantId(removedPlantId);
  };
  const addPlantCard=()=>{
@@ -107,7 +107,7 @@ export default function BattleHudEditor(){
   const left=nextElements.length?Math.min(...nextElements.map(item=>item.x-item.width/2))-18:container.x-container.width/2;
   const right=nextElements.length?Math.max(...nextElements.map(item=>item.x+item.width/2))+18:container.x+container.width/2;
   nextContainer.width=Math.max(nextContainer.width,right-left);nextContainer.childIds=nextElements.map(item=>item.id);
-  setDoc(d=>({...d,plantCardIds:nextIds,groups:{...(d.groups||{}),[PLANT_CONTAINER_ID]:{id:PLANT_CONTAINER_ID,type:"group",childIds:nextElements.map(item=>item.id)}},elements:[...d.elements.filter(item=>!item.id.startsWith("plant-card-")&&item.id!==PLANT_CONTAINER_ID),nextContainer,...nextElements]}));
+  setDoc(d=>({...d,plantCardIdsExplicit:true,plantCardIds:nextIds,groups:{...(d.groups||{}),[PLANT_CONTAINER_ID]:{id:PLANT_CONTAINER_ID,type:"group",childIds:nextElements.map(item=>item.id)}},elements:[...d.elements.filter(item=>!item.id.startsWith("plant-card-")&&item.id!==PLANT_CONTAINER_ID),nextContainer,...nextElements]}));
   setSelected(plantElementId(plant.id));
   setNewPlantId(availablePlantCards.find(item=>!nextIds.includes(item.id))?.id||"");
  };
@@ -153,7 +153,8 @@ export default function BattleHudEditor(){
    const sourceLayout=layoutPayload?(draftChangedStages.includes(String(n))?(draftLayout||remoteLayout):remoteLayout):(draftLayout||remoteLayout);
    const hasSavedLayout=Boolean(sourceLayout?.elements?.length||sourceLayout?.background);
    const rawLayout=hasSavedLayout?{...initial(),...sourceLayout}:{...initial(),stage:n};
-   const savedPlantIds=Array.isArray(rawLayout.plantCardIds)?rawLayout.plantCardIds:(rawLayout.elements||[]).filter(item=>item.id.startsWith("plant-card-")&&item.plantId).map(item=>item.plantId).length?(rawLayout.elements||[]).filter(item=>item.id.startsWith("plant-card-")&&item.plantId).map(item=>item.plantId):plants.map(plant=>plant.id);
+   const legacyElementPlantIds=(rawLayout.elements||[]).filter(item=>item.id.startsWith("plant-card-")&&item.plantId).map(item=>item.plantId);
+   const savedPlantIds=rawLayout.plantCardIdsExplicit===true?(Array.isArray(rawLayout.plantCardIds)?rawLayout.plantCardIds:legacyElementPlantIds):(Array.isArray(rawLayout.plantCardIds)&&rawLayout.plantCardIds.length?rawLayout.plantCardIds:legacyElementPlantIds.length?legacyElementPlantIds:plants.map(plant=>plant.id));
    const cards=buildPlantCardElements(allPlants,rawLayout.elements||[],savedPlantIds);
    const existingContainer=rawLayout.elements?.find(item=>item.id===PLANT_CONTAINER_ID);
    const container=stageDataAvailable?(buildPlantContainerElement(cards,rawLayout.elements||[])||existingContainer):existingContainer;
