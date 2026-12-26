@@ -20,7 +20,7 @@ test("HUD editor groups live elements and custom uploaded image layers",()=>{
   assert.match(editor,/key==="z"/);
   assert.match(editor,/custom-image-/);
   assert.match(editor,/const lowerThanHud=Math\.min\(0,\.\.\.doc\.elements\.map\(other=>Number\(other\.z\)\|\|0\)\)-10/);
-  assert.match(editor,/Number\(item\.z\)===30/);
+  assert.match(editor,/sort\(\(a,b\)=>\(Number\(b\.z\)\|\|0\)-\(Number\(a\.z\)\|\|0\)\)/);
   assert.match(editor,/z:lowerThanHud/);
   assert.match(editor,/bh-layer-row/);
 });
@@ -30,8 +30,8 @@ test("HUD layers can select, hide, show, and reorder the actual Phaser depth", (
   assert.match(editor, /moveLayer\(item.id,-1\)/);
   assert.match(editor, /moveLayer\(item.id,1\)/);
   assert.match(scene, /const isCustomImage = element\.id === "custom-image" \|\| element\.id\.startsWith\("custom-image-"\)/);
-  assert.match(scene, /target\.setDepth\(isCustomImage[\s\S]*?\? 8\.8 \+ PhaserMath\.Clamp\(Number\(element\.z\) \|\| 0, -100, 100\) \/ 10000[\s\S]*?: \/\^plant-card-\/\.test\(element\.id\)[\s\S]*?\? 9\.8/);
-  assert.match(scene, /scene\.add\.container\(element\.x, element\.y\)\.setDepth\(8\.8\)/);
+  assert.match(scene, /target\.setDepth\(isCustomImage[\s\S]*?\? \(Number\(element\.z\) \|\| 0\)[\s\S]*?: \/\^plant-card-\/\.test\(element\.id\)[\s\S]*?\? 9\.8/);
+  assert.match(scene, /scene\.add\.layer\(\)\.setDepth\(0\.5\)/);
   assert.match(css, /\.bh-layer-row/);
 });
 
