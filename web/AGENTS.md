@@ -15,3 +15,16 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
 
 <!-- END:nextjs-agent-upgrade -->
+
+# Web-scope instructions
+
+Read the repository-root [PROJECT_RULES.md](../PROJECT_RULES.md) first. It is the canonical policy for cumulative changes, baseline protection, Git safety, data preservation, testing, performance, localization, error handling, and Studio/gameplay contracts.
+
+Additional requirements for this web application:
+
+- Start from the latest `main` and record its exact SHA; inspect relevant implementation, tests, and current Next.js documentation before editing.
+- Keep web changes scoped. Do not change Phaser/gameplay behavior as a side effect of a Studio UI change.
+- Run focused tests, the complete `npm test` suite from `web/`, `npm run lint`, and `npm run build` for application code changes.
+- Compare failures against the recorded baseline. New or unexplained failures block merge.
+- Use browser/Phaser integration and visual checks for UI/gameplay changes where applicable. Source assertions alone do not prove visual behavior.
+- Preserve the Next.js-generated instruction blocks above; do not remove or rewrite them.

@@ -43,14 +43,44 @@ for (let index = 0; index < stagePlants.length; index += 1) {
     y: 144,
     width: 84,
     height: 108,
-    visible: true,
+    visible: false,
+    locked: true,
     opacity: 1,
     rotation: 0,
     z: 10,
     asset: ""
   });
 }
-const layout = { version: 1, stage: 1, canvas: { width: 1120, height: 680 }, background: "", elements };
+const plantCardIds = elements.filter((element) => element.id.startsWith("plant-card-")).map((element) => element.id);
+for (const element of elements) {
+  if (element.id.startsWith("plant-card-")) {
+    element.parentId = "plant-cards-container";
+    element.groupId = "plant-cards-container";
+  }
+}
+elements.push({
+  id: "custom-button-overlap",
+  label: "Overlapping HUD hit area",
+  x: 560, y: 144, width: 396, height: 144,
+  visible: true, opacity: 1, rotation: 0, z: 1000
+});
+elements.push({
+  id: "plant-cards-container",
+  type: "group",
+  childIds: plantCardIds,
+  label: "حاوية بطاقات النباتات",
+  x: 560, y: 144, width: 396, height: 144,
+  visible: false, locked: true, opacity: 1, rotation: 0, z: 8
+}, {
+  id: "custom-image-plant-cards-frame",
+  type: "custom-image",
+  plantCardsFrame: true,
+  label: "إطار بطاقات النباتات",
+  asset: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1' height='1'%3E%3C/svg%3E",
+  x: 560, y: 144, width: 396, height: 144,
+  visible: true, opacity: 1, rotation: 0, z: 0
+});
+const layout = { version: 1, stage: 1, canvas: { width: 1120, height: 680 }, background: "", plantCardIds: stagePlants.map((plant) => plant.id), groups: { "plant-cards-container": { id: "plant-cards-container", type: "group", childIds: plantCardIds } }, elements };
 const outputDirectory = new URL("../artifacts/battle-hud/", import.meta.url);
 await mkdir(outputDirectory, { recursive: true });
 
@@ -114,7 +144,7 @@ try {
       contentType: "application/json",
       body: JSON.stringify({
         headSha: "visual-regression-fixture",
-        layout: { version: 1, stage, canvas: { width: 1120, height: 680 }, background: "", elements: [] },
+        layout: stage === 1 ? layout : { version: 1, stage, canvas: { width: 1120, height: 680 }, background: "", elements: [] },
         layouts: {}
       })
     });
@@ -216,7 +246,21 @@ try {
   await page.goto("http://127.0.0.1:3000/studio/battle-hud", { waitUntil: "domcontentloaded" });
   await page.locator(".bh-live-battle").waitFor({ state: "visible", timeout: 30000 });
   const pumpkinHandle = page.locator('.bh-object[data-plant-id="p009"]');
+  await page.getByRole("button", { name: "معاينة بدون علامات التحرير" }).click();
+  await page.getByRole("button", { name: "تحديد حاوية بطاقات النباتات" }).click();
+  assert.match(await page.locator(".bh-properties h3").textContent(), /حاوية بطاقات النباتات/,
+    "the toolbar must select the group even when its saved hit target is hidden");
+  await page.getByRole("button", { name: "إظهار وفتح قفل بطاقات النباتات" }).click();
   await pumpkinHandle.waitFor({ state: "visible", timeout: 60000 });
+  assert.doesNotMatch(await pumpkinHandle.getAttribute("class"), /locked/,
+    "the explicit recovery action must unlock saved plant cards");
+  const hitTargetPriorities = await page.evaluate(() => ({
+    group: getComputedStyle(document.querySelector(".bh-plant-cards-container")).zIndex,
+    card: getComputedStyle(document.querySelector('.bh-object[data-plant-id="p009"]')).zIndex,
+    overlappingHud: getComputedStyle(document.querySelector('[aria-label="Overlapping HUD hit area"]')).zIndex
+  }));
+  assert.deepEqual(hitTargetPriorities, { group: "10000", card: "20000", overlappingHud: "1010" },
+    "the plant group and cards must be above the overlapping HUD hit target in the editor stacking context");
   assert.equal(await page.locator(".bh-binding-warning").count(), 0, "all default Stage 1 HUD elements must bind to real Phaser objects");
   // The HUD has no per-element image uploader; the live values remain directly inspectable.
   const energyHandle = page.locator('.bh-object[aria-label="الطاقة"]');
@@ -230,7 +274,7 @@ try {
   assert.ok(beforeMove, "the live Pumpkin card must expose a measurable editor handle");
   await page.mouse.move(beforeMove.x + beforeMove.width / 2, beforeMove.y + beforeMove.height / 2);
   await page.mouse.down();
-  await page.mouse.move(beforeMove.x + beforeMove.width / 2 + 28, beforeMove.y + beforeMove.height / 2 + 18, { steps: 5 });
+  await page.mouse.move(beforeMove.x + beforeMove.width / 2 + 90, beforeMove.y + beforeMove.height / 2 + 90, { steps: 9 });
   await page.mouse.up();
   await page.waitForFunction(({ x, y }) => {
     const element = document.querySelector('.bh-object[data-plant-id="p009"]');
@@ -258,6 +302,96 @@ try {
   const afterResize = await pumpkinHandle.boundingBox();
   assert.ok(afterResize.width > beforeResize.width + 18 && afterResize.height > beforeResize.height + 10, "resize must update the real Phaser card bounds");
   assert.equal(await pumpkinHandle.getAttribute("data-plant-texture"), "studio-plant-testing-p009", "resizing must preserve the real plant texture");
+  // Exercise the real plant-card group with a same-bounds decorative frame.
+  // The frame must not intercept pointer input in the unused container area.
+  const groupHandle = page.locator(".bh-plant-cards-container");
+  const frameHandle = page.locator(".bh-plant-cards-frame");
+  await groupHandle.waitFor({ state: "visible", timeout: 10000 });
+  await frameHandle.waitFor({ state: "visible", timeout: 10000 });
+  assert.equal(await frameHandle.evaluate((node) => getComputedStyle(node).pointerEvents), "none",
+    "the decorative frame hit target must not cover the group's drag surface");
+  const groupBefore = await groupHandle.boundingBox();
+  const frameBefore = await frameHandle.boundingBox();
+  assert.ok(groupBefore && frameBefore, "the plant group and its decorative frame must have measurable bounds");
+  const groupGapHit = await page.evaluate(({ x, y }) => {
+    const target = document.elementFromPoint(x, y);
+    return { className: target?.className || "", label: target?.getAttribute("aria-label") || "" };
+  }, { x: groupBefore.x + 8, y: groupBefore.y + 32 });
+  assert.match(String(groupGapHit.className), /bh-plant-cards-container/,
+    "the group must receive pointer hits in unused space even when another HUD hit target overlaps it");
+  const pumpkinCenter = await pumpkinHandle.boundingBox();
+  const pumpkinHit = await page.evaluate(({ x, y }) => {
+    const target = document.elementFromPoint(x, y);
+    return { className: target?.className || "", plantId: target?.getAttribute("data-plant-id") || "" };
+  }, { x: pumpkinCenter.x + pumpkinCenter.width / 2, y: pumpkinCenter.y + pumpkinCenter.height / 2 });
+  assert.match(String(pumpkinHit.className), /bh-plant-card-hit-target/,
+    "the individual plant card must receive pointer hits above the overlapping group and HUD hit targets");
+  assert.equal(pumpkinHit.plantId, "p009");
+  assert.ok(Math.abs(groupBefore.x - frameBefore.x) < 1 &&
+    Math.abs(groupBefore.y - frameBefore.y) < 1 &&
+    Math.abs(groupBefore.width - frameBefore.width) < 1 &&
+    Math.abs(groupBefore.height - frameBefore.height) < 1,
+  "the decorative frame must remain aligned after an individual card is moved/resized");
+  const cardsBeforeGroupMove = await page.locator(".bh-object[data-plant-id]").evaluateAll((nodes) =>
+    nodes.map((node) => ({ id: node.dataset.plantId, box: node.getBoundingClientRect().toJSON() })));
+  await page.mouse.move(groupBefore.x + 8, groupBefore.y + 32);
+  await page.mouse.down();
+  await page.mouse.move(groupBefore.x + 36, groupBefore.y + 50, { steps: 5 });
+  await page.mouse.up();
+  await page.waitForFunction((before) => {
+    const cards = [...document.querySelectorAll(".bh-object[data-plant-id]")];
+    return cards.length === before.length && cards.every((node, index) => {
+      const box = node.getBoundingClientRect();
+      return box.x > before[index].box.x + 20 && box.y > before[index].box.y + 10;
+    });
+  }, cardsBeforeGroupMove, { timeout: 10000 });
+  const cardsAfterGroupMove = await page.locator(".bh-object[data-plant-id]").evaluateAll((nodes) =>
+    nodes.map((node) => ({ id: node.dataset.plantId, box: node.getBoundingClientRect().toJSON() })));
+  for (let index = 0; index < cardsBeforeGroupMove.length; index += 1) {
+    assert.ok(Math.abs(cardsAfterGroupMove[index].box.x - cardsBeforeGroupMove[index].box.x - 28) < 3,
+      "group drag must move every child card by the same horizontal offset");
+    assert.ok(Math.abs(cardsAfterGroupMove[index].box.y - cardsBeforeGroupMove[index].box.y - 18) < 3,
+      "group drag must move every child card by the same vertical offset");
+  }
+  const groupAfterMove = await groupHandle.boundingBox();
+  const frameAfterMove = await frameHandle.boundingBox();
+  assert.ok(groupAfterMove && frameAfterMove &&
+    Math.abs(groupAfterMove.x - frameAfterMove.x) < 1 &&
+    Math.abs(groupAfterMove.y - frameAfterMove.y) < 1,
+  "the decorative frame must move with the group");
+  const groupResizeHandle = page.locator(".bh-plant-group-resize-handle");
+  const groupResizeBounds = await groupResizeHandle.boundingBox();
+  assert.ok(groupResizeBounds, "the selected plant group must expose its resize handle");
+  const resizeHitTarget = await groupResizeHandle.evaluate((node) => {
+    const rect = node.getBoundingClientRect();
+    const hit = document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2);
+    return hit === node || node.contains(hit);
+  });
+  assert.equal(resizeHitTarget, true, "the group resize handle must be the topmost pointer target above plant cards");
+  const cardsBeforeGroupResize = await page.locator(".bh-object[data-plant-id]").evaluateAll((nodes) =>
+    nodes.map((node) => ({ id: node.dataset.plantId, box: node.getBoundingClientRect().toJSON() })));
+  await page.mouse.move(groupResizeBounds.x + groupResizeBounds.width / 2, groupResizeBounds.y + groupResizeBounds.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(groupResizeBounds.x + groupResizeBounds.width / 2 + 28, groupResizeBounds.y + groupResizeBounds.height / 2 + 20, { steps: 5 });
+  await page.mouse.up();
+  await page.waitForFunction((before) => {
+    const cards = [...document.querySelectorAll(".bh-object[data-plant-id]")];
+    return cards.length === before.length && cards.every((node, index) => {
+      const box = node.getBoundingClientRect();
+      return box.width > before[index].box.width + 3 && box.height > before[index].box.height + 6;
+    });
+  }, cardsBeforeGroupResize, { timeout: 10000 });
+  const groupAfterResize = await groupHandle.boundingBox();
+  const frameAfterResize = await frameHandle.boundingBox();
+  assert.ok(groupAfterResize && frameAfterResize &&
+    Math.abs(groupAfterResize.x - frameAfterResize.x) < 1 &&
+    Math.abs(groupAfterResize.y - frameAfterResize.y) < 1 &&
+    Math.abs(groupAfterResize.width - frameAfterResize.width) < 1 &&
+    Math.abs(groupAfterResize.height - frameAfterResize.height) < 1,
+  "the decorative frame must stay aligned when the whole group is resized");
+  const afterGroupResize = await pumpkinHandle.boundingBox();
+  assert.ok(afterGroupResize, "the plant card must remain measurable after the group transform");
+
   const editorCardStates = await page.locator(".bh-object[data-plant-id]").evaluateAll((nodes) => nodes.map((node) => ({
     id: node.dataset.plantId,
     texture: node.dataset.plantTexture,
@@ -398,13 +532,13 @@ try {
       Math.abs(bounds.y - y) < 3 &&
       Math.abs(bounds.width - width) < 3 &&
       Math.abs(bounds.height - height) < 3;
-  }, afterResize, { timeout: 30000 });
+  }, afterGroupResize, { timeout: 30000 });
   const persistedBounds = await persistedPumpkin.boundingBox();
   assert.ok(persistedBounds, "saved Pumpkin card must be restored in the editor after reload");
-  assert.ok(Math.abs(persistedBounds.x - afterResize.x) < 3, "saved Pumpkin X position must survive a full editor reload");
-  assert.ok(Math.abs(persistedBounds.y - afterResize.y) < 3, "saved Pumpkin Y position must survive a full editor reload");
-  assert.ok(Math.abs(persistedBounds.width - afterResize.width) < 3, "saved Pumpkin width must survive a full editor reload");
-  assert.ok(Math.abs(persistedBounds.height - afterResize.height) < 3, "saved Pumpkin height must survive a full editor reload");
+  assert.ok(Math.abs(persistedBounds.x - afterGroupResize.x) < 3, "saved Pumpkin X position must survive a full editor reload");
+  assert.ok(Math.abs(persistedBounds.y - afterGroupResize.y) < 3, "saved Pumpkin Y position must survive a full editor reload");
+  assert.ok(Math.abs(persistedBounds.width - afterGroupResize.width) < 3, "saved Pumpkin width must survive a full editor reload");
+  assert.ok(Math.abs(persistedBounds.height - afterGroupResize.height) < 3, "saved Pumpkin height must survive a full editor reload");
 
   // Switching stages must reload the actual Phaser scene for the selected stage.
   await page.locator(".bh-toolbar select").selectOption("2");

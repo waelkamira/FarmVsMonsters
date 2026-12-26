@@ -367,17 +367,20 @@ async function applyStudioBattleHudLayout(scene, overrideLayout = null) {
         if (card.displayList !== plantCardsLayer) plantCardsLayer.add(card);
       });
     }
-    if (Array.isArray(activeLayout.plantCardIds) || plantCardElements.length) {
-      const configuredIds = new Set(plantCardElements.filter(element => element.visible !== false).map(element => canonicalPlantId(element.plantId || "")));
+    const hasExplicitPlantCardSelection = activeLayout.plantCardIdsExplicit === true || (Array.isArray(activeLayout.plantCardIds) && activeLayout.plantCardIds.length > 0) || plantCardElements.length > 0;
+    if (hasExplicitPlantCardSelection) {
+      const configuredIds = new Set(plantCardElements.length
+        ? plantCardElements.filter(element => element.visible !== false).map(element => canonicalPlantId(element.plantId || ""))
+        : (Array.isArray(activeLayout.plantCardIds) ? activeLayout.plantCardIds : []).map(canonicalPlantId));
       Object.entries(scene.plantCardsByType || {}).forEach(([type, card]) => card?.setVisible(configuredIds.has(type)));
     }
     const boundElements = [];
     const missingElements = [];
-    // Uploaded artwork uses an isolated Phaser depth-sorting context.
-    // Saved z values can reorder decorations but cannot lift them above functional HUD.
+    // Uploaded images are painted directly above the battlefield background.
+    // This dedicated layer stays below every functional HUD/gameplay object.
     const hasDecorativeImages = elements.some(element => element.id === "custom-image" || element.id.startsWith("custom-image-"));
     const decorativeLayer = hasDecorativeImages
-      ? (scene.studioHudDecorativeLayer?.active ? scene.studioHudDecorativeLayer : scene.add.layer().setDepth(0.5))
+      ? (scene.studioHudDecorativeLayer?.active ? scene.studioHudDecorativeLayer.setDepth(-4.9) : scene.add.layer().setDepth(-4.9))
       : scene.studioHudDecorativeLayer;
     if (hasDecorativeImages) scene.studioHudDecorativeLayer = decorativeLayer;
     const invoke = {
