@@ -22,6 +22,7 @@ const CATALOG=[
 const isLegacyStandaloneAudio=id=>id==="audio"||id.startsWith("audio-");
 const plantElementId=id=>"plant-card-"+String(id).replace(/[^a-zA-Z0-9_-]/g,"-");
 const PLANT_CONTAINER_ID="plant-cards-container";
+const isGroupChild=(item,group)=>Boolean(group&&(item.parentId===group.id||(Array.isArray(group.childIds)&&group.childIds.includes(item.id))));
 function buildPlantCardElements(plants,existing=[],plantCardIds=null){
  const previous=existing.filter(item=>item.id.startsWith("plant-card-"));
  const byId=new Map(plants.map(plant=>[String(plant.id),plant]));
@@ -63,9 +64,9 @@ export default function BattleHudEditor(){
  const update=useCallback((id,patch)=>setDoc(d=>{
   if(d.elements.find(item=>item.id===id)?.locked)return d;
   let elements=d.elements.map(item=>item.id===id?{...item,...patch}:item);
-  if(id.startsWith("plant-card-")&&["x","y","width","height"].some(key=>Object.prototype.hasOwnProperty.call(patch,key))){
+  if(isGroupChild(d.elements.find(item=>item.id===id),elements.find(item=>item.id===PLANT_CONTAINER_ID))&&["x","y","width","height"].some(key=>Object.prototype.hasOwnProperty.call(patch,key))){
    const container=elements.find(item=>item.id===PLANT_CONTAINER_ID);
-   const cards=elements.filter(item=>item.id.startsWith("plant-card-"));
+   const cards=elements.filter(item=>isGroupChild(item,container));
    const expanded=container?.locked?container:expandPlantContainerToFit(container,cards);
    if(expanded)elements=elements.map(item=>item.id===PLANT_CONTAINER_ID?expanded:item);
   }
@@ -79,7 +80,7 @@ export default function BattleHudEditor(){
   const scaleY=Number(container.height)>0?Number(next.height)/Number(container.height):1;
   return {...d,elements:d.elements.map(item=>{
    if(item.id===PLANT_CONTAINER_ID)return next;
-   if(!item.id.startsWith("plant-card-")||item.locked)return item;
+   if(!isGroupChild(item,container)||item.locked)return item;
    return {...item,x:Number(next.x)+(item.x-container.x)*scaleX,y:Number(next.y)+(item.y-container.y)*scaleY,width:Math.max(24,Math.round(item.width*scaleX)),height:Math.max(24,Math.round(item.height*scaleY))};
   })};
  }),[]);
