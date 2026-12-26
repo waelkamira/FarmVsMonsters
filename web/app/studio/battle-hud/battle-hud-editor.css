@@ -150,8 +150,8 @@ html.bh-hud-dragging,html.bh-hud-dragging *{cursor:grabbing!important;user-selec
 .bh-layer-row button:disabled{opacity:.38;cursor:not-allowed}
 
 /* Group frames are non-blocking parents: child card hit targets always paint and receive input above them. */
-.bh-editor-hit-layer>.bh-plant-cards-container{pointer-events:none!important;}
-.bh-editor-hit-layer>.bh-hit-target:not(.bh-plant-cards-container){z-index:2;}
+.bh-editor-hit-layer>.bh-plant-cards-container{pointer-events:auto!important;z-index:1!important;touch-action:none;}
+.bh-editor-hit-layer>.bh-hit-target:not(.bh-plant-cards-container){pointer-events:auto!important;z-index:2!important;}
 
 
 /* Visual hierarchy and one-click arrangement for the live Battle HUD workspace. */
