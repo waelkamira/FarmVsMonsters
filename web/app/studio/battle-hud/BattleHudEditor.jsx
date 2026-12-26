@@ -359,7 +359,7 @@ export default function BattleHudEditor(){
    });
    setDoc(d=>({...d,elements:nextElements}));
    const firstCard=cards[0]?.id;
-   setSelected(firstCard||frame?.id||PLANT_CONTAINER_ID);
+   setSelected(firstCard||PLANT_CONTAINER_ID);
    setNotice("تم تنظيم العدادات وشريط الموجة وبطاقات النباتات. راجع المعاينة ثم احفظ المسودة.");
   };
  return <main className="bh-editor" dir="rtl">
