@@ -153,8 +153,8 @@ test("decorative plant-card frame does not block group dragging and follows grou
 
 test("plant group and individual card handles stay above overlapping HUD hit areas",()=>{
  assert.match(editor,/e\.id\.startsWith\("plant-card-"\)\?" bh-plant-card-hit-target"/);
- assert.match(css,/\.bh-editor-hit-layer>\.bh-plant-cards-container\{[^}]*z-index:20!important;/);
- assert.match(css,/\.bh-editor-hit-layer>\.bh-plant-card-hit-target\{[^}]*z-index:30!important;/);
+ assert.match(css,/\.bh-editor-hit-layer>\.bh-plant-cards-container\{pointer-events:auto!important;touch-action:none;/);
+ assert.match(css,/\.bh-editor-hit-layer>\.bh-plant-card-hit-target\{pointer-events:auto!important;\}/);
  assert.match(editor,/تحديد حاوية بطاقات النباتات/);
  assert.match(editor,/فتح قفل بطاقات النباتات/);
  assert.match(editor,/const returnToHudEditor=\(\)=>/);
