@@ -59,5 +59,8 @@ test("uploaded custom images render in an isolated Phaser layer below functional
   assert.match(scene, /Depth is local to studioHudDecorativeLayer/);
   assert.match(scene, /\? \(Number\(element\.z\) \|\| 0\)/);
   assert.match(scene, /setDepth\(44\)/);
+  assert.match(scene, /scene\.add\.layer\(\)\.setDepth\(20\)/);
+  assert.match(scene, /plantCardsLayer\.add\(card\)/);
+  assert.match(scene, /card\.displayList !== plantCardsLayer/);
   assert.match(scene, /setDepth\(9\.8\)/);
 });
