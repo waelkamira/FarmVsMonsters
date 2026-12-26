@@ -58,7 +58,7 @@ test("plant cards keep live plant artwork, values, cooldown and click behavior w
   assert.match(scene, /const SEED_PACKET_ROW_Y = 144/);
   assert.match(scene, /this\.plantCardsByType\[plant\.type\] = this\.createPlantCard/);
   assert.match(scene, /plant\.image,\s*SEED_PACKET_ROW_Y/);
-  assert.match(scene, /const panel = this\.add\.zone\(0, 0, 84, 108\)/);
+  assert.match(scene, /const panel = this\.add\.zone\(0, 0, 88, 112\)/);
   assert.match(scene, /panel\.on\("pointerdown", \(\) =>/);
   assert.match(scene, /const cost = this\.add\.text/);
   assert.match(scene, /const cooldownLabel = this\.add\.text/);
