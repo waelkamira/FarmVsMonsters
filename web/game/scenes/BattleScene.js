@@ -353,8 +353,20 @@ async function applyStudioBattleHudLayout(scene, overrideLayout = null) {
       instruction: [scene.battleInstructionHint], message: [scene.messageText],
       farmer: [scene.caveman], menu: [scene.battleMenuControl], audio: []
     };
-    const plantCards = Object.values(scene.plantCardsByType || {});
+    const plantCards = Object.values(scene.plantCardsByType || {}).filter(card => card?.active);
     const plantCardElements = elements.filter(element => /^plant-card-/.test(element.id));
+    // Keep the functional seed-card tray in its own higher stacking context.
+    // Decorative artwork can never cover the plant cards, regardless of saved z values.
+    const hasPlantCards = plantCards.length > 0 || plantCardElements.length > 0;
+    const plantCardsLayer = hasPlantCards
+      ? (scene.studioHudPlantCardsLayer?.active ? scene.studioHudPlantCardsLayer : scene.add.layer().setDepth(20))
+      : scene.studioHudPlantCardsLayer;
+    if (hasPlantCards) {
+      scene.studioHudPlantCardsLayer = plantCardsLayer;
+      plantCards.forEach(card => {
+        if (card.displayList !== plantCardsLayer) plantCardsLayer.add(card);
+      });
+    }
     if (Array.isArray(activeLayout.plantCardIds) || plantCardElements.length) {
       const configuredIds = new Set(plantCardElements.filter(element => element.visible !== false).map(element => canonicalPlantId(element.plantId || "")));
       Object.entries(scene.plantCardsByType || {}).forEach(([type, card]) => card?.setVisible(configuredIds.has(type)));
@@ -401,7 +413,10 @@ async function applyStudioBattleHudLayout(scene, overrideLayout = null) {
             scene.plantCardsByType[type] = card;
           }
         }
-        if (card?.active) targets = [card];
+        if (card?.active) {
+          if (plantCardsLayer && card.displayList !== plantCardsLayer) plantCardsLayer.add(card);
+          targets = [card];
+        }
       }
       if (element.id === "custom-image" || element.id.startsWith("custom-image-")) {
         let imageElement = scene[element.id];
