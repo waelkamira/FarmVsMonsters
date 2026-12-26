@@ -359,7 +359,7 @@ try {
     Math.abs(groupAfterMove.x - frameAfterMove.x) < 1 &&
     Math.abs(groupAfterMove.y - frameAfterMove.y) < 1,
   "the decorative frame must move with the group");
-  const groupResizeHandle = groupHandle.locator(".bh-resize-handle");
+  const groupResizeHandle = page.locator(".bh-plant-group-resize-handle");
   const groupResizeBounds = await groupResizeHandle.boundingBox();
   assert.ok(groupResizeBounds, "the selected plant group must expose its resize handle");
   const cardsBeforeGroupResize = await page.locator(".bh-object[data-plant-id]").evaluateAll((nodes) =>
