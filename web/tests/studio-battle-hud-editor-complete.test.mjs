@@ -172,6 +172,5 @@ test("plant group transforms are verified against measured Phaser geometry, not 
  assert.match(livePreview,/same world-space X offset/);
  assert.match(livePreview,/actual Phaser dimensions before group resize/);
  assert.match(livePreview,/same ratios as the Studio group/);
- assert.match(livePreview,/actual Phaser decorative frame must receive the same group translation/);
- assert.match(livePreview,/actual Phaser decorative frame must scale with the complete plant group/);
+ assert.match(livePreview,/plant-card group movement must not depend on a decorative frame being present/);
 });
