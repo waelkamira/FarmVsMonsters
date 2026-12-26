@@ -246,6 +246,7 @@ try {
   await page.goto("http://127.0.0.1:3000/studio/battle-hud", { waitUntil: "domcontentloaded" });
   await page.locator(".bh-live-battle").waitFor({ state: "visible", timeout: 30000 });
   const pumpkinHandle = page.locator('.bh-object[data-plant-id="p009"]');
+  await page.getByRole("button", { name: "معاينة بدون علامات التحرير" }).click();
   await page.getByRole("button", { name: "تحديد حاوية بطاقات النباتات" }).click();
   assert.match(await page.locator(".bh-properties h3").textContent(), /حاوية بطاقات النباتات/,
     "the toolbar must select the group even when its saved hit target is hidden");
