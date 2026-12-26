@@ -14,7 +14,7 @@ test("Studio exposes a per-stage visual battle HUD editor",()=>{
  assert.match(editor,/window\.addEventListener\("pointermove",pointerMove/);
  assert.match(editor,/doc\.elements\.filter\(e=>e\.visible\)\.map\(e=><button/);
  assert.match(editor,/left:e\.x\*zoom,top:e\.y\*zoom,width:e\.width\*zoom,height:e\.height\*zoom/);
- assert.match(editor,/selected===e\.id&&<i className="bh-resize-handle"/);
+ assert.match(editor,/selected===e\.id&&!e\.locked&&<i className="bh-resize-handle"/);
  assert.match(editor,/height/);
  assert.match(editorCss,/\.bh-canvas>\.bh-live-battle:not\(\.bh-live-battle-interactive\):not\(\.bh-live-battle-test-mode\)\{pointer-events:none!important;\}/);
  assert.match(editorCss,/\.bh-live-battle\.bh-live-battle-interactive\{pointer-events:auto\}/);
