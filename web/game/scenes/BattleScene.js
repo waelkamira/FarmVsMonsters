@@ -367,8 +367,11 @@ async function applyStudioBattleHudLayout(scene, overrideLayout = null) {
         if (card.displayList !== plantCardsLayer) plantCardsLayer.add(card);
       });
     }
-    if (Array.isArray(activeLayout.plantCardIds) || plantCardElements.length) {
-      const configuredIds = new Set(plantCardElements.filter(element => element.visible !== false).map(element => canonicalPlantId(element.plantId || "")));
+    const hasExplicitPlantCardSelection = activeLayout.plantCardIdsExplicit === true || (Array.isArray(activeLayout.plantCardIds) && activeLayout.plantCardIds.length > 0) || plantCardElements.length > 0;
+    if (hasExplicitPlantCardSelection) {
+      const configuredIds = new Set(plantCardElements.length
+        ? plantCardElements.filter(element => element.visible !== false).map(element => canonicalPlantId(element.plantId || ""))
+        : (Array.isArray(activeLayout.plantCardIds) ? activeLayout.plantCardIds : []).map(canonicalPlantId));
       Object.entries(scene.plantCardsByType || {}).forEach(([type, card]) => card?.setVisible(configuredIds.has(type)));
     }
     const boundElements = [];
