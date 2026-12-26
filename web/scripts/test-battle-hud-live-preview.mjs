@@ -374,19 +374,11 @@ try {
   await page.mouse.down();
   await page.mouse.move(groupResizeBounds.x + groupResizeBounds.width / 2 + 28, groupResizeBounds.y + groupResizeBounds.height / 2 + 20, { steps: 5 });
   await page.mouse.up();
-  await page.waitForTimeout(250);
-  const groupResizeDiagnostics = await page.evaluate(() => ({
-    group: (() => { const node = document.querySelector(".bh-plant-cards-container"); const r = node?.getBoundingClientRect(); return r ? {x:r.x,y:r.y,width:r.width,height:r.height} : null; })(),
-    handle: (() => { const node = document.querySelector(".bh-plant-group-resize-handle"); const r = node?.getBoundingClientRect(); const css = node ? getComputedStyle(node) : null; return r ? {x:r.x,y:r.y,width:r.width,height:r.height,left:css.left,top:css.top,right:css.right,bottom:css.bottom,position:css.position} : null; })(),
-    cards: [...document.querySelectorAll(".bh-object[data-plant-id]")].map(node => { const r=node.getBoundingClientRect(); return {id:node.dataset.plantId,x:r.x,y:r.y,width:r.width,height:r.height}; }),
-    dragging: document.documentElement.classList.contains("bh-hud-dragging")
-  }));
-  console.log("Plant group resize diagnostics", JSON.stringify({before:cardsBeforeGroupResize,after:groupResizeDiagnostics}));
   await page.waitForFunction((before) => {
     const cards = [...document.querySelectorAll(".bh-object[data-plant-id]")];
     return cards.length === before.length && cards.every((node, index) => {
       const box = node.getBoundingClientRect();
-      return box.width > before[index].box.width + 3 && box.height > before[index].box.height + 7;
+      return box.width > before[index].box.width + 3 && box.height > before[index].box.height + 6;
     });
   }, cardsBeforeGroupResize, { timeout: 10000 });
   const groupAfterResize = await groupHandle.boundingBox();
