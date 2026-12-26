@@ -80,7 +80,7 @@ test("Phaser preview startup failures are reported to the HUD editor and can be 
 });
 test("the real Phaser plant card contains only its sprite, live cost, cooldown and hit target",()=>{
  assert.doesNotMatch(battle,/plantName|plant-name/);
- assert.match(battle,/card\.add\(\[panel, icon, cost, cooldownLabel\]\)/);
+ assert.match(battle,/card\.add\(\[selectionFrame, panel, icon, cost, cooldownLabel, selectionBadge, selectionCheck\]\)/);
  assert.match(battle,/const cost = this\.add\.text\(0, 52\.5, locked \? "—" : String\(costLabel\)/);
  assert.match(battle,/panel\.on\("pointerdown"/);
 });
@@ -104,7 +104,7 @@ test("HUD editor handles bind live text values and transparent interactive hit z
  assert.match(editor,/const boundElementById=new Map\(battleFrameBindings\.map/);
  assert.match(editor,/doc\.elements\.filter\(e=>e\.visible\)/);
  assert.match(editor,/left:e\.x\*zoom,top:e\.y\*zoom,width:e\.width\*zoom,height:e\.height\*zoom/);
- assert.match(editor,/zIndex:\(e\.id===PLANT_CONTAINER_ID\?9990:10000\)\+\(Number\(e\.z\)\|\|0\)/);
+ assert.match(editor,/zIndex:e\.id===PLANT_CONTAINER_ID\?Math\.min\(-1,Number\(e\.z\)\|\|0\):100\+\(Number\(e\.z\)\|\|0\)/);
  assert.match(editor,/bh-binding-warning/);
  assert.match(editor,/selected===e\.id&&<i className="bh-resize-handle"/);
  assert.match(battle,/const hit = scene\.add\.zone/);
@@ -181,7 +181,7 @@ test("default editor element coordinates match the text-only Phaser HUD",()=>{
 });
 test("plant cards keep sprite geometry independent from removed decorative overlays",()=>{
  assert.match(battle,/icon\.setOrigin\(iconLayout\.originX, iconLayout\.originY\)/);
- assert.match(battle,/card\.add\(\[panel, icon, cost, cooldownLabel\]\)/);
+ assert.match(battle,/card\.add\(\[selectionFrame, panel, icon, cost, cooldownLabel, selectionBadge, selectionCheck\]\)/);
  assert.match(battle,/image\.src = imageSource/);
 });
 test("plant cards stay bound to the real stage roster without rendering a shared tray panel", () => {
