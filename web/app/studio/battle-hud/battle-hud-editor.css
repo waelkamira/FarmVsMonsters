@@ -152,3 +152,35 @@ html.bh-hud-dragging,html.bh-hud-dragging *{cursor:grabbing!important;user-selec
 /* Group frames are non-blocking parents: child card hit targets always paint and receive input above them. */
 .bh-editor-hit-layer>.bh-plant-cards-container{pointer-events:none!important;}
 .bh-editor-hit-layer>.bh-hit-target:not(.bh-plant-cards-container){z-index:2;}
+
+
+/* Visual hierarchy and one-click arrangement for the live Battle HUD workspace. */
+.bh-editor{--bh-panel:#20271c;--bh-line:#526447;--bh-accent:#b9df75}
+.bh-workspace{grid-template-columns:minmax(290px,330px) minmax(0,1fr);gap:16px}
+.bh-stage,.bh-sidebar{box-shadow:0 12px 30px rgba(0,0,0,.24)}
+.bh-stage-top{align-items:center;gap:12px;min-height:48px}
+.bh-stage-top b{font-size:14px;color:#f5edcf}
+.bh-stage-top span{padding:5px 9px;border:1px solid rgba(182,239,170,.25);border-radius:999px;background:rgba(30,58,34,.5);text-align:center}
+.bh-viewport{min-height:420px;justify-content:center;align-items:flex-start}
+.bh-canvas{box-shadow:0 10px 28px rgba(0,0,0,.28)}
+.bh-auto-arrange{border:1px solid #a6c76d!important;border-radius:9px!important;padding:9px 13px!important;background:linear-gradient(180deg,#e1f3bd,#a8ce70)!important;color:#26391c!important;font-weight:800;box-shadow:0 2px 8px rgba(0,0,0,.18)}
+.bh-auto-arrange:disabled{opacity:.5;cursor:not-allowed}
+.bh-properties{gap:12px;background:linear-gradient(180deg,rgba(42,57,37,.62),rgba(25,31,23,.4))}
+.bh-properties h3{padding:10px 11px;border:1px solid #526447;border-radius:9px;background:#17251a;font-size:15px;line-height:1.5}
+.bh-properties label{gap:6px;font-weight:700}
+.bh-properties input:not([type=checkbox]):not([type=range]),.bh-properties select{min-height:38px}
+.bh-number-grid{gap:10px}
+.bh-number-grid label{padding:8px;border:1px solid rgba(119,143,91,.35);border-radius:8px;background:rgba(13,23,15,.35)}
+.bh-help{padding:9px 10px;border-inline-start:3px solid #a7ca6a;border-radius:5px;background:rgba(117,151,82,.10);color:#d2dfbd}
+.bh-inspector-empty{display:grid;gap:10px;padding:20px 16px;text-align:center}
+.bh-inspector-empty b{font-size:16px;color:#e8c77d}
+.bh-inspector-empty span{display:block;line-height:1.8}
+.bh-empty-note{padding:10px;border:1px solid #8e7741;border-radius:8px;background:rgba(111,83,34,.18);color:#f3dba4!important}
+.bh-editor-hit-layer .bh-hit-target.selected:not(.locked)::after{content:attr(aria-label);position:absolute;right:0;top:-25px;max-width:180px;padding:3px 8px;border:1px solid #fff3a1;border-radius:6px;background:#263d24;color:#fff8ce;font:700 11px/1.5 Arial,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none;box-shadow:0 2px 8px #0006}
+.bh-editor-hit-layer .bh-hit-target.selected:not(.locked){outline:2px solid rgba(255,239,125,.42);outline-offset:3px}
+.bh-editor-hit-layer .bh-hit-target.selected .bh-resize-handle{width:20px;height:20px;right:-10px;bottom:-10px;border:3px solid #fff;border-radius:6px;background:#8ee34b;box-shadow:0 0 0 3px rgba(28,66,23,.82),0 0 12px #c6ff83}
+.bh-layer-group h4{padding:6px 8px;border-inline-start:3px solid #9fca68;border-radius:4px;background:rgba(116,151,81,.12)}
+@media(max-width:1000px){.bh-workspace{grid-template-columns:minmax(0,1fr)}.bh-sidebar{order:2}.bh-stage{order:1}}
+@media(max-width:600px){.bh-stage-top{align-items:flex-start;flex-direction:column}.bh-viewport{justify-content:flex-start}.bh-auto-arrange{width:100%}}
+
+.bh-plant-card-actions .bh-empty-note{grid-column:1/-1;margin-top:2px;text-align:right;line-height:1.8}

@@ -105,3 +105,25 @@ test("plant cards have explicit group ownership and survive unavailable stage-ro
  assert.match(editor,/zIndex:e\.id===PLANT_CONTAINER_ID\?Math\.min\(-1,Number\(e\.z\)\|\|0\):100\+/);
  assert.match(css,/\.bh-editor-hit-layer>\.bh-plant-cards-container\{pointer-events:none!important/);
 });
+
+test("Battle HUD editor can arrange top indicators, wave progress and plant cards without overwriting unmarked artwork",()=>{
+ assert.match(editor,/const autoArrange=\(\)=>/);
+ assert.match(editor,/bh-auto-arrange/);
+ assert.match(editor,/wave-progress-bar/);
+ assert.match(editor,/plantCardsFrame/);
+ assert.match(editor,/استخدام كإطار لحاوية بطاقات النباتات/);
+ assert.match(editor,/تم تنظيم العدادات وشريط الموجة وبطاقات النباتات/);
+ assert.match(css,/\.bh-editor-hit-layer \.bh-hit-target\.selected:not\(\.locked\)::after/);
+ assert.match(css,/\.bh-auto-arrange/);
+});
+test("Battle HUD empty inspector explains how to restore a missing plant-card roster",()=>{
+ assert.match(editor,/لا توجد بطاقات نباتات مرتبطة بهذه المرحلة حالياً/);
+ assert.match(editor,/إعدادات المرحلة حتى تظهر بطاقاتها هنا/);
+});
+
+test("an empty plant-card group remains selectable and can receive the first real plant card",()=>{
+ assert.match(editor,/if\(!cards\.length\)return \{id:PLANT_CONTAINER_ID,type:"group",childIds:\[\]/);
+ assert.match(editor,/setSelected\(\(groupCards\[0\]\?\.id\)\|\|PLANT_CONTAINER_ID\)/);
+ assert.match(editor,/الحاوية جاهزة، لكن لا توجد بطاقات بعد/);
+ assert.match(editor,/const addPlantCard=\(\)=>/);
+});
