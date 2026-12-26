@@ -120,3 +120,10 @@ test("Battle HUD empty inspector explains how to restore a missing plant-card ro
  assert.match(editor,/لا توجد بطاقات نباتات مرتبطة بهذه المرحلة حالياً/);
  assert.match(editor,/إعدادات المرحلة حتى تظهر بطاقاتها هنا/);
 });
+
+test("an empty plant-card group remains selectable and can receive the first real plant card",()=>{
+ assert.match(editor,/if\(!cards\.length\)return \{id:PLANT_CONTAINER_ID,type:"group",childIds:\[\]/);
+ assert.match(editor,/setSelected\(\(groupCards\[0\]\?\.id\)\|\|PLANT_CONTAINER_ID\)/);
+ assert.match(editor,/الحاوية جاهزة، لكن لا توجد بطاقات بعد/);
+ assert.match(editor,/const addPlantCard=\(\)=>/);
+});
