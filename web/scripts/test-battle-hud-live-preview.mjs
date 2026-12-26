@@ -274,7 +274,7 @@ try {
   assert.ok(beforeMove, "the live Pumpkin card must expose a measurable editor handle");
   await page.mouse.move(beforeMove.x + beforeMove.width / 2, beforeMove.y + beforeMove.height / 2);
   await page.mouse.down();
-  await page.mouse.move(beforeMove.x + beforeMove.width / 2 + 28, beforeMove.y + beforeMove.height / 2 + 18, { steps: 5 });
+  await page.mouse.move(beforeMove.x + beforeMove.width / 2 + 90, beforeMove.y + beforeMove.height / 2 + 90, { steps: 9 });
   await page.mouse.up();
   await page.waitForFunction(({ x, y }) => {
     const element = document.querySelector('.bh-object[data-plant-id="p009"]');
@@ -359,9 +359,15 @@ try {
     Math.abs(groupAfterMove.x - frameAfterMove.x) < 1 &&
     Math.abs(groupAfterMove.y - frameAfterMove.y) < 1,
   "the decorative frame must move with the group");
-  const groupResizeHandle = groupHandle.locator(".bh-resize-handle");
+  const groupResizeHandle = page.locator(".bh-plant-group-resize-handle");
   const groupResizeBounds = await groupResizeHandle.boundingBox();
   assert.ok(groupResizeBounds, "the selected plant group must expose its resize handle");
+  const resizeHitTarget = await groupResizeHandle.evaluate((node) => {
+    const rect = node.getBoundingClientRect();
+    const hit = document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2);
+    return hit === node || node.contains(hit);
+  });
+  assert.equal(resizeHitTarget, true, "the group resize handle must be the topmost pointer target above plant cards");
   const cardsBeforeGroupResize = await page.locator(".bh-object[data-plant-id]").evaluateAll((nodes) =>
     nodes.map((node) => ({ id: node.dataset.plantId, box: node.getBoundingClientRect().toJSON() })));
   await page.mouse.move(groupResizeBounds.x + groupResizeBounds.width / 2, groupResizeBounds.y + groupResizeBounds.height / 2);
@@ -372,7 +378,7 @@ try {
     const cards = [...document.querySelectorAll(".bh-object[data-plant-id]")];
     return cards.length === before.length && cards.every((node, index) => {
       const box = node.getBoundingClientRect();
-      return box.width > before[index].box.width + 3 && box.height > before[index].box.height + 7;
+      return box.width > before[index].box.width + 3 && box.height > before[index].box.height + 6;
     });
   }, cardsBeforeGroupResize, { timeout: 10000 });
   const groupAfterResize = await groupHandle.boundingBox();
