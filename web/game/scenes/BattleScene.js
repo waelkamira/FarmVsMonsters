@@ -410,7 +410,7 @@ async function applyStudioBattleHudLayout(scene, overrideLayout = null) {
           decorativeLayer.add(imageElement);
           scene[element.id] = imageElement;
         }
-        if (imageElement.parentContainer !== decorativeLayer) decorativeLayer.add(imageElement);
+        if (imageElement.displayList !== decorativeLayer) decorativeLayer.add(imageElement);
         const assetSource = typeof element.asset === "string" ? element.asset : "";
         if (assetSource && imageElement.getData("studioAssetSource") !== assetSource) {
           try {
