@@ -43,7 +43,8 @@ for (let index = 0; index < stagePlants.length; index += 1) {
     y: 144,
     width: 84,
     height: 108,
-    visible: true,
+    visible: false,
+    locked: true,
     opacity: 1,
     rotation: 0,
     z: 10,
@@ -69,7 +70,7 @@ elements.push({
   childIds: plantCardIds,
   label: "حاوية بطاقات النباتات",
   x: 560, y: 144, width: 396, height: 144,
-  visible: true, opacity: 1, rotation: 0, z: 8
+  visible: false, locked: true, opacity: 1, rotation: 0, z: 8
 }, {
   id: "custom-image-plant-cards-frame",
   type: "custom-image",
@@ -245,7 +246,13 @@ try {
   await page.goto("http://127.0.0.1:3000/studio/battle-hud", { waitUntil: "domcontentloaded" });
   await page.locator(".bh-live-battle").waitFor({ state: "visible", timeout: 30000 });
   const pumpkinHandle = page.locator('.bh-object[data-plant-id="p009"]');
+  await page.getByRole("button", { name: "تحديد حاوية بطاقات النباتات" }).click();
+  assert.match(await page.locator(".bh-plant-cards-container").getAttribute("class"), /selected/,
+    "the toolbar must select the group even when its saved hit target is hidden");
+  await page.getByRole("button", { name: "إظهار وفتح قفل بطاقات النباتات" }).click();
   await pumpkinHandle.waitFor({ state: "visible", timeout: 60000 });
+  assert.doesNotMatch(await pumpkinHandle.getAttribute("class"), /locked/,
+    "the explicit recovery action must unlock saved plant cards");
   assert.equal(await page.locator(".bh-binding-warning").count(), 0, "all default Stage 1 HUD elements must bind to real Phaser objects");
   // The HUD has no per-element image uploader; the live values remain directly inspectable.
   const energyHandle = page.locator('.bh-object[aria-label="الطاقة"]');
