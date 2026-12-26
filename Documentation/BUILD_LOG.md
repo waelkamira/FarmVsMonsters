@@ -1143,3 +1143,11 @@ Final anti-tunneling check: replay now compares the claimed travelled distance w
 - Updated scheme detection to preserve any absolute URI scheme while retaining root-relative, protocol-relative, and manifest-relative behavior.
 - Extended `asset-manager-url-resolution.test.mjs` with a data-URI regression case and added `PHASE1_ASSET_DATA_URI_RESOLUTION_2026-12-25.md`.
 - GitHub Actions and browser verification for these commits are pending. No local Node.js test, lint, production build, or Chrome runtime result is claimed.
+
+
+## 2026-12-26 — Normalize configured asset base paths
+
+- Reviewed the asset URL resolver and found that relative manifest paths were concatenated directly to `basePath`; a valid configured value such as `/assets` (without a trailing slash) produced malformed paths such as `/assetsplants/seed.png`.
+- Normalize the configured base path once in `PhaserAssetManager` by ensuring a trailing slash.
+- Updated the URL-resolution regression fixture to use a base path without a trailing slash while preserving the expected resolved URL. Absolute, protocol-relative, data, and root-relative URL handling remains unchanged.
+- Added `PHASE1_ASSET_BASE_PATH_NORMALIZATION_2026-12-26.md`. GitHub Actions validation is required; no local Node.js test, lint, production build, or Chrome runtime result is claimed.
