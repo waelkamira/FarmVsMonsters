@@ -39,7 +39,7 @@ test("real stage plant cards render independently without a shared tray dock", (
   assert.doesNotMatch(battle, /trayWidth|seedPacketTray|battle-hud-loadout/);
   assert.match(battle, /this\.plantCardsByType\[plant\.type\] = this\.createPlantCard/);
   assert.match(editor, /buildPlantCardElements\(allPlants,rawLayout\.elements\|\|\[\],savedPlantIds\)/);
-  assert.match(editor, /setSelected\(plants\.length\?plantElementId\(plants\[0\]\.id\):""\)/);
+  assert.match(editor, /setSelected\(\(groupCards\[0\]\?\.id\)\|\|\(plants\.length\?plantElementId\(plants\[0\]\.id\):""\)\)/);
   assert.match(editor, /item\.id!=="plant-tray"/);
 });
 
@@ -54,12 +54,12 @@ test("plant cards are grouped by a resizable container and keep independent card
   assert.match(editor, /− إزالة آخر بطاقة/);
   assert.match(editor, /plantCardIds/);
   assert.match(css, /\.bh-plant-cards-container/);
-  assert.match(battle, /element\.id === "plant-cards-container"\) continue/);
+  assert.match(battle, /element\.id === "plant-cards-container" \|\| element\.id === "wave-progress-bar"\) continue/);
   assert.match(battle, /scene\.createPlantCard\(/);
 });
  
 test("plant cards stay below depth-sorted battlefield actors, including Studio HUD overrides", () => {
   assert.match(battle, /this\.add\.container\(x, y\)\.setDepth\(9\.8\)/);
-  assert.match(battle, /target\.setDepth\(isCustomImage[\s\S]*?8\.8 \+ PhaserMath\.Clamp\(Number\(element\.z\) \|\| 0, -100, 100\) \/ 10000[\s\S]*?: \/\^plant-card-\/\.test\(element\.id\)[\s\S]*?9\.8 \+ PhaserMath\.Clamp\(Number\(element\.z\) \|\| 0, -100, 100\) \/ 10000[\s\S]*?: 50 \+ \(Number\(element\.z\) \|\| 0\)\)/);
-  assert.match(battle, /const depthForY = \(y\) => 10 \+ y \/ 1000/);
+  assert.match(battle, /target\.setDepth\(isCustomImage[\s\S]*?\? \(Number\(element\.z\) \|\| 0\)[\s\S]*?: \/\^plant-card-\/\.test\(element\.id\)[\s\S]*?9\.8 \+ PhaserMath\.Clamp\(Number\(element\.z\) \|\| 0, -100, 100\) \/ 10000[\s\S]*?: 50 \+ \(Number\(element\.z\) \|\| 0\)\)/);
+  assert.match(battle, /const depthForY = \(y\) => 10 \+ y \/ 1000/);\n  assert.match(battle, /scene\.add\.layer\(\)\.setDepth\(0\.5\)/);
 });
