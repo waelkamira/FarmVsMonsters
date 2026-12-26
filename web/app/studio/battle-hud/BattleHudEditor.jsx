@@ -117,9 +117,13 @@ export default function BattleHudEditor(){
   removePlantCard(cards[cards.length-1].id);
   setSelected(PLANT_CONTAINER_ID);
  };
- const selectPlantContainer=()=>{setPreviewMode(false);setSelected(PLANT_CONTAINER_ID);setTab("properties");};
- const unlockPlantControls=()=>{
+ const returnToHudEditor=()=>{
   setPreviewMode(false);
+  if(battleTestMode){setBattleTestMode(false);setBattleFrameReady(false);setBattleFrameError("");setBattleFrameBindings([]);setBattleFrameMissing([]);}
+ };
+ const selectPlantContainer=()=>{returnToHudEditor();setSelected(PLANT_CONTAINER_ID);setTab("properties");};
+ const unlockPlantControls=()=>{
+  returnToHudEditor();
   setDoc(d=>({...d,elements:d.elements.map(item=>item.id===PLANT_CONTAINER_ID||item.id.startsWith("plant-card-")?{...item,locked:false,visible:true}:item)}));
   setSelected(PLANT_CONTAINER_ID);
   setTab("properties");
