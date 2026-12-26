@@ -132,3 +132,14 @@ test("the assigned plant-card frame follows its container when the group moves o
  assert.match(editor,/if\(item\.plantCardsFrame===true\)return \{\.\.\.item,x:Number\(next\.x\),y:Number\(next\.y\),width:Math\.max\(80,Number\(next\.width\)\|\|80\),height:Math\.max\(80,Number\(next\.height\)\|\|80\),rotation:Number\(next\.rotation\)\|\|0\}/);
  assert.match(editor,/item\.plantCardsFrame\)return \{\.\.\.item,x:560,y:cardCenterY,width:trayWidth,height:trayHeight\}/);
 });
+
+test("plant container can be dragged and resized without intercepting its child plant cards",()=>{
+ assert.match(css,/\.bh-editor-hit-layer>\.bh-plant-cards-container\{pointer-events:auto!important;z-index:1!important;touch-action:none;/);
+ assert.match(css,/\.bh-editor-hit-layer>\.bh-hit-target:not\(\.bh-plant-cards-container\)\{pointer-events:auto!important;z-index:2!important;\}/);
+ assert.match(editor,/onPointerDown=\{ev=>pointerDown\(ev,e\)\}/);
+ assert.match(editor,/onPointerDown=\{ev=>pointerDown\(ev,e,"resize"\)\}/);
+ assert.match(editor,/if\(d\.id===PLANT_CONTAINER_ID\)updatePlantContainer\(patch\);else update\(d\.id,patch\)/);
+ assert.match(editor,/if\(!isGroupChild\(item,container\)\|\|item\.locked\)return item/);
+ assert.match(editor,/Math\.max\(24,Math\.round\(item\.width\*scaleX\)\)/);
+ assert.match(editor,/Math\.max\(24,Math\.round\(item\.height\*scaleY\)\)/);
+});
