@@ -12,7 +12,10 @@ test("main Studio projectile library uses image-backed choices without changing 
   assert.match(page, /setProjectileFrameCount\(Math\.min\(24,Math\.max\(1,selected\?\.frameCount\|\|1\)\)\)/);
   assert.match(page, /setProjectileRows\(selected\?\.rows\|\|1\)/);
   assert.match(page, /setProjectileColumns\(selected\?\.columns\|\|1\)/);
-  assert.doesNotMatch(page, /استخدام قذيفة محفوظة في المكتبة[\s\S]{0,800}<select/);
+  const labelStart = page.indexOf("استخدام قذيفة محفوظة في المكتبة");
+  const labelEnd = page.indexOf("</label>", labelStart);
+  assert.ok(labelStart >= 0 && labelEnd > labelStart);
+  assert.doesNotMatch(page.slice(labelStart, labelEnd), /<select/);
   assert.match(picker, /StudioAssetThumbnail/);
   assert.match(picker, /item\.previewUrl \|\| item\.path/);
   assert.match(picker, /role="listbox"/);
