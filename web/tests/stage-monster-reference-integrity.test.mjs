@@ -45,7 +45,7 @@ test("monster deletion dependency lookup finds every stage and wave even when a 
   ]);
 });
 
-test("Studio stage save validates references and asset deletion checks stage dependencies in both storage modes",()=>{
+test("Studio stage save validates roster references without treating legacy backgrounds as stage assignments",()=>{
   const stageRoute=readFileSync(new URL("../app/api/studio/stage-encounters/route.js",import.meta.url),"utf8");
   const assetRoute=readFileSync(new URL("../app/api/studio/assets/route.js",import.meta.url),"utf8");
   assert.match(stageRoute,/validateStageMonsterReferences\(config,await readMonsterAssets\(\)\)/);
@@ -56,5 +56,5 @@ test("Studio stage save validates references and asset deletion checks stage dep
   assert.match(assetRoute,/stageReferenceConflict\(id,await localStageEncounterConfig\(\)(?:,asset\.path)?\)/);
   assert.match(assetRoute,/getStageAssetReferences\(config,id\)/);
   assert.match(assetRoute,/asset\.type==="monster"/);
-  assert.match(assetRoute,/backgroundStages/);
+  assert.doesNotMatch(assetRoute,/backgroundStages|stage\?\.background===assetPath/);
 });
