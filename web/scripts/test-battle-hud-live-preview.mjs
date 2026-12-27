@@ -266,6 +266,19 @@ try {
   await pumpkinHandle.click();
   assert.match(await pumpkinHandle.getAttribute("class"), /selected/, "selecting the transparent handle must select the real Pumpkin card");
 
+  // A locked card must remain locked, but selecting it must expose its unlock control immediately.
+  await page.locator(".bh-lock-toggle").click();
+  assert.match(await pumpkinHandle.getAttribute("class"), /locked/, "the test card must be locked before checking recovery");
+  await pumpkinHandle.click();
+  const pumpkinLabel = await pumpkinHandle.getAttribute("aria-label");
+  assert.ok(pumpkinLabel, "the live Pumpkin card must expose its localized accessible label");
+  await page.waitForFunction(label => {
+    const heading = document.querySelector(".bh-properties h3");
+    return Boolean(heading && heading.textContent.includes(label));
+  }, pumpkinLabel);
+  assert.match(await page.locator(".bh-lock-toggle").textContent(), /فتح قفل العنصر/, "selecting a locked card must switch to its properties and expose the unlock action");
+  await page.locator(".bh-lock-toggle").click();
+  await page.waitForFunction(() => !document.querySelector('.bh-object[data-plant-id="p009"]')?.classList.contains("locked"));
   const beforeMove = await pumpkinHandle.boundingBox();
   assert.ok(beforeMove, "the live Pumpkin card must expose a measurable editor handle");
   await page.mouse.move(beforeMove.x + beforeMove.width / 2, beforeMove.y + beforeMove.height / 2);

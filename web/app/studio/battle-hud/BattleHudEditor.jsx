@@ -272,7 +272,7 @@ export default function BattleHudEditor(){
  };
  const pointerDown=(e,item,mode="move")=>{
   e.preventDefault();e.stopPropagation();
-  if(item.locked){setSelected(item.id);setNotice("هذا العنصر مقفل. افتح قفله أولاً حتى تتمكن من تحريكه أو تغيير حجمه.");return;}
+  if(item.locked){setSelected(item.id);setTab("properties");setNotice("هذا العنصر مقفل. فُتحت خصائصه لتتمكن من إلغاء القفل ثم تحريكه أو تغيير حجمه.");return;}
   const scale=Number.isFinite(zoom)&&zoom>0?zoom:1;
   setSelected(item.id);
   iframeRef.current?.contentWindow?.postMessage({type:"farm-studio-battle-hud-editor-grid",stage,visible:true},window.location.origin);
