@@ -3,11 +3,6 @@ import { buildAssetDependencyReport } from "./assetDependencies.mjs";
 import { canonicalPlantId } from "./plantIdentity.mjs";
 import { validateStageEncounterConfig } from "./stageEncounterConfig.mjs";
 
-export const BUILTIN_STAGE_BACKGROUNDS = Object.freeze([
-  "/assets/backgrounds/farm-battlefield-clean.svg",
-  "/assets/backgrounds/farm-battlefield.jpeg"
-]);
-
 const canonicalId = value => typeof value === "string" ? value.trim().toLowerCase() : "";
 
 function findAsset(assets, id, type) {
@@ -59,17 +54,6 @@ export function evaluateStageReleaseGate({ config, stageId, assets, statusByPath
     });
   }
 
-  const background = stage.background;
-  const isBuiltinBackground = BUILTIN_STAGE_BACKGROUNDS.includes(background);
-  const backgroundAsset = isBuiltinBackground
-    ? { id: "stage-release-background-" + id, type: "background", status: "published", path: background }
-    : registryAssets.find((asset) => asset?.type === "background" && asset.path === background) || null;
-  if (!backgroundAsset || (!isBuiltinBackground && !isPlayerReleaseEligibleAsset(backgroundAsset))) {
-    errors.push({ code: "STAGE_BACKGROUND_NOT_PUBLISHED", message: "Stage background is missing or not published." });
-  } else {
-    required.set(backgroundAsset.id, backgroundAsset);
-  }
-
   const queue = [...required.values()];
   const visited = new Set();
   while (queue.length) {
@@ -118,7 +102,6 @@ export function evaluateStageReleaseGate({ config, stageId, assets, statusByPath
   }
 
   const allAuditedAssets = [...registryAssets];
-  if (isBuiltinBackground) allAuditedAssets.push(backgroundAsset);
   const fileAudit = applyStudioAssetFileAudit(
     auditStudioAssetRegistry(allAuditedAssets),
     allAuditedAssets,
