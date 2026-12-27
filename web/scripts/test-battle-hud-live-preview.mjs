@@ -242,7 +242,11 @@ try {
   await page.getByRole("button", { name: "تحديد حاوية بطاقات النباتات" }).click();
   assert.match(await page.locator(".bh-properties h3").textContent(), /حاوية بطاقات النباتات/,
     "the toolbar must select the group even when its saved hit target is hidden");
-  await page.getByRole("button", { name: "إظهار وفتح قفل بطاقات النباتات" }).click();
+  const groupDragHandle = page.getByRole("button", { name: "تحريك مجموعة بطاقات النباتات" });
+  await groupDragHandle.waitFor({ state: "visible", timeout: 10000 });
+  assert.match(await groupDragHandle.textContent(), /فتح القفل/, "the group grip must explain that locked cards need unlocking");
+  await groupDragHandle.click();
+  await page.waitForFunction(() => [...document.querySelectorAll(".bh-object[data-plant-id],.bh-plant-cards-container")].every(node => !node.classList.contains("locked")), { timeout: 10000 });
   await pumpkinHandle.waitFor({ state: "visible", timeout: 60000 });
   assert.doesNotMatch(await pumpkinHandle.getAttribute("class"), /locked/,
     "the explicit recovery action must unlock saved plant cards");
@@ -304,6 +308,7 @@ try {
     "individual resize must change the actual Phaser card dimensions, not only the transparent editor handle");
   assert.equal(await pumpkinHandle.getAttribute("data-plant-texture"), "studio-plant-testing-p009", "resizing must preserve the real plant texture");
   // Exercise the plant-card group without assuming any decorative frame exists.
+  assert.ok(await groupDragHandle.isVisible(), "the group drag grip must remain available while an individual plant card is selected");
   const groupHandle = page.locator(".bh-plant-cards-container");
   await groupHandle.waitFor({ state: "visible", timeout: 10000 });
   assert.equal(await page.locator(".bh-plant-cards-frame").count(), 0,
@@ -362,6 +367,30 @@ try {
       "group drag must move every child card by the same horizontal offset");
     assert.ok(Math.abs(cardsAfterGroupMove[index].box.y - cardsBeforeGroupMove[index].box.y - 18) < 3,
       "group drag must move every child card by the same vertical offset");
+  }
+  // The explicit grip must move the entire group even when the cards occupy its interior.
+  const dragGripBefore = await groupDragHandle.boundingBox();
+  const cardsBeforeGripMove = await page.locator(".bh-object[data-plant-id]").evaluateAll(nodes =>
+    nodes.map(node => ({ id: node.dataset.plantId, box: node.getBoundingClientRect().toJSON() })));
+  assert.ok(dragGripBefore, "the selected unlocked plant group must expose a dedicated drag grip");
+  await page.mouse.move(dragGripBefore.x + dragGripBefore.width / 2, dragGripBefore.y + dragGripBefore.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(dragGripBefore.x + dragGripBefore.width / 2 + 24, dragGripBefore.y + dragGripBefore.height / 2 + 18, { steps: 5 });
+  await page.mouse.up();
+  await page.waitForFunction((before) => {
+    const cards = [...document.querySelectorAll(".bh-object[data-plant-id]")];
+    return cards.length === before.length && cards.every((node, index) => {
+      const box = node.getBoundingClientRect();
+      return box.x > before[index].box.x + 10 && box.y > before[index].box.y + 8;
+    });
+  }, cardsBeforeGripMove, { timeout: 10000 });
+  const cardsAfterGripMove = await page.locator(".bh-object[data-plant-id]").evaluateAll(nodes =>
+    nodes.map(node => ({ id: node.dataset.plantId, box: node.getBoundingClientRect().toJSON() })));
+  for (let index = 0; index < cardsBeforeGripMove.length; index += 1) {
+    assert.ok(Math.abs(cardsAfterGripMove[index].box.x - cardsBeforeGripMove[index].box.x - 24) < 3,
+      "the dedicated group grip must move every child card by the same horizontal offset");
+    assert.ok(Math.abs(cardsAfterGripMove[index].box.y - cardsBeforeGripMove[index].box.y - 18) < 3,
+      "the dedicated group grip must move every child card by the same vertical offset");
   }
   const groupResizeHandle = page.locator(".bh-plant-group-resize-handle");
   const groupResizeBounds = await groupResizeHandle.boundingBox();

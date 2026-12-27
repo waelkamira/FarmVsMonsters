@@ -66,6 +66,36 @@
 html.bh-hud-dragging,html.bh-hud-dragging *{cursor:grabbing!important;user-select:none!important;-webkit-user-select:none!important;}
 
 
+/* A dedicated drag grip keeps group movement available even when cards fill the container. */
+.bh-editor-hit-layer>.bh-plant-group-drag-handle{
+  position:absolute;
+  z-index:30001;
+  transform:translate(-50%,-50%);
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:6px;
+  min-width:154px;
+  min-height:28px;
+  padding:4px 10px;
+  border:1px solid #fff3bd;
+  border-radius:999px;
+  background:linear-gradient(180deg,#416d2f,#274b22);
+  color:#fff9dc;
+  box-shadow:0 2px 8px #0008;
+  font:700 11px/1.2 Arial,sans-serif;
+  white-space:nowrap;
+  cursor:grab;
+  pointer-events:auto!important;
+  touch-action:none;
+}
+.bh-editor-hit-layer>.bh-plant-group-drag-handle:active{cursor:grabbing}
+.bh-editor-hit-layer>.bh-plant-group-drag-handle.locked{
+  border-color:#ffe0a6;
+  background:linear-gradient(180deg,#91602b,#684018);
+  cursor:pointer;
+}
+
 /* Group frame for the complete plant-card collection in the HUD editor. */
 .bh-editor-hit-layer .bh-plant-cards-container{
   border:2px dashed #d69a36!important;
