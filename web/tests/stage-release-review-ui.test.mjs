@@ -45,7 +45,7 @@ test("stage review resolves newly created local assets from the Studio registry"
  const api=read("app/api/studio/stage-release/route.js");
  assert.match(api,/game\/data\/studioAssetRegistry\.json/);
  assert.match(api,/registry\.assets/);
- assert.match(api,/studio-background-catalog\.json/);
+ assert.doesNotMatch(api,/studio-background-catalog\.json|backgroundPath|backgroundRecord/);
 });
 
 test("stage review no longer exposes stage-specific publish blockers because it cannot publish",()=>{
