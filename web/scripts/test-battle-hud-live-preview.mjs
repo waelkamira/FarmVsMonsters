@@ -304,6 +304,9 @@ try {
     "individual resize must change the actual Phaser card dimensions, not only the transparent editor handle");
   assert.equal(await pumpkinHandle.getAttribute("data-plant-texture"), "studio-plant-testing-p009", "resizing must preserve the real plant texture");
   // Exercise the plant-card group without assuming any decorative frame exists.
+  const groupDragHandle = page.getByRole("button", { name: "تحريك مجموعة بطاقات النباتات" });
+  await groupDragHandle.waitFor({ state: "visible", timeout: 10000 });
+  assert.ok(await groupDragHandle.isVisible(), "the group drag grip must remain available while an individual plant card is selected");
   const groupHandle = page.locator(".bh-plant-cards-container");
   await groupHandle.waitFor({ state: "visible", timeout: 10000 });
   assert.equal(await page.locator(".bh-plant-cards-frame").count(), 0,
@@ -364,8 +367,6 @@ try {
       "group drag must move every child card by the same vertical offset");
   }
   // The explicit grip must move the entire group even when the cards occupy its interior.
-  const groupDragHandle = page.getByRole("button", { name: "تحريك مجموعة بطاقات النباتات" });
-  await groupDragHandle.waitFor({ state: "visible", timeout: 10000 });
   const dragGripBefore = await groupDragHandle.boundingBox();
   const cardsBeforeGripMove = await page.locator(".bh-object[data-plant-id]").evaluateAll(nodes =>
     nodes.map(node => ({ id: node.dataset.plantId, box: node.getBoundingClientRect().toJSON() })));

@@ -41,6 +41,7 @@ test("battle runtime renders uploaded per-element artwork inside independent Pha
 });
 
 test("plant-card group exposes a dedicated drag grip for reliable group movement",()=>{
+ assert.match(editor,/const plantContainer=doc\.elements\.find/);
  assert.match(editor,/aria-label="تحريك مجموعة بطاقات النباتات"/);
  assert.match(editor,/bh-plant-group-drag-handle/);
  assert.match(editor,/pointerDown\(ev,current\)/);
