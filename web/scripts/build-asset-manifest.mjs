@@ -3,6 +3,7 @@ import { readdir, readFile, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { imageDimensions } from "./asset-image-dimensions.mjs";
+import { inspectSpritesheetFrameGrid } from "./asset-spritesheet-audit.mjs";
 
 const scriptDir = path.dirname(fileURLToPath(import.meta.url));
 const webRoot = path.resolve(scriptDir, "..");
@@ -116,6 +117,9 @@ const groupSummary = Object.fromEntries(Object.entries(groups).map(([name, entri
 const spritesheets = assets.filter((asset) => asset.type === "spritesheet").map((asset) => ({
   key: asset.key, url: asset.url, bytes: asset.bytes, frameConfig: asset.frameConfig
 }));
+const spritesheetFrameIssues = assets
+  .map(inspectSpritesheetFrameGrid)
+  .filter((result) => result && result.issues.length > 0);
 const audit = {
   schemaVersion: 1,
   generatedAt: new Date().toISOString(),
@@ -124,7 +128,8 @@ const audit = {
   groups: groupSummary,
   exactDuplicates: duplicates,
   largeFiles,
-  spritesheets
+  spritesheets,
+  spritesheetFrameIssues
 };
 await writeFile(auditPath, JSON.stringify(audit, null, 2) + "\n");
 
