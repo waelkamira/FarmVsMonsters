@@ -51,6 +51,16 @@ for (let index = 0; index < stagePlants.length; index += 1) {
     asset: ""
   });
 }
+const backgroundShapes = Array.from({ length: 520 }, (_, index) => {
+  const x = (index * 97) % 1120;
+  const y = (index * 53) % 680;
+  const radius = 4 + (index % 17);
+  const hue = (index * 29) % 360;
+  return '<circle cx="' + x + '" cy="' + y + '" r="' + radius + '" fill="hsl(' + hue + ' 48% 42%)" opacity="0.78"/>';
+}).join("");
+const battleHudBackground = "data:image/svg+xml;base64," + Buffer.from(
+  '<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="680"><defs><linearGradient id="field" x2="1" y2="1"><stop stop-color="#153d27"/><stop offset="1" stop-color="#78a84a"/></linearGradient></defs><rect width="1120" height="680" fill="url(#field)"/>' + backgroundShapes + '</svg>'
+).toString("base64");
 const plantCardIds = elements.filter((element) => element.id.startsWith("plant-card-")).map((element) => element.id);
 for (const element of elements) {
   if (element.id.startsWith("plant-card-")) {
@@ -72,7 +82,7 @@ elements.push({
   x: 560, y: 144, width: 396, height: 144,
   visible: false, locked: true, opacity: 1, rotation: 0, z: 8
 });
-const layout = { version: 1, stage: 1, canvas: { width: 1120, height: 680 }, background: "", plantCardIds: stagePlants.map((plant) => plant.id), groups: { "plant-cards-container": { id: "plant-cards-container", type: "group", childIds: plantCardIds } }, elements };
+const layout = { version: 1, stage: 1, canvas: { width: 1120, height: 680 }, background: battleHudBackground, plantCardIds: stagePlants.map((plant) => plant.id), groups: { "plant-cards-container": { id: "plant-cards-container", type: "group", childIds: plantCardIds } }, elements };
 const outputDirectory = new URL("../artifacts/battle-hud/", import.meta.url);
 await mkdir(outputDirectory, { recursive: true });
 
@@ -218,6 +228,23 @@ try {
     assert.ok(card?.plantTextureKey, "every Stage 1 card must use its real Studio texture");
     assert.equal(card.plantArtworkVisible, true, "every Stage 1 card must show its real artwork");
   }
+
+  await page.waitForFunction(() => {
+    const scene = document.querySelector("#battle")?.contentWindow?.__farmStudioBattleHudScene;
+    return scene?.studioHudBackgroundSource?.startsWith("data:image/") &&
+      scene?.farmBackground?.texture?.key?.startsWith("studio-battle-hud-background-1-");
+  }, null, { timeout: 15000 });
+  const backgroundState = await page.locator("#battle").contentFrame().locator("body").evaluate(() => {
+    const scene = window.__farmStudioBattleHudScene;
+    return {
+      source: scene?.studioHudBackgroundSource,
+      texture: scene?.farmBackground?.texture?.key,
+      stageConfigTextureLoaded: scene?.textures?.exists("stage-background") || false
+    };
+  });
+  assert.equal(backgroundState.source, battleHudBackground, "the battlefield must use the exact background selected in Battle HUD");
+  assert.match(backgroundState.texture || "", /^studio-battle-hud-background-1-/);
+  assert.equal(backgroundState.stageConfigTextureLoaded, false, "stageEncounterConfig.background must not load a competing battlefield image");
 
   const canvasSize = await canvas.evaluate((node) => ({ width: node.width, height: node.height }));
   assert.deepEqual(canvasSize, { width: 1120, height: 680 }, "preview must render the production Phaser game canvas dimensions");
