@@ -166,6 +166,26 @@
         "fit": "contain"
       },
       {
+        "id": "plant-cards-container",
+        "type": "group",
+        "childIds": [
+          "plant-card-fire-pepper",
+          "plant-card-p002",
+          "plant-card-p008",
+          "plant-card-p009"
+        ],
+        "label": "حاوية بطاقات النباتات",
+        "icon": "▣",
+        "x": 560.5,
+        "y": 116.5,
+        "width": 395,
+        "height": 147,
+        "visible": true,
+        "opacity": 1,
+        "rotation": 0,
+        "z": 8
+      },
+      {
         "id": "plant-card-fire-pepper",
         "plantId": "fire-pepper",
         "label": "الفلفل الحارق",
@@ -178,7 +198,9 @@
         "opacity": 1,
         "rotation": 0,
         "z": 10,
-        "asset": ""
+        "asset": "",
+        "parentId": "plant-cards-container",
+        "groupId": "plant-cards-container"
       },
       {
         "id": "plant-card-p002",
@@ -193,7 +215,9 @@
         "opacity": 1,
         "rotation": 0,
         "z": 10,
-        "asset": ""
+        "asset": "",
+        "parentId": "plant-cards-container",
+        "groupId": "plant-cards-container"
       },
       {
         "id": "plant-card-p008",
@@ -208,7 +232,9 @@
         "opacity": 1,
         "rotation": 0,
         "z": 10,
-        "asset": ""
+        "asset": "",
+        "parentId": "plant-cards-container",
+        "groupId": "plant-cards-container"
       },
       {
         "id": "plant-card-p009",
@@ -223,9 +249,29 @@
         "opacity": 1,
         "rotation": 0,
         "z": 10,
-        "asset": ""
+        "asset": "",
+        "parentId": "plant-cards-container",
+        "groupId": "plant-cards-container"
       }
     ],
-    "backgroundName": "file_00000000005081f4812185409d6f9fae.png"
+    "backgroundName": "file_00000000005081f4812185409d6f9fae.png",
+    "plantCardIds": [
+      "fire-pepper",
+      "p002",
+      "p008",
+      "p009"
+    ],
+    "groups": {
+      "plant-cards-container": {
+        "id": "plant-cards-container",
+        "type": "group",
+        "childIds": [
+          "plant-card-fire-pepper",
+          "plant-card-p002",
+          "plant-card-p008",
+          "plant-card-p009"
+        ]
+      }
+    }
   }
 }
