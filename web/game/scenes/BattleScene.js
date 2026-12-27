@@ -161,9 +161,26 @@ async function applyStudioBattleHudLayout(scene, overrideLayout = null) {
       scene.studioBattleGridMessageHandler = meshHandler;
       scene.events.once("shutdown", () => window.removeEventListener("message", meshHandler));
     }
-    const studioPreview = new URLSearchParams(window.location.search).get("studioHudPreview") === "1";
+    // In local development, the saved Studio draft is the live gameplay source
+    // until Release Center publishes it. Production players keep reading the
+    // published snapshot unless an authenticated Studio preview is requested.
+    const studioPreview = new URLSearchParams(window.location.search).get("studioHudPreview") === "1" || process.env.NODE_ENV !== "production";
+    let draft = null;
+    let hasLocalStageDraft = false;
+    if (!overrideLayout && studioPreview) {
+      try {
+        draft = await loadBattleHudDraft();
+        const stageKey = String(scene.stageNumber);
+        const changedStages = Array.isArray(draft?.changedStages) ? draft.changedStages.map(String) : Object.keys(draft?.layouts || {});
+        hasLocalStageDraft = changedStages.includes(stageKey) && Boolean(draft?.layouts?.[stageKey]);
+      } catch (error) {
+        console.warn("[BattleHUD] Could not read the local Studio preview draft", error);
+      }
+    }
     let payload = null;
-    if (!overrideLayout) {
+    // A local draft is already the freshest authoring state for this stage.
+    // Avoid a private-branch request when that draft is available.
+    if (!overrideLayout && !hasLocalStageDraft) {
       try {
         const response = await fetch("/api/studio/battle-hud?stage=" + scene.stageNumber + (studioPreview ? "&preview=1" : ""), { cache: "no-store", credentials: "same-origin" });
         const raw = await response.text();
@@ -179,17 +196,7 @@ async function applyStudioBattleHudLayout(scene, overrideLayout = null) {
         console.warn("[BattleHUD] Layout API request failed; checking the local Studio preview draft", error);
       }
     }
-    let activeLayout = overrideLayout || payload?.layout || {};
-    if (!overrideLayout && studioPreview) {
-      try {
-        const draft = await loadBattleHudDraft();
-        const stageKey = String(scene.stageNumber);
-        const changedStages = Array.isArray(draft?.changedStages) ? draft.changedStages.map(String) : Object.keys(draft?.layouts || {});
-        if (changedStages.includes(stageKey) && draft?.layouts?.[stageKey]) activeLayout = draft.layouts[stageKey];
-      } catch (error) {
-        console.warn("[BattleHUD] Could not read the local Studio preview draft", error);
-      }
-    }
+    const activeLayout = overrideLayout || (hasLocalStageDraft ? draft.layouts[String(scene.stageNumber)] : payload?.layout) || {};
     if (applyVersion !== scene.studioHudLayoutApplyVersion) return;
     const elements = Array.isArray(activeLayout.elements) ? activeLayout.elements.filter(element => element?.id !== "plant-tray") : [];
     const backgroundAsset = activeLayout.background;
@@ -930,7 +937,6 @@ export default class BattleScene extends Scene {
       const stageNumber = Number.isInteger(requestedStage) ? Math.max(1, Math.min(100, requestedStage)) : 1;
       const stagePayload = this.cache.json.get("stage-encounter-config") || {};
       const stageConfig = stagePayload.stages?.[String(stageNumber)];
-      const background = stageConfig?.background;
       const selectedFarmer = (stagePayload.farmerAssets || []).find((asset) => asset?.id === stageConfig?.farmerId && asset?.status !== "archived");
       const farmerKeys = ["farmer-idle", "farmer-run", "farmer-walk", "farmer-jump", "farmer-plant", "farmer-collect", "farmer-uproot", "farmer-attack", "farmer-hit", "farmer-death"];
       const farmerTextureUrl = selectedFarmer?.previewUrl || selectedFarmer?.path;
@@ -965,9 +971,8 @@ export default class BattleScene extends Scene {
         this.load.spritesheet("farmer-hit", "/assets/characters/farmer/farmer-hit.png", { frameWidth: 152, frameHeight: 430 });
         this.load.spritesheet("farmer-death", "/assets/characters/farmer/farmer-death.png", { frameWidth: 152, frameHeight: 430 });
       }
-      const studioQuery = new URLSearchParams(window.location.search);
-      const studioDraftPreview = studioQuery.get("studioPlaytest") === "1" || studioQuery.get("studioHudPreview") === "1";
-      if ((stageConfig?.published === true || studioDraftPreview || stagePayload.localPlaytest === true) && typeof background === "string" && background.startsWith("/assets/backgrounds/") && !background.includes("..")) this.load.image("stage-background", background);
+      // Battle HUD owns the per-stage battlefield background. Do not preload
+      // stageEncounterConfig.background here: it is not a competing source.
     });
     this.load.json("stage-encounter-config", "/api/studio/stage-encounters");
     this.load.on("loaderror", (file) => {
