@@ -1,7 +1,6 @@
 import {NextResponse} from "next/server.js";
 import {verifyStudioSession} from "../../../../game/studio/signedSession.mjs";
 import {normalizeStageEncounterConfig} from "../../../../game/studio/stageEncounterConfig.mjs";
-import {BUILTIN_STAGE_BACKGROUNDS} from "../../../../game/studio/stageReleaseGate.mjs";
 
 export const runtime="nodejs";
 export const dynamic="force-dynamic";
@@ -9,7 +8,6 @@ const COOKIE="fvm_studio_session";
 const REPOSITORY=process.env.STUDIO_GITHUB_REPOSITORY||"waelkamira/FarmVsMonsters";
 const SOURCE_BRANCH=process.env.STUDIO_GITHUB_BRANCH||"studio/assets";
 const CONFIG_PATH="web/game/data/stageEncounterConfig.json";
-const BACKGROUND_CATALOG_PATH="public/assets/studio-background-catalog.json";
 const authorized=req=>verifyStudioSession(process.env.STUDIO_SESSION_SECRET||"",req.cookies.get(COOKIE)?.value||"");
 const headers=token=>({Authorization:"Bearer "+token,Accept:"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28"});
 function parseStageId(value){
@@ -58,19 +56,15 @@ export async function GET(req){
   let stageId;
   try{stageId=parseStageId(new URL(req.url).searchParams.get("stage")??"1");}
   catch(error){return NextResponse.json({error:error.message,code:"INVALID_STAGE_ID"},{status:400});}
-  const [source,release,plantCatalog,monsterCatalog,backgroundCatalog,registry]=await Promise.all([
+  const [source,release,plantCatalog,monsterCatalog,registry]=await Promise.all([
    publishedConfig(token,SOURCE_BRANCH),publishedConfig(token,"main"),
    readBranchJson(token,SOURCE_BRANCH,"web/public/assets/studio-plant-catalog.json",{version:1,plants:[]}),
    readBranchJson(token,SOURCE_BRANCH,"web/public/assets/studio-monster-catalog.json",{version:1,monsters:[]}),
-   readBranchJson(token,SOURCE_BRANCH,"web/"+BACKGROUND_CATALOG_PATH,{version:1,backgrounds:[]}),
    readBranchJson(token,SOURCE_BRANCH,"web/game/data/studioAssetRegistry.json",{version:1,assets:[]})
   ]);
   const draft=source.config;
   const stage=draft.stages[stageId]||null;
   const publishedStage=release.config.stages[stageId]||null;
-  const backgroundPath=typeof stage?.background==="string"&&stage.background?stage.background:BUILTIN_STAGE_BACKGROUNDS[0];
-  const backgroundRecord=(backgroundCatalog.backgrounds||[]).find(item=>item.path===backgroundPath)||(registry.assets||[]).find(item=>item.type==="background"&&item.path===backgroundPath&&item.status==="published")||null;
-  const backgroundPublished=BUILTIN_STAGE_BACKGROUNDS.includes(backgroundPath)||Boolean(backgroundRecord&&backgroundRecord.status==="published");
   const stagePlantIds=new Set((stage?.plants||[]).map(x=>canonicalAssetId(x.id)));
   const stageMonsterIds=new Set((stage?.monsters||[]).map(x=>canonicalAssetId(x.id)));
   const localPlants=(registry.assets||[]).filter(x=>x.type==="plant"&&x.status!=="archived");
@@ -84,7 +78,6 @@ export async function GET(req){
    stage:stageId,draft:stage,published:publishedStage,releaseSha:release.sha,releaseBranch:"main",
    plantCatalog:{version:plantCatalog.version||1,plants:plantRecords},
    monsterCatalog:{version:monsterCatalog.version||1,monsters:monsterRecords},
-   background:{path:backgroundPath,name:backgroundRecord?.name||null,published:backgroundPublished},
    catalogCoverage:{plants:stage?.plants?.map(x=>({id:x.id,found:plantIds.has(canonicalAssetId(x.id))}))||[],monsters:stage?.monsters?.map(x=>({id:x.id,found:monsterIds.has(canonicalAssetId(x.id))}))||[]},
    reportGeneratedAt:new Date().toISOString()
   },{headers:{"Cache-Control":"no-store"}});
