@@ -97,12 +97,12 @@ test("HUD elements can be individually locked and unlocked without losing their 
 });
 
 test("uploaded HUD artwork stays below the functional plant-card layer in live Phaser",()=>{
- assert.match(battle,/const hasDecorativeImages = elements\\.some/);
- assert.match(battle,/scene\\.add\\.layer\\(\\)\\.setDepth\\(-4\\.9\\)/);
- assert.match(battle,/decorativeLayer\\.add\\(imageElement\\)/);
- assert.match(battle,/imageElement\\.displayList !== decorativeLayer/);
- assert.match(battle,/scene\\.add\\.layer\\(\\)\\.setDepth\\(20\\)/);
- assert.match(battle,/plantCardsLayer\\.add\\(card\\)/);
+ assert.match(battle,/const hasDecorativeImages = elements\.some/);
+ assert.match(battle,/scene\.add\.layer\(\)\.setDepth\(-4\.9\)/);
+ assert.match(battle,/decorativeLayer\.add\(imageElement\)/);
+ assert.match(battle,/imageElement\.displayList !== decorativeLayer/);
+ assert.match(battle,/scene\.add\.layer\(\)\.setDepth\(20\)/);
+ assert.match(battle,/plantCardsLayer\.add\(card\)/);
  assert.match(battle,/Keep the functional seed-card tray in its own higher stacking context/);
 });
 
@@ -187,7 +187,7 @@ test("plant group transforms are verified against measured Phaser geometry, not 
 
 test("Battle HUD pointer capture cannot terminate a drag while React updates the hit targets",()=>{
  assert.doesNotMatch(editor,/setPointerCapture|onLostPointerCapture/);
- assert.match(editor,/window\\.addEventListener\\("pointermove",pointerMove/);
- assert.match(editor,/window\\.addEventListener\\("pointerup",pointerUp/);
- assert.match(editor,/window\\.addEventListener\\("blur",pointerUp/);
+ assert.match(editor,/window\.addEventListener\("pointermove",pointerMove/);
+ assert.match(editor,/window\.addEventListener\("pointerup",pointerUp/);
+ assert.match(editor,/window\.addEventListener\("blur",pointerUp/);
 });
