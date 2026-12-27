@@ -96,14 +96,14 @@ test("HUD elements can be individually locked and unlocked without losing their 
  assert.match(css,/\.bh-lock-toggle/);
 });
 
-test("uploaded HUD images stay inside an isolated decorative layer below functional gameplay content",()=>{
- assert.match(editor,/decorativeLayer:"behind"/);
- assert.match(editor,/lowerThanHud=Math\.min\(0,\.\.\.withWaveProgress\.filter/);
+test("uploaded HUD artwork stays below the functional plant-card layer in live Phaser",()=>{
  assert.match(battle,/const hasDecorativeImages = elements\.some/);
- assert.match(battle,/scene\.add\.layer\(\)\.setDepth\(0\.5\)/);
+ assert.match(battle,/scene\.add\.layer\(\)\.setDepth\(-4\.9\)/);
  assert.match(battle,/decorativeLayer\.add\(imageElement\)/);
  assert.match(battle,/imageElement\.displayList !== decorativeLayer/);
- assert.match(battle,/\? \(Number\(element\.z\) \|\| 0\)/);
+ assert.match(battle,/scene\.add\.layer\(\)\.setDepth\(20\)/);
+ assert.match(battle,/plantCardsLayer\.add\(card\)/);
+ assert.match(battle,/Keep the functional seed-card tray in its own higher stacking context/);
 });
 
 
@@ -182,4 +182,12 @@ test("plant group transforms are verified against measured Phaser geometry, not 
  assert.match(livePreview,/actual Phaser dimensions before group resize/);
  assert.match(livePreview,/same ratios as the Studio group/);
  assert.match(livePreview,/plant-card group movement must not depend on a decorative frame being present/);
+});
+
+
+test("Battle HUD pointer capture cannot terminate a drag while React updates the hit targets",()=>{
+ assert.doesNotMatch(editor,/setPointerCapture|onLostPointerCapture/);
+ assert.match(editor,/window\.addEventListener\("pointermove",pointerMove/);
+ assert.match(editor,/window\.addEventListener\("pointerup",pointerUp/);
+ assert.match(editor,/window\.addEventListener\("blur",pointerUp/);
 });

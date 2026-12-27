@@ -283,8 +283,11 @@ try {
   assert.ok(beforeMove, "the live Pumpkin card must expose a measurable editor handle");
   await page.mouse.move(beforeMove.x + beforeMove.width / 2, beforeMove.y + beforeMove.height / 2);
   await page.mouse.down();
+  assert.equal(await page.evaluate(() => document.documentElement.classList.contains("bh-hud-dragging")), true,
+    "pointerdown on a plant card must enter the active drag state");
   await page.mouse.move(beforeMove.x + beforeMove.width / 2 + 90, beforeMove.y + beforeMove.height / 2 + 90, { steps: 9 });
   await page.mouse.up();
+  await page.waitForFunction(() => !document.documentElement.classList.contains("bh-hud-dragging"), { timeout: 5000 });
   await page.waitForFunction(({ x, y }) => {
     const element = document.querySelector('.bh-object[data-plant-id="p009"]');
     const bounds = element?.getBoundingClientRect();
