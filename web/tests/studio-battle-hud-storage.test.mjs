@@ -79,7 +79,7 @@ test("Phaser applies the stage background and binds text-only HUD elements by pl
 
 test("Battle HUD is the sole per-stage background source and local gameplay previews saved drafts before Release Center publication",()=>{
  assert.match(battle,/const studioPreview = new URLSearchParams\(window\.location\.search\)\.get\("studioHudPreview"\) === "1" \|\| process\.env\.NODE_ENV !== "production"/);
- assert.match(battle,/const hasLocalStageDraft = false/);
+ assert.match(battle,/let hasLocalStageDraft = false/);
  assert.match(battle,/changedStages\.includes\(stageKey\) && Boolean\(draft\?\.layouts\?\.\[stageKey\]\)/);
  assert.match(battle,/if \(!overrideLayout && !hasLocalStageDraft\)/);
  assert.match(battle,/hasLocalStageDraft \? draft\.layouts\[String\(scene\.stageNumber\)\] : payload\?\.layout/);
