@@ -1151,3 +1151,11 @@ Final anti-tunneling check: replay now compares the claimed travelled distance w
 - Normalize the configured base path once in `PhaserAssetManager` by ensuring a trailing slash.
 - Updated the URL-resolution regression fixture to use a base path without a trailing slash while preserving the expected resolved URL. Absolute, protocol-relative, data, and root-relative URL handling remains unchanged.
 - Added `PHASE1_ASSET_BASE_PATH_NORMALIZATION_2026-12-26.md`. GitHub Actions validation is required; no local Node.js test, lint, production build, or Chrome runtime result is claimed.
+
+
+## 2026-12-27 — Phase 1 spritesheet frame-grid audit
+
+- Added a read-only spritesheet audit that reports calculated frame columns/rows and flags invalid frame dimensions, missing image dimensions, oversized frames, and image dimensions that do not divide evenly by the configured frame size.
+- Integrated the findings into generated `asset-audit.json` as `spritesheetFrameIssues`; this is diagnostic only and does not alter source assets or block builds.
+- Added unit tests for complete/partial grids, missing dimensions, and non-spritesheet entries, plus manifest-audit shape assertions.
+- CI validation is pending. No local Node.js test, lint, production build, or Chrome rendering result is claimed.
