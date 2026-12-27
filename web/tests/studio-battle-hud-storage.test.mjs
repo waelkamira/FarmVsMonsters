@@ -76,6 +76,17 @@ test("Phaser applies the stage background and binds text-only HUD elements by pl
  assert.doesNotMatch(battle,/element\.asset\.startsWith\("\/api\/studio\/battle-hud\?asset="/);
  assert.match(battle,/plant-card-/);
 });
+
+test("Battle HUD is the sole per-stage background source and local gameplay previews saved drafts before Release Center publication",()=>{
+ assert.match(battle,/const studioPreview = new URLSearchParams\(window\.location\.search\)\.get\("studioHudPreview"\) === "1" \|\| process\.env\.NODE_ENV !== "production"/);
+ assert.match(battle,/const hasLocalStageDraft = false/);
+ assert.match(battle,/changedStages\.includes\(stageKey\) && Boolean\(draft\?\.layouts\?\.\[stageKey\]\)/);
+ assert.match(battle,/if \(!overrideLayout && !hasLocalStageDraft\)/);
+ assert.match(battle,/hasLocalStageDraft \? draft\.layouts\[String\(scene\.stageNumber\)\] : payload\?\.layout/);
+ assert.doesNotMatch(battle,/stageConfig\?\.background/);
+ assert.doesNotMatch(battle,/load\.image\("stage-background"/);
+ assert.match(battle,/Battle HUD owns the per-stage battlefield background/);
+});
 test("battle HUD retries transient GitHub read failures and rejects empty successful responses clearly",()=>{
  assert.match(route,/for\(let attempt=0;attempt<2;attempt\+=1\)/);
  assert.match(route,/\[429,502,503,504\]\.includes\(response\.status\)/);
