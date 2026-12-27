@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 const read=path=>readFileSync(new URL(path,import.meta.url),"utf8");
 const page=read("../app/studio/battle-hud/page.js");
+const gate=read("../app/studio/battle-hud/BattleHudStudioGate.jsx");
 const editor=read("../app/studio/battle-hud/BattleHudEditor.jsx");
 const editorCss=read("../app/studio/battle-hud/battle-hud-editor.css");
 const route=read("../app/api/studio/battle-hud/route.js");
