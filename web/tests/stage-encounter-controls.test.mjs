@@ -24,8 +24,7 @@ test("stage roster controls default to one and keep hiding separate from asset d
  const manager=read("app/studio/StageRosterManager.jsx");
  assert.match(manager,/quantity,setQuantity\]=useState\(1\)/);
  assert.match(manager,/count:quantity/);
- assert.match(manager,/createDefaultStageSettings=\(\)=>\(\{monsters:\[\],plants:\[\],farmerId:null,background:BUILTIN_BACKGROUNDS\[0\]\.path,published:false\}\)/);
- assert.match(manager,/background:"\/assets\/backgrounds\/farm-battlefield-clean\.svg"/);
+ assert.doesNotMatch(manager,/backgroundChoices|selectedBackground|stageSettings\.background|updateStageSettings\(\{background/);
  assert.match(manager,/isMonster\?\{key:makeKey\(\),wave,spawnIntervalMs:interval,firstSpawnDelayMs:delay,hpMultiplier:hp,speedMultiplier:speed,damageMultiplier:damage,attackIntervalMultiplier:attack\}:\{visible:true,unlocked:true\}/);
  assert.match(manager,/monsters:\(stageConfig\.monsters\|\|\[\]\)\.map\(\(\{visible,unlocked,\.\.\.monster\}\)=>monster\)/);
  assert.match(manager,/entry\.enabled===false/);
@@ -329,7 +328,7 @@ test("stage publication controls player-visible plants, per-stage unlocks and ba
  assert.match(configModule,/item\.visible/);
  assert.match(configModule,/item\.enabled/);
  assert.match(configModule,/unknown field/);
- assert.match(configModule,/background/);
+ assert.match(configModule,/stage\.background !== undefined/);
  assert.match(api,/export async function GET\(req\)/);
  assert.match(api,/if\(isStudio\)/);
  assert.match(api,/filter\(\(\[,stage\]\)=>stage\.published===true\)/);
@@ -340,7 +339,7 @@ test("stage publication controls player-visible plants, per-stage unlocks and ba
  assert.doesNotMatch(manager,/تفعيل محلياً/);
  assert.match(manager,/إظهار للاعب/);
  assert.match(manager,/إبقاء النبتة مقفولة/);
- assert.match(manager,/خلفية المرحلة/);
+ assert.doesNotMatch(manager,/خلفية المرحلة/);
  assert.match(selection,/const stageRosterConfigured = true/);
  assert.match(selection,/visibleStageEntries\.filter\(entry => entry\.unlocked !== false\)/);
  assert.match(selection,/disabled=\{!unlocked \|\| selectedPlants\.length >= selectionLimit\}/);
@@ -644,23 +643,27 @@ test("unified combat stops at its authored range and never snaps the monster to 
  assert.doesNotMatch(combat,/monster\.localX\s*=\s*this\.worldToLane\(target\)\.localX/);
 });
 
-test("stage background selector is backed by registered Studio background assets",()=>{
+test("only Battle HUD can author battlefield backgrounds; stage roster pages cannot select or save one",()=>{
  const manager=read("app/studio/StageRosterManager.jsx");
- const studio=read("app/studio/page.js");
- const types=read("game/studio/assetTypes.mjs");
- assert.match(manager,/backgroundChoices=useMemo/);
- assert.match(manager,/asset\.type==="background"/);
- assert.match(manager,/backgroundChoices\.map\(item/);
- assert.match(studio,/\["background","خلفية مرحلة"/);
- assert.match(types,/background:\{folder:"backgrounds"/);
+ const grid=read("app/studio/battle-grid/BattleGridEditor.jsx");
+ const hud=read("app/studio/battle-hud/BattleHudEditor.jsx");
+ const hudApi=read("app/api/studio/battle-hud/route.js");
+ assert.doesNotMatch(manager,/backgroundChoices|selectedBackground|stageSettings\.background|updateStageSettings\(\{background/);
+ assert.doesNotMatch(grid,/uploadBackground|saveBackgroundDraft|testBackgroundInGame|saveBattleHudDraft/);
+ assert.match(grid,/hudPayload\?\.layout\?\.background/);
+ assert.match(hud,/uploadBackground/);
+ assert.match(hudApi,/layout\.background=/);
 });
 
-test("selected Studio stage background is previewed in the stage roster editor",()=>{
- const manager=read("app/studio/StageRosterManager.jsx");
- const styles=read("app/studio/stage-roster.css");
- assert.match(manager,/stage-roster-background-preview/);
- assert.match(manager,/selectedBackground\.previewUrl\|\|selectedBackground\.path/);
- assert.match(styles,/\.stage-roster-background-preview img/);
+test("legacy stage background data is optional and cannot participate in release decisions",()=>{
+ const configModule=read("game/studio/stageEncounterConfig.mjs");
+ const gate=read("game/studio/stageReleaseGate.mjs");
+ const releaseApi=read("app/api/studio/stage-release/route.js");
+ const review=read("app/studio/stages/review/StageReleaseReviewClient.jsx");
+ assert.match(configModule,/stage\.background !== undefined/);
+ assert.doesNotMatch(gate,/stage\.background|STAGE_BACKGROUND_NOT_PUBLISHED|BUILTIN_STAGE_BACKGROUNDS/);
+ assert.doesNotMatch(releaseApi,/BACKGROUND_CATALOG_PATH|backgroundPath|backgroundRecord|background:/);
+ assert.doesNotMatch(review,/draft\.background|published\.background|sr-background/);
 });
 
 
