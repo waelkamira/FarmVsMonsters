@@ -183,3 +183,12 @@ test("plant group transforms are verified against measured Phaser geometry, not 
  assert.match(livePreview,/same ratios as the Studio group/);
  assert.match(livePreview,/plant-card group movement must not depend on a decorative frame being present/);
 });
+
+test("Battle HUD drag uses stable window-level pointer tracking instead of capturing the rerendered hit layer",()=>{
+ assert.match(editor,/window\.addEventListener\("pointermove",pointerMove/);
+ assert.match(editor,/window\.addEventListener\("pointerup",pointerUp/);
+ assert.match(editor,/window\.addEventListener\("pointercancel",pointerUp/);
+ assert.match(editor,/window\.addEventListener\("blur",pointerUp/);
+ assert.match(editor,/window\.removeEventListener\("blur",pointerUp/);
+ assert.doesNotMatch(editor,/setPointerCapture|onLostPointerCapture/);
+});
