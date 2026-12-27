@@ -19,7 +19,9 @@ test("battle HUD reads large layout blobs when the Contents API omits inline con
 
 test("public gameplay reads the published HUD snapshot while authenticated Studio previews read studio/assets",()=>{
  assert.match(route,/const releaseBranch=\(\)=>process\.env\.STUDIO_PUBLISH_BRANCH\|\|"main"/);
- assert.match(route,/url\.searchParams\.get\("preview"\)==="1"&&authorized\(req\)/);
+ assert.match(route,/const previewRequested=url\.searchParams\.get\("preview"\)==="1"/);
+ assert.match(route,/if\(previewRequested&&!previewAuthorized\)[\s\S]*?status:401/);
+ assert.match(route,/const preview=previewRequested/);
  assert.match(route,/const sourceBranch=preview\?branch\(\):releaseBranch\(\)/);
  assert.match(route,/readAll\(sourceBranch\)/);
  assert.match(route,/previewAssetPath\(layout\.background,preview\)/);
