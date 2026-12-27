@@ -350,18 +350,16 @@ test("Battle HUD test control stays visible above the viewport and reports unava
  assert.match(editorCss,/\.bh-live-battle\.bh-live-battle-test-mode\{pointer-events:auto\}/);
 });
 
-test("HUD mouse editing captures the pointer on the canvas and scales drags from its rendered bounds",()=>{
+test("HUD mouse editing tracks pointer movement at window level and scales drags from rendered bounds",()=>{
  assert.match(editor,/const canvasRef=useRef\(null\)/);
  assert.match(editor,/scale=Number\.isFinite\(zoom\)&&zoom>0\?zoom:1/);
  assert.match(editor,/window\.addEventListener\("pointermove",pointerMove/);
  assert.match(editor,/window\.addEventListener\("pointerup",pointerUp/);
  assert.match(editor,/window\.addEventListener\("pointercancel",pointerUp/);
+ assert.match(editor,/window\.addEventListener\("blur",pointerUp/);
  assert.match(editor,/window\.removeEventListener\("pointermove",pointerMove/);
- assert.match(editor,/e\.currentTarget\.closest\?\.\("\.bh-editor-hit-layer"\)/);
- assert.match(editor,/hitLayer\.setPointerCapture\(e\.pointerId\)/);
- assert.match(editor,/bh-editor-hit-layer[^>]*onLostPointerCapture=\{pointerUp\}/);
- assert.match(editor,/window\.addEventListener\("pointermove",pointerMove/);
- assert.match(editor,/window\.addEventListener\("pointerup",pointerUp/);
+ assert.match(editor,/window\.removeEventListener\("blur",pointerUp/);
+ assert.doesNotMatch(editor,/setPointerCapture|onLostPointerCapture/);
  assert.match(editor,/d\.pointerId!==e\.pointerId/);
  assert.match(editor,/mode==="resize"/);
  assert.match(editor,/const patch=\{x:Math\.round[\s\S]*?updatePlantContainer\(patch\)/);
