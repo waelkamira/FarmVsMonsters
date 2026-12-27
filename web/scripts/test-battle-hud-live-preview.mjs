@@ -235,6 +235,13 @@ try {
   // Exercise the real Studio editor handles against the same Phaser scene.
   // The production proxy allows this CI-only loopback address via the workflow env.
   await page.setExtraHTTPHeaders({ "x-real-ip": "127.0.0.1" });
+  // The Studio page now correctly requires a signed session before mounting the editor.
+  // This browser regression isolates editor/Phaser interactions by simulating an authenticated session.
+  await page.route("**/api/studio/session", (route) => route.fulfill({
+    status: 200,
+    contentType: "application/json",
+    body: JSON.stringify({ authenticated: true })
+  }));
   await page.goto("http://127.0.0.1:3000/studio/battle-hud", { waitUntil: "domcontentloaded" });
   await page.locator(".bh-live-battle").waitFor({ state: "visible", timeout: 30000 });
   const pumpkinHandle = page.locator('.bh-object[data-plant-id="p009"]');
