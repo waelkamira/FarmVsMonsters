@@ -351,18 +351,18 @@ test("Battle HUD test control stays visible above the viewport and reports unava
 });
 
 test("HUD mouse editing uses one stable window-level pointer lifecycle while card geometry rerenders",()=>{
- assert.match(editor,/const canvasRef=useRef\\(null\\)/);
- assert.match(editor,/scale=Number\\.isFinite\\(zoom\\)&&zoom>0\\?zoom:1/);
- assert.match(editor,/window\\.addEventListener\\("pointermove",pointerMove/);
- assert.match(editor,/window\\.addEventListener\\("pointerup",pointerUp/);
- assert.match(editor,/window\\.addEventListener\\("pointercancel",pointerUp/);
- assert.match(editor,/window\\.addEventListener\\("blur",pointerUp/);
- assert.match(editor,/window\\.removeEventListener\\("pointermove",pointerMove/);
- assert.match(editor,/window\\.removeEventListener\\("blur",pointerUp/);
+ assert.match(editor,/const canvasRef=useRef\(null\)/);
+ assert.match(editor,/scale=Number\.isFinite\(zoom\)&&zoom>0\?zoom:1/);
+ assert.match(editor,/window\.addEventListener\("pointermove",pointerMove/);
+ assert.match(editor,/window\.addEventListener\("pointerup",pointerUp/);
+ assert.match(editor,/window\.addEventListener\("pointercancel",pointerUp/);
+ assert.match(editor,/window\.addEventListener\("blur",pointerUp/);
+ assert.match(editor,/window\.removeEventListener\("pointermove",pointerMove/);
+ assert.match(editor,/window\.removeEventListener\("blur",pointerUp/);
  assert.doesNotMatch(editor,/setPointerCapture|onLostPointerCapture/);
- assert.match(editor,/d\\.pointerId!==e\\.pointerId/);
+ assert.match(editor,/d\.pointerId!==e\.pointerId/);
  assert.match(editor,/mode==="resize"/);
- assert.match(editor,/const patch=\\{x:Math\\.round[\\s\\S]*?updatePlantContainer\\(patch\\)/);
+ assert.match(editor,/const patch=\{x:Math\.round[\s\S]*?updatePlantContainer\(patch\)/);
 });
 
 test("custom HUD images are fetched and validated before Phaser decoding, with a static-asset fallback and per-element failure isolation",()=>{
