@@ -1,657 +1,185 @@
+import test from "node:test";
 import assert from "node:assert/strict";
-import { mkdir, readFile, stat } from "node:fs/promises";
-import { chromium } from "playwright";
-
-const webRoot = new URL("../", import.meta.url);
-const readJson = async (relativePath) => JSON.parse(await readFile(new URL(relativePath, webRoot), "utf8"));
-const [stageConfig, registry, publishedPlants, publishedMonsters, gridCalibration] = await Promise.all([
-  readJson("game/data/stageEncounterConfig.json"),
-  readJson("game/data/studioAssetRegistry.json"),
-  readJson("public/assets/studio-plant-catalog.json"),
-  readJson("public/assets/studio-monster-catalog.json"),
-  readJson("game/data/farm-grid-calibration.json")
-]);
-const stagePlants = stageConfig.stages["1"].plants.filter((plant) =>
-  plant.visible !== false && plant.enabled !== false && plant.unlocked !== false
-).map((plant) => registry.assets.find((asset) => asset.id.toLowerCase() === plant.id.toLowerCase())).filter(Boolean);
-const testingPlants = registry.assets.filter((asset) => asset.type === "plant" && ["testing", "draft"].includes(asset.status));
-const testingMonsters = registry.assets.filter((asset) => asset.type === "monster" && ["testing", "draft"].includes(asset.status));
-const gap = Math.min(92, 440 / Math.max(1, stagePlants.length - 1));
-const catalog = [
-  ["energy", "الطاقة", 82, 30, 124, 42],
-  ["score", "العملات", 214, 30, 88, 42],
-  ["health", "صحة المزرعة", 310, 30, 88, 42],
-  ["stage-progress", "النباتات المزروعة", 406, 30, 88, 42],
-  ["defeated", "الوحوش المهزومة", 506, 30, 96, 42],
-  ["wave", "مؤشر تقدم الموجة", 680, 30, 170, 38],
-  ["monster-count", "عداد الموجة", 875, 30, 87, 38],
-  ["menu", "زر الإعدادات والصوت", 1060, 30, 42, 42],
-  ["message", "رسالة الحالة", 560, 575, 650, 70],
-  ["instruction", "إرشادات المعركة", 560, 646, 650, 36],
-  ["farmer", "شخصية المزارع", 220, 500, 90, 130]
-];
-const elements = catalog.map(([id, label, x, y, width, height]) => ({
-  id, label, x, y, width, height, visible: id !== "message", opacity: 1, rotation: 0, z: 10, asset: ""
-}));
-for (let index = 0; index < stagePlants.length; index += 1) {
-  const plant = stagePlants[index];
-  elements.push({
-    id: "plant-card-" + plant.id,
-    plantId: plant.id,
-    label: plant.name || plant.id,
-    x: 560 + (index - (stagePlants.length - 1) / 2) * gap,
-    y: 144,
-    width: 84,
-    height: 108,
-    visible: false,
-    locked: true,
-    opacity: 1,
-    rotation: 0,
-    z: 10,
-    asset: ""
-  });
-}
-const plantCardIds = elements.filter((element) => element.id.startsWith("plant-card-")).map((element) => element.id);
-for (const element of elements) {
-  if (element.id.startsWith("plant-card-")) {
-    element.parentId = "plant-cards-container";
-    element.groupId = "plant-cards-container";
-  }
-}
-elements.push({
-  id: "custom-button-overlap",
-  label: "Overlapping HUD hit area",
-  x: 560, y: 144, width: 396, height: 144,
-  visible: true, opacity: 1, rotation: 0, z: 1000
+import {readFileSync} from "node:fs";
+const read=path=>readFileSync(new URL(path,import.meta.url),"utf8");
+const editor=read("../app/studio/battle-hud/BattleHudEditor.jsx");
+const css=read("../app/studio/battle-hud/battle-hud-editor.css");
+const api=read("../app/api/studio/battle-hud/route.js");
+const battle=read("../game/scenes/BattleScene.js");
+const sync=read("../scripts/sync-studio-source-assets.mjs");
+const livePreview=read("../scripts/test-battle-hud-live-preview.mjs");
+test("HUD editor supports direct drag, resize, custom buttons and actions",()=>{
+ assert.match(editor,/pointerDown\(ev,e,"resize"\)/);
+ assert.match(editor,/mode==="resize"/);
+ assert.match(editor,/custom-button/);
+ assert.match(editor,/وظيفة الزر/);
+ assert.match(editor,/accept="image\/\*"/);
+ assert.doesNotMatch(editor,/if\(!previewMode\|\|!battleFrameReady\)\{setNotice\(/);
+ assert.match(editor,/disabled=\{busy\|\|!ready\}/);
+ assert.match(editor,/حفظ المسودة محلياً على هذا الجهاز/);
+ assert.match(css,/\.bh-resize-handle/);
 });
-elements.push({
-  id: "plant-cards-container",
-  type: "group",
-  childIds: plantCardIds,
-  label: "حاوية بطاقات النباتات",
-  x: 560, y: 144, width: 396, height: 144,
-  visible: false, locked: true, opacity: 1, rotation: 0, z: 8
+test("HUD API validates supported actions and preserves stage-scoped storage",()=>{
+ assert.match(api,/custom-button-/);
+ assert.match(api,/وظيفة زر غير مدعومة في المرحلة/);
+ assert.match(api,/battleHudLayouts\.json/);
+ assert.match(api,/body\.headSha/);
+ assert.match(api,/verifyStudioSession/);
+ assert.doesNotMatch(api,/readLocalLayouts|writeLocalJsonAtomically|persistLocalAssets/);
+ assert.match(api,/published:false/);
+ assert.match(api,/writeGitTree\(current\.headSha,layouts,files\)/);
+ assert.doesNotMatch(sync,/localBattleHudPath|localBattleHudAssetsPath|battleHudLayouts\.json/);
 });
-const layout = { version: 1, stage: 1, canvas: { width: 1120, height: 680 }, background: "", plantCardIds: stagePlants.map((plant) => plant.id), groups: { "plant-cards-container": { id: "plant-cards-container", type: "group", childIds: plantCardIds } }, elements };
-const outputDirectory = new URL("../artifacts/battle-hud/", import.meta.url);
-await mkdir(outputDirectory, { recursive: true });
+test("battle runtime renders uploaded per-element artwork inside independent Phaser containers",()=>{
+ assert.ok(battle.indexOf("this.createCaveman();\n    applyStudioBattleHudLayout(this);")>=0);
+ assert.match(battle,/const centerX = targets\.reduce/);
+ assert.match(battle,/plantCardsByType/);
+ assert.match(battle,/invoke\[element\.action\]/);
+ assert.match(battle,/const hit = scene\.add\.zone/);
+ assert.match(battle,/getData\("studioArtwork"\)/);
+ assert.match(battle,/image\.src = imageSource/);
+});
 
-const browser = await chromium.launch({ headless: true, args: ["--no-sandbox", "--use-gl=angle", "--use-angle=swiftshader"] });
-try {
-  const page = await browser.newPage({ viewport: { width: 1600, height: 1000 }, deviceScaleFactor: 1 });
-  await page.addInitScript(() => window.localStorage.setItem("farmVsMonsters.language", "ar"));
-  const pageErrors = [];
-  const consoleErrors = [];
-  const requestFailures = [];
-  const httpErrors = [];
-  page.on("pageerror", (error) => pageErrors.push(error.message));
-  page.on("response", (response) => {
-    if (response.status() >= 400) httpErrors.push({ status: response.status(), url: response.url() });
-  });
-  const expectedStageNavigationAborts = [];
-  page.on("requestfailed", (request) => {
-    const failure = request.failure()?.errorText || "unknown";
-    let expectedStageSwitch = false;
-    if (failure === "net::ERR_ABORTED" && request.isNavigationRequest()) {
-      try {
-        const url = new URL(request.url());
-        expectedStageSwitch = url.pathname === "/game" && url.searchParams.has("stage") &&
-          url.searchParams.get("studioHudEditor") === "1";
-      } catch {}
-    }
-    const record = { url: request.url(), failure };
-    if (expectedStageSwitch) expectedStageNavigationAborts.push(record);
-    else requestFailures.push(record);
-  });
-  page.on("console", (message) => {
-    if (message.type() === "error") consoleErrors.push(message.text());
-  });
+test("plant-card group exposes a dedicated drag grip for reliable group movement",()=>{
+ assert.match(editor,/const plantContainer=doc\.elements\.find/);
+ assert.match(editor,/aria-label="تحريك مجموعة بطاقات النباتات"/);
+ assert.match(editor,/bh-plant-group-drag-handle/);
+ assert.match(editor,/handlePlantGroupPointerDown/);
+ assert.match(editor,/plantGroupLocked/);
+ assert.match(css,/\.bh-plant-group-drag-handle/);
+ assert.match(livePreview,/تحريك مجموعة بطاقات النباتات/);
+});
+test("plant card group supports container transforms and adding/removing real plant cards",()=>{
+ assert.match(editor,/updatePlantContainer/);
+ assert.match(editor,/availablePlantCards/);
+ assert.match(editor,/plantCardIds/);
+ assert.match(editor,/إضافة بطاقة نبات/);
+ assert.match(editor,/إزالة آخر بطاقة/);
+ assert.match(battle,/plantCardElements/);
+ assert.match(battle,/scene\.createPlantCard\(/);
+ assert.match(battle,/plant-cards-container/);
+ assert.match(css,/\.bh-plant-card-actions/);
+});
+test("HUD editor uploads and replaces per-element images independently of the stage background",()=>{
+ assert.match(editor,/رفع صورة عنصر/);
+ assert.match(editor,/uploadElementImage/);
+ assert.match(editor,/custom-image-/);
+ assert.match(editor,/استبدال صورة العنصر/);
+ assert.match(editor,/تغيير خلفية المرحلة/);
+ assert.match(editor,/saveBattleHudDraft/);
+});
 
-  await page.route("**/api/studio/stage-encounters", (route) =>
-    route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(stageConfig) }));
-  await page.route("**/api/studio/assets**", async (route) => {
-    const url = new URL(route.request().url());
-    const catalogName = url.searchParams.get("catalog");
-    const payload = catalogName === "testing-monsters"
-      ? { version: 1, monsters: testingMonsters }
-      : catalogName === "testing"
-        ? { version: 1, assets: testingPlants }
-        : { version: 1, assets: registry.assets };
-    return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(payload) });
-  });
-  await page.route("**/api/studio/battle-grid**", (route) => route.fulfill({
-    status: 200,
-    contentType: "application/json",
-    body: JSON.stringify({
-      stage: 1,
-      controlPoints: gridCalibration.grid.controlPoints,
-      sha: "visual-regression-grid-fixture",
-      storage: "local"
-    })
-  }));
-  await page.route("**/api/studio/battle-hud?stage=*", (route) => {
-    const stage = Number(new URL(route.request().url()).searchParams.get("stage")) || 1;
-    return route.fulfill({
-      status: 200,
-      contentType: "application/json",
-      body: JSON.stringify({
-        headSha: "visual-regression-fixture",
-        layout: stage === 1 ? layout : { version: 1, stage, canvas: { width: 1120, height: 680 }, background: "", elements: [] },
-        layouts: {}
-      })
-    });
-  });
-  await page.route("**/assets/studio-plant-catalog.json", (route) =>
-    route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(publishedPlants) }));
-  await page.route("**/assets/studio-monster-catalog.json", (route) =>
-    route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(publishedMonsters) }));
+test("custom HUD images can be assigned as the independent wave progress frame", () => {
+  assert.match(editor, /waveProgressFrame===true/);
+  assert.match(editor, /waveProgressFrame:e\.target\.checked/);
+  assert.match(battle, /element\.waveProgressFrame === true/);
+});
 
-  const html = `<!doctype html>
-<html lang="ar" dir="rtl">
-<head><meta charset="utf-8"><link rel="icon" href="data:,"><style>html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101b14}iframe{display:block;width:1120px;height:680px;border:0;margin:0 auto}</style></head>
-<body>
-<script>
-  window.__battleHudBindings = null;
-  window.__battleHudErrors = [];
-  window.addEventListener("message", (event) => {
-    const frame = document.getElementById("battle");
-    if (event.origin !== window.location.origin || event.source !== frame?.contentWindow) return;
-    if (event.data?.type === "farm-studio-battle-scene-ready") {
-      frame.contentWindow.postMessage({ type: "farm-studio-battle-hud-layout", stage: 1, layout: ${JSON.stringify(layout)} }, window.location.origin);
-    }
-    if (event.data?.type === "farm-studio-battle-hud-bindings") window.__battleHudBindings = event.data;
-    if (event.data?.type === "farm-studio-battle-scene-error") window.__battleHudErrors.push(event.data);
-  });
-</script>
-<iframe id="battle" src="/game?stage=1&studioHudPreview=1&studioHudEditor=1" title="Live Phaser Battle HUD Stage 1"></iframe>
-</body></html>`;
-  const harnessUrl = "http://127.0.0.1:3000/__battle-hud-live-preview";
-  await page.route(harnessUrl, (route) => route.fulfill({
-    status: 200,
-    contentType: "text/html; charset=utf-8",
-    body: html
-  }));
-  await page.goto(harnessUrl, { waitUntil: "domcontentloaded" });
-  const frame = page.frameLocator("#battle");
-  const canvas = frame.locator("canvas");
-  try {
-    await canvas.waitFor({ state: "visible", timeout: 30000 });
-  } catch (error) {
-    const iframeDebug = await page.locator("#battle").evaluate((node) => ({
-      src: node.src,
-      readyState: node.contentDocument?.readyState || null,
-      title: node.contentDocument?.title || null,
-      bodyText: node.contentDocument?.body?.innerText?.slice(0, 1200) || null
-    })).catch((innerError) => ({ error: innerError.message }));
-    console.error("Battle HUD iframe diagnostic", JSON.stringify({
-      pageUrl: page.url(),
-      iframeDebug,
-      frames: page.frames().map((item) => item.url()),
-      pageErrors,
-      consoleErrors,
-      requestFailures
-    }));
-    await page.screenshot({ path: new URL("stage-1-live-phaser-diagnostic.png", outputDirectory).pathname, fullPage: false }).catch(() => {});
-    throw error;
-  }
-  await page.waitForFunction(() =>
-    window.__battleHudBindings?.stage === 1 || window.__battleHudErrors?.length > 0, null, { timeout: 60000 });
+test("the generated wave progress bar is a first-class draggable and resizable HUD element", () => {
+ assert.match(editor,/id:"wave-progress-bar",label:"شريط تقدم الموجات"/);
+ assert.match(editor,/current\.id==="wave-progress-bar"/);
+ assert.match(editor,/waveProgressBar:true/);
+ assert.match(battle,/element\.id === "wave-progress-bar"/);
+ assert.match(battle,/scene\.waveProgressGraphics\?\.setVisible\(waveProgressElement\?\.visible !== false\)/);
+});
 
-  const sceneErrors = await page.evaluate(() => window.__battleHudErrors);
-  assert.deepEqual(sceneErrors, [], "Phaser reported a runtime, layout, or asset loading error");
-  const bindingPayload = await page.evaluate(() => window.__battleHudBindings);
-  const bindings = new Map(bindingPayload.elements.map((element) => [element.id, element]));
-  const pumpkin = bindings.get("plant-card-p009");
-  assert.ok(pumpkin, "Stage 1 Pumpkin must be bound to its real Phaser card");
-  assert.equal(pumpkin.plantId, "p009");
-  assert.equal(pumpkin.plantCost, "30");
-  assert.equal(pumpkin.plantTextureKey, "studio-plant-testing-p009");
-  assert.equal(pumpkin.plantArtworkVisible, true);
-  assert.equal(bindings.get("energy")?.liveValue, "150", "real energy counter must display 150");
-  assert.equal(bindings.get("monster-count")?.liveValue, "1/2", "real wave counter must reflect the configured Stage 1 wave");
-  assert.equal(bindings.get("defeated")?.liveValue, "0/6", "defeated-monster counter must use the configured Stage 1 roster");
-  assert.ok(bindings.has("wave"), "real wave progress display must be bound");
-  assert.ok(bindings.has("menu"), "real settings/audio control must be bound");
-  const stageCardBindings = stagePlants.map((plant) => bindings.get("plant-card-" + plant.id));
-  assert.equal(stageCardBindings.length, stagePlants.length, "all unlocked Stage 1 plants must have live Phaser cards");
-  for (const card of stageCardBindings) {
-    assert.ok(card?.plantTextureKey, "every Stage 1 card must use its real Studio texture");
-    assert.equal(card.plantArtworkVisible, true, "every Stage 1 card must show its real artwork");
-  }
+test("HUD elements can be individually locked and unlocked without losing their saved layout",()=>{
+ assert.match(editor,/locked\)return d/);
+ assert.match(editor,/const toggleLock=id=>/);
+ assert.match(editor,/if\(item\.locked\)\{setSelected\(item\.id\)/);
+ assert.match(editor,/fieldset disabled=\{Boolean\(current\.locked\)\}/);
+ assert.match(editor,/aria-label=\{\(item\.locked\?/);
+ assert.match(editor,/disabled=\{item\.locked\}/);
+ assert.match(editor,/selected===e\.id&&!e\.locked/);
+ assert.match(editor,/item\.locked\)return item/);
+ assert.match(css,/\.bh-hit-target\.locked/);
+ assert.match(css,/\.bh-lock-toggle/);
+});
 
-  const canvasSize = await canvas.evaluate((node) => ({ width: node.width, height: node.height }));
-  assert.deepEqual(canvasSize, { width: 1120, height: 680 }, "preview must render the production Phaser game canvas dimensions");
-  await page.screenshot({ path: new URL("stage-1-live-phaser-hud.png", outputDirectory).pathname, fullPage: false });
-  const screenshotInfo = await stat(new URL("stage-1-live-phaser-hud.png", outputDirectory));
-  assert.ok(screenshotInfo.size > 50000, "live Phaser HUD screenshot must contain rendered game content");
+test("uploaded HUD images stay inside an isolated decorative layer below functional gameplay content",()=>{
+ assert.match(editor,/decorativeLayer:"behind"/);
+ assert.match(editor,/lowerThanHud=Math\.min\(0,\.\.\.withWaveProgress\.filter/);
+ assert.match(battle,/const hasDecorativeImages = elements\.some/);
+ assert.match(battle,/scene\.add\.layer\(\)\.setDepth\(0\.5\)/);
+ assert.match(battle,/decorativeLayer\.add\(imageElement\)/);
+ assert.match(battle,/imageElement\.displayList !== decorativeLayer/);
+ assert.match(battle,/\? \(Number\(element\.z\) \|\| 0\)/);
+});
 
-  await canvas.click({ position: { x: 1060, y: 30 } });
-  await page.waitForTimeout(250);
-  await page.screenshot({ path: new URL("stage-1-live-phaser-settings-menu.png", outputDirectory).pathname, fullPage: false });
-  await canvas.click({ position: { x: 1012, y: 218 } });
-  await page.waitForTimeout(250);
-  await page.screenshot({ path: new URL("stage-1-live-phaser-audio-menu.png", outputDirectory).pathname, fullPage: false });
 
-  // Exercise the real Studio editor handles against the same Phaser scene.
-  // The production proxy allows this CI-only loopback address via the workflow env.
-  await page.setExtraHTTPHeaders({ "x-real-ip": "127.0.0.1" });
-  await page.goto("http://127.0.0.1:3000/studio/battle-hud", { waitUntil: "domcontentloaded" });
-  await page.locator(".bh-live-battle").waitFor({ state: "visible", timeout: 30000 });
-  const pumpkinHandle = page.locator('.bh-object[data-plant-id="p009"]');
-  await page.getByRole("button", { name: "معاينة بدون علامات التحرير" }).click();
-  await page.getByRole("button", { name: "تحديد حاوية بطاقات النباتات" }).click();
-  assert.match(await page.locator(".bh-properties h3").textContent(), /حاوية بطاقات النباتات/,
-    "the toolbar must select the group even when its saved hit target is hidden");
-  const groupDragHandle = page.getByRole("button", { name: "تحريك مجموعة بطاقات النباتات" });
-  await groupDragHandle.waitFor({ state: "visible", timeout: 10000 });
-  assert.match(await groupDragHandle.textContent(), /فتح القفل/, "the group grip must explain that locked cards need unlocking");
-  await groupDragHandle.click();
-  await page.waitForFunction(() => [...document.querySelectorAll(".bh-object[data-plant-id],.bh-plant-cards-container")].every(node => !node.classList.contains("locked")), { timeout: 10000 });
-  await pumpkinHandle.waitFor({ state: "visible", timeout: 60000 });
-  assert.doesNotMatch(await pumpkinHandle.getAttribute("class"), /locked/,
-    "the explicit recovery action must unlock saved plant cards");
-  const hitTargetPriorities = await page.evaluate(() => ({
-    group: getComputedStyle(document.querySelector(".bh-plant-cards-container")).zIndex,
-    card: getComputedStyle(document.querySelector('.bh-object[data-plant-id="p009"]')).zIndex,
-    overlappingHud: getComputedStyle(document.querySelector('[aria-label="Overlapping HUD hit area"]')).zIndex
-  }));
-  assert.deepEqual(hitTargetPriorities, { group: "10000", card: "20000", overlappingHud: "1010" },
-    "the plant group and cards must be above the overlapping HUD hit target in the editor stacking context");
-  assert.equal(await page.locator(".bh-binding-warning").count(), 0, "all default Stage 1 HUD elements must bind to real Phaser objects");
-  // The HUD has no per-element image uploader; the live values remain directly inspectable.
-  const energyHandle = page.locator('.bh-object[aria-label="الطاقة"]');
-  await energyHandle.waitFor({ state: "visible", timeout: 10000 });
-  assert.equal(await energyHandle.getAttribute("data-live-value"), "150", "the plain energy value must remain live without a decorative image");
-  assert.equal(await pumpkinHandle.getAttribute("data-plant-texture"), "studio-plant-testing-p009");
-  await pumpkinHandle.click();
-  assert.match(await pumpkinHandle.getAttribute("class"), /selected/, "selecting the transparent handle must select the real Pumpkin card");
+test("plant cards have explicit group ownership and survive unavailable stage-roster reads",()=>{
+ assert.match(editor,/parentId:PLANT_CONTAINER_ID,groupId:PLANT_CONTAINER_ID/);
+ assert.match(editor,/childIds:cards\.map\(item=>item\.id\)/);
+ assert.match(editor,/groups:\{\.\.\.\(rawLayout\.groups\|\|\{\}\)/);
+ assert.match(editor,/shouldRestorePlantGroup=stageDataAvailable\|\|savedPlantIds\.length>0/);
+ assert.match(editor,/zIndex:e\.id===PLANT_CONTAINER_ID\?10000:e\.plantCardsFrame===true\?0:e\.id\.startsWith\("plant-card-"\)\?20000:10\+/);
+ assert.match(css,/\.bh-editor-hit-layer>\.bh-plant-cards-container\{pointer-events:auto!important;touch-action:none;/);
+});
 
-  const beforeMove = await pumpkinHandle.boundingBox();
-  assert.ok(beforeMove, "the live Pumpkin card must expose a measurable editor handle");
-  await page.mouse.move(beforeMove.x + beforeMove.width / 2, beforeMove.y + beforeMove.height / 2);
-  await page.mouse.down();
-  await page.mouse.move(beforeMove.x + beforeMove.width / 2 + 90, beforeMove.y + beforeMove.height / 2 + 90, { steps: 9 });
-  await page.mouse.up();
-  await page.waitForFunction(({ x, y }) => {
-    const element = document.querySelector('.bh-object[data-plant-id="p009"]');
-    const bounds = element?.getBoundingClientRect();
-    return bounds && bounds.x > x + 20 && bounds.y > y + 10;
-  }, { x: beforeMove.x, y: beforeMove.y }, { timeout: 10000 });
-  const afterMove = await pumpkinHandle.boundingBox();
-  assert.ok(afterMove.x > beforeMove.x + 20 && afterMove.y > beforeMove.y + 10, "drag must move the measured Phaser card, not a detached placeholder");
+test("Battle HUD editor can arrange top indicators, wave progress and plant cards without overwriting unmarked artwork",()=>{
+ assert.match(editor,/const autoArrange=\(\)=>/);
+ assert.match(editor,/bh-auto-arrange/);
+ assert.match(editor,/wave-progress-bar/);
+ assert.match(editor,/plantCardsFrame/);
+ assert.match(editor,/استخدام كإطار لحاوية بطاقات النباتات/);
+ assert.match(editor,/تم تنظيم العدادات وشريط الموجة وبطاقات النباتات/);
+ assert.match(css,/\.bh-editor-hit-layer \.bh-hit-target\.selected:not\(\.locked\)::after/);
+ assert.match(css,/\.bh-auto-arrange/);
+});
+test("Battle HUD empty inspector explains how to restore a missing plant-card roster",()=>{
+ assert.match(editor,/لا توجد بطاقات نباتات مرتبطة بهذه المرحلة حالياً/);
+ assert.match(editor,/إعدادات المرحلة حتى تظهر بطاقاتها هنا/);
+});
 
-  const resizeHandle = pumpkinHandle.locator(".bh-resize-handle");
-  const resizeBounds = await resizeHandle.boundingBox();
-  assert.ok(resizeBounds, "selected live plant card must expose its resize handle");
-  const beforeResize = await pumpkinHandle.boundingBox();
-  const liveBeforeCardResize = await pumpkinHandle.evaluate(node => ({ width: Number(node.dataset.liveWidth), height: Number(node.dataset.liveHeight) }));
-  assert.ok(liveBeforeCardResize.width > 0 && liveBeforeCardResize.height > 0, "the editor must expose measured bounds from the real Phaser plant card");
-  await page.mouse.move(resizeBounds.x + resizeBounds.width / 2, resizeBounds.y + resizeBounds.height / 2);
-  await page.mouse.down();
-  await page.mouse.move(resizeBounds.x + resizeBounds.width / 2 + 26, resizeBounds.y + resizeBounds.height / 2 + 18, { steps: 5 });
-  await page.mouse.up();
-  await page.waitForFunction(({ width, height }) => {
-    const element = document.querySelector('.bh-object[data-plant-id="p009"]');
-    const bounds = element?.getBoundingClientRect();
-    return bounds && bounds.width > width + 18 && bounds.height > height + 10;
-  }, { width: beforeResize.width, height: beforeResize.height }, { timeout: 10000 });
-  await page.evaluate(() => window.scrollTo(0, 0));
-  await page.waitForTimeout(100);
-  const afterResize = await pumpkinHandle.boundingBox();
-  assert.ok(afterResize.width > beforeResize.width + 18 && afterResize.height > beforeResize.height + 10, "resize must update the editor hit target bounds");
-  await page.waitForFunction(({ width, height }) => {
-    const node = document.querySelector('.bh-object[data-plant-id="p009"]');
-    return Number(node?.dataset.liveWidth) > width + 1 && Number(node?.dataset.liveHeight) > height + 1;
-  }, liveBeforeCardResize, { timeout: 10000 });
-  const liveAfterCardResize = await pumpkinHandle.evaluate(node => ({ width: Number(node.dataset.liveWidth), height: Number(node.dataset.liveHeight) }));
-  assert.ok(liveAfterCardResize.width > liveBeforeCardResize.width && liveAfterCardResize.height > liveBeforeCardResize.height,
-    "individual resize must change the actual Phaser card dimensions, not only the transparent editor handle");
-  assert.equal(await pumpkinHandle.getAttribute("data-plant-texture"), "studio-plant-testing-p009", "resizing must preserve the real plant texture");
-  // Exercise the plant-card group without assuming any decorative frame exists.
-  assert.ok(await groupDragHandle.isVisible(), "the group drag grip must remain available while an individual plant card is selected");
-  const groupHandle = page.locator(".bh-plant-cards-container");
-  await groupHandle.waitFor({ state: "visible", timeout: 10000 });
-  assert.equal(await page.locator(".bh-plant-cards-frame").count(), 0,
-    "plant-card group movement must not depend on a decorative frame being present");
-  const groupBefore = await groupHandle.boundingBox();
-  assert.ok(groupBefore, "the plant group must have measurable bounds without a decorative frame");
-  const groupGapHit = await page.evaluate(({ x, y }) => {
-    const target = document.elementFromPoint(x, y);
-    return { className: target?.className || "", label: target?.getAttribute("aria-label") || "" };
-  }, { x: groupBefore.x + 8, y: groupBefore.y + 32 });
-  assert.match(String(groupGapHit.className), /bh-plant-cards-container/,
-    "the group must receive pointer hits in unused space even when another HUD hit target overlaps it");
-  const pumpkinCenter = await pumpkinHandle.boundingBox();
-  const pumpkinHit = await page.evaluate(({ x, y }) => {
-    const target = document.elementFromPoint(x, y);
-    return { className: target?.className || "", plantId: target?.getAttribute("data-plant-id") || "" };
-  }, { x: pumpkinCenter.x + pumpkinCenter.width / 2, y: pumpkinCenter.y + pumpkinCenter.height / 2 });
-  assert.match(String(pumpkinHit.className), /bh-plant-card-hit-target/,
-    "the individual plant card must receive pointer hits above the overlapping group and HUD hit targets");
-  assert.equal(pumpkinHit.plantId, "p009");
-  const cardsBeforeGroupMove = await page.locator(".bh-object[data-plant-id]").evaluateAll((nodes) =>
-    nodes.map((node) => ({ id: node.dataset.plantId, box: node.getBoundingClientRect().toJSON() })));
-  const liveCardsBeforeGroupMove = await page.locator(".bh-object[data-plant-id]").evaluateAll(nodes =>
-    nodes.map(node => ({ id: node.dataset.plantId, x: Number(node.dataset.liveX), y: Number(node.dataset.liveY) })));
-  assert.ok(liveCardsBeforeGroupMove.every(card => Number.isFinite(card.x) && Number.isFinite(card.y)),
-    "every child must expose its actual Phaser position before group movement");
-  await page.mouse.move(groupBefore.x + 8, groupBefore.y + 32);
-  await page.mouse.down();
-  await page.mouse.move(groupBefore.x + 36, groupBefore.y + 50, { steps: 5 });
-  await page.mouse.up();
-  await page.waitForFunction((before) => {
-    const cards = [...document.querySelectorAll(".bh-object[data-plant-id]")];
-    return cards.length === before.length && cards.every((node, index) => {
-      const box = node.getBoundingClientRect();
-      return box.x > before[index].box.x + 20 && box.y > before[index].box.y + 10;
-    });
-  }, cardsBeforeGroupMove, { timeout: 10000 });
-  await page.waitForFunction((before) => {
-    const cards = [...document.querySelectorAll(".bh-object[data-plant-id]")];
-    return cards.length === before.length && cards.every((node, index) =>
-      Math.abs(Number(node.dataset.liveX) - before[index].x - 40) < 2 &&
-      Math.abs(Number(node.dataset.liveY) - before[index].y - 26) < 2);
-  }, liveCardsBeforeGroupMove, { timeout: 10000 });
-  const liveCardsAfterGroupMove = await page.locator(".bh-object[data-plant-id]").evaluateAll(nodes =>
-    nodes.map(node => ({ id: node.dataset.plantId, x: Number(node.dataset.liveX), y: Number(node.dataset.liveY) })));
-  for (let index = 0; index < liveCardsBeforeGroupMove.length; index += 1) {
-    assert.ok(Math.abs(liveCardsAfterGroupMove[index].x - liveCardsBeforeGroupMove[index].x - 40) < 2,
-      "group movement must translate every real Phaser child by the same world-space X offset");
-    assert.ok(Math.abs(liveCardsAfterGroupMove[index].y - liveCardsBeforeGroupMove[index].y - 26) < 2,
-      "group movement must translate every real Phaser child by the same world-space Y offset");
-  }
-  const cardsAfterGroupMove = await page.locator(".bh-object[data-plant-id]").evaluateAll((nodes) =>
-    nodes.map((node) => ({ id: node.dataset.plantId, box: node.getBoundingClientRect().toJSON() })));
-  for (let index = 0; index < cardsBeforeGroupMove.length; index += 1) {
-    assert.ok(Math.abs(cardsAfterGroupMove[index].box.x - cardsBeforeGroupMove[index].box.x - 28) < 3,
-      "group drag must move every child card by the same horizontal offset");
-    assert.ok(Math.abs(cardsAfterGroupMove[index].box.y - cardsBeforeGroupMove[index].box.y - 18) < 3,
-      "group drag must move every child card by the same vertical offset");
-  }
-  // The explicit grip must move the entire group even when the cards occupy its interior.
-  const dragGripBefore = await groupDragHandle.boundingBox();
-  const cardsBeforeGripMove = await page.locator(".bh-object[data-plant-id]").evaluateAll(nodes =>
-    nodes.map(node => ({ id: node.dataset.plantId, box: node.getBoundingClientRect().toJSON() })));
-  assert.ok(dragGripBefore, "the selected unlocked plant group must expose a dedicated drag grip");
-  await page.mouse.move(dragGripBefore.x + dragGripBefore.width / 2, dragGripBefore.y + dragGripBefore.height / 2);
-  await page.mouse.down();
-  await page.mouse.move(dragGripBefore.x + dragGripBefore.width / 2 + 24, dragGripBefore.y + dragGripBefore.height / 2 + 18, { steps: 5 });
-  await page.mouse.up();
-  await page.waitForFunction((before) => {
-    const cards = [...document.querySelectorAll(".bh-object[data-plant-id]")];
-    return cards.length === before.length && cards.every((node, index) => {
-      const box = node.getBoundingClientRect();
-      return box.x > before[index].box.x + 10 && box.y > before[index].box.y + 8;
-    });
-  }, cardsBeforeGripMove, { timeout: 10000 });
-  const cardsAfterGripMove = await page.locator(".bh-object[data-plant-id]").evaluateAll(nodes =>
-    nodes.map(node => ({ id: node.dataset.plantId, box: node.getBoundingClientRect().toJSON() })));
-  for (let index = 0; index < cardsBeforeGripMove.length; index += 1) {
-    assert.ok(Math.abs(cardsAfterGripMove[index].box.x - cardsBeforeGripMove[index].box.x - 24) < 3,
-      "the dedicated group grip must move every child card by the same horizontal offset");
-    assert.ok(Math.abs(cardsAfterGripMove[index].box.y - cardsBeforeGripMove[index].box.y - 18) < 3,
-      "the dedicated group grip must move every child card by the same vertical offset");
-  }
-  const groupResizeHandle = page.locator(".bh-plant-group-resize-handle");
-  const groupResizeBounds = await groupResizeHandle.boundingBox();
-  assert.ok(groupResizeBounds, "the selected plant group must expose its resize handle");
-  const resizeHitTarget = await groupResizeHandle.evaluate((node) => {
-    const rect = node.getBoundingClientRect();
-    const hit = document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2);
-    return hit === node || node.contains(hit);
-  });
-  assert.equal(resizeHitTarget, true, "the group resize handle must be the topmost pointer target above plant cards");
-  const cardsBeforeGroupResize = await page.locator(".bh-object[data-plant-id]").evaluateAll((nodes) =>
-    nodes.map((node) => ({ id: node.dataset.plantId, box: node.getBoundingClientRect().toJSON() })));
-  const liveCardsBeforeGroupResize = await page.locator(".bh-object[data-plant-id]").evaluateAll(nodes =>
-    nodes.map(node => ({ id: node.dataset.plantId, width: Number(node.dataset.liveWidth), height: Number(node.dataset.liveHeight) })));
-  assert.ok(liveCardsBeforeGroupResize.every(card => card.width > 0 && card.height > 0),
-    "every child must expose actual Phaser dimensions before group resize");
-  await page.mouse.move(groupResizeBounds.x + groupResizeBounds.width / 2, groupResizeBounds.y + groupResizeBounds.height / 2);
-  await page.mouse.down();
-  await page.mouse.move(groupResizeBounds.x + groupResizeBounds.width / 2 + 28, groupResizeBounds.y + groupResizeBounds.height / 2 + 20, { steps: 5 });
-  await page.mouse.up();
-  await page.waitForFunction((before) => {
-    const cards = [...document.querySelectorAll(".bh-object[data-plant-id]")];
-    return cards.length === before.length && cards.every((node, index) => {
-      const box = node.getBoundingClientRect();
-      return box.width > before[index].box.width + 3 && box.height > before[index].box.height + 6;
-    });
-  }, cardsBeforeGroupResize, { timeout: 10000 });
-  await page.waitForFunction((before) => {
-    const cards = [...document.querySelectorAll(".bh-object[data-plant-id]")];
-    return cards.length === before.length && cards.every((node, index) =>
-      Number(node.dataset.liveWidth) > before[index].width + 1 &&
-      Number(node.dataset.liveHeight) > before[index].height + 1);
-  }, liveCardsBeforeGroupResize, { timeout: 10000 });
-  const liveCardsAfterGroupResize = await page.locator(".bh-object[data-plant-id]").evaluateAll(nodes =>
-    nodes.map(node => ({ id: node.dataset.plantId, width: Number(node.dataset.liveWidth), height: Number(node.dataset.liveHeight) })));
-  const editorCardsAfterGroupResize = await page.locator(".bh-object[data-plant-id]").evaluateAll(nodes =>
-    nodes.map(node => ({ id: node.dataset.plantId, width: node.getBoundingClientRect().width, height: node.getBoundingClientRect().height })));
-  for (let index = 0; index < liveCardsBeforeGroupResize.length; index += 1) {
-    const liveScaleX = liveCardsAfterGroupResize[index].width / liveCardsBeforeGroupResize[index].width;
-    const liveScaleY = liveCardsAfterGroupResize[index].height / liveCardsBeforeGroupResize[index].height;
-    const editorScaleX = editorCardsAfterGroupResize[index].width / cardsBeforeGroupResize[index].box.width;
-    const editorScaleY = editorCardsAfterGroupResize[index].height / cardsBeforeGroupResize[index].box.height;
-    assert.ok(Math.abs(liveScaleX - editorScaleX) < 0.08 && Math.abs(liveScaleY - editorScaleY) < 0.08,
-      "group resize must scale actual Phaser child geometry by the same ratios as the Studio group, for " + liveCardsBeforeGroupResize[index].id);
-  }
-  const afterGroupResize = await pumpkinHandle.boundingBox();
-  assert.ok(afterGroupResize, "the plant card must remain measurable after the group transform");
+test("an empty plant-card group remains selectable and can receive the first real plant card",()=>{
+ assert.match(editor,/if\(!cards\.length\)return \{id:PLANT_CONTAINER_ID,type:"group",childIds:\[\]/);
+ assert.match(editor,/setSelected\(\(groupCards\[0\]\?\.id\)\|\|PLANT_CONTAINER_ID\)/);
+ assert.match(editor,/الحاوية جاهزة، لكن لا توجد بطاقات بعد/);
+ assert.match(editor,/const addPlantCard=\(\)=>/);
+});
 
-  const editorCardStates = await page.locator(".bh-object[data-plant-id]").evaluateAll((nodes) => nodes.map((node) => ({
-    id: node.dataset.plantId,
-    texture: node.dataset.plantTexture,
-    artworkVisible: node.dataset.plantArtworkVisible,
-    overlayBackground: getComputedStyle(node).backgroundColor
-  })));
-  assert.equal(editorCardStates.length, stagePlants.length, "the editor must expose one real selection handle per Stage 1 plant card");
-  for (const card of editorCardStates) {
-    assert.ok(card.texture, "editor selection handles must remain linked to real Phaser textures");
-    assert.equal(card.artworkVisible, "true", "editor handles must not replace or hide the real plant artwork");
-  }
-  assert.ok(editorCardStates.every((card) => card.overlayBackground === "rgba(0, 0, 0, 0)" || card.overlayBackground === "rgba(255, 242, 108, 0.055)"), "selection handles must stay visually transparent over real HUD art");
-  await page.screenshot({ path: new URL("stage-1-live-phaser-editor-card-resize.png", outputDirectory).pathname, fullPage: false });
-  await page.getByRole("button", { name: "معاينة بدون علامات التحرير" }).click();
-  await page.waitForTimeout(300);
-  assert.equal(await page.locator(".bh-object").count(), 0, "clean preview must remove editor hit areas and show the actual Phaser HUD");
-  const liveFrame = page.locator(".bh-live-battle");
-  const waveProgress = await liveFrame.contentFrame().locator("body").evaluate(() => {
-    const scene = window.__farmStudioBattleHudScene;
-    if (!scene || !(scene.waveSize > 0)) throw new Error("live Phaser scene has no active wave progress state");
-    const original = scene.waveDefeatedMonsters || 0;
-    scene.waveDefeatedMonsters = Math.max(0, Math.min(scene.waveSize - 1, Math.ceil(scene.waveSize / 2)));
-    scene.refreshHud();
-    const partial = { text: scene.waveProgressLabel.text };
-    scene.waveDefeatedMonsters = scene.waveSize;
-    scene.refreshHud();
-    const full = { text: scene.waveProgressLabel.text };
-    scene.waveDefeatedMonsters = original;
-    scene.refreshHud();
-    return { partial, full, size: scene.waveSize };
-  });
-  assert.match(waveProgress.partial.text, /(?:DEFEATED|مهزوم) \d+\/\d+/, "wave progress must display a live plain-text partial count");
-  assert.match(waveProgress.full.text, new RegExp("(?:DEFEATED|مهزوم) " + waveProgress.size + "/" + waveProgress.size), "wave progress must display the completed plain-text count");
-  assert.equal(await liveFrame.evaluate((node) => getComputedStyle(node).pointerEvents), "auto", "clean preview must route pointer input to the real Phaser iframe");
-  const liveCanvas = liveFrame.contentFrame().locator("canvas");
-  const liveCanvasBounds = await liveCanvas.boundingBox();
-  assert.ok(liveCanvasBounds?.width > 0, "the real Phaser canvas must have measurable preview bounds");
-  const previewScale = liveCanvasBounds.width / 1120;
-  await liveCanvas.evaluate((node) => { window.__hudCanvasPointerDowns = 0; node.addEventListener("pointerdown", () => { window.__hudCanvasPointerDowns += 1; }); });
-  await liveCanvas.click({ position: { x: 1060 * previewScale, y: 30 * previewScale } });
-  assert.equal(await liveCanvas.evaluate(() => window.__hudCanvasPointerDowns), 1, "the real Phaser canvas must receive settings-menu clicks in clean preview");
-  const settingsOpen = await liveFrame.contentFrame().locator("body").evaluate(() => {
-    const scene = window.__farmStudioBattleHudScene;
-    return { open: scene?.battleMenuOpen, visible: scene?.battleMenuLayer?.visible };
-  });
-  assert.deepEqual(settingsOpen, { open: true, visible: true }, "the actual settings menu must open inside the editor's clean preview");
-  await liveCanvas.click({ position: { x: 1060 * previewScale, y: 30 * previewScale } });
-  const settingsClosed = await liveFrame.contentFrame().locator("body").evaluate(() => {
-    const scene = window.__farmStudioBattleHudScene;
-    return { open: scene?.battleMenuOpen, visible: scene?.battleMenuLayer?.visible };
-  });
-  assert.deepEqual(settingsClosed, { open: false, visible: false }, "the actual settings menu must close again inside the editor");
-  await liveCanvas.click({ position: { x: 1060 * previewScale, y: 30 * previewScale } });
-  const settingsMenuReopened = await liveFrame.contentFrame().locator("body").evaluate(() =>
-    window.__farmStudioBattleHudScene?.battleMenuOpen === true
-  );
-  assert.equal(settingsMenuReopened, true, "the single Menu control must reopen before selecting its Settings action");
-  await liveCanvas.click({ position: { x: 1012 * previewScale, y: 150 * previewScale } });
-  await page.waitForFunction(() => {
-    const iframe = document.querySelector(".bh-live-battle");
-    const pause = iframe?.contentWindow?.__farmStudioBattleHudScene?.scene?.manager?.getScene?.("PauseScene");
-    return pause?.scene?.isActive() && pause.menuMode === "settings";
-  }, null, { timeout: 10000 });
-  assert.equal(await liveCanvas.evaluate(() => window.__hudCanvasPointerDowns), 4, "the Menu control and its real Settings item must receive four canvas interactions");
-  const audioSettingsOpen = await liveFrame.contentFrame().locator("body").evaluate(() => {
-    const pause = window.__farmStudioBattleHudScene?.scene?.manager?.getScene?.("PauseScene");
-    return {
-      active: Boolean(pause?.scene?.isActive()),
-      mode: pause?.menuMode,
-      controls: pause?.children?.list?.filter((item) => item?.input?.enabled).length || 0
-    };
-  });
-  assert.equal(audioSettingsOpen.active, true, "the real pause/settings scene must open inside the editor preview");
-  assert.equal(audioSettingsOpen.mode, "settings", "the menu action must open the audio settings directly");
-  assert.ok(audioSettingsOpen.controls >= 6, "the audio settings must expose working volume controls");
-  await liveCanvas.click({ position: { x: 700 * previewScale, y: 284 * previewScale } });
-  const volumeChanged = await liveFrame.contentFrame().locator("body").evaluate(() => {
-    const pause = window.__farmStudioBattleHudScene?.scene?.manager?.getScene?.("PauseScene");
-    return pause?.temporaryAudioOverrides?.musicVolume;
-  });
-  assert.equal(volumeChanged, 75, "the real audio settings must change the temporary music volume in Studio playtest");
-  await liveCanvas.click({ position: { x: 560 * previewScale, y: 520 * previewScale } });
-  const audioSettingsClosed = await liveFrame.contentFrame().locator("body").evaluate(() => {
-    const pause = window.__farmStudioBattleHudScene?.scene?.manager?.getScene?.("PauseScene");
-    return { active: Boolean(pause?.scene?.isActive()), mode: pause?.menuMode };
-  });
-  assert.deepEqual(audioSettingsClosed, { active: true, mode: "pause" }, "the audio settings BACK control must return to the pause menu");
-  await liveCanvas.click({ position: { x: 560 * previewScale, y: 235 * previewScale } });
-  await page.waitForFunction(() => {
-    const scene = document.querySelector(".bh-live-battle")?.contentWindow?.__farmStudioBattleHudScene;
-    const pause = scene?.scene?.manager?.getScene?.("PauseScene");
-    return pause && !pause.scene.isActive() && scene.isPaused === false;
-  }, null, { timeout: 10000 });
-  const pauseClosed = await liveFrame.contentFrame().locator("body").evaluate(() => {
-    const pause = window.__farmStudioBattleHudScene?.scene?.manager?.getScene?.("PauseScene");
-    const battle = window.__farmStudioBattleHudScene;
-    return { active: Boolean(pause?.scene?.isActive()), paused: battle?.isPaused };
-  });
-  assert.deepEqual(pauseClosed, { active: false, paused: false }, "the real pause menu RESUME control must return to the live battle");
-  await page.waitForTimeout(250);
-  await page.evaluate(() => window.scrollTo(0, 0));
-  await page.screenshot({ path: new URL("stage-1-live-phaser-editor-clean-preview.png", outputDirectory).pathname, fullPage: false });
+test("the assigned plant-card frame follows its container when the group moves or resizes",()=>{
+ assert.match(editor,/if\(item\.plantCardsFrame===true\)return \{\.\.\.item,x:Number\(next\.x\),y:Number\(next\.y\),width:Math\.max\(80,Number\(next\.width\)\|\|80\),height:Math\.max\(80,Number\(next\.height\)\|\|80\),rotation:Number\(next\.rotation\)\|\|0\}/);
+ assert.match(editor,/item\.plantCardsFrame\)return \{\.\.\.item,x:560,y:cardCenterY,width:trayWidth,height:trayHeight\}/);
+});
 
-  // Persist the edited real Phaser card, reload Studio, and verify the same
-  // position and dimensions are restored from the browser's durable draft.
-  const saveButton = page.getByRole("button", { name: "حفظ محلي" });
-  assert.equal(await saveButton.isEnabled(), true, "Studio save must be enabled after entering clean preview");
-  await saveButton.click();
-  try {
-    await page.waitForFunction(() =>
-      document.querySelector(".bh-notice")?.textContent?.includes("تم حفظ المسودة"), null, { timeout: 10000 });
-  } catch (error) {
-    const saveDiagnostic = await page.evaluate(() => ({
-      notice: document.querySelector(".bh-notice")?.textContent || null,
-      saveDisabled: document.querySelector(".bh-head button")?.disabled ?? null,
-      toolbarText: document.querySelector(".bh-toolbar")?.innerText?.slice(0, 1200) || null
-    }));
-    console.error("Battle HUD draft save diagnostic", JSON.stringify(saveDiagnostic));
-    await page.screenshot({ path: new URL("stage-1-live-phaser-save-diagnostic.png", outputDirectory).pathname, fullPage: false }).catch(() => {});
-    throw error;
-  }
-  const saveNotice = await page.locator(".bh-notice").textContent();
-  assert.match(saveNotice || "", /تم حفظ المسودة/, "Studio draft save failed: " + (saveNotice || "no notice"));
-  await page.reload({ waitUntil: "domcontentloaded" });
-  await page.locator(".bh-live-battle").waitFor({ state: "visible", timeout: 30000 });
-  await page.waitForFunction(() =>
-    document.querySelector(".bh-stage-top span")?.textContent?.includes("اتصال Phaser جاهز"), null, { timeout: 30000 });
-  const persistedPumpkin = page.locator('.bh-object[data-plant-id="p009"]');
-  await persistedPumpkin.waitFor({ state: "visible", timeout: 10000 });
-  // The iframe ready handshake can precede its first postMessage layout
-  // application. Wait until the real Phaser binding reflects the saved
-  // geometry rather than sampling its initial default card dimensions.
-  await page.waitForFunction(({ x, y, width, height }) => {
-    const element = document.querySelector('.bh-object[data-plant-id="p009"]');
-    const bounds = element?.getBoundingClientRect();
-    return bounds &&
-      Math.abs(bounds.x - x) < 3 &&
-      Math.abs(bounds.y - y) < 3 &&
-      Math.abs(bounds.width - width) < 3 &&
-      Math.abs(bounds.height - height) < 3;
-  }, afterGroupResize, { timeout: 30000 });
-  const persistedBounds = await persistedPumpkin.boundingBox();
-  assert.ok(persistedBounds, "saved Pumpkin card must be restored in the editor after reload");
-  assert.ok(Math.abs(persistedBounds.x - afterGroupResize.x) < 3, "saved Pumpkin X position must survive a full editor reload");
-  assert.ok(Math.abs(persistedBounds.y - afterGroupResize.y) < 3, "saved Pumpkin Y position must survive a full editor reload");
-  assert.ok(Math.abs(persistedBounds.width - afterGroupResize.width) < 3, "saved Pumpkin width must survive a full editor reload");
-  assert.ok(Math.abs(persistedBounds.height - afterGroupResize.height) < 3, "saved Pumpkin height must survive a full editor reload");
+test("plant container can be dragged and resized without intercepting its child plant cards",()=>{
+ assert.match(css,/\.bh-editor-hit-layer>\.bh-plant-cards-container\{pointer-events:auto!important;touch-action:none;/);
+ assert.match(css,/\.bh-editor-hit-layer>\.bh-plant-card-hit-target\{pointer-events:auto!important;\}/);
+ assert.match(editor,/onPointerDown=\{ev=>pointerDown\(ev,e\)\}/);
+ assert.match(editor,/onPointerDown=\{ev=>pointerDown\(ev,e,"resize"\)\}/);
+ assert.match(editor,/if\(d\.id===PLANT_CONTAINER_ID\)updatePlantContainer\(patch\);else update\(d\.id,patch\)/);
+ assert.match(editor,/if\(!isGroupChild\(item,container\)\|\|item\.locked\)return item/);
+ assert.match(editor,/Math\.max\(24,Math\.round\(item\.width\*scaleX\)\)/);
+ assert.match(editor,/Math\.max\(24,Math\.round\(item\.height\*scaleY\)\)/);
+});
 
-  // Switching stages must reload the actual Phaser scene for the selected stage.
-  await page.locator(".bh-toolbar select").selectOption("2");
-  await page.locator(".bh-stage-unavailable").waitFor({ state: "visible", timeout: 10000 });
-  assert.match(await page.locator(".bh-stage-top b").textContent(), /المرحلة 2/, "the editor heading must reflect the selected stage");
-  assert.equal(await page.locator(".bh-live-battle").count(), 0, "an unconfigured stage must not display a fake or permanently loading Phaser scene");
-  assert.match(await page.locator(".bh-stage-unavailable").textContent(), /غير مهيأة/, "an unconfigured stage must be clearly identified");
-  await page.evaluate(() => window.scrollTo(0, 0));
-  await page.screenshot({ path: new URL("stage-2-live-phaser-editor-preview.png", outputDirectory).pathname, fullPage: false });
-  await page.locator(".bh-toolbar select").selectOption("1");
-  await page.locator(".bh-live-battle").waitFor({ state: "visible", timeout: 30000 });
-  await page.waitForFunction(() =>
-    document.querySelector(".bh-stage-top span")?.textContent?.includes("اتصال Phaser جاهز"), null, { timeout: 30000 });
-  await page.waitForFunction(() => {
-    const scene = document.querySelector(".bh-live-battle")?.contentWindow?.__farmStudioBattleHudScene;
-    const cards = scene?.studioHudElementBindings?.filter(element => element.id.startsWith("plant-card-")) || [];
-    return cards.length === 4 && cards.every(card => card.plantTextureKey && card.plantArtworkVisible);
-  }, null, { timeout: 30000 });
-  assert.match(await page.locator(".bh-stage-top b").textContent(), /المرحلة 1/, "returning from Stage 2 must restore the configured Stage 1 preview");
-  assert.equal(await page.locator(".bh-live-battle").count(), 1, "returning to Stage 1 must restore exactly one real Phaser iframe");
-  const restoredSceneState = await page.locator(".bh-live-battle").contentFrame().locator("body").evaluate(() => {
-    const scene = window.__farmStudioBattleHudScene;
-    const cards = Object.entries(scene.plantCardsByType || {}).map(([type, card]) => {
-      const artwork = card.getData("plantArtwork");
-      const cost = card.getData("plantCost");
-      const source = artwork?.texture?.getSourceImage?.();
-      return {
-        type,
-        containerVisible: card.visible,
-        containerAlpha: card.alpha,
-        artwork: { visible: artwork?.visible, alpha: artwork?.alpha, texture: artwork?.texture?.key, textureExists: artwork?.texture?.key ? scene.textures.exists(artwork.texture.key) : false, displayWidth: artwork?.displayWidth, displayHeight: artwork?.displayHeight, sourceWidth: source?.naturalWidth || source?.width || 0, sourceHeight: source?.naturalHeight || source?.height || 0 },
-        cost: { visible: cost?.visible, alpha: cost?.alpha, text: cost?.text }
-      };
-    });
-    return {
-      stage: scene.stageNumber,
-      farmer: { visible: scene.caveman?.visible, alpha: scene.caveman?.alpha, spriteVisible: scene.cavemanVisual?.visible, spriteAlpha: scene.cavemanVisual?.alpha, texture: scene.cavemanVisual?.texture?.key, textureExists: scene.textures.exists(scene.cavemanVisual?.texture?.key || ""), displayWidth: scene.cavemanVisual?.displayWidth, displayHeight: scene.cavemanVisual?.displayHeight, sourceWidth: scene.cavemanVisual?.texture?.getSourceImage?.()?.naturalWidth || 0, sourceHeight: scene.cavemanVisual?.texture?.getSourceImage?.()?.naturalHeight || 0 },
-      energy: { visible: scene.energyValueText?.visible, alpha: scene.energyValueText?.alpha, text: scene.energyValueText?.text },
-      counters: (scene.hudValueTexts || []).map(item => ({ visible: item.visible, alpha: item.alpha, text: item.text })),
-      cards
-    };
-  });
-  process.stdout.write("Restored Stage 1 visual state: " + JSON.stringify(restoredSceneState) + "\\n");
-  assert.equal(restoredSceneState.cards.length, 4, "returning to Stage 1 must restore all four real plant cards: " + JSON.stringify(restoredSceneState));
-  assert.ok(restoredSceneState.cards.every(card => card.containerVisible && card.containerAlpha > 0.5 &&
-    card.artwork.visible && card.artwork.alpha > 0.5 && card.artwork.textureExists &&
-    card.cost.visible && card.cost.alpha > 0.5),
-  "returning to Stage 1 must restore visible plant artwork and costs without card-name labels: " + JSON.stringify(restoredSceneState.cards));
-  assert.ok(restoredSceneState.farmer.visible && restoredSceneState.farmer.spriteVisible &&
-    restoredSceneState.farmer.textureExists, "returning to Stage 1 must restore the real farmer sprite: " + JSON.stringify(restoredSceneState.farmer));
-  assert.ok(restoredSceneState.energy.visible && restoredSceneState.energy.text === "150" &&
-    restoredSceneState.counters.every(item => item.visible && item.text),
-  "returning to Stage 1 must restore all live HUD counter labels and values: " + JSON.stringify({ energy: restoredSceneState.energy, counters: restoredSceneState.counters }));
-  // Wait for the iframe renderer to paint the restored objects before capturing pixels.
-  await page.locator(".bh-live-battle").contentFrame().locator("canvas").evaluate(node =>
-    new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
-  await page.waitForTimeout(500);
-  await page.evaluate(() => window.scrollTo(0, 0));
-  await page.screenshot({ path: new URL("stage-1-live-phaser-editor-after-stage-switch.png", outputDirectory).pathname, fullPage: false });
-  await page.locator(".bh-live-battle").contentFrame().locator("canvas").screenshot({ path: new URL("stage-1-live-phaser-editor-after-stage-switch-canvas.png", outputDirectory).pathname });
 
-  assert.deepEqual(pageErrors, [], "browser reported uncaught JavaScript errors");
-  assert.deepEqual(consoleErrors, [], "browser console reported errors while rendering real HUD elements: " + JSON.stringify({ httpErrors, requestFailures }));
-  assert.deepEqual(httpErrors, [], "browser received HTTP error responses: " + JSON.stringify(httpErrors));
-  assert.deepEqual(requestFailures, [], "browser had failed network requests: " + JSON.stringify(requestFailures));
-  process.stdout.write("Live Battle HUD browser integration passed: Stage 1 Pumpkin texture/cost, energy 150, wave 2/5, defeated 0/8, settings/audio, real Phaser canvas, and screenshots.\n");
-} finally {
-  await browser.close();
-}
+test("decorative plant-card frame does not block group dragging and follows group expansion after individual card edits",()=>{
+ assert.match(editor,/e\.plantCardsFrame===true\?" bh-plant-cards-frame"/);
+ assert.match(css, /\.bh-editor-hit-layer>\.bh-hit-target\.bh-plant-cards-frame\{pointer-events:none!important;z-index:0!important;\}/);
+ assert.match(editor,/if\(expanded\)elements=elements\.map\(item=>item\.id===PLANT_CONTAINER_ID\?expanded:item\.plantCardsFrame===true\?\{...item,x:Number\(expanded\.x\),y:Number\(expanded\.y\),width:Math\.max\(80,Number\(expanded\.width\)\|\|80\),height:Math\.max\(80,Number\(expanded\.height\)\|\|80\),rotation:Number\(expanded\.rotation\)\|\|0\}:item\)/);
+});
+
+test("plant group and individual card handles stay above overlapping HUD hit areas",()=>{
+ assert.match(editor,/e\.id\.startsWith\("plant-card-"\)\?" bh-plant-card-hit-target"/);
+ assert.match(css,/\.bh-editor-hit-layer>\.bh-plant-cards-container\{pointer-events:auto!important;touch-action:none;/);
+ assert.match(css,/\.bh-editor-hit-layer>\.bh-plant-card-hit-target\{pointer-events:auto!important;\}/);
+ assert.match(editor,/تحديد حاوية بطاقات النباتات/);
+ assert.match(editor,/فتح قفل بطاقات النباتات/);
+ assert.match(editor,/const returnToHudEditor=\(\)=>/);
+ assert.match(editor,/if\(battleTestMode\)\{setBattleTestMode\(false\)/);
+});
+
+
+test("plant group transforms are verified against measured Phaser geometry, not only editor hit targets",()=>{
+ assert.match(editor,/data-live-x=\{boundElementById\.get\(e\.id\)\?\.x\?\?undefined\}/);
+ assert.match(editor,/data-live-y=\{boundElementById\.get\(e\.id\)\?\.y\?\?undefined\}/);
+ assert.match(editor,/data-live-width=\{boundElementById\.get\(e\.id\)\?\.width\?\?undefined\}/);
+ assert.match(editor,/data-live-height=\{boundElementById\.get\(e\.id\)\?\.height\?\?undefined\}/);
+ assert.match(livePreview,/actual Phaser position before group movement/);
+ assert.match(livePreview,/same world-space X offset/);
+ assert.match(livePreview,/actual Phaser dimensions before group resize/);
+ assert.match(livePreview,/same ratios as the Studio group/);
+ assert.match(livePreview,/plant-card group movement must not depend on a decorative frame being present/);
+});
