@@ -1,0 +1,56 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { inspectSpritesheetFrameGrid } from "../scripts/asset-spritesheet-audit.mjs";
+
+test("reports the exact grid for a complete spritesheet", () => {
+  assert.deepEqual(inspectSpritesheetFrameGrid({
+    key: "farmer-idle",
+    url: "/assets/farmer-idle.png",
+    type: "spritesheet",
+    width: 1080,
+    height: 720,
+    frameConfig: { frameWidth: 360, frameHeight: 360 }
+  }), {
+    key: "farmer-idle",
+    url: "/assets/farmer-idle.png",
+    width: 1080,
+    height: 720,
+    frameWidth: 360,
+    frameHeight: 360,
+    columns: 3,
+    rows: 2,
+    issues: []
+  });
+});
+
+test("flags incomplete frame rows or columns without rejecting the asset", () => {
+  const result = inspectSpritesheetFrameGrid({
+    key: "partial-sheet",
+    url: "/assets/partial.png",
+    type: "spritesheet",
+    width: 1000,
+    height: 720,
+    frameConfig: { frameWidth: 360, frameHeight: 360 }
+  });
+  assert.equal(result.columns, 2);
+  assert.equal(result.rows, 2);
+  assert.deepEqual(result.issues, ["partial-frame-grid"]);
+});
+
+test("reports missing image dimensions for audit visibility", () => {
+  const result = inspectSpritesheetFrameGrid({
+    key: "unknown-sheet",
+    type: "spritesheet",
+    frameConfig: { frameWidth: 32, frameHeight: 32 }
+  });
+  assert.deepEqual(result.issues, ["missing-image-dimensions"]);
+});
+
+test("ignores non-spritesheet assets", () => {
+  assert.equal(inspectSpritesheetFrameGrid({
+    key: "radish",
+    type: "image",
+    width: 128,
+    height: 128
+  }), null);
+});
