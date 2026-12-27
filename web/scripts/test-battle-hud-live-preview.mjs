@@ -51,7 +51,16 @@ for (let index = 0; index < stagePlants.length; index += 1) {
     asset: ""
   });
 }
-const battleHudBackground = "data:image/svg+xml;base64," + Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><rect width="8" height="8" fill="#287a42"/></svg>').toString("base64");
+const backgroundShapes = Array.from({ length: 520 }, (_, index) => {
+  const x = (index * 97) % 1120;
+  const y = (index * 53) % 680;
+  const radius = 4 + (index % 17);
+  const hue = (index * 29) % 360;
+  return '<circle cx="' + x + '" cy="' + y + '" r="' + radius + '" fill="hsl(' + hue + ' 48% 42%)" opacity="0.78"/>';
+}).join("");
+const battleHudBackground = "data:image/svg+xml;base64," + Buffer.from(
+  '<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="680"><defs><linearGradient id="field" x2="1" y2="1"><stop stop-color="#153d27"/><stop offset="1" stop-color="#78a84a"/></linearGradient></defs><rect width="1120" height="680" fill="url(#field)"/>' + backgroundShapes + '</svg>'
+).toString("base64");
 const plantCardIds = elements.filter((element) => element.id.startsWith("plant-card-")).map((element) => element.id);
 for (const element of elements) {
   if (element.id.startsWith("plant-card-")) {
