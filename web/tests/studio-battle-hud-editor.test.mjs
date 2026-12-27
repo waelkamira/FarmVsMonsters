@@ -8,6 +8,15 @@ const editorCss=read("../app/studio/battle-hud/battle-hud-editor.css");
 const route=read("../app/api/studio/battle-hud/route.js");
 const nav=read("../app/studio/StudioNavigation.jsx");
 const battle=read("../game/scenes/BattleScene.js");
+test("Battle HUD editor requires a valid Studio session before mounting the private draft editor",()=>{
+ assert.match(page,/"use client"/);
+ assert.match(page,/fetch\("\/api\/studio\/session"/);
+ assert.match(page,/credentials:"same-origin"/);
+ assert.match(page,/if\(!authenticated\)return[\s\S]*?className="fx-login"/);
+ assert.match(page,/fetch\("\/api\/studio\/session",\{[\s\S]*?method:"POST"/);
+ assert.match(page,/setAuthenticated\(data\.authenticated===true\)/);
+ assert.match(page,/<BattleHudEditor\/>/);
+});
 test("Studio exposes a per-stage visual battle HUD editor",()=>{
  assert.match(page,/BattleHudEditor/);
  assert.match(nav,/href: "\/studio\/battle-hud"/);
