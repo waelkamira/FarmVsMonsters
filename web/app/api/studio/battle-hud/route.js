@@ -157,7 +157,10 @@ function exposeLayoutAssets(layout,preview=false){
 export async function GET(req){
  const url=new URL(req.url);
  const assetPath=url.searchParams.get("asset");
- const preview=url.searchParams.get("preview")==="1"&&authorized(req);
+ const previewRequested=url.searchParams.get("preview")==="1";
+ const previewAuthorized=authorized(req);
+ if(previewRequested&&!previewAuthorized)return NextResponse.json({error:"يلزم تسجيل الدخول إلى Studio لقراءة مسودة شاشة المعركة.",code:"STUDIO_SESSION_REQUIRED"},{status:401,headers:{"Cache-Control":"no-store"}});
+ const preview=previewRequested;
  const sourceBranch=preview?branch():releaseBranch();
  if(assetPath!==null){
   if(!assetPath.startsWith("/assets/studio/battle-hud/")||assetPath.includes("..")||assetPath.includes("?")||assetPath.includes("#")||assetPath.startsWith("//"))return NextResponse.json({error:"مسار صورة شاشة المعركة غير صالح."},{status:400});
