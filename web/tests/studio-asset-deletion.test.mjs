@@ -103,9 +103,11 @@ test("asset audit is rebuilt from the canonical manifest rather than stale group
   assert.equal(audit.exactDuplicates.length, 0);
 });
 
-test("published background files cannot be removed while a stage references them",()=>{
+test("legacy stage background values do not block deletion of an unreferenced background asset",()=>{
  const asset={id:"forest-stage",type:"background",status:"published",path:"/assets/backgrounds/forest-stage.jpg"};
- assert.throws(()=>createProductionAssetDeletionPlan({registry:{assets:[asset]},assetId:asset.id,stageConfig:{stages:{"2":{background:asset.path}}}}),error=>error.status===409&&/المرحلة 2/.test(error.message));
+ const plan=createProductionAssetDeletionPlan({registry:{assets:[asset]},assetId:asset.id,stageConfig:{stages:{"2":{background:asset.path}}}});
+ assert.equal(plan.asset.id,asset.id);
+ assert.equal(plan.canDelete,true);
 });
 
 

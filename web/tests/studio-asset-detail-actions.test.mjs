@@ -5,14 +5,15 @@ import { readFileSync } from "node:fs";
 const detail = readFileSync(new URL("../app/studio/assets/[id]/page.js", import.meta.url), "utf8");
 const studio = readFileSync(new URL("../app/studio/page.js", import.meta.url), "utf8");
 
-test("asset details expose lifecycle actions for plants, monsters, and backgrounds", () => {
+test("asset details expose lifecycle actions for plants and monsters only", () => {
   assert.match(detail, /href=\{"\/studio\?edit=" \+ encodeURIComponent\(asset\.id\)\}/);
   assert.match(detail, /runAssetAction\("prepare-test"\)/);
   assert.match(detail, /runAssetAction\("request-publish"\)/);
   assert.match(detail, /runAssetAction\("archive"\)/);
   assert.match(detail, /runAssetAction\("restore"\)/);
-  assert.match(detail, /asset\.type === "background" \? "اختبار الخلفية في المرحلة"/);
-  assert.match(detail, /asset\.type === "background" \? "طلب اعتماد الخلفية"/);
+  assert.doesNotMatch(detail, /asset\.type === "background" \? "اختبار الخلفية في المرحلة"/);
+  assert.doesNotMatch(detail, /asset\.type === "background" \? "طلب اعتماد الخلفية"/);
+  assert.match(detail, /asset\.type === "plant" \|\| asset\.type === "monster"/);
   assert.match(detail, /إدارة وحوش المراحل/);
   assert.match(detail, /إدارة نباتات المراحل/);
 });

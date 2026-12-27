@@ -577,10 +577,10 @@ test("Studio asset creation and replacement roll back uploaded files while the r
 });
 
 
-test("background assets remain protected by stage path references during production deletion", () => {
+test("background asset catalog remains separate from stage configuration and legacy paths do not block lifecycle operations", () => {
   assert.match(assetsRoute, /PUBLISHED_BACKGROUND_CATALOG_PATH/);
-  assert.match(assetsRoute, /backgroundStages/);
-  assert.match(assetsRoute, /stageReferenceConflict\(id,await localStageEncounterConfig\(\),asset\.path\)/);
+  assert.doesNotMatch(assetsRoute, /backgroundStages|stage\?\.background===assetPath/);
+  assert.match(assetsRoute, /stageReferenceConflict\(id,await localStageEncounterConfig\(\)\)/);
   assert.match(assetsRoute, /createProductionAssetDeletionPlan\(\{registry:deletionRegistry,assetId:id/);
 });
 

@@ -16,7 +16,6 @@ const config = {
     1: {
       monsters: [{ id: "cave-scout", count: 1, wave: 1, enabled: true }],
       plants: [{ id: "thorn-plant", count: 1, visible: true, enabled: true }],
-      background: "/assets/backgrounds/farm-battlefield-clean.svg",
       published: false,
       monstersConfigured: true,
       plantsConfigured: true
@@ -59,15 +58,7 @@ function assets(overrides = {}) {
 async function withProjectFiles(registry, callback, { missingPaths = [] } = {}) {
   const cwd = await mkdtemp(path.join(os.tmpdir(), "fvm-stage-release-"));
   try {
-    const auditAssets = [
-      ...registry,
-      {
-        id: "stage-release-background-1",
-        type: "background",
-        status: "published",
-        path: config.stages["1"].background
-      }
-    ];
+    const auditAssets = [...registry];
     const missing = new Set(missingPaths);
     const required = collectStudioAssetFilePaths(auditAssets);
     for (const assetPath of required) {
@@ -89,7 +80,7 @@ test("release gate accepts a configured stage when every required asset is publi
     const result = evaluateStageReleaseGate({ config, stageId: "1", assets: registry, statusByPath });
     assert.equal(result.eligible, true);
     assert.deepEqual(result.errors, []);
-    assert.ok(result.fileAudit.present >= 3);
+    assert.ok(result.fileAudit.present >= 2);
   });
 });
 
@@ -193,5 +184,27 @@ test("release gate rejects empty or unconfigured rosters and does not normalize 
     assert.ok(result.errors.some((error) => error.code === "STAGE_PLANTS_EMPTY"));
     assert.ok(result.errors.some((error) => error.code === "STAGE_MONSTERS_EMPTY"));
     assert.throws(() => evaluateStageReleaseGate({ config, stageId: "101", assets: registry, statusByPath }), /not present/);
+  });
+});
+
+
+test("legacy stage background values are ignored by release readiness and are not required assets", async () => {
+  const registry = assets();
+  const configWithoutLegacyBackground = {
+    version: 1,
+    stages: {
+      1: {
+        monsters: [{ id: "cave-scout", count: 1, wave: 1, enabled: true }],
+        plants: [{ id: "thorn-plant", count: 1, visible: true, enabled: true }],
+        published: false,
+        monstersConfigured: true,
+        plantsConfigured: true
+      }
+    }
+  };
+  await withProjectFiles(registry, (statusByPath) => {
+    const result = evaluateStageReleaseGate({ config: configWithoutLegacyBackground, stageId: "1", assets: registry, statusByPath });
+    assert.equal(result.eligible, true);
+    assert.deepEqual(new Set(result.requiredAssetIds), new Set(["thorn-plant", "cave-scout"]));
   });
 });

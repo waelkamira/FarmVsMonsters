@@ -11,9 +11,8 @@ import { addStagePlantOnce, hasStagePlant } from "../../game/studio/stagePlantRo
 import { getStageDraftAssetsToPrepare } from "../../game/studio/stageDraftAssets.mjs";
 import { reconcileUnverifiedStageSave, requestStageEncounterSave, STUDIO_WRITE_UNVERIFIED } from "../../game/studio/stageEncounterSave.mjs";
 
-const EMPTY={version:1,stages:{"1":{monsters:[],plants:[],farmerId:null,background:"/assets/backgrounds/farm-battlefield-clean.svg",published:false}}};
-const BUILTIN_BACKGROUNDS=[{id:"farm-clean",name:"مزرعة نظيفة (SVG)",path:"/assets/backgrounds/farm-battlefield-clean.svg",builtin:true},{id:"farm",name:"المزرعة (JPEG)",path:"/assets/backgrounds/farm-battlefield.jpeg",builtin:true}];
-const createDefaultStageSettings=()=>({monsters:[],plants:[],farmerId:null,background:BUILTIN_BACKGROUNDS[0].path,published:false});
+const EMPTY={version:1,stages:{"1":{monsters:[],plants:[],farmerId:null,published:false}}};
+const createDefaultStageSettings=()=>({monsters:[],plants:[],farmerId:null,published:false});
 const makeKey=()=> "entry-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,7);
 function assetImage(asset){return asset?.previewUrl||asset?.path||"";}
 function AssetImage({asset,kind,large=false}) {
@@ -45,8 +44,6 @@ export default function StageRosterManager({kind}){
  },[assets,kind,storage]);
  const assetById=useMemo(()=>new Map(selectable.map(asset=>[asset.id,asset])),[selectable]);
 
- const backgroundChoices=useMemo(()=>[...BUILTIN_BACKGROUNDS,...assets.filter(asset=>asset.type==="background"&&asset.status!=="archived"&&(asset.status==="published"||asset.status==="testing"||(storage==="local"&&asset.status==="draft"))).map(asset=>({id:asset.id,name:asset.name||asset.id,path:asset.path,previewUrl:asset.previewUrl,status:asset.status,asset}))],[assets,storage]);
- const selectedBackground=backgroundChoices.find(item=>item.path===(stageSettings.background||BUILTIN_BACKGROUNDS[0].path))||null;
  const farmerChoices=assets.filter(asset=>asset.type==="farmer"&&asset.atlasFormat==="sprite-sheet-json"&&Number(asset.atlasFrameConfig?.frameWidth)>0&&Number(asset.atlasFrameConfig?.frameHeight)>0&&asset.status!=="archived"&&(asset.status==="published"||asset.status==="testing"||(storage==="local"&&asset.status==="draft")));
  const selectedFarmer=farmerChoices.find(asset=>asset.id===stageSettings.farmerId)||null;
  const load=useCallback(async()=>{
@@ -152,10 +149,9 @@ export default function StageRosterManager({kind}){
    await persistConfig();
    const stageReferences={farmerId:stageSettings.farmerId||null,plants:(stageSettings.plants||[]).map(entry=>({...entry,enabled:true,visible:true})),monsters:(stageSettings.monsters||[]).map(entry=>({...entry,enabled:true}))};
    const pendingAssets=getStageDraftAssetsToPrepare(stageReferences,assets);
-   const pendingBackground=assets.find(asset=>asset.type==="background"&&asset.path===(stageSettings.background||"")&&asset.status==="draft");
-   if(pendingAssets.length||pendingBackground){
+   if(pendingAssets.length){
     setSaveState("saved");
-    const names=[...pendingAssets,...(pendingBackground?[pendingBackground]:[])].map(asset=>asset.name||asset.id).join("، ");
+    const names=pendingAssets.map(asset=>asset.name||asset.id).join("، ");
     setMessage("حُفظت المسودة محلياً. لم تتم المزامنة بعد لأن هذه الأصول ما زالت مسودات: "+names+". جهّزها للاختبار ثم احفظ مجدداً.");
     return;
    }
@@ -191,7 +187,6 @@ export default function StageRosterManager({kind}){
   <section className="stage-roster-toolbar">
    <label>رقم المرحلة<input type="number" min="1" max="100" value={stage} onChange={e=>{const nextStage=normalizeStageNumber(e.target.value);setStage(nextStage);setWave(current=>normalizeWaveNumber(current,nextStage));}}/></label>
    {!isMonster&&<label>مزارع المرحلة<select value={stageSettings.farmerId||""} onChange={e=>updateStageSettings({farmerId:e.target.value||null})}><option value="">المزارع الافتراضي الحالي</option>{farmerChoices.map(asset=><option key={asset.id} value={asset.id}>{asset.name||asset.id} · {asset.id}</option>)}</select><small>{selectedFarmer?"المزارع المختار: "+(selectedFarmer.name||selectedFarmer.id):"لم يتم اختيار مزارع مخصص لهذه المرحلة."} · <Link href="/studio/atlas-import">استيراد مزارع جديد</Link> · <Link href="/studio">إدارة المزارعين وحذف ملفاتهم</Link></small>{selectedFarmer&&<span className="stage-roster-background-preview"><AssetImage asset={selectedFarmer} kind="farmer"/><b>{selectedFarmer.name||selectedFarmer.id}</b></span>}</label>}
-   {!isMonster&&<label>خلفية المرحلة<select value={stageSettings.background||BUILTIN_BACKGROUNDS[0].path} onChange={e=>updateStageSettings({background:e.target.value})}>{backgroundChoices.map(item=><option key={item.id} value={item.path}>{item.name}{item.status==="draft"?" · مسودة محلية":item.status==="testing"?" · للاختبار":""}</option>)}</select>{selectedBackground?.asset&&<small>من مكتبة Studio · {selectedBackground.status==="draft"?"مسودة محلية":selectedBackground.status==="testing"?"جاهزة للاختبار":"منشورة"}</small>}<small>يمكنك إضافة خلفيات جديدة من مكتبة الأصول في Studio، ثم اختبارها هنا.</small>{selectedBackground&&<span className="stage-roster-background-preview"><img src={selectedBackground.previewUrl||selectedBackground.path} alt={"معاينة "+selectedBackground.name} loading="lazy"/><b>{selectedBackground.name}</b></span>}</label>}
    <label>اختر {isMonster?"الوحش":"النبتة"}<select value={selectedId} onChange={e=>setSelectedId(e.target.value)}><option value="">اختر من المكتبة</option>{selectable.map(a=><option key={a.id} value={a.id} disabled={!isMonster&&hasStagePlant(entries,a.id)}>{a.name||a.id} · {a.id}{!isMonster&&hasStagePlant(entries,a.id)?" · مضافة بالفعل":""}</option>)}</select></label>
    <label>العدد<input type="number" min="1" max="500" value={quantity} onChange={e=>setQuantity(Math.max(1,Math.min(500,Math.round(Number(e.target.value)||1))))}/><small>من 1 إلى 500</small></label>
    {isMonster&&<><label>رقم الموجة<input type="number" min="1" max={stage===1?5:10} value={wave} onChange={e=>setWave(normalizeWaveNumber(e.target.value,stage))}/></label><label>الفاصل بين الوحوش (ثانية)<input type="number" min=".1" max="60" step=".1" value={interval/1000} onChange={e=>setInterval(Math.max(100,Math.round((Number(e.target.value)||.1)*1000)))}/></label><label>بدء المجموعة بعد (ثانية)<input type="number" min="0" max="120" step=".1" value={delay/1000} onChange={e=>setDelay(Math.max(0,Math.round((Number(e.target.value)||0)*1000)))}/></label></>}

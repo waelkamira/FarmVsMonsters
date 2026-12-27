@@ -379,9 +379,6 @@ function planDeletionFromSnapshot(entityId, context = {}) {
     for (const field of ["plants", "monsters"]) for (const entry of Array.isArray(stage?.[field]) ? stage[field] : []) {
       if (deletionIds.has(String(entry?.id || ""))) { const referencedAsset = byId.get(String(entry.id)); stageEntries.push({ entityId: String(entry.id), stageId, kind: referencedAsset?.type || (field === "plants" ? "plant" : "monster"), enabled: entry.enabled !== false, entry }); }
     }
-    for (const closureEntity of closureEntities) {
-      if (closureEntity.type === "background" && stage?.background === closureEntity.path) stageEntries.push({ entityId: String(closureEntity.id), stageId, kind: "background", enabled: true });
-    }
   }
   const explicitStageReferences = (context.stageReferences || []).filter((reference) => deletionIds.has(String(getReferenceId(reference) || reference?.entityId)));
   const referencePaths = [...new Set([...candidateFiles, ...[...included].flatMap((id) => (buildAssetDependencyReport(assets, id)?.dependencies || []).map((dependency) => dependency.path).filter(Boolean))])];
@@ -616,10 +613,6 @@ export function createProductionAssetDeletionPlan({ registry, assetId, stageConf
   if (asset.status !== "published") throw Object.assign(new Error("\u0644\u0627 \u064a\u0645\u0643\u0646 \u0637\u0644\u0628 \u0625\u0632\u0627\u0644\u0629 \u0623\u0635\u0644 \u0642\u0628\u0644 \u0646\u0634\u0631\u0647 \u0641\u0639\u0644\u064a\u0627\u064b."), { status: 409 });
 
   const stageReferences = getStageAssetReferences(stageConfig, assetId);
-  const backgroundReferences = asset.type === "background"
-    ? Object.entries(stageConfig?.stages || {}).filter(([, stage]) => stage?.background === asset.path).map(([stageId]) => ({ kind: "background", stageId }))
-    : [];
-  stageReferences.push(...backgroundReferences);
   if (stageReferences.length) {
     const locations = stageReferences.map((item) => item.kind === "monster"
       ? `\u0627\u0644\u0645\u0631\u062d\u0644\u0629 ${item.stageId}\u060c \u0627\u0644\u0645\u0648\u062c\u0629 ${item.wave}` : `\u0627\u0644\u0645\u0631\u062d\u0644\u0629 ${item.stageId}`).join("\u061b ");

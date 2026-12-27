@@ -61,8 +61,9 @@ function validateStageEncounterConfig(value) {
     optionalBoolean(stage.published, "Stage " + stageId + ".published");
     optionalBoolean(stage.monstersConfigured, "Stage " + stageId + ".monstersConfigured");
     optionalBoolean(stage.plantsConfigured, "Stage " + stageId + ".plantsConfigured");
-    if (typeof stage.background !== "string" || !BACKGROUND_PATH_PATTERN.test(stage.background)) {
-      throw new TypeError("Stage " + stageId + " has an invalid background path.");
+    // Legacy compatibility only: Battle HUD is the sole source of battlefield backgrounds.
+    if (stage.background !== undefined && (typeof stage.background !== "string" || !BACKGROUND_PATH_PATTERN.test(stage.background))) {
+      throw new TypeError("Stage " + stageId + " has an invalid legacy background path.");
     }
 
     const maxWave = stageId === "1" ? 5 : 10;

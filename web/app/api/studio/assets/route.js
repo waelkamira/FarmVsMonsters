@@ -629,10 +629,8 @@ async function localStageEncounterConfig(){
  try{return JSON.parse(await readFile(path.join(process.cwd(),"game/data/stageEncounterConfig.json"),"utf8"));}
  catch(error){if(error.code==="ENOENT")return {stages:{}};throw error;}
 }
-function stageReferenceConflict(id,config,assetPath=null){
+function stageReferenceConflict(id,config){
  const references=getStageAssetReferences(config,id);
- const backgroundStages=assetPath?Object.entries(config?.stages||{}).filter(([,stage])=>stage?.background===assetPath).map(([stageId])=>({kind:"background",stageId})):[];
- references.push(...backgroundStages);
  if(!references.length)return null;
  const locations=references.map(item=>item.kind==="monster"?`\u0627\u0644\u0645\u0631\u062d\u0644\u0629 ${item.stageId}\u060c \u0627\u0644\u0645\u0648\u062c\u0629 ${item.wave}`:`\u0627\u0644\u0645\u0631\u062d\u0644\u0629 ${item.stageId}`).join("\u061b ");
  return `\u0644\u0627 \u064a\u0645\u0643\u0646 \u062d\u0630\u0641 \u0627\u0644\u0623\u0635\u0644 \u0644\u0623\u0646\u0647 \u0645\u0633\u062a\u062e\u062f\u0645 \u0641\u064a \u0625\u0639\u062f\u0627\u062f\u0627\u062a \u0627\u0644\u0645\u0631\u0627\u062d\u0644: ${locations}. \u0623\u0632\u0644 \u0645\u0631\u0627\u062c\u0639 \u0627\u0644\u0645\u0631\u062d\u0644\u0629 \u0623\u0648\u0644\u0627\u064b.`;
@@ -1747,7 +1745,7 @@ export async function PATCH(req){
    }
    if(operation==="delete")return NextResponse.json({error:"Local deletion requires a dependency preview. Use plan-delete and confirm-delete.",code:"STUDIO_DELETE_PLAN_REQUIRED"},{status:409});
    if(operation==="clone"){const newId=String(body.newId||"").trim().toLowerCase();if(!STUDIO_ID_PATTERN.test(newId)||newId.length>64)return NextResponse.json({error:"Invalid clone ID."},{status:400});try{assertStudioIdentityAvailable(newId,{assets:registry.assets||[],deletedAssetIds:registry.deletedAssetIds||[],additionalIds:await readAtlasIdentityCatalogRecords()});}catch(error){return NextResponse.json({error:error.message||"Asset ID already exists or is tombstoned.",code:error.code||"STUDIO_ASSET_ID_COLLISION"},{status:409});}const clone=cloneStudioAsset(asset,newId,body.newName);const cloneSortOrder=nextStudioAssetSortOrder(clone.type,registry.assets);if(cloneSortOrder!=null)clone.sortOrder=cloneSortOrder;registry.assets.push(clone);registry.assets=sortStudioAssetsByLibraryOrder(ensureStudioLibrarySortOrders(registry.assets));await saveLocalRegistry(registry,registrySha);return NextResponse.json({success:true,operation,asset:clone,storage:"local"});}
-   if(operation==="archive"){const conflict=stageReferenceConflict(id,await localStageEncounterConfig(),asset.path);if(conflict)return NextResponse.json({error:conflict},{status:409});}
+   if(operation==="archive"){const conflict=stageReferenceConflict(id,await localStageEncounterConfig());if(conflict)return NextResponse.json({error:conflict},{status:409});}
    if(operation==="archive"||operation==="restore-version"){const dependencyConflict=getAssetDependencyConflict(registry.assets,id);if(dependencyConflict)return NextResponse.json({error:dependencyConflict.message},{status:dependencyConflict.status});}
    if(operation==="restore-version"){const availability=await validateStudioAssetRevisionAvailability({asset,assets:registry.assets,versionNumber:body.versionNumber});if(availability.versionExists&&(availability.unavailableFiles.length||availability.unresolvedDependencies.length))return NextResponse.json({error:"لا يمكن استعادة إصدار يحتوي على ملفات مفقودة أو تبعيات لم تعد متاحة.",code:"STUDIO_VERSION_RESTORE_UNAVAILABLE",unavailableFiles:availability.unavailableFiles,unresolvedDependencies:availability.unresolvedDependencies.map(item=>({id:item.targetId,name:item.targetName,source:item.source}))},{status:409});}
    let updated;try{updated=operation==="restore-version"?restoreStudioAssetRevision(asset,body.versionNumber):transitionStudioAssetStatus(asset,operation);}catch(error){return NextResponse.json({error:error.message},{status:409});}
