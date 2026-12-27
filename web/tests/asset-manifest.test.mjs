@@ -47,6 +47,12 @@ test("asset groups and audit summary match the generated inventory", () => {
   assert.equal(audit.assetCount, manifest.assetCount);
   assert.equal(audit.totalBytes, manifest.totalBytes);
   assert.ok(Number.isFinite(Date.parse(audit.generatedAt)));
+  assert.ok(Array.isArray(audit.spritesheetFrameIssues));
+  for (const issue of audit.spritesheetFrameIssues) {
+    assert.ok(issue.key);
+    assert.ok(issue.issues.length > 0);
+    assert.ok(issue.columns >= 0 && issue.rows >= 0);
+  }
 
   for (const [groupName, entries] of Object.entries(manifest.groups)) {
     const sourceAssets = manifest.assets.filter((asset) => asset.group === groupName);
