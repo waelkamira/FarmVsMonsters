@@ -40,6 +40,13 @@ test("battle runtime renders uploaded per-element artwork inside independent Pha
  assert.match(battle,/image\.src = imageSource/);
 });
 
+test("plant-card group exposes a dedicated drag grip for reliable group movement",()=>{
+ assert.match(editor,/aria-label="تحريك مجموعة بطاقات النباتات"/);
+ assert.match(editor,/bh-plant-group-drag-handle/);
+ assert.match(editor,/pointerDown\(ev,current\)/);
+ assert.match(css,/\.bh-plant-group-drag-handle/);
+ assert.match(livePreview,/تحريك مجموعة بطاقات النباتات/);
+});
 test("plant card group supports container transforms and adding/removing real plant cards",()=>{
  assert.match(editor,/updatePlantContainer/);
  assert.match(editor,/availablePlantCards/);

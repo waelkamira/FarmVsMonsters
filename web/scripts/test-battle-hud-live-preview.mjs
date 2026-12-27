@@ -363,6 +363,32 @@ try {
     assert.ok(Math.abs(cardsAfterGroupMove[index].box.y - cardsBeforeGroupMove[index].box.y - 18) < 3,
       "group drag must move every child card by the same vertical offset");
   }
+  // The explicit grip must move the entire group even when the cards occupy its interior.
+  const groupDragHandle = page.getByRole("button", { name: "تحريك مجموعة بطاقات النباتات" });
+  await groupDragHandle.waitFor({ state: "visible", timeout: 10000 });
+  const dragGripBefore = await groupDragHandle.boundingBox();
+  const cardsBeforeGripMove = await page.locator(".bh-object[data-plant-id]").evaluateAll(nodes =>
+    nodes.map(node => ({ id: node.dataset.plantId, box: node.getBoundingClientRect().toJSON() })));
+  assert.ok(dragGripBefore, "the selected unlocked plant group must expose a dedicated drag grip");
+  await page.mouse.move(dragGripBefore.x + dragGripBefore.width / 2, dragGripBefore.y + dragGripBefore.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(dragGripBefore.x + dragGripBefore.width / 2 + 24, dragGripBefore.y + dragGripBefore.height / 2 + 18, { steps: 5 });
+  await page.mouse.up();
+  await page.waitForFunction((before) => {
+    const cards = [...document.querySelectorAll(".bh-object[data-plant-id]")];
+    return cards.length === before.length && cards.every((node, index) => {
+      const box = node.getBoundingClientRect();
+      return box.x > before[index].box.x + 10 && box.y > before[index].box.y + 8;
+    });
+  }, cardsBeforeGripMove, { timeout: 10000 });
+  const cardsAfterGripMove = await page.locator(".bh-object[data-plant-id]").evaluateAll(nodes =>
+    nodes.map(node => ({ id: node.dataset.plantId, box: node.getBoundingClientRect().toJSON() })));
+  for (let index = 0; index < cardsBeforeGripMove.length; index += 1) {
+    assert.ok(Math.abs(cardsAfterGripMove[index].box.x - cardsBeforeGripMove[index].box.x - 24) < 3,
+      "the dedicated group grip must move every child card by the same horizontal offset");
+    assert.ok(Math.abs(cardsAfterGripMove[index].box.y - cardsBeforeGripMove[index].box.y - 18) < 3,
+      "the dedicated group grip must move every child card by the same vertical offset");
+  }
   const groupResizeHandle = page.locator(".bh-plant-group-resize-handle");
   const groupResizeBounds = await groupResizeHandle.boundingBox();
   assert.ok(groupResizeBounds, "the selected plant group must expose its resize handle");
