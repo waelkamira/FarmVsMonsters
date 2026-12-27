@@ -191,3 +191,11 @@ test("Battle HUD pointer capture cannot terminate a drag while React updates the
  assert.match(editor,/window\.addEventListener\("pointerup",pointerUp/);
  assert.match(editor,/window\.addEventListener\("blur",pointerUp/);
 });
+
+test("every plant card keeps a visible editing frame in the HUD editor",()=>{
+ assert.match(editor,/e\.id\.startsWith\("plant-card-"\)\?" bh-plant-card-hit-target"/);
+ assert.match(css,/\.bh-editor-hit-layer>\.bh-plant-card-hit-target\{/);
+ assert.match(css,/border:1\.5px dashed rgba\(255,239,135,\.82\)!important/);
+ assert.match(css,/\.bh-editor-hit-layer>\.bh-plant-card-hit-target\.selected\{/);
+ assert.match(editor,/selected===e\.id&&!e\.locked&&e\.id!==PLANT_CONTAINER_ID/);
+});
