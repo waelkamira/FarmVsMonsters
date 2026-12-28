@@ -87,7 +87,7 @@ test("stage expansion previews plants, monsters, and its single assigned farmer"
 test("stage publish UI requires saved edits and a previous published stage, then uses the central release workflow", () => {
   assert.match(campaign, /isDirty\(stageId\)/);
   assert.match(campaign, /stageHasRequiredRoster\(stage\)/);
-  assert.match(campaign, /PREVIOUS_STAGE_NOT_PUBLISHED/);
+  assert.match(campaign, /انشر المرحلة السابقة أولاً/);
   assert.match(campaign, /api\/studio\/stage-release/);
   assert.match(campaign, /api\/studio\/source-sync/);
   assert.match(campaign, /api\/studio\/release-center/);
