@@ -46,7 +46,9 @@ test("only Release Center API dispatches the player release workflow", () => {
   const dispatchers = routes.filter(file => readFileSync(file, "utf8").includes(dispatchPath));
   assert.deepEqual(dispatchers.map(file => path.relative(apiRoot, file)), ["release-center/route.js"]);
   const stageRelease = read("app/api/studio/stage-release/route.js");
-  assert.match(stageRelease, /RELEASE_CENTER_ONLY/);
+  assert.match(stageRelease, /evaluateStagePublishPrerequisites/);
+  assert.match(stageRelease, /writeLocalJsonAtomically/);
+  assert.match(stageRelease, /published:true/);
   assert.doesNotMatch(stageRelease, /studio-release\.yml\/dispatches/);
 });
 
