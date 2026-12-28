@@ -27,7 +27,7 @@ test("plant and monster editor share the saved-asset counterpart of the unified 
  assert.match(page,/function AtlasImportedCharacterEditor/);
  assert.match(page,/isAtlasCharacter/);
  assert.match(page,/AtlasImportedCharacterEditor key=\{selected\.id/);
- assert.match(page,/لا توجد واجهة تحرير ثانية/);
+ assert.match(page,/هذا الأصل قديم ولا يحتوي بنية Atlas/);
  assert.match(mainStudio,/\/studio\/atlas-import/);
 });
 test("single-image base, status art, and optional projectile are persisted in the existing Studio registry transaction",()=>{
@@ -48,7 +48,7 @@ test("single-image base, status art, and optional projectile are persisted in th
 test("saved monster editor accepts only the unified Atlas asset format and does not create a parallel rig editor",()=>{
  assert.match(page,/const isAtlasCharacter\s*=\s*Boolean\(selected\?\.atlasFormat\s*&&\s*Array\.isArray\(selected\.atlasFrames\)\s*&&\s*selected\.atlasAnimations\)/);
  assert.match(page,/isAtlasCharacter\s*\?/);
- assert.match(page,/استورد نسخة Atlas جديدة من المسار الموحد/);
+ assert.match(page,/هذا الأصل قديم ولا يحتوي بنية Atlas/);
  assert.doesNotMatch(page,/createSkeletalRigProfile|rigProfile/);
 });
 
