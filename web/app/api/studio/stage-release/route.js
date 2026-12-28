@@ -32,6 +32,12 @@ async function github(token,url,options={}){
  return data;
 }
 const canonicalAssetId=id=>String(id||"").toLowerCase().replace(/-level-\d+$/,"");
+async function getLatestStudioReleaseRun(token){
+ const runs=await github(token,"https://api.github.com/repos/"+REPOSITORY+"/actions/workflows/studio-release.yml/runs?branch=main&per_page=1");
+ return runs.workflow_runs?.[0]||null;
+}
+function isStudioReleaseActive(run){return ["queued","in_progress","requested","waiting","pending"].includes(run?.status);}
+
 async function readBranchJson(token,branch,relativePath,fallback){
  try{
   const meta=await github(token,"https://api.github.com/repos/"+REPOSITORY+"/contents/"+relativePath+"?ref="+encodeURIComponent(branch));
@@ -64,7 +70,7 @@ export async function GET(req){
    const [release,registry,workflowRuns]=await Promise.all([
     publishedConfig(token,"main"),
     readBranchJson(token,"main","web/game/data/studioAssetRegistry.json",{version:1,assets:[]}),
-    github(token,"https://api.github.com/repos/"+REPOSITORY+"/actions/workflows/studio-release.yml/runs?branch=main&per_page=1")
+    getLatestStudioReleaseRun(token)
    ]);
    const assets=Array.isArray(registry.assets)?registry.assets:[];
    const findPublishedAsset=(id,type)=>assets.find(asset=>asset?.type===type&&(type==="plant"?canonicalAssetId(asset.id)===canonicalAssetId(id):String(asset.id||"").toLowerCase()===String(id||"").toLowerCase()))||null;
@@ -82,7 +88,7 @@ export async function GET(req){
     stages[id]={published,plants:plants.length,monsters:monsters.length,farmerId:stage?.farmerId||null,stage:stage?{...stage}:null};
     previousPublished=published;
    }
-   const latestRun=workflowRuns.workflow_runs?.[0]||null;
+   const latestRun=workflowRuns;
    return NextResponse.json({stages,releaseSha:release.sha,releaseBranch:"main",latestRun:latestRun?{id:latestRun.id,status:latestRun.status,conclusion:latestRun.conclusion,createdAt:latestRun.created_at}:null},{headers:{"Cache-Control":"no-store"}});
   }
   let stageId;
@@ -121,6 +127,8 @@ export function createStageReleasePostHandler(){
   if(getStudioStorageDriver()!=="local")return NextResponse.json({error:"يجب تشغيل النشر من مساحة Studio المحلية حتى لا تُتجاوز المسودات المحلية.",code:"STUDIO_LOCAL_WORKSPACE_REQUIRED"},{status:403});
   const token=process.env.STUDIO_GITHUB_TOKEN;
   if(!token)return NextResponse.json({error:"STUDIO_GITHUB_TOKEN غير مضبوط.",code:"STUDIO_GITHUB_TOKEN_MISSING"},{status:503});
+  const latestRun=await getLatestStudioReleaseRun(token);
+  if(isStudioReleaseActive(latestRun))return NextResponse.json({error:"A Studio release is already running. Wait for it to finish before publishing another stage.",code:"STUDIO_RELEASE_IN_PROGRESS",latestRun:{id:latestRun.id,status:latestRun.status}},{status:409});
   let stageId;
   try{
    stageId=parseStageId((await req.json()).stage);
