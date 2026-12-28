@@ -8,6 +8,7 @@ const translations = {
   "Stage Management": "إدارة المراحل",
   "24 stages ordered by progress and difficulty. Open a stage to manage its plants, monsters, and farmer.": "24 مرحلة مرتبة حسب التقدم والصعوبة. افتح المرحلة لإدارة نباتاتها ووحوشها ومزارعها.",
   "Refresh list": "تحديث القائمة",
+  "A Studio release is currently running. Wait for it to finish, then refresh the list.": "يوجد إصدار للاستديو قيد التنفيذ. انتظر اكتماله ثم حدّث القائمة.",
   "Back to Studio": "العودة إلى الاستديو",
   "Published for players": "منشورة للاعبين",
   "Not published": "غير منشورة",
