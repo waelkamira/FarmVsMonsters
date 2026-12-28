@@ -92,10 +92,12 @@ test("stage publish UI requires saved edits and a previous published stage, then
   assert.match(campaign, /stageHasRequiredRoster\(stage\)/);
   assert.match(campaign, /t\("You must publish the previous stage before this one\."\)/);
   assert.match(campaign, /api\/studio\/stage-release/);
-  assert.match(campaign, /api\/studio\/source-sync/);
-  assert.match(campaign, /api\/studio\/release-center/);
-  assert.match(campaign, /loadBattleHudDraft/);
-  assert.match(campaign, /clearBattleHudDraft/);
+  assert.match(campaign, /router\.push\("\/studio\/release\?stagePublish=1&stage="/);
+  assert.doesNotMatch(campaign, /api\/studio\/source-sync|api\/studio\/release-center|loadBattleHudDraft|clearBattleHudDraft/);
+  const releaseClient = read("app/studio/release/ReleaseCenterClient.jsx");
+  assert.match(releaseClient, /stagePublish/);
+  assert.match(releaseClient, /loadBattleHudDraft/);
+  assert.match(releaseClient, /clearBattleHudDraft/);
   assert.match(campaign, /t\("Stage publication checks have started\. The green check will appear only after the release reaches the player version\."\)/);
 });
 
