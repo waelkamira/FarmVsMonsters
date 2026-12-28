@@ -59,7 +59,7 @@ try {
       status: 200, contentType: "application/json", body: JSON.stringify({ assets, storage: "local" })
     }));
     await page.route("**/api/studio/stage-release?all=1", route => route.fulfill({
-      status: 200, contentType: "application/json", body: JSON.stringify({ stages: publishedStages, releaseSha: "visual-release-sha" })
+      status: 200, contentType: "application/json", body: JSON.stringify({ stages: publishedStages, releaseSha: "visual-release-sha", latestRun: null })
     }));
     await page.route("**/assets/**", route => route.fulfill({
       status: 200, contentType: "image/svg+xml", body: decodeURIComponent(svg.split(",")[1])
