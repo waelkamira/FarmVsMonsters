@@ -39,6 +39,7 @@ export default function StageCampaignManager(){
  const [error,setError]=useState("");
  const [notice,setNotice]=useState("");
  const [statusUnavailable,setStatusUnavailable]=useState(false);
+ const [releaseInProgress,setReleaseInProgress]=useState(false);
 
  const load=useCallback(async({silent=false,initial=false}={})=>{
   if(!silent&&!initial){setLoading(true);setError("");}
@@ -56,7 +57,11 @@ export default function StageCampaignManager(){
    if(statusResponse.ok&&statusData.stages){
     setPublishedStages(statusData.stages);
     setStatusUnavailable(false);
-    setPendingStages(current=>Object.fromEntries(Object.entries(current).filter(([id])=>statusData.stages[id]?.published!==true)));
+    const latestRun=statusData.latestRun;
+    const runActive=["queued","in_progress","requested","waiting","pending"].includes(latestRun?.status);
+    setReleaseInProgress(runActive);
+    const runCompleted=latestRun?.status==="completed";
+    setPendingStages(current=>Object.fromEntries(Object.entries(current).filter(([id])=>statusData.stages[id]?.published!==true&&!runCompleted)));
    }else{
     setStatusUnavailable(true);
     setPublishedStages({});
@@ -117,7 +122,7 @@ export default function StageCampaignManager(){
 
  async function publishStage(stageId){
   const key=String(stageId),stage=config.stages[key]||EMPTY_STAGE;
-  if(busyStage||isDirty(stageId)||statusUnavailable)return;
+  if(busyStage||isDirty(stageId)||statusUnavailable||releaseInProgress)return;
   if(stageId>1&&publishedStages[String(stageId-1)]?.published!==true){
    setError(t("You must publish the previous stage before this one.")+" ("+(stageId-1)+" → "+stageId+")");
    return;
@@ -138,9 +143,9 @@ export default function StageCampaignManager(){
    setOpenStage(null);
    setConfig(current=>({...current,stages:{...current.stages,[key]:{...(current.stages[key]||EMPTY_STAGE),published:true}}}));
    const release=await syncHudAndRelease();
-   setPendingStages(current=>({...current,[key]:true}));
+   setPendingStages(current=>({...current,[key]:Date.now()}));
+   setReleaseInProgress(true);
    setNotice(t("Stage publication checks have started. The green check will appear only after the release reaches the player version."));
-   await load({silent:true});
   }catch(e){setError(e.message);}
   finally{setBusyStage(null);}
  }
@@ -154,6 +159,7 @@ export default function StageCampaignManager(){
   {error&&<div className="sc-error" role="alert">{error}</div>}
   {notice&&<div className="sc-notice" role="status">{notice}</div>}
   {statusUnavailable&&<div className="sc-warning">{t("Could not verify the player release status. Green checks and stage publication are disabled until release status is available.")}</div>}
+  {releaseInProgress&&!busyStage&&<div className="sc-warning">{t("A Studio release is currently running. Wait for it to finish, then refresh the list.")}</div>}
   {loading?<div className="sc-loading">{t("Loading stages and asset library…")}</div>:<section className="sc-stage-list" aria-label={t("Stages 1 through 24")}>
    {stageNumbers.map(stageId=>{
     const key=String(stageId),stage=config.stages[key]||EMPTY_STAGE;
@@ -162,7 +168,7 @@ export default function StageCampaignManager(){
     const published=stageStatus(stageId,stage)==="published";
     const status=stageStatus(stageId,stage);
     const previousPublished=stageId===1||(publishedStages[String(stageId-1)]?.published===true&&config.stages[String(stageId-1)]?.published===true);
-    const canPublish=stageHasRequiredRoster(stage)&&previousPublished&&!isDirty(stageId)&&!statusUnavailable&&status!=="pending"&&(status!=="published"||stage.published===false);
+    const canPublish=stageHasRequiredRoster(stage)&&previousPublished&&!isDirty(stageId)&&!statusUnavailable&&!releaseInProgress&&status!=="pending"&&(status!=="published"||stage.published===false);
     const isOpen=openStage===stageId;
     return <article className={"sc-stage"+(isOpen?" is-open":"")+(published?" is-published":"")} key={stageId}>
      <div className="sc-stage-row">
@@ -174,7 +180,7 @@ export default function StageCampaignManager(){
        <span className={"sc-published-mark"+(published?" is-published":"")} aria-label={published?t("Published for players"):t("Not published")}>{published?"✓":"•"}</span>
        <span className="sc-chevron" aria-hidden="true">⌄</span>
       </button>
-      <button type="button" className="sc-publish-button" disabled={!canPublish||busyStage!==null} title={isDirty(stageId)?t("Save the stage draft first"):!previousPublished?t("Publish the previous stage first"):!stageHasRequiredRoster(stage)?t("Assign published plants, monsters, and a farmer before publishing"):published?t("Published"):t("Publish stage")} onClick={()=>publishStage(stageId)}>
+      <button type="button" className="sc-publish-button" disabled={!canPublish||busyStage!==null} title={releaseInProgress?t("A Studio release is currently running. Wait for it to finish, then refresh the list."):isDirty(stageId)?t("Save the stage draft first"):!previousPublished?t("Publish the previous stage first"):!stageHasRequiredRoster(stage)?t("Assign published plants, monsters, and a farmer before publishing"):published?t("Published"):t("Publish stage")} onClick={()=>publishStage(stageId)}>
        {busyStage===stageId?t("Publishing…"):status==="pending"?t("Checking…"):published&&stage.published!==false?t("Published"):published?t("Republish stage"):t("Publish stage")}
       </button>
      </div>
