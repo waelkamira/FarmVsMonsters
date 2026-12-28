@@ -193,7 +193,8 @@ export default function StageCampaignManager(){
        <section className="sc-farmer-summary"><h3>{t("Stage farmer")}</h3>{farmer?<div className="sc-asset-chip"><div className="sc-asset-art">{farmer.previewUrl||farmer.path?<StudioAssetThumbnail asset={farmer} src={farmer.previewUrl||farmer.path} alt={farmer.name||farmer.id}/>:<span>🧑‍🌾</span>}</div><div><b>{farmer.name||farmer.id}</b><small>{farmer.id}</small></div></div>:<p className="sc-empty">{t("No farmer assigned to this stage.")}</p>}</section>
       </div>
       <div className="sc-editor-heading"><b>{t("Manage stage content")} {stageId}</b><small>{t("Use the existing plant and monster management tools to add, remove, and edit this stage roster.")}</small></div>
-      <StageRosterManager key={stageId} kind="both" initialStage={stageId} embedded onDirtyChange={dirty=>setStageDirty(stageId,dirty)} onDraftSaved={()=>load({silent:true})}/>
+      {releaseInProgress&&<div className="sc-warning">{t("Editing is paused while a Studio release is running.")}</div>}
+      <StageRosterManager key={stageId} kind="both" initialStage={stageId} embedded readOnly={releaseInProgress} onDirtyChange={dirty=>setStageDirty(stageId,dirty)} onDraftSaved={()=>load({silent:true})}/>
      </div>}
     </article>;
    })}
