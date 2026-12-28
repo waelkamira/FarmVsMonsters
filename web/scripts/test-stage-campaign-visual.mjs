@@ -119,7 +119,7 @@ try {
       };
     });
     for (const surface of ["toolbar", "picker", "list", "tabs"]) {
-      assert.match(embeddedPalette[surface].image, /rgb\\(43, 36, 24\\)/, surface + " must use the dark bronze Studio gradient");
+      assert.match(embeddedPalette[surface].image, /rgb\(43, 36, 24\)/, surface + " must use the dark bronze Studio gradient");
     }
     assert.equal(embeddedPalette.toolbar.color, "rgb(245, 232, 201)", "embedded editor text must use the Studio parchment color");
     assert.equal(await page.locator(".sc-stage-panel").count(), 1, "only the selected stage expands");
