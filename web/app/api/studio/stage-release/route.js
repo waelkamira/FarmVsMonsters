@@ -116,8 +116,10 @@ export function createStageReleasePostHandler(){
   const token=process.env.STUDIO_GITHUB_TOKEN;
   if(!token)return NextResponse.json({error:"STUDIO_GITHUB_TOKEN غير مضبوط.",code:"STUDIO_GITHUB_TOKEN_MISSING"},{status:503});
   let stageId;
-  try{stageId=parseStageId((await req.json()).stage);}
-  catch(error){return NextResponse.json({error:error.message||"بيانات المرحلة غير صالحة.",code:"INVALID_STAGE_ID"},{status:400});}
+  try{
+   stageId=parseStageId((await req.json()).stage);
+   if(Number(stageId)>24)return NextResponse.json({error:"رقم المرحلة يجب أن يكون بين 1 و24.",code:"INVALID_STAGE_ID"},{status:400});
+  }catch(error){return NextResponse.json({error:error.message||"بيانات المرحلة غير صالحة.",code:"INVALID_STAGE_ID"},{status:400});}
   try{
    const production=await publishedConfig(token,"main");
    const configPath=path.join(process.cwd(),"game/data/stageEncounterConfig.json");
