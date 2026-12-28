@@ -96,6 +96,7 @@
 .stage-campaign .stage-roster-embedded select{background:#17160f!important;border-color:#655333!important;color:#fff1ce!important}
 .stage-campaign .stage-roster-embedded button{background:linear-gradient(135deg,#e8bd65,#a97835)!important;color:#25190b!important;border:1px solid #f4d58c!important}
 .stage-campaign .stage-roster-embedded button:disabled{background:#282317!important;color:#8e8060!important;border-color:#55442b!important}
+.stage-campaign .stage-roster-embedded .stage-roster-actions .danger{background:#67352d!important;color:#ffe2d7!important;border-color:#895044!important}
 .stage-campaign .stage-roster-embedded .stage-roster-asset-card{background:#17170f!important;color:#f5e8c9!important;border-color:#51432d!important}
 .stage-campaign .stage-roster-embedded .stage-roster-list article{background:#17170f!important;border-color:#51432d!important}
 .stage-campaign .stage-roster-embedded .stage-roster-image{background:radial-gradient(circle,#49402a,#242015 72%)!important;border-color:#685638!important}
