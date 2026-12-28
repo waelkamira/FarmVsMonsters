@@ -63,7 +63,7 @@ export default function StageCampaignManager(){
    }
   }catch(e){setError(e.message||t("Stage publication failed. Check the roster and release settings, then try again."));}
   finally{if(!silent||initial)setLoading(false);}
- },[]);
+ },[t]);
  useEffect(()=>{void Promise.resolve().then(()=>load({silent:true,initial:true}));},[load]);
 
  const assetById=useMemo(()=>new Map(assets.map(asset=>[asset.id,asset])),[assets]);
