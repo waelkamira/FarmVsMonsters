@@ -111,7 +111,6 @@ try {
         return { background: style.backgroundColor, image: style.backgroundImage, color: style.color };
       };
       return {
-        shell: read(".stage-roster-shell"),
         toolbar: read(".stage-roster-toolbar"),
         picker: read(".stage-roster-picker"),
         list: read(".stage-roster-list"),
