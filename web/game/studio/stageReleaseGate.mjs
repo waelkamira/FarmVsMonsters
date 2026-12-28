@@ -136,14 +136,13 @@ export function evaluateStagePublishPrerequisites({ config, stageId, publishedCo
   const errors = [];
   if (id > 1) {
     const previousStageId = String(id - 1);
-    const alreadyPublished = publishedConfig?.stages?.[String(id)]?.published === true;
     const previousPublishedInProduction = publishedConfig?.stages?.[previousStageId]?.published === true;
     const previousPublishedInRelease = config?.stages?.[previousStageId]?.published === true;
-    if (!previousPublishedInRelease || (!alreadyPublished && !previousPublishedInProduction)) {
+    if (!previousPublishedInRelease || !previousPublishedInProduction) {
       errors.push({
         code: "PREVIOUS_STAGE_NOT_PUBLISHED",
         previousStageId,
-        message: "Stage " + id + " cannot be newly published before stage " + (id - 1) + " is already published to players and remains published in this release."
+        message: "Stage " + id + " cannot be published unless stage " + (id - 1) + " is already published to players and remains published in this release."
       });
     }
   }
