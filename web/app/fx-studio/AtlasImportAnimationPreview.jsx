@@ -753,7 +753,9 @@ export default function AtlasAnimationPreview({ asset, onSaved, onClose, preview
           const nextPosition = Math.max(0, Math.min(index, clipLength - 1));
           if (sequencePositionRef.current !== nextPosition) {
             sequencePositionRef.current = nextPosition;
-            setSequencePosition(nextPosition);
+            setSequencePosition((currentPosition) =>
+              currentPosition === nextPosition ? currentPosition : nextPosition
+            );
           }
           audioCuePlayerRef.current?.onFrame(name, index, latest.audioCues || [], latest.speed);
         },
