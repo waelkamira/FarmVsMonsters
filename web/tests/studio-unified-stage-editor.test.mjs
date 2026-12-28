@@ -95,7 +95,7 @@ test("stage publish UI requires saved edits and a previous published stage, then
   assert.match(campaign, /router\.push\("\/studio\/release\?stagePublish=1&stage="/);
   assert.match(campaign, /sessionStorage\.setItem\("fvm:stage-publish-request"/);
   assert.doesNotMatch(campaign, /api\/studio\/source-sync|api\/studio\/release-center|loadBattleHudDraft|clearBattleHudDraft/);
-  const releaseClient = read("app/studio/release/ReleaseCenterClient.jsx");
+  const releaseClient = read("../app/studio/release/ReleaseCenterClient.jsx");
   assert.match(releaseClient, /stagePublish/);
   assert.match(releaseClient, /loadBattleHudDraft/);
   assert.match(releaseClient, /clearBattleHudDraft/);
@@ -124,7 +124,7 @@ test("Playwright verifies the 24-stage editor at desktop and mobile sizes and up
 
 
 test("campaign stage editor and farmer assignment use the shared locale dictionary", () => {
-  const localeProvider = read("app/LocaleProvider.jsx");
+  const localeProvider = read("../app/LocaleProvider.jsx");
   assert.match(campaign, /useLocale\(\)/);
   assert.match(campaign, /dir=\{locale==="ar"\?"rtl":"ltr"\}/);
   assert.match(localeProvider, /"Stage Management": "إدارة المراحل"/);
