@@ -48,8 +48,12 @@ export default function ReleaseCenterClient(){
   if(!data||loading||busy||autoPublishStarted.current)return;
   const params=new URLSearchParams(window.location.search);
   if(params.get("stagePublish")!=="1")return;
-  autoPublishStarted.current=true;
   const stageId=params.get("stage")||"";
+  let request=null;
+  try{request=JSON.parse(window.sessionStorage.getItem("fvm:stage-publish-request")||"null");}catch{}
+  if(!request||String(request.stageId)!==String(stageId)||!Number.isFinite(request.createdAt)||Date.now()-request.createdAt>60000)return;
+  autoPublishStarted.current=true;
+  try{window.sessionStorage.removeItem("fvm:stage-publish-request");}catch{}
   window.history.replaceState(window.history.state,"","/studio/release");
   void start("publish","",{skipConfirm:true,stageId});
  },[data,loading,busy,start]);
