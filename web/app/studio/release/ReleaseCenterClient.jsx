@@ -1,5 +1,5 @@
 "use client";
-import {useCallback,useEffect,useState} from "react";
+import {useCallback,useEffect,useRef,useState} from "react";
 import Link from "next/link";
 import "./release.css";
 import { loadBattleHudDraft, clearBattleHudDraft } from "../../../game/studio/battleHudDraftStore.mjs";
@@ -9,13 +9,14 @@ const categoryOrder=["محتوى Studio","المراحل","الواجهة","مل
 function date(value){return value?new Date(value).toLocaleString("ar",{dateStyle:"medium",timeStyle:"short"}):"—";}
 export default function ReleaseCenterClient(){
  const [data,setData]=useState(null),[error,setError]=useState(""),[loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[notice,setNotice]=useState("");
+ const autoPublishStarted=useRef(false);
  const load=useCallback(async()=>{setError("");try{const response=await fetch("/api/studio/release-center",{cache:"no-store",credentials:"same-origin"});const result=await response.json();if(!response.ok)throw Error(result.error||"تعذر تحميل المركز");setData(result);}catch(e){setError(e.message);}finally{setLoading(false);}},[]);
  useEffect(()=>{let active=true;(async()=>{try{const response=await fetch("/api/studio/release-center",{cache:"no-store",credentials:"same-origin"});const result=await response.json();if(!response.ok)throw Error(result.error||"تعذر تحميل المركز");if(active)setData(result);}catch(e){if(active)setError(e.message);}finally{if(active)setLoading(false);}})();return()=>{active=false;};},[]);
 
- async function start(operation,targetSha=""){
+ const start=useCallback(async(operation,targetSha="",options={})=>{
   if(busy)return;
   const message=operation==="publish"?"سيزامن النظام أولاً مسودة HUD وصورها إلى مساحة Studio، ثم ملفات Studio المحلية وإعدادات المراحل والشبكة، وبعدها يراجع نسخة المصدر ويشغّل الاختبارات والبناء. لن تصل التغييرات للاعبين إذا فشلت أي بوابة. هل تريد المتابعة؟":"سيتم استعادة الإصدار المختار بعد التحقق والبناء. هل تريد المتابعة؟";
-  if(!window.confirm(message))return;
+  if(!options.skipConfirm&&!window.confirm(message))return;
   setBusy(true);setError("");setNotice("");
   try{
    if(operation==="publish"){
@@ -40,9 +41,18 @@ export default function ReleaseCenterClient(){
    const response=await fetch("/api/studio/release-center",{method:"POST",headers:{"Content-Type":"application/json"},credentials:"same-origin",body:JSON.stringify({operation,targetSha})});
    const result=await response.json();
    if(!response.ok)throw Error(result.error||"تعذر بدء العملية");
-   setNotice(result.message);await load();
+   setNotice(options.stageId?"تم إرسال المرحلة "+options.stageId+" إلى مسار الإصدار. "+(result.message||""):result.message);await load();
   }catch(e){setError(e.message);}finally{setBusy(false);}
- }
+ },[busy,data,load]);
+ useEffect(()=>{
+  if(!data||loading||busy||autoPublishStarted.current)return;
+  const params=new URLSearchParams(window.location.search);
+  if(params.get("stagePublish")!=="1")return;
+  autoPublishStarted.current=true;
+  const stageId=params.get("stage")||"";
+  window.history.replaceState(window.history.state,"","/studio/release");
+  void start("publish","",{skipConfirm:true,stageId});
+ },[data,loading,busy,start]);
  const grouped=categoryOrder.map(category=>({category,items:(data?.changes||[]).filter(item=>item.category===category)})).filter(group=>group.items.length);
  const latestRun=data?.runs?.[0];
  return <main className="release-center" dir="rtl">
