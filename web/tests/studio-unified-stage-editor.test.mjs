@@ -43,13 +43,13 @@ test("unified stage editor exposes the existing test, review, and draft-save lif
 });
 
 test("campaign manager uses the same dark bronze and gold palette as the standalone stage editors", () => {
-  assert.match(styles, /linear-gradient\\(145deg,#17140d,#241b12 58%,#14130d\\)/);
+  assert.match(styles, /linear-gradient\(145deg,#17140d,#241b12 58%,#14130d\)/);
   assert.match(styles, /#e8bd65/);
   assert.match(styles, /#f5e8c9/);
-  assert.match(campaignStyles, /linear-gradient\\(145deg,#17140d,#241b12 58%,#14130d\\)/);
+  assert.match(campaignStyles, /linear-gradient\(145deg,#17140d,#241b12 58%,#14130d\)/);
   assert.match(campaignStyles, /#e8bd65/);
   assert.match(campaignStyles, /#f5e8c9/);
-  assert.match(campaignStyles, /\.sc-published-mark\\.is-published[^}]*#16834d/);
+  assert.match(campaignStyles, /\.sc-published-mark\.is-published[^}]*#16834d/);
 });
 
 test("unified stage editor tabs remain keyboard-focus visible and responsive", () => {
