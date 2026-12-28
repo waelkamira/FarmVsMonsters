@@ -22,6 +22,14 @@ const stageConfig = {
       plantsConfigured: true,
       monstersConfigured: true,
       published: false
+    },
+    "3": {
+      plants: [{ id: "p001", count: 1, visible: true, enabled: true, unlocked: true }],
+      monsters: [{ key: "monster-group-3", id: "m001", count: 2, wave: 1, enabled: true }],
+      farmerId: "farmer-001",
+      plantsConfigured: true,
+      monstersConfigured: true,
+      published: false
     }
   }
 };
@@ -56,7 +64,7 @@ try {
     assert.match(await page.locator(".sc-stage").nth(23).locator(".sc-difficulty").innerText(), /24\s*\/\s*24/, "difficulty must reach 24/24 at stage 24");
     assert.equal(await page.locator(".sc-stage").first().locator(".sc-published-mark.is-published").count(), 1, "production-published stage must show a green check");
     assert.equal(await page.locator(".sc-stage").nth(1).locator(".sc-published-mark.is-published").count(), 0, "unpublished stage must not show a green check");
-    assert.equal(await page.locator(".sc-stage").nth(1).locator(".sc-publish-button").isDisabled(), true, "stage 2 cannot publish until its roster and stage 1 are ready");
+    assert.equal(await page.locator(".sc-stage").nth(2).locator(".sc-publish-button").isDisabled(), true, "stage 3 cannot publish while stage 2 is not published, even with a complete roster");
 
     await page.locator(".sc-stage").first().locator(".sc-stage-toggle").click();
     await page.locator(".sc-stage-panel").first().waitFor({ state: "visible" });
