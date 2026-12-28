@@ -1,6 +1,6 @@
 const FIRST_STAGE_RECIPE = Object.freeze({
   stage: 1,
-  difficulty: "easy",
+  difficulty: "prototype",
   targetWaveCount: 2,
   description: "نموذج تجريبي للمرحلة الأولى: يحافظ على إعدادات مجموعات الوحوش الحالية، ويضيف الشخصيات الجديدة بقيم بداية محايدة حتى نختبر التوازن قبل اعتماد وصفات المراحل التالية.",
   monster: Object.freeze({

@@ -761,7 +761,7 @@ import { getStageDifficultyRecipe } from "../game/studio/stageDifficultyRecipes.
 test("stage one applies its own inherited recipe to newly added roster entries without changing other stages", () => {
  const recipe = getStageDifficultyRecipe(1);
  assert.equal(recipe.stage, 1);
- assert.equal(recipe.difficulty, "easy");
+ assert.equal(recipe.difficulty, "prototype");
  assert.equal(recipe.targetWaveCount, 2);
  assert.deepEqual(recipe.monster, {
   count: 3, wave: 1, spawnIntervalMs: 5000, firstSpawnDelayMs: 0,
