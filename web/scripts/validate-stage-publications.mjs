@@ -1,10 +1,19 @@
 import { readFile } from "node:fs/promises";
+import { execFileSync } from "node:child_process";
 import { evaluateStagePublishPrerequisites } from "../game/studio/stageReleaseGate.mjs";
 import { auditStudioStoredFiles } from "../game/studio/storedFileAudit.mjs";
 
 const config = JSON.parse(await readFile(new URL("../game/data/stageEncounterConfig.json", import.meta.url), "utf8"));
 const registry = JSON.parse(await readFile(new URL("../game/data/studioAssetRegistry.json", import.meta.url), "utf8"));
 if (!Array.isArray(registry.assets)) throw new TypeError("Studio asset registry must contain an assets array.");
+
+const baseMainSha = process.env.STUDIO_RELEASE_BASE_MAIN_SHA || "";
+if (baseMainSha && !/^[0-9a-f]{40}$/.test(baseMainSha)) {
+  throw new TypeError("STUDIO_RELEASE_BASE_MAIN_SHA must be a full 40-character commit SHA.");
+}
+const publishedBeforeRelease = baseMainSha
+  ? JSON.parse(execFileSync("git", ["show", baseMainSha + ":web/game/data/stageEncounterConfig.json"], { encoding: "utf8" }))
+  : config;
 
 const published = Object.entries(config.stages || {})
   .filter(([, stage]) => stage?.published === true)
@@ -18,7 +27,7 @@ for (const stageId of published) {
   const result = evaluateStagePublishPrerequisites({
     config,
     stageId,
-    publishedConfig: config,
+    publishedConfig: publishedBeforeRelease,
     assets: registry.assets,
     statusByPath
   });
