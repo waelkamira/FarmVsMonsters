@@ -163,7 +163,7 @@ function AtlasImportedCharacterEditor({ asset, assets, onSaved, readOnly }) {
     <label>اسم {characterLabel}
       <input type="text" dir="auto" lang="ar" inputMode="text" autoComplete="off" spellCheck={false} maxLength={80} value={displayName} disabled={readOnly || Boolean(busyAction)} onChange={event => setDisplayName(event.target.value)} />
     </label>
-    <small className="fx-help">يُحفظ الاسم مع بقية إعدادات الوحش من الزر الموحد أسفل الصفحة.</small>
+    <small className="fx-help">يُحفظ الاسم مع بقية إعدادات الشخصية من الزر الموحد أسفل الصفحة.</small>
   </section>;
 
   const characterCombatSettings = {
@@ -203,7 +203,7 @@ function AtlasImportedCharacterEditor({ asset, assets, onSaved, readOnly }) {
       identityFields={identityFields}
       workspaceDisabled={readOnly || Boolean(busyAction)}
       audioManagement={audioManagement}
-      onRemoveAudioFile={(audioId) => { if (window.confirm("سيتم حذف ملف الصوت المملوك وفصله عن الوحش. هل تريد المتابعة؟")) void manageAudioFile(null, "remove", audioId); }}
+      onRemoveAudioFile={(audioId) => { if (window.confirm("سيتم حذف ملف الصوت المملوك وفصله عن هذه الشخصية. هل تريد المتابعة؟")) void manageAudioFile(null, "remove", audioId); }}
       audioManagementBusy={busyAction === "audio"}
       belowFrameLibrary={belowFrameLibrary}
       />
