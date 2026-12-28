@@ -239,21 +239,30 @@ test("stage publication is sequential and requires the previous production stage
   const registry = assets();
   await withProjectFiles(registry, (statusByPath) => {
     const blocked = evaluateStagePublishPrerequisites({
-      config: { version: 1, stages: { ...config.stages, "2": structuredClone(config.stages["1"]) } },
+      config: { version: 1, stages: { ...config.stages, "2": { ...structuredClone(config.stages["1"]), published: true } } },
       stageId: "2",
-      publishedConfig: { version: 1, stages: { "1": { published: false } } },
+      publishedConfig: { version: 1, stages: { "1": { published: false }, "2": { published: false } } },
       assets: registry,
       statusByPath
     });
     assert.equal(blocked.eligible, false);
     assert.ok(blocked.errors.some((error) => error.code === "PREVIOUS_STAGE_NOT_PUBLISHED"));
     const allowed = evaluateStagePublishPrerequisites({
-      config: { version: 1, stages: { ...config.stages, "2": structuredClone(config.stages["1"]) } },
+      config: { version: 1, stages: { "1": { ...structuredClone(config.stages["1"]), published: true }, "2": { ...structuredClone(config.stages["1"]), published: true } } },
       stageId: "2",
-      publishedConfig: { version: 1, stages: { "1": { published: true } } },
+      publishedConfig: { version: 1, stages: { "1": { published: true }, "2": { published: false } } },
       assets: registry,
       statusByPath
     });
     assert.equal(allowed.eligible, true);
+    const sameReleaseCannotPublishTwoNewStages = evaluateStagePublishPrerequisites({
+      config: { version: 1, stages: { "1": { ...structuredClone(config.stages["1"]), published: true }, "2": { ...structuredClone(config.stages["1"]), published: true } } },
+      stageId: "2",
+      publishedConfig: { version: 1, stages: { "1": { published: false }, "2": { published: false } } },
+      assets: registry,
+      statusByPath
+    });
+    assert.equal(sameReleaseCannotPublishTwoNewStages.eligible, false);
+    assert.ok(sameReleaseCannotPublishTwoNewStages.errors.some((error) => error.code === "PREVIOUS_STAGE_NOT_PUBLISHED"));
   });
 });
