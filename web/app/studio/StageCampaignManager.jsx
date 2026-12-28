@@ -109,7 +109,7 @@ export default function StageCampaignManager(){
    return;
   }
   if(!window.confirm(t("The stage will be prepared for publication. The release syncs current Studio changes, runs checks and a production build, and may include other changes on the source branch. Continue?")+" ("+stageId+")"))return;
-  setBusyStage(stageId);setError("");setNotice("");
+  setBusyStage(stageId);setError("");
   try{
    const prepare=await fetch("/api/studio/stage-release",{method:"POST",headers:{"Content-Type":"application/json"},credentials:"same-origin",body:JSON.stringify({stage:stageId})});
    const prepared=await prepare.json().catch(()=>({}));
@@ -119,6 +119,7 @@ export default function StageCampaignManager(){
    }
    setOpenStage(null);
    setConfig(current=>({...current,stages:{...current.stages,[key]:{...(current.stages[key]||EMPTY_STAGE),published:true}}}));
+   try{window.sessionStorage.setItem("fvm:stage-publish-request",JSON.stringify({stageId:String(stageId),createdAt:Date.now()}));}catch{}
    router.push("/studio/release?stagePublish=1&stage="+stageId);
   }catch(e){setError(e.message);}
   finally{setBusyStage(null);}
