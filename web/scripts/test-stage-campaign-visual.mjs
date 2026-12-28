@@ -43,7 +43,7 @@ const stageConfig = {
 };
 const publishedStages = Object.fromEntries(Array.from({ length: 24 }, (_, index) => {
   const id = String(index + 1);
-  return [id, { published: id === "1", plants: id === "1" ? 1 : 0, monsters: id === "1" ? 1 : 0, farmerId: id === "1" ? "farmer-001" : null }];
+  return [id, { published: id === "1", plants: id === "1" ? 1 : 0, monsters: id === "1" ? 1 : 0, farmerId: id === "1" ? "farmer-001" : null, stage: stageConfig.stages[id] || null }];
 }));
 
 const browser = await chromium.launch({ headless: true, args: ["--no-sandbox"] });
