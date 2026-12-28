@@ -138,7 +138,7 @@ export default function StageCampaignManager(){
     throw Error(message);
    }
    setOpenStage(null);
-   await load({silent:true});
+   setConfig(current=>({...current,stages:{...current.stages,[key]:{...(current.stages[key]||EMPTY_STAGE),published:true}}}));
    const release=await syncHudAndRelease();
    setPendingStages(current=>({...current,[key]:true}));
    setNotice(t("Stage publication checks have started. The green check will appear only after the release reaches the player version."));
