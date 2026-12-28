@@ -16,7 +16,7 @@ export default function ReleaseCenterClient(){
 
  const start=useCallback(async(operation,targetSha="",options={})=>{
   if(busy)return;
-  if(operation==="publish"&&releaseInProgress){setError("يوجد إصدار جارٍ بالفعل. انتظر اكتماله ثم أعد المحاولة.");return;}
+  if(operation==="publish"&&releaseInProgress){setError("هناك إصدار قيد التنفيذ. انتظر اكتماله ثم حدّث الصفحة لمتابعة النشر.");return;}
   const message=operation==="publish"?"سيزامن النظام أولاً مسودة HUD وصورها إلى مساحة Studio، ثم ملفات Studio المحلية وإعدادات المراحل والشبكة، وبعدها يراجع نسخة المصدر ويشغّل الاختبارات والبناء. لن تصل التغييرات للاعبين إذا فشلت أي بوابة. هل تريد المتابعة؟":"سيتم استعادة الإصدار المختار بعد التحقق والبناء. هل تريد المتابعة؟";
   if(!options.skipConfirm&&!window.confirm(message))return;
   setBusy(true);setError("");setNotice(options.stageId?"جارٍ تجهيز نشر المرحلة "+options.stageId+" عبر مركز الإصدار…":"");
@@ -65,7 +65,7 @@ export default function ReleaseCenterClient(){
   <header className="rc-header"><div><small>FARM VS MONSTERS · STUDIO</small><h1>مركز الإصدار</h1><p>انشر آخر تعديلات Studio للاعبين مباشرة بعد التحقق التلقائي.</p></div><Link href="/studio">العودة إلى Studio</Link></header>
   {loading&&!data?<div className="rc-panel">جارٍ قراءة الفروع والإصدارات…</div>:null}
   {error&&<div className="rc-error">{error}</div>}
-  {releaseInProgress&&<div className="rc-error">هناك إصدار قيد التنفيذ. انتظر اكتماله قبل بدء إصدار آخر.</div>}
+  {releaseInProgress&&<div className="rc-error">هناك إصدار قيد التنفيذ. انتظر اكتماله ثم حدّث الصفحة لمتابعة النشر.</div>}
   {data&&<>
    <section className="rc-branches">
     <article><small>نسخة اللاعبين · main</small><b>{data.production.sha.slice(0,12)}</b><span>الإصدار الحالي</span></article>
