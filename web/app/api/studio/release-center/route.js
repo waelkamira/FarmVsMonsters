@@ -11,6 +11,7 @@ const REPOSITORY=process.env.STUDIO_GITHUB_REPOSITORY||"waelkamira/FarmVsMonster
 const API="https://api.github.com/repos/"+REPOSITORY;
 const headers=token=>({Authorization:"Bearer "+token,Accept:"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28"});
 function authorized(req){return verifyStudioSession(process.env.STUDIO_SESSION_SECRET||"",req.cookies.get(COOKIE)?.value||"");}
+function isActiveReleaseRun(run){return ["queued","in_progress","requested","waiting","pending"].includes(run?.status);}
 async function github(token,path,options={}){
  const response=await fetch(API+path,{...options,headers:{...headers(token),...(options.headers||{})},cache:"no-store"});
  const data=await response.json().catch(()=>({}));
@@ -55,7 +56,7 @@ export async function GET(req){
   const [comparison,releases,runs,main,source]=await Promise.all([
    github(token,"/compare/main...studio/assets"),
    github(token,"/releases?per_page=8"),
-   github(token,"/actions/workflows/studio-release.yml/runs?per_page=5"),
+   github(token,"/actions/workflows/studio-release.yml/runs?branch=main&per_page=5"),
    github(token,"/commits/main"),
    github(token,"/commits/studio/assets")
   ]);
@@ -79,6 +80,9 @@ export async function POST(req){
  const token=process.env.STUDIO_GITHUB_TOKEN;
  if(!token)return NextResponse.json({error:"STUDIO_GITHUB_TOKEN غير مضبوط."},{status:503});
  try{
+  const activeRuns=await github(token,"/actions/workflows/studio-release.yml/runs?branch=main&per_page=1");
+  const latestRun=activeRuns.workflow_runs?.[0];
+  if(isActiveReleaseRun(latestRun))return NextResponse.json({error:"هناك إصدار قيد التنفيذ. انتظر اكتماله قبل بدء إصدار آخر.",code:"STUDIO_RELEASE_IN_PROGRESS"},{status:409});
   const body=await req.json();
   if(!["publish","rollback"].includes(body.operation))return NextResponse.json({error:"عملية إصدار غير مدعومة."},{status:400});
   const operation=body.operation;

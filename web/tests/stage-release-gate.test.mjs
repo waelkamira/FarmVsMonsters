@@ -5,7 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { auditStudioStoredFiles } from "../game/studio/storedFileAudit.mjs";
 import { collectStudioAssetFilePaths } from "../game/studio/assetReadiness.mjs";
-import { evaluateStageReleaseGate } from "../game/studio/stageReleaseGate.mjs";
+import { evaluateStageReleaseGate, evaluateStagePublishPrerequisites } from "../game/studio/stageReleaseGate.mjs";
 import { createStudioAnimationProfile } from "../game/studio/animationProfiles.mjs";
 import { createStudioMonsterProfile } from "../game/studio/monsterProfiles.mjs";
 import { createStudioPlantCombatProfile } from "../game/studio/plantProfiles.mjs";
@@ -16,6 +16,7 @@ const config = {
     1: {
       monsters: [{ id: "cave-scout", count: 1, wave: 1, enabled: true }],
       plants: [{ id: "thorn-plant", count: 1, visible: true, enabled: true }],
+      farmerId: "farmhand",
       published: false,
       monstersConfigured: true,
       plantsConfigured: true
@@ -51,6 +52,18 @@ function assets(overrides = {}) {
       animationProfile: createStudioAnimationProfile(null, 9),
       ...overrides.monster
     },
+    {
+      id: "farmhand",
+      name: "Farmhand",
+      type: "farmer",
+      status: "published",
+      path: "/assets/farmers/farmhand.png",
+      rows: 1,
+      columns: 1,
+      spriteSheet: true,
+      atlasFormat: "sprite-sheet-json",
+      atlasFrameConfig: { frameWidth: 64, frameHeight: 64 }
+    },
     ...(overrides.extra || [])
   ];
 }
@@ -80,7 +93,7 @@ test("release gate accepts a configured stage when every required asset is publi
     const result = evaluateStageReleaseGate({ config, stageId: "1", assets: registry, statusByPath });
     assert.equal(result.eligible, true);
     assert.deepEqual(result.errors, []);
-    assert.ok(result.fileAudit.present >= 2);
+    assert.ok(result.fileAudit.present >= 3);
   });
 });
 
@@ -196,6 +209,7 @@ test("legacy stage background values are ignored by release readiness and are no
       1: {
         monsters: [{ id: "cave-scout", count: 1, wave: 1, enabled: true }],
         plants: [{ id: "thorn-plant", count: 1, visible: true, enabled: true }],
+        farmerId: "farmhand",
         published: false,
         monstersConfigured: true,
         plantsConfigured: true
@@ -205,6 +219,50 @@ test("legacy stage background values are ignored by release readiness and are no
   await withProjectFiles(registry, (statusByPath) => {
     const result = evaluateStageReleaseGate({ config: configWithoutLegacyBackground, stageId: "1", assets: registry, statusByPath });
     assert.equal(result.eligible, true);
-    assert.deepEqual(new Set(result.requiredAssetIds), new Set(["thorn-plant", "cave-scout"]));
+    assert.deepEqual(new Set(result.requiredAssetIds), new Set(["thorn-plant", "cave-scout", "farmhand"]));
+  });
+});
+
+
+test("release gate requires exactly one assigned farmer record", async () => {
+  const registry = assets();
+  const withoutFarmer = structuredClone(config);
+  delete withoutFarmer.stages["1"].farmerId;
+  await withProjectFiles(registry, (statusByPath) => {
+    const result = evaluateStageReleaseGate({ config: withoutFarmer, stageId: "1", assets: registry, statusByPath });
+    assert.equal(result.eligible, false);
+    assert.ok(result.errors.some((error) => error.code === "STAGE_FARMER_REQUIRED"));
+  });
+});
+
+test("stage publication is sequential and requires the previous production stage", async () => {
+  const registry = assets();
+  await withProjectFiles(registry, (statusByPath) => {
+    const blocked = evaluateStagePublishPrerequisites({
+      config: { version: 1, stages: { ...config.stages, "2": { ...structuredClone(config.stages["1"]), published: true } } },
+      stageId: "2",
+      publishedConfig: { version: 1, stages: { "1": { published: false }, "2": { published: false } } },
+      assets: registry,
+      statusByPath
+    });
+    assert.equal(blocked.eligible, false);
+    assert.ok(blocked.errors.some((error) => error.code === "PREVIOUS_STAGE_NOT_PUBLISHED"));
+    const allowed = evaluateStagePublishPrerequisites({
+      config: { version: 1, stages: { "1": { ...structuredClone(config.stages["1"]), published: true }, "2": { ...structuredClone(config.stages["1"]), published: true } } },
+      stageId: "2",
+      publishedConfig: { version: 1, stages: { "1": { published: true }, "2": { published: false } } },
+      assets: registry,
+      statusByPath
+    });
+    assert.equal(allowed.eligible, true);
+    const sameReleaseCannotPublishTwoNewStages = evaluateStagePublishPrerequisites({
+      config: { version: 1, stages: { "1": { ...structuredClone(config.stages["1"]), published: true }, "2": { ...structuredClone(config.stages["1"]), published: true } } },
+      stageId: "2",
+      publishedConfig: { version: 1, stages: { "1": { published: false }, "2": { published: false } } },
+      assets: registry,
+      statusByPath
+    });
+    assert.equal(sameReleaseCannotPublishTwoNewStages.eligible, false);
+    assert.ok(sameReleaseCannotPublishTwoNewStages.errors.some((error) => error.code === "PREVIOUS_STAGE_NOT_PUBLISHED"));
   });
 });

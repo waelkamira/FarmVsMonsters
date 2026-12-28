@@ -101,6 +101,11 @@ jobs:
       - name: Install dependencies
         working-directory: web
         run: npm ci
+      - name: Validate published campaign stages
+        working-directory: web
+        env:
+          STUDIO_RELEASE_BASE_MAIN_SHA: ${{ inputs.operation == 'publish' && steps.target.outputs.current_main || inputs.target_sha }}
+        run: node scripts/validate-stage-publications.mjs
       - name: Run tests
         working-directory: web
         run: npm test

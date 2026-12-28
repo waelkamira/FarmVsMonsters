@@ -1,0 +1,119 @@
+import assert from "node:assert/strict";
+import { mkdir } from "node:fs/promises";
+import { chromium } from "playwright";
+
+const outputDirectory = new URL("../artifacts/stage-campaign/", import.meta.url);
+await mkdir(outputDirectory, { recursive: true });
+const svg = "data:image/svg+xml;charset=utf-8," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96"><rect width="96" height="96" rx="18" fill="#dcebd4"/><circle cx="48" cy="36" r="20" fill="#5b9b52"/><path d="M48 54V84" stroke="#315b36" stroke-width="8" stroke-linecap="round"/></svg>');
+const assets = [
+  { id: "p001", name: "نبتة الاختبار", type: "plant", status: "published", path: "/assets/plants/p001.png", previewUrl: "/assets/plants/p001.png", rows: 1, columns: 1, spriteSheet: true },
+  { id: "m001", name: "وحش الاختبار", type: "monster", status: "published", path: "/assets/monsters/m001.png", previewUrl: "/assets/monsters/m001.png", rows: 1, columns: 1, spriteSheet: true },
+  { id: "farmer-001", name: "المزارع التجريبي", type: "farmer", status: "published", path: "/assets/farmers/farmer-001.png", previewUrl: "/assets/farmers/farmer-001.png", rows: 1, columns: 1, spriteSheet: true, atlasFormat: "sprite-sheet-json", atlasFrameConfig: { frameWidth: 96, frameHeight: 96 } }
+];
+const stageConfig = {
+  version: 1,
+  storage: "local",
+  sha: "visual-stage-campaign-fixture",
+  stages: {
+    "1": {
+      plants: [{ id: "p001", count: 2, visible: true, enabled: true, unlocked: true }],
+      monsters: [{ key: "monster-group-1", id: "m001", count: 3, wave: 1, enabled: true }],
+      farmerId: "farmer-001",
+      plantsConfigured: true,
+      monstersConfigured: true,
+      published: true
+    },
+    "2": {
+      plants: [{ id: "p001", count: 1, visible: true, enabled: true, unlocked: true }],
+      monsters: [{ key: "monster-group-2", id: "m001", count: 2, wave: 1, enabled: true }],
+      farmerId: "farmer-001",
+      plantsConfigured: true,
+      monstersConfigured: true,
+      published: true
+    },
+    "3": {
+      plants: [{ id: "p001", count: 1, visible: true, enabled: true, unlocked: true }],
+      monsters: [{ key: "monster-group-3", id: "m001", count: 2, wave: 1, enabled: true }],
+      farmerId: "farmer-001",
+      plantsConfigured: true,
+      monstersConfigured: true,
+      published: false
+    }
+  }
+};
+const publishedStages = Object.fromEntries(Array.from({ length: 24 }, (_, index) => {
+  const id = String(index + 1);
+  return [id, { published: id === "1", plants: id === "1" ? 1 : 0, monsters: id === "1" ? 1 : 0, farmerId: id === "1" ? "farmer-001" : null, stage: stageConfig.stages[id] || null }];
+}));
+
+const browser = await chromium.launch({ headless: true, args: ["--no-sandbox"] });
+try {
+  for (const viewport of [{ width: 1440, height: 1000 }, { width: 390, height: 844 }]) {
+    const page = await browser.newPage({
+      viewport,
+      deviceScaleFactor: 1,
+      // Production-mode Studio routes are private and trust only the proxy IP.
+      // The visual test runs on the same local host allowlisted by the workflow.
+      extraHTTPHeaders: { "x-real-ip": "127.0.0.1" }
+    });
+    const pageErrors = [];
+    page.on("pageerror", error => pageErrors.push(error.message));
+    page.on("console", message => { if(message.type()==="error") pageErrors.push(message.text()); });
+    page.on("requestfailed", request => pageErrors.push("request failed: "+request.url()+" "+(request.failure()?.errorText||"")));
+    await page.route("**/api/studio/stage-encounters*", route => route.fulfill({
+      status: 200, contentType: "application/json", body: JSON.stringify(stageConfig)
+    }));
+    await page.route("**/api/studio/assets*", route => route.fulfill({
+      status: 200, contentType: "application/json", body: JSON.stringify({ assets, storage: "local" })
+    }));
+    await page.route("**/api/studio/stage-release*", route => route.fulfill({
+      status: 200, contentType: "application/json", body: JSON.stringify({ stages: publishedStages, releaseSha: "visual-release-sha", latestRun: null })
+    }));
+    await page.route("**/assets/**", route => route.fulfill({
+      status: 200, contentType: "image/svg+xml", body: decodeURIComponent(svg.split(",")[1])
+    }));
+
+    await page.goto("http://127.0.0.1:3000/studio/stages", { waitUntil: "networkidle" });
+    try {
+      await page.locator(".sc-stage").first().waitFor({ state: "visible", timeout: 10000 });
+    } catch (error) {
+      console.error("Stage campaign page diagnostic", {
+        url: page.url(),
+        title: await page.title(),
+        body: (await page.locator("body").innerText()).slice(0, 4000),
+        pageErrors
+      });
+      throw error;
+    }
+    assert.equal(await page.locator(".sc-stage").count(), 24, "exactly 24 stage rows must render");
+    assert.equal(await page.locator(".sc-stage-panel").count(), 0, "all stages must start collapsed");
+    assert.match(await page.locator(".sc-stage").nth(23).locator(".sc-difficulty").innerText(), /24\s*\/\s*24/, "difficulty must reach 24/24 at stage 24");
+    assert.equal(await page.locator(".sc-stage").first().locator(".sc-published-mark.is-published").count(), 1, "production-published stage must show a green check");
+    assert.equal(await page.locator(".sc-stage").nth(1).locator(".sc-published-mark.is-published").count(), 0, "unpublished stage must not show a green check");
+    assert.equal(await page.locator(".sc-stage").nth(2).locator(".sc-publish-button").isDisabled(), true, "stage 3 cannot publish while stage 2 is not published, even with a complete roster");
+
+    await page.locator(".sc-stage").first().locator(".sc-stage-toggle").click();
+    await page.locator(".sc-stage-panel").first().waitFor({ state: "visible" });
+    const rosterSections = page.locator(".sc-roster-summary section");
+    assert.equal(await rosterSections.count(), 3, "expanded stage must show separate plant, monster, and farmer roster sections");
+    assert.equal(await rosterSections.nth(0).locator("h3").count(), 1, "plant roster section must have a heading");
+    assert.equal(await rosterSections.nth(1).locator("h3").count(), 1, "monster roster section must have a heading");
+    assert.equal(await rosterSections.nth(2).locator("h3").count(), 1, "farmer roster section must have a heading");
+    await page.getByText("نبتة الاختبار", { exact: true }).first().waitFor({ state: "visible" });
+    await page.getByText("وحش الاختبار", { exact: true }).first().waitFor({ state: "visible" });
+    await page.getByText("المزارع التجريبي", { exact: true }).first().waitFor({ state: "visible" });
+    await page.locator(".stage-roster-asset-grid").waitFor({ state: "visible" });
+    assert.equal(await page.locator(".sc-stage-panel").count(), 1, "only the selected stage expands");
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), "stage list must not overflow horizontally");
+    assert.deepEqual(pageErrors, [], "stage editor must not produce runtime errors");
+    await page.screenshot({
+      path: new URL("stage-campaign-" + viewport.width + "x" + viewport.height + ".png", outputDirectory).pathname,
+      fullPage: true
+    });
+    await page.locator(".sc-stage").first().locator(".sc-stage-toggle").click();
+    assert.equal(await page.locator(".sc-stage-panel").count(), 0, "saved accordion view can collapse cleanly");
+    await page.close();
+  }
+} finally {
+  await browser.close();
+}

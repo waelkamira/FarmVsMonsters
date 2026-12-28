@@ -197,13 +197,14 @@ test("stage persistence UI reports pending, local-only, and stale-save states wi
  assert.match(manager,/storage!=="local"\?"افتح مساحة Studio المحلية للحفظ":"حفظ محلي فقط"/);
 });
 
-test("stage review endpoint cannot publish or mutate local stage configuration",()=>{
+test("stage publish endpoint validates prerequisites and only marks a local stage draft for the centralized release",()=>{
  const route=read("app/api/studio/stage-release/route.js");
  const post=route.slice(route.indexOf("export function createStageReleasePostHandler"));
- assert.match(post,/code:"RELEASE_CENTER_ONLY"/);
- assert.match(post,/status:410/);
- assert.doesNotMatch(post,/writeFile|atomicWriteFile|studio-release\.yml/);
- assert.match(route,/publishedConfig\(token,SOURCE_BRANCH\)/);
+ assert.match(post,/evaluateStagePublishPrerequisites/);
+ assert.match(post,/writeLocalJsonAtomically/);
+ assert.match(post,/published:true/);
+ assert.doesNotMatch(post,/studio-release\.yml\/dispatches/);
+ assert.match(route,/publishedConfig\(token,"main"\)/);
 });
 
 test("all configured stages can finish directly after their final wave",()=>{
@@ -410,8 +411,8 @@ test("stage editing saves a private Studio draft and review never publishes play
  assert.doesNotMatch(manager,/fetch\("\/api\/studio\/source-sync"/);
  assert.doesNotMatch(api,/writeGithub\(config,body\.sha\)/);
  assert.match(api,/sourceBranch:"local"/);
- assert.match(release,/code:"RELEASE_CENTER_ONLY"/);
- assert.match(release,/status:410/);
+ assert.match(release,/evaluateStagePublishPrerequisites/);
+ assert.match(release,/published:true/);
  assert.doesNotMatch(release,/studio-release\.yml\/dispatches/);
  assert.match(review,/مركز إصدار جميع تعديلات Studio/);
  assert.match(review,/href="\/studio\/release"/);
@@ -438,7 +439,7 @@ test("stage draft saves stay local while player publication stays centralized",(
  assert.match(api,/await writeLocal\(config,body\.sha\)/);
  assert.doesNotMatch(api,/writeGithub\(config,body\.sha\)/);
  assert.doesNotMatch(api,/publishAction/);
- assert.match(release,/code:"RELEASE_CENTER_ONLY"/);
+ assert.match(release,/evaluateStagePublishPrerequisites/);
  assert.doesNotMatch(release,/studio-release\.yml\/dispatches/);
  assert.match(center,/studio-release\.yml\/dispatches/);
 });
@@ -462,7 +463,7 @@ test("stage review reads registry and catalogs from the Studio draft branch",()=
  assert.match(route,/readBranchJson\(token,SOURCE_BRANCH,"web\/public\/assets\/studio-plant-catalog\.json"/);
  assert.match(route,/readBranchJson\(token,SOURCE_BRANCH,"web\/public\/assets\/studio-monster-catalog\.json"/);
  assert.match(route,/publishedConfig\(token,"main"\)/);
- assert.match(route,/code:"RELEASE_CENTER_ONLY"/);
+ assert.match(route,/evaluateStagePublishPrerequisites/);
 });
 
 
@@ -488,13 +489,13 @@ test("unified attack start grounds a jumping monster before the Atlas strike",()
 });
 
 
-test("stage review cannot sync or publish; release is centralized",()=>{
+test("stage publication preparation does not bypass the centralized production release workflow",()=>{
  const release=read("app/api/studio/stage-release/route.js");
- assert.match(release,/code:"RELEASE_CENTER_ONLY"/);
- assert.match(release,/status:410/);
- assert.match(release,/readBranchJson\(token,SOURCE_BRANCH,"web\/game\/data\/studioAssetRegistry\.json"/);
+ assert.match(release,/evaluateStagePublishPrerequisites/);
+ assert.match(release,/publishedConfig\(token,"main"\)/);
+ assert.match(release,/writeLocalJsonAtomically/);
+ assert.match(release,/published:true/);
  assert.doesNotMatch(release,/studio-release\.yml\/dispatches/);
- assert.doesNotMatch(release,/published:true/);
 });
 
 
@@ -722,4 +723,34 @@ test("projectile runtime accepts Studio projectiles only and has no built-in pla
   const update = battle.slice(updateStart, updateEnd);
   assert.match(update, /if \(!shot\.studioPlantId\)/);
   assert.doesNotMatch(update, /pineapple|hazelnut|mango|snow-thrower|legacyBomb|pineappleTarget|PHASE_ONE_PLANTS/);
+});
+
+
+test("campaign publication status is derived from the production branch and checks all required asset types",()=>{
+ const route=read("app/api/studio/stage-release/route.js");
+ assert.match(route,/searchParams\.get\("all"\)==="1"/);
+ assert.match(route,/publishedConfig\(token,"main"\)/);
+ assert.match(route,/for\(let number=1;number<=24;number\+\+\)/);
+ assert.match(route,/plantsPublished/);
+ assert.match(route,/monstersPublished/);
+ assert.match(route,/farmerPublished/);
+ assert.match(route,/stage:stage\?\{\.\.\.stage\}:null/);
+ assert.match(route,/latestRun:latestRun\?/);
+ assert.match(route,/isStudioReleaseActive/);
+ assert.match(route,/STUDIO_RELEASE_IN_PROGRESS/);
+ assert.match(route,/const published=previousPublished&&stage\?\.published===true&&plantsPublished&&monstersPublished&&farmerPublished/);
+ assert.match(route,/previousPublished=published/);
+});
+
+test("per-stage publish endpoint enforces the 24-stage limit, farmer roster, readiness, and previous-stage gate",()=>{
+ const route=read("app/api/studio/stage-release/route.js");
+ assert.match(route,/Number\(stageId\)>24/);
+ assert.match(route,/evaluateStagePublishPrerequisites/);
+ assert.match(route,/STAGE_RELEASE_BLOCKED/);
+ assert.match(route,/PREVIOUS_STAGE_NOT_PUBLISHED/);
+ assert.match(route,/writeLocalJsonAtomically/);
+ assert.doesNotMatch(route,/studio-release\.yml\/dispatches/);
+ const gate=read("game/studio/stageReleaseGate.mjs");
+ assert.match(gate,/STAGE_FARMER_REQUIRED/);
+ assert.match(gate,/PREVIOUS_STAGE_NOT_PUBLISHED/);
 });

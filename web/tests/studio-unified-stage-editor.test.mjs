@@ -6,10 +6,15 @@ const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
 const manager = read("../app/studio/StageRosterManager.jsx");
 const page = read("../app/studio/stages/page.jsx");
 const styles = read("../app/studio/stage-roster.css");
+const campaign = read("../app/studio/StageCampaignManager.jsx");
+const campaignStyles = read("../app/studio/stage-campaign.css");
+const visual = read("../scripts/test-stage-campaign-visual.mjs");
+const workflow = read("../../.github/workflows/web-validation.yml");
 const navigation = read("../app/studio/StudioNavigation.jsx");
 
 test("unified stage editor reuses the existing stage roster manager and persistence workflow", () => {
-  assert.match(page, /StageRosterManager kind="both"/);
+  assert.match(page, /StageCampaignManager/);
+  assert.match(campaign, /StageRosterManager key=\{stageId\} kind="both" initialStage=\{stageId\} embedded/);
   assert.match(manager, /kind==="both"\?"plant":kind/);
   assert.match(manager, /currentKind=kind==="both"\?activeKind:kind/);
   assert.match(manager, /requestStageEncounterSave\(configToSave,sha\)/);
@@ -40,7 +45,8 @@ test("unified stage editor exposes the existing test, review, and draft-save lif
 test("unified stage editor tabs remain keyboard-focus visible and responsive", () => {
   assert.match(styles, /\.stage-roster-kind-tabs/);
   assert.match(styles, /:focus-visible/);
-  assert.match(styles, /@media\(max-width:620px\)/);
+  assert.match(campaignStyles, /\.sc-stage-list/);
+  assert.match(campaignStyles, /@media\(max-width:760px\)/);
 });
 
 test("switching editor sections keeps the same loaded draft and never reloads over unsaved edits", () => {
@@ -58,4 +64,72 @@ test("Studio primary navigation points to the unified stage editor", () => {
   assert.match(navigation, /href: "\/studio\/stages", label: "محرر المراحل"/);
   assert.match(navigation, /href: "\/studio\/stages\/plants"/);
   assert.match(navigation, /href: "\/studio\/stages\/monsters"/);
+});
+
+
+test("stage editor renders exactly 24 collapsed rows with increasing difficulty and player-published checks", () => {
+  assert.match(campaign, /const STAGE_COUNT=24/);
+  assert.match(campaign, /Array\.from\(\{length:STAGE_COUNT\}/);
+  assert.match(campaign, /aria-expanded=\{isOpen\}/);
+  assert.match(campaign, /t\("Difficulty"\)/);
+  assert.match(campaign, /\{stageId\} \/ 24/);
+  assert.match(campaign, /publishedStages\[String\(stageId\)\]\?\.published===true/);
+  assert.match(campaign, /publishedStages\[String\(stageId-1\)\]\?\.published===true/);
+  assert.match(campaign, /sc-published-mark/);
+});
+
+test("stage expansion previews plants, monsters, and its single assigned farmer", () => {
+  assert.match(campaign, /t\("Stage plants"\)/);
+  assert.match(campaign, /t\("Stage monsters"\)/);
+  assert.match(campaign, /t\("Stage farmer"\)/);
+  assert.match(campaign, /stage\.farmerId\?assetById\.get\(stage\.farmerId\)/);
+  assert.match(campaign, /RosterPreview entries=\{plants\}/);
+  assert.match(campaign, /RosterPreview entries=\{monsters\}/);
+});
+
+test("stage publish UI requires saved edits and a previous published stage, then uses the central release workflow", () => {
+  assert.match(campaign, /isDirty\(stageId\)/);
+  assert.match(campaign, /stageHasRequiredRoster\(stage\)/);
+  assert.match(campaign, /t\("You must publish the previous stage before this one\."\)/);
+  assert.match(campaign, /api\/studio\/stage-release/);
+  assert.match(campaign, /router\.push\("\/studio\/release\?stagePublish=1&stage="/);
+  assert.match(campaign, /sessionStorage\.setItem\("fvm:stage-publish-request"/);
+  assert.doesNotMatch(campaign, /api\/studio\/source-sync|api\/studio\/release-center|loadBattleHudDraft|clearBattleHudDraft/);
+  const releaseClient = read("../app/studio/release/ReleaseCenterClient.jsx");
+  assert.match(releaseClient, /stagePublish/);
+  assert.match(releaseClient, /loadBattleHudDraft/);
+  assert.match(releaseClient, /clearBattleHudDraft/);
+  assert.match(releaseClient, /options\.stageId\?"تم إرسال المرحلة "/);
+});
+
+test("embedded roster editor is locked to the accordion stage and reports unsaved changes", () => {
+  assert.match(manager, /initialStage=1,embedded=false,readOnly=false,onDirtyChange,onDraftSaved/);
+  assert.match(manager, /useState\(initialStage\)/);
+  assert.match(manager, /onDirtyChange\?\.\(true\)/);
+  assert.match(manager, /onDirtyChange\?\.\(false\)/);
+  assert.match(manager, /kind!=="both"&&<label>رقم المرحلة/);
+});
+
+
+test("Playwright verifies the 24-stage editor at desktop and mobile sizes and uploads screenshots in CI", () => {
+  assert.match(workflow, /node scripts\/test-stage-campaign-visual\.mjs/);
+  assert.match(workflow, /stage-campaign-visual-regression/);
+  assert.match(visual, /width: 1440/);
+  assert.match(visual, /width: 390/);
+  assert.match(visual, /exactly 24 stage rows must render/);
+  assert.match(visual, /all stages must start collapsed/);
+  assert.match(visual, /stage 3 cannot publish/);
+  assert.match(visual, /documentElement\.scrollWidth <= window\.innerWidth/);
+});
+
+
+test("campaign stage editor and farmer assignment use the shared locale dictionary", () => {
+  const localeProvider = read("../app/LocaleProvider.jsx");
+  assert.match(campaign, /useLocale\(\)/);
+  assert.match(campaign, /dir=\{locale==="ar"\?"rtl":"ltr"\}/);
+  assert.match(localeProvider, /"Stage Management": "إدارة المراحل"/);
+  assert.match(localeProvider, /"Publish stage": "نشر المرحلة"/);
+  assert.match(localeProvider, /"A Studio release is currently running/);
+  assert.match(manager, /t\("Choose a farmer for this stage"\)/);
+  assert.match(localeProvider, /"Choose a farmer for this stage": "اختر مزارعاً للمرحلة"/);
 });

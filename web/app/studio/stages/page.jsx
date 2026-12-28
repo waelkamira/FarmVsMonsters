@@ -1,5 +1,5 @@
-import StageRosterManager from "../StageRosterManager.jsx";
+import StageCampaignManager from "../StageCampaignManager.jsx";
 
 export default function StageEditorPage(){
-  return <StageRosterManager kind="both"/>;
+  return <StageCampaignManager/>;
 }

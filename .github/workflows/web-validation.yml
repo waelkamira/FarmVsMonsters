@@ -31,6 +31,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
@@ -41,6 +43,11 @@ jobs:
 
       - name: Install locked dependencies
         run: npm ci
+
+      - name: Validate published campaign stages
+        env:
+          STUDIO_RELEASE_BASE_MAIN_SHA: ${{ github.event.pull_request.base.sha || github.sha }}
+        run: node scripts/validate-stage-publications.mjs
 
       - name: Install Chromium for Atlas Phaser browser integration
         run: |
@@ -77,6 +84,9 @@ jobs:
       - name: Capture Stage 1 selector at desktop resolutions
         run: node scripts/test-stage-select-visual.mjs
 
+      - name: Capture and verify the 24-stage campaign editor
+        run: node scripts/test-stage-campaign-visual.mjs
+
       - name: Capture and verify the live Phaser Battle HUD preview
         run: node scripts/test-battle-hud-live-preview.mjs
 
@@ -94,6 +104,14 @@ jobs:
         with:
           name: stage-1-selector-visual-regression
           path: web/artifacts/stage-select/*.png
+          if-no-files-found: warn
+
+      - name: Upload 24-stage campaign screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: stage-campaign-visual-regression
+          path: web/artifacts/stage-campaign/*.png
           if-no-files-found: warn
 
       - name: Verify generated capability registry
