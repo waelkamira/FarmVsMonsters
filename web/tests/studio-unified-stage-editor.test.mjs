@@ -93,6 +93,7 @@ test("stage publish UI requires saved edits and a previous published stage, then
   assert.match(campaign, /t\("You must publish the previous stage before this one\."\)/);
   assert.match(campaign, /api\/studio\/stage-release/);
   assert.match(campaign, /router\.push\("\/studio\/release\?stagePublish=1&stage="/);
+  assert.match(campaign, /sessionStorage\.setItem\("fvm:stage-publish-request"/);
   assert.doesNotMatch(campaign, /api\/studio\/source-sync|api\/studio\/release-center|loadBattleHudDraft|clearBattleHudDraft/);
   const releaseClient = read("app/studio/release/ReleaseCenterClient.jsx");
   assert.match(releaseClient, /stagePublish/);
