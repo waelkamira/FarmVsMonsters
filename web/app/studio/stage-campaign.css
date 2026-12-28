@@ -105,3 +105,22 @@
 .stage-campaign .stage-roster-embedded .stage-roster-footer .secondary{background:#51432d!important;color:#f5e8c9!important}
 .stage-campaign .stage-roster-embedded .stage-roster-footer .stage-review-link{color:#f7d994!important}
 .stage-campaign .stage-roster-embedded .stage-roster-note{display:none}
+
+
+/* Farmer preview is an embedded Studio control too; keep its preview surface dark. */
+.stage-campaign .stage-roster-embedded .stage-roster-background-preview{
+  max-width:320px!important;
+  border:1px solid #55442b!important;
+  background:linear-gradient(145deg,#2b2418,#1d1b13)!important;
+  color:#f5e8c9!important;
+}
+.stage-campaign .stage-roster-embedded .stage-roster-background-preview img{
+  background:#17160f!important;
+  border:1px solid #685638!important;
+  object-fit:contain!important;
+}
+.stage-campaign .sc-roster-summary>.sc-farmer-summary{
+  background:#211e15!important;
+  border-color:#51432d!important;
+  color:#f5e8c9!important;
+}
