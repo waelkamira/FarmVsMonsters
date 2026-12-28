@@ -64,7 +64,7 @@ export async function GET(req){
    const [release,registry,workflowRuns]=await Promise.all([
     publishedConfig(token,"main"),
     readBranchJson(token,"main","web/game/data/studioAssetRegistry.json",{version:1,assets:[]}),
-    github(token,"https://api.github.com/repos/"+REPOSITORY+"/actions/workflows/studio-release.yml/runs?per_page=1")
+    github(token,"https://api.github.com/repos/"+REPOSITORY+"/actions/workflows/studio-release.yml/runs?branch=main&per_page=1")
    ]);
    const assets=Array.isArray(registry.assets)?registry.assets:[];
    const findPublishedAsset=(id,type)=>assets.find(asset=>asset?.type===type&&(type==="plant"?canonicalAssetId(asset.id)===canonicalAssetId(id):String(asset.id||"").toLowerCase()===String(id||"").toLowerCase()))||null;
