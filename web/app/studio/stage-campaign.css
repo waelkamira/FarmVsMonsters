@@ -60,7 +60,7 @@
 .stage-roster-embedded .stage-roster-toolbar,.stage-roster-embedded .stage-roster-picker,.stage-roster-embedded .stage-roster-list,.stage-roster-embedded .stage-roster-defaults{max-width:none;margin:0 0 10px;padding:12px;border-color:#dce7d6;background:#fff;border-radius:11px;color:#38533a}
 .stage-roster-embedded .stage-roster-toolbar label,.stage-roster-embedded .stage-roster-strength label,.stage-roster-embedded .stage-roster-list article label{color:#536b50}
 .stage-roster-embedded input,.stage-roster-embedded select{background:#fbfdf9;border-color:#d3dfcc;color:#314a32}
-.stage-roster-embedded .stage-roster-shell button{background:#e5f0df;color:#315b36;border:1px solid #c9ddbf}
+.stage-roster-embedded button{background:#e5f0df;color:#315b36;border:1px solid #c9ddbf}
 .stage-roster-embedded .stage-roster-asset-card{background:#fbfdf9!important;color:#314a32!important;border-color:#dce7d6!important}
 .stage-roster-embedded .stage-roster-list article{background:#fbfdf9;border-color:#e0eadb}
 .stage-roster-embedded .stage-roster-footer{max-width:none;margin:0;align-items:center;flex-wrap:wrap}
