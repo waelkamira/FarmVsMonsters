@@ -29,11 +29,12 @@ test("stage review compares the local draft against studio/assets, not productio
  assert.doesNotMatch(api,/branch:RELEASE_BRANCH/);
 });
 
-test("stage review has no publish action and routes all player releases through Release Center",()=>{
+test("stage review remains read-only while campaign publishing uses the centralized Release Center",()=>{
  const api=read("app/api/studio/stage-release/route.js");
  const page=read("app/studio/stages/review/StageReleaseReviewClient.jsx");
- assert.match(api,/code:"RELEASE_CENTER_ONLY"/);
- assert.match(api,/status:410/);
+ assert.match(api,/evaluateStagePublishPrerequisites/);
+ assert.match(api,/writeLocalJsonAtomically/);
+ assert.match(api,/published:true/);
  assert.doesNotMatch(api,/studio-release\.yml\/dispatches/);
  assert.match(page,/مركز إصدار جميع تعديلات Studio/);
  assert.match(page,/href="\/studio\/release"/);
