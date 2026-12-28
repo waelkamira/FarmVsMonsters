@@ -4,12 +4,15 @@ import { readFileSync } from "node:fs";
 
 const battle = readFileSync(new URL("../game/scenes/BattleScene.js", import.meta.url), "utf8");
 
-test("battle seed cards expose a persistent selected frame and check badge", () => {
-  assert.match(battle, /selectionFrame = this\.add\.rectangle\(0, 0, 88, 112/);
+test("battle seed cards respond to hover without showing a green pressed or selected frame", () => {
+  assert.doesNotMatch(battle, /selectionFrame/);
+  assert.match(battle, /panel\.on\("pointerover", \(\) => \{[\s\S]*?icon\.setScale\(baseIconScaleX \* 1\.08, baseIconScaleY \* 1\.08\)/);
+  assert.match(battle, /panel\.on\("pointerout", \(\) => \{[\s\S]*?icon\.setScale\(baseIconScaleX, baseIconScaleY\)/);
+  assert.match(battle, /cost\.setColor\("#d9ffbd"\)/);
+  assert.match(battle, /cost\.setColor\("#ffffff"\)/);
   assert.match(battle, /selectionBadge = this\.add\.circle\(35, -45, 12/);
   assert.match(battle, /selectionCheck = this\.add\.text\(35, -45, "✓"/);
-  assert.match(battle, /refreshPlantCardSelection\(\)/);
-  assert.match(battle, /plantCard\.getData\("selectionFrame"\)\?\.setVisible\(selected\)/);
+  assert.match(battle, /plantCard\.getData\("selectionBadge"\)\?\.setVisible\(selected\)/);
   assert.match(battle, /plantCard\.getData\("selectionCheck"\)\?\.setVisible\(selected\)/);
 });
 
