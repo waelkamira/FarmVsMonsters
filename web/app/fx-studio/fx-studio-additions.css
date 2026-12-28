@@ -2262,3 +2262,126 @@
 .fx-monster-speed-control > small {
   grid-column: 1 / -1;
 }
+
+
+/* Saved monster editor: mirror the Import Atlas movement-range card geometry and skin. */
+.fx-atlas-preview:not(.fx-atlas-preview--import) .fx-atlas-unified-range-list{
+  display:grid!important;
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  align-items:stretch!important;
+  gap:12px!important;
+  min-width:0!important;
+}
+.fx-atlas-preview:not(.fx-atlas-preview--import) .fx-atlas-unified-range-title{
+  grid-column:1/-1!important;
+}
+.fx-atlas-preview:not(.fx-atlas-preview--import) .fx-atlas-unified-range-row{
+  display:grid!important;
+  grid-template-columns:minmax(0,1fr)!important;
+  align-content:start!important;
+  align-items:stretch!important;
+  gap:12px!important;
+  min-width:0!important;
+  padding:14px!important;
+  border:1px solid #cbd7e5!important;
+  border-radius:12px!important;
+  background:#fff!important;
+  box-shadow:0 3px 12px rgba(27,48,75,.05)!important;
+  color:#1c3049!important;
+}
+.fx-atlas-preview:not(.fx-atlas-preview--import) .fx-atlas-unified-range-row.is-selected{
+  border-color:#9fcab0!important;
+}
+.fx-atlas-preview:not(.fx-atlas-preview--import) .fx-atlas-unified-range-controls{
+  display:grid!important;
+  grid-template-columns:minmax(64px,.72fr) minmax(0,1fr) minmax(0,1fr) minmax(64px,auto)!important;
+  grid-template-rows:auto!important;
+  align-items:end!important;
+  gap:8px!important;
+  min-width:0!important;
+}
+.fx-atlas-preview:not(.fx-atlas-preview--import) .fx-atlas-unified-range-name{
+  grid-column:1!important;
+  grid-row:1!important;
+  align-self:center!important;
+  justify-self:start!important;
+  min-width:0!important;
+  min-height:40px!important;
+  padding:0!important;
+  border:0!important;
+  border-radius:0!important;
+  background:transparent!important;
+  color:#173b2b!important;
+  font-size:1rem!important;
+  font-weight:800!important;
+  text-align:start!important;
+  white-space:normal!important;
+}
+.fx-atlas-preview:not(.fx-atlas-preview--import) .fx-atlas-unified-range-controls>label{
+  display:grid!important;
+  grid-template-columns:minmax(0,1fr)!important;
+  gap:6px!important;
+  min-width:0!important;
+  margin:0!important;
+  color:#344a65!important;
+  font-size:.78rem!important;
+  font-weight:700!important;
+}
+.fx-atlas-preview:not(.fx-atlas-preview--import) .fx-atlas-unified-range-controls>label input{
+  display:block!important;
+  width:100%!important;
+  min-width:0!important;
+  max-width:100%!important;
+  height:40px!important;
+  min-height:40px!important;
+  box-sizing:border-box!important;
+  padding:6px 9px!important;
+  border:1px solid #aebed0!important;
+  border-radius:8px!important;
+  background:#fff!important;
+  color:#172b45!important;
+  font-size:1rem!important;
+  font-weight:750!important;
+  text-align:center!important;
+}
+.fx-atlas-preview:not(.fx-atlas-preview--import) .fx-atlas-unified-range-controls>.fx-atlas-unified-range-apply{
+  grid-column:4!important;
+  grid-row:1!important;
+  align-self:end!important;
+  justify-self:stretch!important;
+  width:100%!important;
+  min-width:0!important;
+  height:40px!important;
+  min-height:40px!important;
+  padding:0 10px!important;
+  border:0!important;
+  border-radius:7px!important;
+  background:#16834d!important;
+  color:#fff!important;
+  font-size:12px!important;
+  font-weight:800!important;
+  white-space:nowrap!important;
+}
+.fx-atlas-preview:not(.fx-atlas-preview--import) .fx-atlas-unified-range-controls>.fx-atlas-unified-range-apply:disabled{
+  opacity:.45!important;
+  cursor:not-allowed!important;
+}
+@media(max-width:760px){
+  .fx-atlas-preview:not(.fx-atlas-preview--import) .fx-atlas-unified-range-list{
+    grid-template-columns:minmax(0,1fr)!important;
+  }
+}
+@media(max-width:640px){
+  .fx-atlas-preview:not(.fx-atlas-preview--import) .fx-atlas-unified-range-controls{
+    grid-template-columns:minmax(54px,.62fr) minmax(0,1fr) minmax(0,1fr) minmax(56px,auto)!important;
+    gap:5px!important;
+  }
+  .fx-atlas-preview:not(.fx-atlas-preview--import) .fx-atlas-unified-range-name{
+    font-size:12px!important;
+    overflow-wrap:anywhere!important;
+  }
+  .fx-atlas-preview:not(.fx-atlas-preview--import) .fx-atlas-unified-range-controls>.fx-atlas-unified-range-apply{
+    padding-inline:3px!important;
+    font-size:11px!important;
+  }
+}

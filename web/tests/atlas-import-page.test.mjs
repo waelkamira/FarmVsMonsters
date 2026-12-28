@@ -1181,3 +1181,17 @@ test("legacy default plant projectile range migrates to full lane without overri
   assert.match(battleScene, /resolvePlantProjectileRangeStage\(studioProfile, COLUMNS\)/);
   assert.match(atlasSettings, /key === "rangeStage" \? \{ rangeStageUserEdited: true \}/);
 });
+
+
+test("saved monster editor movement cards visually match Import Atlas range cards", () => {
+  const styles = readFileSync(new URL("../app/fx-studio/fx-studio-additions.css", import.meta.url), "utf8");
+  const parity = styles.slice(styles.lastIndexOf("/* Saved monster editor: mirror the Import Atlas movement-range card geometry and skin. */"));
+  assert.match(parity, /grid-template-columns:repeat\(2,minmax\(0,1fr\)\)!important/);
+  assert.match(parity, /padding:14px!important/);
+  assert.match(parity, /border-radius:12px!important/);
+  assert.match(parity, /background:#fff!important/);
+  assert.match(parity, /grid-template-columns:minmax\(64px,\.72fr\) minmax\(0,1fr\) minmax\(0,1fr\) minmax\(64px,auto\)!important/);
+  assert.match(parity, /height:40px!important/);
+  assert.match(parity, /background:#16834d!important/);
+  assert.match(parity, /@media\(max-width:760px\)[\s\S]*grid-template-columns:minmax\(0,1fr\)!important/);
+});
