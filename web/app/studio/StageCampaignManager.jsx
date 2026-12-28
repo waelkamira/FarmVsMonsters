@@ -27,6 +27,7 @@ function RosterPreview({entries,assets,type,emptyLabel}){
 }
 
 export default function StageCampaignManager(){
+ const {t,locale}=useLocale();
  const [config,setConfig]=useState({version:1,stages:{}});
  const [assets,setAssets]=useState([]);
  const [publishedStages,setPublishedStages]=useState({});
