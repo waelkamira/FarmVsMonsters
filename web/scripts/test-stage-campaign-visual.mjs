@@ -125,6 +125,10 @@ try {
     assert.equal(embeddedPalette.toolbar.color, "rgb(245, 232, 201)", "embedded editor text must use the Studio parchment color");
     assert.match(embeddedPalette.farmerPreview.image, /rgb\(43, 36, 24\)/, "farmer preview must use the dark Studio gradient");
     assert.equal(embeddedPalette.farmerPreviewImage.background, "rgb(23, 22, 15)", "farmer preview artwork must sit on a dark background");
+    const disabledRosterButton = await page.locator(".stage-roster-embedded button:disabled").first().evaluate(element => { const style = getComputedStyle(element); return { opacity: style.opacity, background: style.backgroundColor, color: style.color }; });
+    assert.equal(disabledRosterButton.opacity, "1", "disabled embedded controls must not fade the Studio palette into grey");
+    assert.equal(disabledRosterButton.background, "rgb(40, 35, 23)", "disabled embedded controls must use the dark Studio surface");
+    assert.equal(disabledRosterButton.color, "rgb(185, 169, 129)", "disabled embedded controls must retain readable muted parchment text");
     const farmerSummaryBackground = await page.locator(".sc-farmer-summary").evaluate(element => getComputedStyle(element).backgroundColor);
     assert.equal(farmerSummaryBackground, "rgb(33, 30, 21)", "farmer summary must use the dark Studio panel");
     assert.equal(await page.locator(".sc-stage-panel").count(), 1, "only the selected stage expands");
