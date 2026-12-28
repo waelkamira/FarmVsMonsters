@@ -8,6 +8,8 @@ const page = read("../app/studio/stages/page.jsx");
 const styles = read("../app/studio/stage-roster.css");
 const campaign = read("../app/studio/StageCampaignManager.jsx");
 const campaignStyles = read("../app/studio/stage-campaign.css");
+const visual = read("../scripts/test-stage-campaign-visual.mjs");
+const workflow = read("../../.github/workflows/web-validation.yml");
 const navigation = read("../app/studio/StudioNavigation.jsx");
 
 test("unified stage editor reuses the existing stage roster manager and persistence workflow", () => {
@@ -102,4 +104,16 @@ test("embedded roster editor is locked to the accordion stage and reports unsave
   assert.match(manager, /onDirtyChange\?\.\(true\)/);
   assert.match(manager, /onDirtyChange\?\.\(false\)/);
   assert.match(manager, /kind!=="both"&&<label>رقم المرحلة/);
+});
+
+
+test("Playwright verifies the 24-stage editor at desktop and mobile sizes and uploads screenshots in CI", () => {
+  assert.match(workflow, /node scripts\/test-stage-campaign-visual\.mjs/);
+  assert.match(workflow, /stage-campaign-visual-regression/);
+  assert.match(visual, /width: 1440/);
+  assert.match(visual, /width: 390/);
+  assert.match(visual, /exactly 24 stage rows must render/);
+  assert.match(visual, /all stages must start collapsed/);
+  assert.match(visual, /stage 2 cannot publish/);
+  assert.match(visual, /documentElement\.scrollWidth <= window\.innerWidth/);
 });
