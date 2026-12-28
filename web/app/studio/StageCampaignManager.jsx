@@ -14,7 +14,7 @@ const EMPTY_STAGE={plants:[],monsters:[],farmerId:null,published:false};
 const activePlants=stage=>(stage?.plants||[]).filter(entry=>entry.visible!==false&&entry.enabled!==false);
 const activeMonsters=stage=>(stage?.monsters||[]).filter(entry=>entry.enabled!==false);
 
-function RosterPreview({entries,assets,type,emptyLabel,t}){
+function RosterPreview({entries,assets,type,emptyLabel}){
  if(!entries.length)return <p className="sc-empty">{emptyLabel}</p>;
  return <div className="sc-roster-preview">{entries.map((entry,index)=>{
   const asset=assets.find(item=>item.type===type&&(type==="plant"?item.id.replace(/-level-\d+$/,"")===entry.id.replace(/-level-\d+$/,""):item.id===entry.id));
@@ -182,8 +182,8 @@ export default function StageCampaignManager(){
      </div>
      {isOpen&&<div className="sc-stage-panel" id={"stage-panel-"+stageId}>
       <div className="sc-roster-summary">
-       <section><h3>{t("Stage plants")} <span>{plants.length}</span></h3><RosterPreview entries={plants} assets={assets} type="plant" emptyLabel={t("No plants added yet.")} t={t}/></section>
-       <section><h3>{t("Stage monsters")} <span>{monsters.length}</span></h3><RosterPreview entries={monsters} assets={assets} type="monster" emptyLabel={t("No monster groups added yet.")} t={t}/></section>
+       <section><h3>{t("Stage plants")} <span>{plants.length}</span></h3><RosterPreview entries={plants} assets={assets} type="plant" emptyLabel={t("No plants added yet.")}/></section>
+       <section><h3>{t("Stage monsters")} <span>{monsters.length}</span></h3><RosterPreview entries={monsters} assets={assets} type="monster" emptyLabel={t("No monster groups added yet.")}/></section>
        <section className="sc-farmer-summary"><h3>{t("Stage farmer")}</h3>{farmer?<div className="sc-asset-chip"><div className="sc-asset-art">{farmer.previewUrl||farmer.path?<StudioAssetThumbnail asset={farmer} src={farmer.previewUrl||farmer.path} alt={farmer.name||farmer.id}/>:<span>🧑‍🌾</span>}</div><div><b>{farmer.name||farmer.id}</b><small>{farmer.id}</small></div></div>:<p className="sc-empty">{t("No farmer assigned to this stage.")}</p>}</section>
       </div>
       <div className="sc-editor-heading"><b>{t("Manage stage content")} {stageId}</b><small>{t("Use the existing plant and monster management tools to add, remove, and edit this stage roster.")}</small></div>
