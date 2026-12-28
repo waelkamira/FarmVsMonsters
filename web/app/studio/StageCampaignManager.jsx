@@ -77,7 +77,11 @@ export default function StageCampaignManager(){
   return "draft";
  }
  function stageHasRequiredRoster(stage){
-  return activePlants(stage).length>0&&activeMonsters(stage).length>0&&Boolean(stage?.farmerId)&&assets.some(asset=>asset.type==="farmer"&&asset.id===stage.farmerId);
+  const plants=activePlants(stage),monsters=activeMonsters(stage);
+  const publishedPlant=id=>assets.some(asset=>asset.type==="plant"&&asset.status==="published"&&String(asset.id).replace(/-level-\\d+$/,"")===String(id).replace(/-level-\\d+$/,""));
+  const publishedMonster=id=>assets.some(asset=>asset.type==="monster"&&asset.status==="published"&&asset.id===id);
+  const publishedFarmer=assets.some(asset=>asset.type==="farmer"&&asset.status==="published"&&asset.id===stage?.farmerId);
+  return plants.length>0&&monsters.length>0&&plants.every(entry=>publishedPlant(entry.id))&&monsters.every(entry=>publishedMonster(entry.id))&&publishedFarmer;
  }
  function toggleStage(stageId){
   if(openStage===stageId){
@@ -168,7 +172,7 @@ export default function StageCampaignManager(){
        <span className={"sc-published-mark"+(published?" is-published":"")} aria-label={published?"منشورة للاعبين":"غير منشورة"}>{published?"✓":"•"}</span>
        <span className="sc-chevron" aria-hidden="true">⌄</span>
       </button>
-      <button type="button" className="sc-publish-button" disabled={!canPublish||busyStage!==null} title={isDirty(stageId)?"احفظ مسودة المرحلة أولاً":!previousPublished?"انشر المرحلة السابقة أولاً":!stageHasRequiredRoster(stage)?"تحتاج المرحلة إلى نباتات ووحوش ومزارع":published?"المرحلة منشورة بالفعل":"نشر المرحلة"} onClick={()=>publishStage(stageId)}>
+      <button type="button" className="sc-publish-button" disabled={!canPublish||busyStage!==null} title={isDirty(stageId)?"احفظ مسودة المرحلة أولاً":!previousPublished?"انشر المرحلة السابقة أولاً":!stageHasRequiredRoster(stage)?"تحتاج المرحلة إلى نباتات ووحوش ومزارع منشورة في مكتبة الأصول":published?"المرحلة منشورة بالفعل":"نشر المرحلة"} onClick={()=>publishStage(stageId)}>
        {busyStage===stageId?"جارٍ النشر…":status==="pending"?"قيد التحقق":published&&stage.published!==false?"منشورة":published||status==="waiting"?"إعادة النشر":"نشر المرحلة"}
       </button>
      </div>
