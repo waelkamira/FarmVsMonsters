@@ -23,7 +23,7 @@ function AssetImage({asset,kind,large=false}) {
    alt={asset?.name||asset?.id||"صورة الأصل"} className="stage-roster-unified-thumbnail"/>:<span aria-hidden="true">{kind==="monster"?"👾":kind==="farmer"?"🧑‍🌾":"🌱"}</span>}
  </div>;
 }
-export default function StageRosterManager({kind,initialStage=1,embedded=false,onDirtyChange,onDraftSaved}){
+export default function StageRosterManager({kind,initialStage=1,embedded=false,readOnly=false,onDirtyChange,onDraftSaved}){
  const {t,locale}=useLocale();
  const router=useRouter();
  const [activeKind,setActiveKind]=useState(kind==="both"?"plant":kind);
