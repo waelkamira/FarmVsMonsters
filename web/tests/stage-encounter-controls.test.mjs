@@ -754,3 +754,24 @@ test("per-stage publish endpoint enforces the 24-stage limit, farmer roster, rea
  assert.match(gate,/STAGE_FARMER_REQUIRED/);
  assert.match(gate,/PREVIOUS_STAGE_NOT_PUBLISHED/);
 });
+
+
+import { getStageDifficultyRecipe } from "../game/studio/stageDifficultyRecipes.mjs";
+
+test("stage one applies its own inherited recipe to newly added roster entries without changing other stages", () => {
+ const recipe = getStageDifficultyRecipe(1);
+ assert.equal(recipe.stage, 1);
+ assert.equal(recipe.difficulty, "easy");
+ assert.equal(recipe.targetWaveCount, 2);
+ assert.deepEqual(recipe.monster, {
+  count: 3, wave: 1, spawnIntervalMs: 5000, firstSpawnDelayMs: 0,
+  hpMultiplier: 1, speedMultiplier: 1, damageMultiplier: 1, attackIntervalMultiplier: 1
+ });
+ assert.deepEqual(recipe.plant, { count: 1, visible: true, unlocked: true, enabled: true });
+ assert.equal(getStageDifficultyRecipe(2).stage, null);
+ assert.equal(getStageDifficultyRecipe(2).monster.count, 1);
+ const manager = read("app/studio/StageRosterManager.jsx");
+ assert.match(manager, /getStageDifficultyRecipe\(stage\)/);
+ assert.match(manager, /setQuantity\(isMonster\?stageRecipe\.monster\.count:stageRecipe\.plant\.count\)/);
+ assert.match(manager, /وصفة المرحلة \{stage\} · إعدادات موروثة تلقائياً عند الإضافة/);
+});
