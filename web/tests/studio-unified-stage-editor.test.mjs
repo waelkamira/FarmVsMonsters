@@ -115,7 +115,7 @@ test("Playwright verifies the 24-stage editor at desktop and mobile sizes and up
   assert.match(visual, /width: 390/);
   assert.match(visual, /exactly 24 stage rows must render/);
   assert.match(visual, /all stages must start collapsed/);
-  assert.match(visual, /stage 2 cannot publish/);
+  assert.match(visual, /stage 3 cannot publish/);
   assert.match(visual, /documentElement\.scrollWidth <= window\.innerWidth/);
 });
 
