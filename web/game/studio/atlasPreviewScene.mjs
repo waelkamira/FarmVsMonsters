@@ -139,6 +139,7 @@ export function createStudioAtlasPreviewScene(Phaser, {
       this.keyPrefix = keyPrefix;
       this.animationName = "";
       this.lastSeekToken = -1;
+      this.lastReportedFrame = null;
       this.sprite = null;
       this.fitScale = 1;
       this.enablePreviewDrag = enablePreviewDrag === true;
@@ -191,7 +192,11 @@ export function createStudioAtlasPreviewScene(Phaser, {
           // not feed state updates back into the React effect that caused them.
           if (this.applyingPreviewState) return;
           const index = Number(animationFrame?.index);
-          if (Number.isInteger(index)) onFrame?.(this.animationName, index);
+          if (!Number.isInteger(index)) return;
+          const reportKey = this.animationName + ":" + index;
+          if (this.lastReportedFrame === reportKey) return;
+          this.lastReportedFrame = reportKey;
+          onFrame?.(this.animationName, index);
         });
         this.sprite.on("animationcomplete", () => onComplete?.(this.animationName));
         this.events.emit("atlas-preview-ready");
@@ -261,6 +266,7 @@ export function createStudioAtlasPreviewScene(Phaser, {
           this.sprite.anims.stop();
           this.sprite.play(key);
           this.animationName = animationName;
+          this.lastReportedFrame = null;
           this.lastSeekToken = -1;
         }
         this.sprite.setFlipX(Boolean(flipX));
