@@ -103,6 +103,8 @@ jobs:
         run: npm ci
       - name: Validate published campaign stages
         working-directory: web
+        env:
+          STUDIO_RELEASE_BASE_MAIN_SHA: ${{ steps.target.outputs.current_main }}
         run: node scripts/validate-stage-publications.mjs
       - name: Run tests
         working-directory: web
