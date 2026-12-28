@@ -21,7 +21,15 @@ const stageConfig = {
       farmerId: "farmer-001",
       plantsConfigured: true,
       monstersConfigured: true,
-      published: false
+      published: true
+    },
+    "2": {
+      plants: [{ id: "p001", count: 1, visible: true, enabled: true, unlocked: true }],
+      monsters: [{ key: "monster-group-2", id: "m001", count: 2, wave: 1, enabled: true }],
+      farmerId: "farmer-001",
+      plantsConfigured: true,
+      monstersConfigured: true,
+      published: true
     },
     "3": {
       plants: [{ id: "p001", count: 1, visible: true, enabled: true, unlocked: true }],
