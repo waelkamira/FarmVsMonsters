@@ -8,9 +8,9 @@ const statusText={queued:"في الانتظار",in_progress:"جارٍ التن�
 const categoryOrder=["محتوى Studio","المراحل","الواجهة","ملفات وأصول","الكود والإعدادات"];
 function date(value){return value?new Date(value).toLocaleString("ar",{dateStyle:"medium",timeStyle:"short"}):"—";}
 export default function ReleaseCenterClient(){
- const [data,setData]=useState(null),[error,setError]=useState(""),[loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[notice,setNotice]=useState("");
+ const [data,setData]=useState(null),[error,setError]=useState(""),[loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[notice,setNotice]=useState(""),[dispatchPending,setDispatchPending]=useState(false);
  const autoPublishStarted=useRef(false);
- const releaseInProgress=["queued","in_progress","requested","waiting","pending"].includes(data?.runs?.[0]?.status);
+ const releaseInProgress=dispatchPending||["queued","in_progress","requested","waiting","pending"].includes(data?.runs?.[0]?.status);
  const load=useCallback(async()=>{setError("");try{const response=await fetch("/api/studio/release-center",{cache:"no-store",credentials:"same-origin"});const result=await response.json();if(!response.ok)throw Error(result.error||"تعذر تحميل المركز");setData(result);}catch(e){setError(e.message);}finally{setLoading(false);}},[]);
  useEffect(()=>{let active=true;(async()=>{try{const response=await fetch("/api/studio/release-center",{cache:"no-store",credentials:"same-origin"});const result=await response.json();if(!response.ok)throw Error(result.error||"تعذر تحميل المركز");if(active)setData(result);}catch(e){if(active)setError(e.message);}finally{if(active)setLoading(false);}})();return()=>{active=false;};},[]);
 
@@ -43,6 +43,7 @@ export default function ReleaseCenterClient(){
    const response=await fetch("/api/studio/release-center",{method:"POST",headers:{"Content-Type":"application/json"},credentials:"same-origin",body:JSON.stringify({operation,targetSha})});
    const result=await response.json();
    if(!response.ok)throw Error(result.error||"تعذر بدء العملية");
+   setDispatchPending(true);
    setNotice(options.stageId?"تم إرسال المرحلة "+options.stageId+" إلى مسار الإصدار. "+(result.message||""):result.message);await load();
   }catch(e){setError(e.message);}finally{setBusy(false);}
  },[busy,data,load,releaseInProgress]);
