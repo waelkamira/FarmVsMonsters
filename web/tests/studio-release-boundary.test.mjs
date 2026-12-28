@@ -34,8 +34,11 @@ test("only Release Center starts the player publish workflow",()=>{
  assert.match(releaseCenter,/operation/);
  assert.doesNotMatch(stageRelease,/studio-release\.yml\/dispatches/);
  assert.match(stageCampaign,/router\.push\("\/studio\/release\?stagePublish=1&stage="/);
+ assert.match(stageCampaign,/sessionStorage\.setItem\("fvm:stage-publish-request"/);
  assert.doesNotMatch(stageCampaign,/\/api\/studio\/source-sync|\/api\/studio\/release-center|syncHudAndRelease/);
  assert.match(releaseClient,/stagePublish/);
+ assert.match(releaseClient,/sessionStorage\.getItem\("fvm:stage-publish-request"/);
+ assert.match(releaseClient,/skipConfirm:true/);
  assert.match(releaseClient,/fetch\("\/api\/studio\/source-sync"/);
 });
 
