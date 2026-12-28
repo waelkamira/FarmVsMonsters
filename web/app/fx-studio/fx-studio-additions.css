@@ -2385,3 +2385,97 @@
     font-size:11px!important;
   }
 }
+
+
+/* Saved monster editor playback dock: match the reference's three-row control order.
+   Scoped to the saved workspace so the Atlas Import toolbar remains unchanged. */
+.fx-atlas-preview .fx-atlas-workspace-preview-toolbar{
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  align-items:stretch;
+  justify-content:stretch;
+  gap:7px;
+  padding:8px 10px;
+}
+.fx-atlas-preview .fx-atlas-workspace-toolbar-row{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  min-width:0;
+}
+.fx-atlas-preview .fx-atlas-workspace-toolbar-transport{
+  justify-content:flex-start;
+}
+.fx-atlas-preview .fx-atlas-workspace-toolbar-transport>span{
+  margin-inline-end:auto;
+  padding:9px 13px;
+  border:1px solid rgba(220,190,125,.18);
+  border-radius:9px;
+  background:#101a15;
+  color:#e9dfc5;
+  font-size:13px;
+  white-space:nowrap;
+}
+.fx-atlas-preview .fx-atlas-workspace-toolbar-row>button{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  flex:0 0 42px;
+  width:42px;
+  min-width:42px;
+  min-height:42px;
+  padding:5px;
+  border:1px solid rgba(220,190,125,.3);
+  border-radius:11px;
+  background:#263d2b;
+  color:#fff4d8;
+  font-size:21px;
+  font-weight:800;
+}
+.fx-atlas-preview .fx-atlas-workspace-toolbar-row>button.is-primary{
+  border-color:#d8b96f;
+  background:linear-gradient(135deg,#e7c477,#b17e3e);
+  color:#261b0e;
+}
+.fx-atlas-preview .fx-atlas-workspace-toolbar-zoom{
+  justify-content:flex-start;
+}
+.fx-atlas-preview .fx-atlas-workspace-toolbar-zoom>b{
+  min-width:58px;
+  color:#fff4d8;
+  text-align:center;
+  font-size:16px;
+  white-space:nowrap;
+}
+.fx-atlas-preview .fx-atlas-workspace-toolbar-zoom .fx-atlas-import-toolbar-setting{
+  margin-inline-start:auto;
+}
+.fx-atlas-preview .fx-atlas-workspace-toolbar-options{
+  justify-content:space-between;
+}
+.fx-atlas-preview .fx-atlas-workspace-toolbar-options .fx-atlas-import-toolbar-setting{
+  display:flex;
+  align-items:center;
+  gap:7px;
+  min-height:34px;
+  color:#e9dfc5;
+  font-size:12px;
+}
+.fx-atlas-preview .fx-atlas-workspace-toolbar-options .fx-atlas-import-toolbar-setting input{
+  width:16px;
+  height:16px;
+  accent-color:#d8b96f;
+}
+.fx-atlas-preview .fx-atlas-workspace-toolbar-options>button{
+  flex:0 1 auto;
+  width:auto;
+  min-width:110px;
+  padding-inline:12px;
+  font-size:12px;
+}
+@media(max-width:480px){
+  .fx-atlas-preview .fx-atlas-workspace-preview-toolbar{gap:6px;padding:7px}
+  .fx-atlas-preview .fx-atlas-workspace-toolbar-row{gap:6px}
+  .fx-atlas-preview .fx-atlas-workspace-toolbar-row>button{flex-basis:40px;width:40px;min-width:40px;min-height:40px}
+  .fx-atlas-preview .fx-atlas-workspace-toolbar-zoom>b{min-width:52px;font-size:14px}
+}
