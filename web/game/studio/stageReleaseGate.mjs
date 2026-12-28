@@ -26,6 +26,7 @@ export function evaluateStageReleaseGate({ config, stageId, assets, statusByPath
   if (stage.monstersConfigured !== true) errors.push({ code: "STAGE_MONSTERS_UNCONFIGURED", message: "Stage monsters are not marked as configured." });
   if (!activePlants.length) errors.push({ code: "STAGE_PLANTS_EMPTY", message: "Stage has no visible plants." });
   if (!activeMonsters.length) errors.push({ code: "STAGE_MONSTERS_EMPTY", message: "Stage has no enabled monsters." });
+  if (!stage.farmerId) errors.push({ code: "STAGE_FARMER_REQUIRED", message: "Stage must have one assigned farmer." });
 
   const registryAssets = Array.isArray(assets) ? assets : [];
   const required = new Map();
@@ -123,5 +124,28 @@ export function evaluateStageReleaseGate({ config, stageId, assets, statusByPath
     errors: [...new Map(errors.map((error) => [JSON.stringify(error), error])).values()],
     requiredAssetIds: [...required.keys()],
     fileAudit: fileAudit.fileAudit
+  };
+}
+
+
+export function evaluateStagePublishPrerequisites({ config, stageId, publishedConfig, assets, statusByPath }) {
+  const id = Number(stageId);
+  if (!Number.isInteger(id) || id < 1 || id > 24) {
+    throw new TypeError("Stage ID must be an integer from 1 through 24.");
+  }
+  const errors = [];
+  if (id > 1 && publishedConfig?.stages?.[String(id - 1)]?.published !== true) {
+    errors.push({
+      code: "PREVIOUS_STAGE_NOT_PUBLISHED",
+      previousStageId: String(id - 1),
+      message: "Stage " + id + " cannot be published before stage " + (id - 1) + " is published to players."
+    });
+  }
+  const gate = evaluateStageReleaseGate({ config, stageId: String(id), assets, statusByPath });
+  return {
+    eligible: errors.length === 0 && gate.eligible,
+    errors: [...errors, ...gate.errors],
+    requiredAssetIds: gate.requiredAssetIds,
+    fileAudit: gate.fileAudit
   };
 }
