@@ -27,7 +27,7 @@ export default function StageRosterManager({kind}){
  const [activeKind,setActiveKind]=useState(kind==="both"?"plant":kind);
  const currentKind=kind==="both"?activeKind:kind;
  const activeKindRef=useRef(currentKind);
- activeKindRef.current=currentKind;
+ useEffect(()=>{activeKindRef.current=currentKind;},[currentKind]);
  const isMonster=currentKind==="monster";
  const [stage,setStage]=useState(1),[assets,setAssets]=useState([]),[config,setConfig]=useState(EMPTY),[sha,setSha]=useState(null);
  const [selectedId,setSelectedId]=useState(""),[quantity,setQuantity]=useState(1),[wave,setWave]=useState(1);
