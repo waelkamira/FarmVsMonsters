@@ -71,16 +71,16 @@ test("stage editor renders exactly 24 collapsed rows with increasing difficulty 
   assert.match(campaign, /const STAGE_COUNT=24/);
   assert.match(campaign, /Array\.from\(\{length:STAGE_COUNT\}/);
   assert.match(campaign, /aria-expanded=\{isOpen\}/);
-  assert.match(campaign, /الصعوبة \{stageId\} \/ 24/);
+  assert.match(campaign, /t\("Difficulty"\) \{stageId\} \/ 24/);
   assert.match(campaign, /publishedStages\[String\(stageId\)\]\?\.published===true/);
   assert.match(campaign, /publishedStages\[String\(stageId-1\)\]\?\.published===true/);
   assert.match(campaign, /sc-published-mark/);
 });
 
 test("stage expansion previews plants, monsters, and its single assigned farmer", () => {
-  assert.match(campaign, /نباتات المرحلة/);
-  assert.match(campaign, /وحوش المرحلة/);
-  assert.match(campaign, /مزارع المرحلة/);
+  assert.match(campaign, /t\("Stage plants"\)/);
+  assert.match(campaign, /t\("Stage monsters"\)/);
+  assert.match(campaign, /t\("Stage farmer"\)/);
   assert.match(campaign, /stage\.farmerId\?assetById\.get\(stage\.farmerId\)/);
   assert.match(campaign, /RosterPreview entries=\{plants\}/);
   assert.match(campaign, /RosterPreview entries=\{monsters\}/);
@@ -89,13 +89,13 @@ test("stage expansion previews plants, monsters, and its single assigned farmer"
 test("stage publish UI requires saved edits and a previous published stage, then uses the central release workflow", () => {
   assert.match(campaign, /isDirty\(stageId\)/);
   assert.match(campaign, /stageHasRequiredRoster\(stage\)/);
-  assert.match(campaign, /انشر المرحلة السابقة أولاً/);
+  assert.match(campaign, /t\("You must publish the previous stage before this one\."\)/);
   assert.match(campaign, /api\/studio\/stage-release/);
   assert.match(campaign, /api\/studio\/source-sync/);
   assert.match(campaign, /api\/studio\/release-center/);
   assert.match(campaign, /loadBattleHudDraft/);
   assert.match(campaign, /clearBattleHudDraft/);
-  assert.match(campaign, /لن تظهر علامة النشر الخضراء إلا بعد وصول الإصدار إلى main/);
+  assert.match(campaign, /t\("Stage publication checks have started\. The green check will appear only after the release reaches the player version\."\)/);
 });
 
 test("embedded roster editor is locked to the accordion stage and reports unsaved changes", () => {
@@ -116,4 +116,15 @@ test("Playwright verifies the 24-stage editor at desktop and mobile sizes and up
   assert.match(visual, /all stages must start collapsed/);
   assert.match(visual, /stage 2 cannot publish/);
   assert.match(visual, /documentElement\.scrollWidth <= window\.innerWidth/);
+});
+
+
+test("campaign stage editor and farmer assignment use the shared locale dictionary", () => {
+  const localeProvider = read("../LocaleProvider.jsx");
+  assert.match(campaign, /useLocale\(\)/);
+  assert.match(campaign, /dir=\{locale==="ar"\?"rtl":"ltr"\}/);
+  assert.match(localeProvider, /"Stage Management": "إدارة المراحل"/);
+  assert.match(localeProvider, /"Publish stage": "نشر المرحلة"/);
+  assert.match(manager, /t\("Choose a farmer for this stage"\)/);
+  assert.match(localeProvider, /"Choose a farmer for this stage": "اختر مزارعاً للمرحلة"/);
 });
