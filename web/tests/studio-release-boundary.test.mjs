@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 const read=path=>readFileSync(new URL("../"+path,import.meta.url),"utf8");
 const stageRelease=read("app/api/studio/stage-release/route.js");
+const stageCampaign=read("app/studio/StageCampaignManager.jsx");
+const releaseClient=read("app/studio/release/ReleaseCenterClient.jsx");
 const review=read("app/studio/stages/review/StageReleaseReviewClient.jsx");
 const releaseCenter=read("app/api/studio/release-center/route.js");
 const hud=read("app/api/studio/battle-hud/route.js");
@@ -16,11 +18,13 @@ test("stage review is read-only for release and directs the user to the single R
  assert.doesNotMatch(review,/publishStage|method:"POST"|نشر المرحلة للاعبين/);
 });
 
-test("legacy stage release endpoint is permanently blocked from publishing",()=>{
- assert.match(stageRelease,/code:"RELEASE_CENTER_ONLY"/);
- assert.match(stageRelease,/status:410/);
- assert.doesNotMatch(stageRelease,/actions\/workflows\/studio-release\.yml\/dispatches/);
- assert.doesNotMatch(stageRelease,/sync-studio-source-assets/);
+test("per-stage publish endpoint only prepares a local draft and never syncs or dispatches",()=>{
+ assert.match(stageRelease,/evaluateStagePublishPrerequisites/);
+ assert.match(stageRelease,/writeLocalJsonAtomically/);
+ assert.match(stageRelease,/published:true/);
+ assert.doesNotMatch(stageRelease,/studio-release\.yml\/dispatches/);
+ assert.doesNotMatch(stageRelease,/\/api\/studio\/source-sync/);
+ assert.doesNotMatch(stageRelease,/\/api\/studio\/release-center/);
 });
 
 test("only Release Center starts the player publish workflow",()=>{
@@ -28,7 +32,11 @@ test("only Release Center starts the player publish workflow",()=>{
  assert.match(releaseCenter,/isReleaseCenterRequest\(req\)/);
  assert.match(releaseCenter,/RELEASE_CENTER_ONLY/);
  assert.match(releaseCenter,/operation/);
- assert.doesNotMatch(stageRelease,/studio-release\.yml/);
+ assert.doesNotMatch(stageRelease,/studio-release\.yml\/dispatches/);
+ assert.match(stageCampaign,/router\.push\("\/studio\/release\?stagePublish=1&stage="/);
+ assert.doesNotMatch(stageCampaign,/\/api\/studio\/source-sync|\/api\/studio\/release-center|syncHudAndRelease/);
+ assert.match(releaseClient,/stagePublish/);
+ assert.match(releaseClient,/fetch\("\/api\/studio\/source-sync"/);
 });
 
 test("stage settings and battle grid remain local until Release Center synchronization",()=>{
