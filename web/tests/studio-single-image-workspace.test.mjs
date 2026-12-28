@@ -193,7 +193,7 @@ test("saved monster preview toolbar follows the three-row reference layout witho
  assert.ok(zoom.indexOf('aria-label="ملء الشاشة"')<zoom.indexOf('aria-label="سرعة الحركة"'));
  assert.match(toolbar,/aria-label="تكرار الصوت طوال الحركة"/);
  assert.match(toolbar,/onClick=\{togglePreviewDirection\}/);
- assert.match(preview,/previewMode !== "workspace" && isAtlasWorkspace[\\s\\S]*?fx-atlas-facing-direction-toggle/);
+ assert.match(preview,/previewMode !== "workspace" && isAtlasWorkspace[\s\S]*?fx-atlas-facing-direction-toggle/);
  assert.match(styles,/\.fx-atlas-preview \.fx-atlas-workspace-preview-toolbar/);
  assert.match(styles,/\.fx-atlas-preview \.fx-atlas-workspace-toolbar-options/);
 });
