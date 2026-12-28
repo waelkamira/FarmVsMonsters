@@ -174,3 +174,26 @@ test("the saved character editor exposes both plant and monster libraries and re
  assert.match(mainStudio,/asset\?\.type==="plant"&&asset\.atlasFormat/);
  assert.match(mainStudio,/href="\/studio\/single-image">تحرير النباتات والوحوش/);
 });
+
+
+test("saved monster preview toolbar follows the three-row reference layout without changing Atlas Import controls",()=>{
+ const preview=read("../app/fx-studio/AtlasImportAnimationPreview.jsx");
+ const styles=read("../app/fx-studio/fx-studio-additions.css");
+ assert.match(preview,/previewMode === "workspace" \? <div className="fx-atlas-import-preview-toolbar fx-atlas-workspace-preview-toolbar"/);
+ const toolbar=preview.slice(preview.indexOf('fx-atlas-workspace-preview-toolbar'),preview.indexOf(': <div className="fx-atlas-import-preview-toolbar"'));
+ const frame=toolbar.indexOf("الإطار:");
+ const loop=toolbar.indexOf('aria-label="إعادة الحركة"');
+ const stop=toolbar.indexOf('aria-label="إيقاف الحركة"');
+ const play=toolbar.indexOf('aria-label="تشغيل أو إيقاف الحركة"');
+ assert.ok(frame>=0 && frame<loop && loop<stop && stop<play,"transport controls must follow frame, repeat, stop, play order");
+ const zoom=toolbar.slice(toolbar.indexOf("fx-atlas-workspace-toolbar-zoom"));
+ assert.ok(zoom.indexOf('aria-label="تصغير المعاينة"')<zoom.indexOf("previewZoom * 100"));
+ assert.ok(zoom.indexOf("previewZoom * 100")<zoom.indexOf('aria-label="تكبير المعاينة"'));
+ assert.ok(zoom.indexOf('aria-label="تكبير المعاينة"')<zoom.indexOf('aria-label="ملء الشاشة"'));
+ assert.ok(zoom.indexOf('aria-label="ملء الشاشة"')<zoom.indexOf('aria-label="سرعة الحركة"'));
+ assert.match(toolbar,/aria-label="تكرار الصوت طوال الحركة"/);
+ assert.match(toolbar,/onClick=\{togglePreviewDirection\}/);
+ assert.match(preview,/previewMode !== "workspace" && isAtlasWorkspace[\\s\\S]*?fx-atlas-facing-direction-toggle/);
+ assert.match(styles,/\.fx-atlas-preview \.fx-atlas-workspace-preview-toolbar/);
+ assert.match(styles,/\.fx-atlas-preview \.fx-atlas-workspace-toolbar-options/);
+});
