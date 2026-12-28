@@ -25,7 +25,7 @@ test("only Release Center UI can synchronize Studio drafts", () => {
   const release = readFileSync(releaseClient, "utf8");
   assert.match(release, /api\/studio\/source-sync/);
   assert.match(release, /operation:"sync-local-draft"/);
-  const start = release.indexOf("async function start");
+  const start = release.indexOf("const start=useCallback");
   assert.ok(release.indexOf('fetch("/api/studio/battle-hud"', start) < release.indexOf('fetch("/api/studio/source-sync"', start));
   assert.ok(release.indexOf('fetch("/api/studio/battle-hud"', start) < release.indexOf('fetch("/api/studio/release-center"', start));
 });
