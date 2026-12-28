@@ -2,11 +2,11 @@
 
 import {useCallback,useEffect,useMemo,useState} from "react";
 import Link from "next/link";
+import {useRouter} from "next/navigation";
 import {useLocale} from "../LocaleProvider.jsx";
 import StageRosterManager from "./StageRosterManager.jsx";
 import StudioAssetThumbnail from "../components/StudioAssetThumbnail.jsx";
 import {resolveThumbnailSources} from "../../game/studio/spriteSheetGrid.mjs";
-import {loadBattleHudDraft,clearBattleHudDraft} from "../../game/studio/battleHudDraftStore.mjs";
 import "./stage-campaign.css";
 
 const STAGE_COUNT=24;
@@ -28,16 +28,15 @@ function RosterPreview({entries,assets,type,emptyLabel}){
 
 export default function StageCampaignManager(){
  const {t,locale}=useLocale();
+ const router=useRouter();
  const [config,setConfig]=useState({version:1,stages:{}});
  const [assets,setAssets]=useState([]);
  const [publishedStages,setPublishedStages]=useState({});
  const [openStage,setOpenStage]=useState(null);
  const [dirtyStages,setDirtyStages]=useState({});
- const [pendingStages,setPendingStages]=useState({});
  const [loading,setLoading]=useState(true);
  const [busyStage,setBusyStage]=useState(null);
  const [error,setError]=useState("");
- const [notice,setNotice]=useState("");
  const [statusUnavailable,setStatusUnavailable]=useState(false);
  const [releaseInProgress,setReleaseInProgress]=useState(false);
 
@@ -60,9 +59,7 @@ export default function StageCampaignManager(){
     const latestRun=statusData.latestRun;
     const runActive=["queued","in_progress","requested","waiting","pending"].includes(latestRun?.status);
     setReleaseInProgress(runActive);
-    const runCompleted=latestRun?.status==="completed";
-    setPendingStages(current=>Object.fromEntries(Object.entries(current).filter(([id])=>statusData.stages[id]?.published!==true&&!runCompleted)));
-   }else{
+       }else{
     setStatusUnavailable(true);
     setPublishedStages({});
     if(!silent)throw Error(t("Unable to read player publication status."));
@@ -79,7 +76,6 @@ export default function StageCampaignManager(){
  function setStageDirty(stageId,dirty){setDirtyStages(current=>({...current,[String(stageId)]:dirty}));}
  function stageStatus(stageId,stage){
   if(publishedStages[String(stageId)]?.published===true)return "published";
-  if(pendingStages[String(stageId)])return "pending";
   if(stage?.published===true)return "waiting";
   return "draft";
  }
@@ -99,25 +95,6 @@ export default function StageCampaignManager(){
   if(openStage!==null&&isDirty(openStage)){setError(t("Save the open stage draft before switching to another stage."));return;}
   setError("");
   setOpenStage(stageId);
- }
-
- async function syncHudAndRelease(){
-  const draft=await loadBattleHudDraft();
-  const savedStageKeys=Array.isArray(draft?.changedStages)?[...new Set(draft.changedStages.map(String))]:[];
-  const changedStages=savedStageKeys.length?savedStageKeys:Object.keys(draft?.layouts||{});
-  if(changedStages.length){
-   const layouts=Object.fromEntries(changedStages.filter(key=>draft?.layouts?.[key]).map(key=>[key,draft.layouts[key]]));
-   if(Object.keys(layouts).length!==changedStages.length)throw Error(t("The local Battle HUD draft is incomplete. Publication was not started."));
-   const hudSync=await fetch("/api/studio/battle-hud",{method:"POST",headers:{"Content-Type":"application/json"},credentials:"same-origin",body:JSON.stringify({operation:"sync-local-draft",layouts,baseLayouts:draft.baseLayouts,headSha:draft.headSha})});
-   if(!hudSync.ok)throw Error(t("Could not sync the local Battle HUD draft."));
-   await clearBattleHudDraft();
-  }
-  const sourceSync=await fetch("/api/studio/source-sync",{method:"POST",credentials:"same-origin"});
-  if(!sourceSync.ok)throw Error(t("Could not sync local Studio files. The stage draft remains saved."));
-  const release=await fetch("/api/studio/release-center",{method:"POST",headers:{"Content-Type":"application/json"},credentials:"same-origin",body:JSON.stringify({operation:"publish"})});
-  const releaseResult=await release.json().catch(()=>({}));
-  if(!release.ok)throw Error(t("Could not start the player release workflow."));
-  return releaseResult;
  }
 
  async function publishStage(stageId){
@@ -142,10 +119,7 @@ export default function StageCampaignManager(){
    }
    setOpenStage(null);
    setConfig(current=>({...current,stages:{...current.stages,[key]:{...(current.stages[key]||EMPTY_STAGE),published:true}}}));
-   const release=await syncHudAndRelease();
-   setPendingStages(current=>({...current,[key]:Date.now()}));
-   setReleaseInProgress(true);
-   setNotice(t("Stage publication checks have started. The green check will appear only after the release reaches the player version."));
+   router.push("/studio/release?stagePublish=1&stage="+stageId);
   }catch(e){setError(e.message);}
   finally{setBusyStage(null);}
  }
@@ -157,7 +131,6 @@ export default function StageCampaignManager(){
   </header>
   <div className="sc-legend"><span><i className="sc-check">✓</i> {t("Published for players")}</span><span><i className="sc-dot"/> {t("Draft or waiting for publication")}</span><span>{t("Difficulty progresses from 1 to 24")}</span></div>
   {error&&<div className="sc-error" role="alert">{error}</div>}
-  {notice&&<div className="sc-notice" role="status">{notice}</div>}
   {statusUnavailable&&<div className="sc-warning">{t("Could not verify the player release status. Green checks and stage publication are disabled until release status is available.")}</div>}
   {releaseInProgress&&!busyStage&&<div className="sc-warning">{t("A Studio release is currently running. Wait for it to finish, then refresh the list.")}</div>}
   {loading?<div className="sc-loading">{t("Loading stages and asset library…")}</div>:<section className="sc-stage-list" aria-label={t("Stages 1 through 24")}>
@@ -170,20 +143,20 @@ export default function StageCampaignManager(){
     const productionStage=publishedStages[String(stageId)]?.stage;
     const hasUnreleasedChanges=published&&JSON.stringify(stage)!==JSON.stringify(productionStage);
     const previousPublished=stageId===1||(publishedStages[String(stageId-1)]?.published===true&&config.stages[String(stageId-1)]?.published===true);
-    const canPublish=stageHasRequiredRoster(stage)&&previousPublished&&!isDirty(stageId)&&!statusUnavailable&&!releaseInProgress&&status!=="pending"&&(status!=="published"||hasUnreleasedChanges);
+    const canPublish=stageHasRequiredRoster(stage)&&previousPublished&&!isDirty(stageId)&&!statusUnavailable&&!releaseInProgress&&(status!=="published"||hasUnreleasedChanges);
     const isOpen=openStage===stageId;
     return <article className={"sc-stage"+(isOpen?" is-open":"")+(published?" is-published":"")} key={stageId}>
      <div className="sc-stage-row">
       <button type="button" className="sc-stage-toggle" aria-expanded={isOpen} aria-controls={"stage-panel-"+stageId} onClick={()=>toggleStage(stageId)}>
        <span className="sc-stage-number">{stageId}</span>
-       <span className="sc-stage-main"><b>{t("Stage")} {stageId}</b><small>{status==="published"&&hasUnreleasedChanges?t("Published · local changes exist"):status==="published"?t("Published for players"):status==="pending"?t("Checking publication"):status==="waiting"?t("Waiting for release to complete"):t("Draft not published")}</small></span>
+       <span className="sc-stage-main"><b>{t("Stage")} {stageId}</b><small>{status==="published"&&hasUnreleasedChanges?t("Published · local changes exist"):status==="published"?t("Published for players"):status==="waiting"?t("Waiting for release to complete"):t("Draft not published")}</small></span>
        <span className="sc-difficulty"><span>{t("Difficulty")} {stageId} / 24</span><i><em style={{width:(stageId/STAGE_COUNT*100)+"%"}}/></i></span>
        <span className="sc-stage-counts"><span>🌱 {activePlants(stage).length}</span><span>👾 {activeMonsters(stage).length}</span><span>🧑‍🌾 {farmer?"1":"0"}</span></span>
        <span className={"sc-published-mark"+(published?" is-published":"")} aria-label={published?t("Published for players"):t("Not published")}>{published?"✓":"•"}</span>
        <span className="sc-chevron" aria-hidden="true">⌄</span>
       </button>
       <button type="button" className="sc-publish-button" disabled={!canPublish||busyStage!==null} title={releaseInProgress?t("A Studio release is currently running. Wait for it to finish, then refresh the list."):isDirty(stageId)?t("Save the stage draft first"):!previousPublished?t("Publish the previous stage first"):!stageHasRequiredRoster(stage)?t("Assign published plants, monsters, and a farmer before publishing"):published?t("Published"):t("Publish stage")} onClick={()=>publishStage(stageId)}>
-       {busyStage===stageId?t("Publishing…"):status==="pending"?t("Checking…"):published&&!hasUnreleasedChanges?t("Published"):published?t("Republish stage"):t("Publish stage")}
+       {busyStage===stageId?t("Publishing…"):published&&!hasUnreleasedChanges?t("Published"):published?t("Republish stage"):t("Publish stage")}
       </button>
      </div>
      {isOpen&&<div className="sc-stage-panel" id={"stage-panel-"+stageId}>
