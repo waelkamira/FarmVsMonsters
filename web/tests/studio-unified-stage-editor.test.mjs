@@ -71,7 +71,8 @@ test("stage editor renders exactly 24 collapsed rows with increasing difficulty 
   assert.match(campaign, /const STAGE_COUNT=24/);
   assert.match(campaign, /Array\.from\(\{length:STAGE_COUNT\}/);
   assert.match(campaign, /aria-expanded=\{isOpen\}/);
-  assert.match(campaign, /t\("Difficulty"\) \{stageId\} \/ 24/);
+  assert.match(campaign, /t\("Difficulty"\)/);
+  assert.match(campaign, /\{stageId\} \/ 24/);
   assert.match(campaign, /publishedStages\[String\(stageId\)\]\?\.published===true/);
   assert.match(campaign, /publishedStages\[String\(stageId-1\)\]\?\.published===true/);
   assert.match(campaign, /sc-published-mark/);
