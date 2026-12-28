@@ -134,12 +134,18 @@ export function evaluateStagePublishPrerequisites({ config, stageId, publishedCo
     throw new TypeError("Stage ID must be an integer from 1 through 24.");
   }
   const errors = [];
-  if (id > 1 && publishedConfig?.stages?.[String(id - 1)]?.published !== true) {
-    errors.push({
-      code: "PREVIOUS_STAGE_NOT_PUBLISHED",
-      previousStageId: String(id - 1),
-      message: "Stage " + id + " cannot be published before stage " + (id - 1) + " is published to players."
-    });
+  if (id > 1) {
+    const previousStageId = String(id - 1);
+    const alreadyPublished = publishedConfig?.stages?.[String(id)]?.published === true;
+    const previousPublishedInProduction = publishedConfig?.stages?.[previousStageId]?.published === true;
+    const previousPublishedInRelease = config?.stages?.[previousStageId]?.published === true;
+    if (!previousPublishedInRelease || (!alreadyPublished && !previousPublishedInProduction)) {
+      errors.push({
+        code: "PREVIOUS_STAGE_NOT_PUBLISHED",
+        previousStageId,
+        message: "Stage " + id + " cannot be newly published before stage " + (id - 1) + " is already published to players and remains published in this release."
+      });
+    }
   }
   const gate = evaluateStageReleaseGate({ config, stageId: String(id), assets, statusByPath });
   return {
