@@ -80,6 +80,16 @@ export default function StageCampaignManager(){
  function stageHasRequiredRoster(stage){
   return activePlants(stage).length>0&&activeMonsters(stage).length>0&&Boolean(stage?.farmerId);
  }
+ function toggleStage(stageId){
+  if(openStage===stageId){
+   if(isDirty(stageId)){setError("احفظ مسودة المرحلة قبل طيّها حتى لا تفقد التعديلات.");return;}
+   setOpenStage(null);
+   return;
+  }
+  if(openStage!==null&&isDirty(openStage)){setError("احفظ مسودة المرحلة المفتوحة أولاً قبل الانتقال إلى مرحلة أخرى.");return;}
+  setError("");
+  setOpenStage(stageId);
+ }
 
  async function syncHudAndRelease(){
   const draft=await loadBattleHudDraft();
@@ -145,20 +155,20 @@ export default function StageCampaignManager(){
     const published=stageStatus(stageId,stage)==="published";
     const status=stageStatus(stageId,stage);
     const previousPublished=stageId===1||publishedStages[String(stageId-1)]?.published===true;
-    const canPublish=stageHasRequiredRoster(stage)&&previousPublished&&!isDirty(stageId)&&!statusUnavailable&&status!=="published";
+    const canPublish=stageHasRequiredRoster(stage)&&previousPublished&&!isDirty(stageId)&&!statusUnavailable&&status!=="pending"&&(status!=="published"||stage.published===false);
     const isOpen=openStage===stageId;
     return <article className={"sc-stage"+(isOpen?" is-open":"")+(published?" is-published":"")} key={stageId}>
      <div className="sc-stage-row">
-      <button type="button" className="sc-stage-toggle" aria-expanded={isOpen} aria-controls={"stage-panel-"+stageId} onClick={()=>setOpenStage(current=>current===stageId?null:stageId)}>
+      <button type="button" className="sc-stage-toggle" aria-expanded={isOpen} aria-controls={"stage-panel-"+stageId} onClick={()=>toggleStage(stageId)}>
        <span className="sc-stage-number">{stageId}</span>
-       <span className="sc-stage-main"><b>المرحلة {stageId}</b><small>{status==="published"?"منشورة للاعبين":status==="pending"?"جارٍ التحقق من الإصدار":status==="waiting"?"بانتظار اكتمال الإصدار":"مسودة غير منشورة"}</small></span>
+       <span className="sc-stage-main"><b>المرحلة {stageId}</b><small>{status==="published"&&stage.published===false?"منشورة · توجد تعديلات محلية":status==="published"?"منشورة للاعبين":status==="pending"?"جارٍ التحقق من الإصدار":status==="waiting"?"بانتظار اكتمال الإصدار":"مسودة غير منشورة"}</small></span>
        <span className="sc-difficulty"><span>الصعوبة {stageId} / 24</span><i><em style={{width:(stageId/STAGE_COUNT*100)+"%"}}/></i></span>
        <span className="sc-stage-counts"><span>🌱 {plants.length}</span><span>👾 {monsters.length}</span><span>🧑‍🌾 {farmer?"1":"0"}</span></span>
        <span className={"sc-published-mark"+(published?" is-published":"")} aria-label={published?"منشورة للاعبين":"غير منشورة"}>{published?"✓":"•"}</span>
        <span className="sc-chevron" aria-hidden="true">⌄</span>
       </button>
       <button type="button" className="sc-publish-button" disabled={!canPublish||busyStage!==null} title={isDirty(stageId)?"احفظ مسودة المرحلة أولاً":!previousPublished?"انشر المرحلة السابقة أولاً":!stageHasRequiredRoster(stage)?"تحتاج المرحلة إلى نباتات ووحوش ومزارع":published?"المرحلة منشورة بالفعل":"نشر المرحلة"} onClick={()=>publishStage(stageId)}>
-       {busyStage===stageId?"جارٍ النشر…":published?"منشورة":status==="pending"?"قيد التحقق":stageStatus(stageId,stage)==="waiting"?"إعادة النشر":"نشر المرحلة"}
+       {busyStage===stageId?"جارٍ النشر…":status==="pending"?"قيد التحقق":published&&stage.published!==false?"منشورة":published||status==="waiting"?"إعادة النشر":"نشر المرحلة"}
       </button>
      </div>
      {isOpen&&<div className="sc-stage-panel" id={"stage-panel-"+stageId}>
