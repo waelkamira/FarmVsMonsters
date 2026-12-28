@@ -356,3 +356,9 @@ test("Atlas import drafts and saved Studio editors share the normalized projecti
   assert.match(atlasImportClient, /form\.set\("projectileAttachment", JSON\.stringify\(\s*candidate\.projectileAttachment\s*\|\|\s*candidate\.fxProfile\?\.profile\?\.projectileAttachment/);
   assert.match(atlasImportClient, /form\.set\("unifiedMonsterCombatProfile", JSON\.stringify\(candidate\.unifiedCombatProfile\)\)/);
 });
+
+test("Studio opens Atlas plants in the shared saved-character editor while retaining the legacy editor for non-Atlas plants",()=>{
+  assert.match(studioPage,/asset\?\.type==="plant"&&asset\.atlasFormat&&Array\.isArray\(asset\.atlasFrames\)&&asset\.atlasAnimations/);
+  assert.match(studioPage,/target\.type==="plant"&&target\.atlasFormat&&Array\.isArray\(target\.atlasFrames\)&&target\.atlasAnimations/);
+  assert.match(studioPage,/href="\/studio\/single-image">تحرير النباتات والوحوش/);
+});

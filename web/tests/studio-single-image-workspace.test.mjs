@@ -20,14 +20,14 @@ test("monster multipart save is parsed once by the shared handler with a strict 
  assert.match(api,/if\(expectedType&&type!==expectedType\)/);
 });
 
-test("monster editor is the saved-asset counterpart of the unified Atlas import workspace",()=>{
+test("plant and monster editor share the saved-asset counterpart of the unified Atlas import workspace",()=>{
  assert.match(page,/STUDIO \/ UNIFIED ATLAS EDITOR/);
- assert.match(page,/تحرير الوحوش/);
+ assert.match(page,/تحرير النباتات والوحوش/);
  assert.match(page,/href="\/studio\/atlas-import"/);
- assert.match(page,/function AtlasImportedMonsterEditor/);
- assert.match(page,/isAtlasMonster/);
- assert.match(page,/AtlasImportedMonsterEditor key=\{selected\.id/);
- assert.match(page,/لا توجد واجهة تحرير ثانية/);
+ assert.match(page,/function AtlasImportedCharacterEditor/);
+ assert.match(page,/isAtlasCharacter/);
+ assert.match(page,/AtlasImportedCharacterEditor key=\{selected\.id/);
+ assert.match(page,/هذا الأصل قديم ولا يحتوي بنية Atlas/);
  assert.match(mainStudio,/\/studio\/atlas-import/);
 });
 test("single-image base, status art, and optional projectile are persisted in the existing Studio registry transaction",()=>{
@@ -46,9 +46,9 @@ test("single-image base, status art, and optional projectile are persisted in th
  assert.match(api,/projectileFile/);
 });
 test("saved monster editor accepts only the unified Atlas asset format and does not create a parallel rig editor",()=>{
- assert.match(page,/const isAtlasMonster\s*=\s*Boolean\(selected\?\.atlasFormat\s*&&\s*Array\.isArray\(selected\.atlasFrames\)\s*&&\s*selected\.atlasAnimations\)/);
- assert.match(page,/isAtlasMonster\s*\?/);
- assert.match(page,/استورد نسخة Atlas جديدة من المسار الموحد/);
+ assert.match(page,/const isAtlasCharacter\s*=\s*Boolean\(selected\?\.atlasFormat\s*&&\s*Array\.isArray\(selected\.atlasFrames\)\s*&&\s*selected\.atlasAnimations\)/);
+ assert.match(page,/isAtlasCharacter\s*\?/);
+ assert.match(page,/هذا الأصل قديم ولا يحتوي بنية Atlas/);
  assert.doesNotMatch(page,/createSkeletalRigProfile|rigProfile/);
 });
 
@@ -87,14 +87,15 @@ test("saved Atlas monster editor imports the shared combat settings reader it ca
 
 test("saved Atlas editor refreshes canonical settings after child saves without discarding unsaved workspace edits",()=>{
  assert.match(page,/const activeWorkspaceOverrides = workspaceOverrides\?\.assetId === asset\.id/);
- assert.match(page,/<AtlasImportedMonsterEditor key=\{selected.id\} asset=\{selected\}/);
- assert.doesNotMatch(page,/<AtlasImportedMonsterEditor key=\{selected.id \+ ":" \+ \(selected.revision/);
+ assert.match(page,/<AtlasImportedCharacterEditor key=\{selected.id\} asset=\{selected\}/);
+ assert.doesNotMatch(page,/<AtlasImportedCharacterEditor key=\{selected.id \+ ":" \+ \(selected.revision/);
  assert.match(page,/const displayName = activeWorkspaceOverrides\?\.name \?\?/);
  assert.match(page,/const scalePercent = normalizeAtlasWorkspaceScalePercent\(activeWorkspaceOverrides\?\.scalePercent/);
  assert.match(page,/const combatSettings = activeWorkspaceOverrides\?\.combatSettings \?\? savedCombatSettings/);
   assert.match(page,/setWorkspaceOverrides\(null\)/);
   assert.match(page,/setWorkspaceOverrides\(\(current\) => \(\{ \.\.\.\(current \|\| \{\}\), assetId: asset\.id/);
  assert.match(page,/setAudioFiles\(Array\.isArray\(asset\.atlasAudio\) \? asset\.atlasAudio : \[\]\)/);
+ assert.match(page,/assetType=\{asset\.type\}/);
 });
 
 test("saved monster editor reuses the same Atlas animation and audio cue controls as import",()=>{
@@ -110,7 +111,7 @@ test("saved Atlas monster selection reloads the canonical Studio record after ed
  assert.match(page,/const refresh = useCallback/);
  assert.match(page,/fetch\("\/api\/studio\/assets"/);
  assert.match(page,/setAssets\(allAssets\)/);
- assert.match(page,/allAssets\.some\(asset => asset\.id === next && asset\.type === "monster"/);
+ assert.match(page,/\["plant", "monster"\]\.includes\(asset\.type\)/);
  assert.match(page,/onSaved=\{refresh\}/);
 });
 
@@ -157,4 +158,19 @@ test("saved Atlas editor delegates audio file selection state to the shared mana
  assert.match(page,/form\.set\("state", selectedAudioState\)/);
  assert.doesNotMatch(page,/setReplaceAudioId/);
  assert.match(manager,/onManage\?\.\(file, selectedId \? "replace" : "add", selectedId, audioState\)/);
+});
+
+
+test("the saved character editor exposes both plant and monster libraries and reuses plant combat authoring",()=>{
+ assert.match(page,/useState\("monster"\)/);
+ assert.match(page,/selectCharacterType\("plant"\)/);
+ assert.match(page,/selectCharacterType\("monster"\)/);
+ assert.match(page,/type: asset\.type/);
+ assert.match(page,/operation: "set-character-combat-settings"/);
+ assert.match(page,/asset.type === "monster" && <UnifiedMonsterCombatEditor/);
+ assert.match(page,/assetType=\{asset\.type\}/);
+ assert.match(page,/isPlant \? "✓ حفظ جميع إعدادات النبتة"/);
+ assert.match(api,/const behavior=asset\.type==="plant"\?String\(requested\.behavior\?\?current\.mode\?\?"melee"\):\(current\.mode\|\|"melee"\)/);
+ assert.match(mainStudio,/asset\?\.type==="plant"&&asset\.atlasFormat/);
+ assert.match(mainStudio,/href="\/studio\/single-image">تحرير النباتات والوحوش/);
 });
