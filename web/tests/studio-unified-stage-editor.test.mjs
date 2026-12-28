@@ -33,7 +33,7 @@ test("unified stage editor exposes the existing test, review, and draft-save lif
   assert.match(manager, /function save\(\)/);
   assert.match(manager, /studio\/stages\/review\?stage=/);
   assert.match(manager, /stage\/1\/select\?stage=/);
-  assert.match(manager, /studio-pipeline/);
+  assert.match(manager, /stage-roster-note/);
 });
 
 test("unified stage editor tabs remain keyboard-focus visible and responsive", () => {
