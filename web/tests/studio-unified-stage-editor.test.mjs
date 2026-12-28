@@ -99,7 +99,7 @@ test("stage publish UI requires saved edits and a previous published stage, then
   assert.match(releaseClient, /stagePublish/);
   assert.match(releaseClient, /loadBattleHudDraft/);
   assert.match(releaseClient, /clearBattleHudDraft/);
-  assert.match(campaign, /t\("Stage publication checks have started\. The green check will appear only after the release reaches the player version\."\)/);
+  assert.match(releaseClient, /options\.stageId\?"تم إرسال المرحلة "/);
 });
 
 test("embedded roster editor is locked to the accordion stage and reports unsaved changes", () => {
