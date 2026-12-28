@@ -161,7 +161,7 @@ export default function StageCampaignManager(){
     const farmer=stage.farmerId?assetById.get(stage.farmerId):null;
     const published=stageStatus(stageId,stage)==="published";
     const status=stageStatus(stageId,stage);
-    const previousPublished=stageId===1||publishedStages[String(stageId-1)]?.published===true;
+    const previousPublished=stageId===1||(publishedStages[String(stageId-1)]?.published===true&&config.stages[String(stageId-1)]?.published===true);
     const canPublish=stageHasRequiredRoster(stage)&&previousPublished&&!isDirty(stageId)&&!statusUnavailable&&status!=="pending"&&(status!=="published"||stage.published===false);
     const isOpen=openStage===stageId;
     return <article className={"sc-stage"+(isOpen?" is-open":"")+(published?" is-published":"")} key={stageId}>
