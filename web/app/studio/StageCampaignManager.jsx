@@ -38,9 +38,8 @@ export default function StageCampaignManager(){
  const [notice,setNotice]=useState("");
  const [statusUnavailable,setStatusUnavailable]=useState(false);
 
- const load=useCallback(async({silent=false}={})=>{
-  if(!silent)setLoading(true);
-  setError("");
+ const load=useCallback(async({silent=false,initial=false}={})=>{
+  if(!silent&&!initial){setLoading(true);setError("");}
   try{
    const [configResponse,assetResponse,statusResponse]=await Promise.all([
     fetch("/api/studio/stage-encounters",{cache:"no-store",credentials:"same-origin"}),
@@ -62,9 +61,9 @@ export default function StageCampaignManager(){
     if(!silent)throw Error(statusData.error||"تعذر قراءة حالة نشر المراحل لدى اللاعبين.");
    }
   }catch(e){setError(e.message);}
-  finally{if(!silent)setLoading(false);}
+  finally{if(!silent||initial)setLoading(false);}
  },[]);
- useEffect(()=>{load();},[load]);
+ useEffect(()=>{void Promise.resolve().then(()=>load({silent:true,initial:true}));},[load]);
 
  const assetById=useMemo(()=>new Map(assets.map(asset=>[asset.id,asset])),[assets]);
  const stageNumbers=useMemo(()=>Array.from({length:STAGE_COUNT},(_,index)=>index+1),[]);
