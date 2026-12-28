@@ -17,8 +17,9 @@ export function inspectSpritesheetFrameGrid(asset) {
   }
 
   if (issues.length === 0) {
-    if (width < frameWidth || height < frameHeight) issues.push("frame-exceeds-image");
-    if (width % frameWidth !== 0 || height % frameHeight !== 0) {
+    if (width < frameWidth || height < frameHeight) {
+      issues.push("frame-exceeds-image");
+    } else if (width % frameWidth !== 0 || height % frameHeight !== 0) {
       issues.push("partial-frame-grid");
     }
   }
