@@ -158,7 +158,6 @@ export default function StageCampaignManager(){
    {stageNumbers.map(stageId=>{
     const key=String(stageId),stage=config.stages[key]||EMPTY_STAGE;
     const plants=stage.plants||[],monsters=stage.monsters||[];
-    const activePlantEntries=activePlants(stage),activeMonsterEntries=activeMonsters(stage);
     const farmer=stage.farmerId?assetById.get(stage.farmerId):null;
     const published=stageStatus(stageId,stage)==="published";
     const status=stageStatus(stageId,stage);
