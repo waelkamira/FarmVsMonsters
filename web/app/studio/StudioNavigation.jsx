@@ -27,6 +27,7 @@ const GROUPS = [
   {
     label: "المراحل والجودة",
     links: [
+      { href: "/studio/stages", label: "محرر المراحل", icon: "🗺️", featured: true },
       { href: "/studio/stages/plants", label: "نباتات المراحل", icon: "🌿" },
       { href: "/studio/battle-hud", label: "محرر شاشة المعركة", icon: "🎛️", featured: true },
       { href: "/studio/battle-grid", label: "محرر هندسة الشبكة", icon: "⌗", featured: true },
