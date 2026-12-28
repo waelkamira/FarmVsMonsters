@@ -463,7 +463,7 @@ test("stage review reads registry and catalogs from the Studio draft branch",()=
  assert.match(route,/readBranchJson\(token,SOURCE_BRANCH,"web\/public\/assets\/studio-plant-catalog\.json"/);
  assert.match(route,/readBranchJson\(token,SOURCE_BRANCH,"web\/public\/assets\/studio-monster-catalog\.json"/);
  assert.match(route,/publishedConfig\(token,"main"\)/);
- assert.match(route,/code:"RELEASE_CENTER_ONLY"/);
+ assert.match(route,/evaluateStagePublishPrerequisites/);
 });
 
 
