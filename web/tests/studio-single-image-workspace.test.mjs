@@ -170,7 +170,7 @@ test("the saved character editor exposes both plant and monster libraries and re
  assert.match(page,/asset.type === "monster" && <UnifiedMonsterCombatEditor/);
  assert.match(page,/assetType=\{asset\.type\}/);
  assert.match(page,/isPlant \? "✓ حفظ جميع إعدادات النبتة"/);
- assert.match(api,/const behavior=String\(requested\.behavior\?\?current\.mode\?\?"melee"\)/);
+ assert.match(api,/const behavior=asset\.type==="plant"\?String\(requested\.behavior\?\?current\.mode\?\?"melee"\):\(current\.mode\|\|"melee"\)/);
  assert.match(mainStudio,/asset\?\.type==="plant"&&asset\.atlasFormat/);
  assert.match(mainStudio,/href="\/studio\/single-image">تحرير النباتات والوحوش/);
 });
