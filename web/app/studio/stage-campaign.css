@@ -124,3 +124,6 @@
   border-color:#51432d!important;
   color:#f5e8c9!important;
 }
+
+/* Disabled embedded controls must stay legible; inherited opacity was washing the Studio palette to grey. */
+.stage-campaign .stage-roster-embedded button:disabled{opacity:1!important;background:#282317!important;color:#b9a981!important;border:1px solid #55442b!important;filter:saturate(.8)}
