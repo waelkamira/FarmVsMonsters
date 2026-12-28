@@ -104,12 +104,10 @@ export default function StageCampaignManager(){
    const layouts=Object.fromEntries(changedStages.filter(key=>draft?.layouts?.[key]).map(key=>[key,draft.layouts[key]]));
    if(Object.keys(layouts).length!==changedStages.length)throw Error(t("The local Battle HUD draft is incomplete. Publication was not started."));
    const hudSync=await fetch("/api/studio/battle-hud",{method:"POST",headers:{"Content-Type":"application/json"},credentials:"same-origin",body:JSON.stringify({operation:"sync-local-draft",layouts,baseLayouts:draft.baseLayouts,headSha:draft.headSha})});
-   const hudResult=await hudSync.json().catch(()=>({}));
    if(!hudSync.ok)throw Error(t("Could not sync the local Battle HUD draft."));
    await clearBattleHudDraft();
   }
   const sourceSync=await fetch("/api/studio/source-sync",{method:"POST",credentials:"same-origin"});
-  const sourceResult=await sourceSync.json().catch(()=>({}));
   if(!sourceSync.ok)throw Error(t("Could not sync local Studio files. The stage draft remains saved."));
   const release=await fetch("/api/studio/release-center",{method:"POST",headers:{"Content-Type":"application/json"},credentials:"same-origin",body:JSON.stringify({operation:"publish"})});
   const releaseResult=await release.json().catch(()=>({}));
