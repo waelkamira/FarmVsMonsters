@@ -197,3 +197,12 @@ test("saved monster preview toolbar follows the three-row reference layout witho
  assert.match(styles,/\.fx-atlas-preview \.fx-atlas-workspace-preview-toolbar/);
  assert.match(styles,/\.fx-atlas-preview \.fx-atlas-workspace-toolbar-options/);
 });
+
+
+test("Atlas preview frame callbacks use a guarded functional React state update",()=>{
+ const preview=read("../app/fx-studio/AtlasImportAnimationPreview.jsx");
+ const callback=preview.slice(preview.indexOf("onFrame: (name, index) =>"),preview.indexOf("onComplete: () =>"));
+ assert.match(callback,/sequencePositionRef\.current !== nextPosition/);
+ assert.match(callback,/setSequencePosition\(\(currentPosition\) =>/);
+ assert.match(callback,/currentPosition === nextPosition \? currentPosition : nextPosition/);
+});
