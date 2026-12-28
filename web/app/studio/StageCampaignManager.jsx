@@ -175,7 +175,7 @@ export default function StageCampaignManager(){
        <span className="sc-chevron" aria-hidden="true">⌄</span>
       </button>
       <button type="button" className="sc-publish-button" disabled={!canPublish||busyStage!==null} title={isDirty(stageId)?t("Save the stage draft first"):!previousPublished?t("Publish the previous stage first"):!stageHasRequiredRoster(stage)?t("Assign published plants, monsters, and a farmer before publishing"):published?t("Published"):t("Publish stage")} onClick={()=>publishStage(stageId)}>
-       {busyStage===stageId?t("Publishing…"):status==="pending"?t("Checking…"):published&&stage.published!==false?t("Published"):published||status==="waiting"?t("Republish stage"):t("Publish stage")}
+       {busyStage===stageId?t("Publishing…"):status==="pending"?t("Checking…"):published&&stage.published!==false?t("Published"):published?t("Republish stage"):t("Publish stage")}
       </button>
      </div>
      {isOpen&&<div className="sc-stage-panel" id={"stage-panel-"+stageId}>
