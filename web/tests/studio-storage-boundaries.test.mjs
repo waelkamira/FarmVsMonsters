@@ -500,8 +500,13 @@ test("Studio source sync stores private drafts while only Release Center dispatc
   assert.ok(syncScript.includes("web/game/data/stageEncounterConfig.json"));
   assert.ok(!syncScript.includes("if (!roots.length)"));
   assert.ok(stageReleaseRoute.includes('const SOURCE_BRANCH=process.env.STUDIO_GITHUB_BRANCH||"studio/assets"'));
-  assert.match(stageReleaseRoute,/code:"RELEASE_CENTER_ONLY"/);
+  assert.match(stageReleaseRoute,/evaluateStagePublishPrerequisites/);
+  assert.match(stageReleaseRoute,/writeLocalJsonAtomically/);
+  assert.match(stageReleaseRoute,/published:true/);
   assert.doesNotMatch(stageReleaseRoute,/scripts\/sync-studio-source-assets\.mjs|studio-release\.yml\/dispatches/);
+  const stageCampaign = readFileSync(new URL("../app/studio/StageCampaignManager.jsx", import.meta.url), "utf8");
+  assert.doesNotMatch(stageCampaign,/api\/studio\/source-sync|api\/studio\/release-center|loadBattleHudDraft/);
+  assert.match(stageCampaign,/router\.push\("\/studio\/release\?stagePublish=1&stage="/);
   assert.match(releaseCenterRoute,/actions\/workflows\/studio-release\.yml\/dispatches/);
   assert.match(releaseCenterRoute,/operation/);
 });
