@@ -20,3 +20,5 @@
 .stage-roster-background-preview{display:flex;align-items:center;gap:10px;margin-top:8px;max-width:320px;padding:8px;border:1px solid rgba(88,126,37,.22);border-radius:12px;background:rgba(255,255,255,.55)}
 .stage-roster-background-preview img{display:block;width:104px;height:62px;object-fit:cover;border-radius:8px;background:#dce8c9}
 .stage-roster-background-preview b{font-size:12px;line-height:1.4}
+
+.stage-roster-kind-tabs{max-width:1250px;margin:0 auto 18px;display:flex;gap:10px;padding:8px;border:1px solid #55442b;border-radius:14px;background:linear-gradient(145deg,#2b2418,#1d1b13)}.stage-roster-kind-tabs button{flex:1;background:#17170f;color:#f5e8c9;border:1px solid #51432d}.stage-roster-kind-tabs button.is-active{background:linear-gradient(135deg,#e8bd65,#a97835);color:#25190b;border-color:#f4d58c}.stage-roster-kind-tabs button:focus-visible{outline:3px solid #f4d58c;outline-offset:2px}@media(max-width:620px){.stage-roster-kind-tabs{flex-direction:column}}
