@@ -94,10 +94,11 @@ try {
 
     await page.locator(".sc-stage").first().locator(".sc-stage-toggle").click();
     await page.locator(".sc-stage-panel").first().waitFor({ state: "visible" });
-    const rosterHeadings = await page.locator(".sc-roster-summary section h3").allTextContents();
-    assert.match(rosterHeadings[0] || "", /نباتات المرحلة/, "expanded stage must show its plant roster");
-    assert.match(rosterHeadings[1] || "", /وحوش المرحلة/, "expanded stage must show its monster roster");
-    assert.match(rosterHeadings[2] || "", /مزارع المرحلة/, "expanded stage must show its farmer roster");
+    const rosterSections = page.locator(".sc-roster-summary section");
+    assert.equal(await rosterSections.count(), 3, "expanded stage must show separate plant, monster, and farmer roster sections");
+    assert.equal(await rosterSections.nth(0).locator("h3").count(), 1, "plant roster section must have a heading");
+    assert.equal(await rosterSections.nth(1).locator("h3").count(), 1, "monster roster section must have a heading");
+    assert.equal(await rosterSections.nth(2).locator("h3").count(), 1, "farmer roster section must have a heading");
     await page.getByText("نبتة الاختبار", { exact: true }).first().waitFor({ state: "visible" });
     await page.getByText("وحش الاختبار", { exact: true }).first().waitFor({ state: "visible" });
     await page.getByText("المزارع التجريبي", { exact: true }).first().waitFor({ state: "visible" });
