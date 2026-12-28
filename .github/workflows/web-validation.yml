@@ -77,6 +77,9 @@ jobs:
       - name: Capture Stage 1 selector at desktop resolutions
         run: node scripts/test-stage-select-visual.mjs
 
+      - name: Capture and verify the 24-stage campaign editor
+        run: node scripts/test-stage-campaign-visual.mjs
+
       - name: Capture and verify the live Phaser Battle HUD preview
         run: node scripts/test-battle-hud-live-preview.mjs
 
@@ -94,6 +97,14 @@ jobs:
         with:
           name: stage-1-selector-visual-regression
           path: web/artifacts/stage-select/*.png
+          if-no-files-found: warn
+
+      - name: Upload 24-stage campaign screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: stage-campaign-visual-regression
+          path: web/artifacts/stage-campaign/*.png
           if-no-files-found: warn
 
       - name: Verify generated capability registry
