@@ -76,3 +76,5 @@
 .stage-campaign[dir="ltr"] .sc-stage-main{text-align:left}
 .stage-campaign[dir="ltr"] .sc-roster-summary h3{text-align:left}
 .stage-campaign[dir="ltr"] .sc-editor-heading{text-align:left}
+
+.stage-roster-embedded--readonly{pointer-events:none!important;opacity:.68}
