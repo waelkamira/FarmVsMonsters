@@ -1,6 +1,12 @@
 import {NextResponse} from "next/server.js";
 import {verifyStudioSession} from "../../../../game/studio/signedSession.mjs";
 import {normalizeStageEncounterConfig} from "../../../../game/studio/stageEncounterConfig.mjs";
+import {getStudioStorageDriver} from "../../../../game/studio/storageDriver.mjs";
+import {readLocalJsonSnapshot,writeLocalJsonAtomically,withLocalStudioStateLock} from "../../../../game/studio/localJsonStore.mjs";
+import {auditStudioStoredFiles} from "../../../../game/studio/storedFileAudit.mjs";
+import {evaluateStagePublishPrerequisites} from "../../../../game/studio/stageReleaseGate.mjs";
+import {readFile} from "node:fs/promises";
+import path from "node:path";
 
 export const runtime="nodejs";
 export const dynamic="force-dynamic";
@@ -53,6 +59,26 @@ export async function GET(req){
  try{
   const token=process.env.STUDIO_GITHUB_TOKEN;
   if(!token)throw new Error("STUDIO_GITHUB_TOKEN is not configured.");
+  const url=new URL(req.url);
+  if(url.searchParams.get("all")==="1"){
+   const [release,registry]=await Promise.all([
+    publishedConfig(token,"main"),
+    readBranchJson(token,"main","web/game/data/studioAssetRegistry.json",{version:1,assets:[]})
+   ]);
+   const assets=Array.isArray(registry.assets)?registry.assets:[];
+   const byId=new Map(assets.map(asset=>[String(asset?.id||"").toLowerCase(),asset]));
+   const stages=Object.fromEntries(Array.from({length:24},(_,index)=>{
+    const id=String(index+1),stage=release.config.stages[id]||null;
+    const plants=(stage?.plants||[]).filter(entry=>entry.visible!==false&&entry.enabled!==false);
+    const monsters=(stage?.monsters||[]).filter(entry=>entry.enabled!==false);
+    const farmer=stage?.farmerId?byId.get(String(stage.farmerId).toLowerCase()):null;
+    const plantsPublished=plants.length>0&&plants.every(entry=>byId.get(canonicalAssetId(entry.id))?.type==="plant"&&byId.get(canonicalAssetId(entry.id))?.status==="published");
+    const monstersPublished=monsters.length>0&&monsters.every(entry=>byId.get(String(entry.id).toLowerCase())?.type==="monster"&&byId.get(String(entry.id).toLowerCase())?.status==="published");
+    const farmerPublished=farmer?.type==="farmer"&&farmer.status==="published";
+    return [id,{published:stage?.published===true&&plantsPublished&&monstersPublished&&farmerPublished,plants:plants.length,monsters:monsters.length,farmerId:stage?.farmerId||null}];
+   }));
+   return NextResponse.json({stages,releaseSha:release.sha,releaseBranch:"main"},{headers:{"Cache-Control":"no-store"}});
+  }
   let stageId;
   try{stageId=parseStageId(new URL(req.url).searchParams.get("stage")??"1");}
   catch(error){return NextResponse.json({error:error.message,code:"INVALID_STAGE_ID"},{status:400});}
@@ -86,11 +112,42 @@ export async function GET(req){
 export function createStageReleasePostHandler(){
  return async function POST(req){
   if(!authorized(req))return NextResponse.json({error:"Unauthorized."},{status:401});
-  return NextResponse.json({
-   error:"نشر المرحلة من هذه الصفحة متوقف. احفظ تعديلاتك كمسودة، ثم استخدم مركز الإصدار لنشر آخر تعديلات Studio بعد اجتياز بوابة الإصدار.",
-   code:"RELEASE_CENTER_ONLY",
-   releaseCenter:"/studio/release"
-  },{status:410});
+  if(getStudioStorageDriver()!=="local")return NextResponse.json({error:"يجب تشغيل النشر من مساحة Studio المحلية حتى لا تُتجاوز المسودات المحلية.",code:"STUDIO_LOCAL_WORKSPACE_REQUIRED"},{status:403});
+  const token=process.env.STUDIO_GITHUB_TOKEN;
+  if(!token)return NextResponse.json({error:"STUDIO_GITHUB_TOKEN غير مضبوط.",code:"STUDIO_GITHUB_TOKEN_MISSING"},{status:503});
+  let stageId;
+  try{stageId=parseStageId((await req.json()).stage);}
+  catch(error){return NextResponse.json({error:error.message||"بيانات المرحلة غير صالحة.",code:"INVALID_STAGE_ID"},{status:400});}
+  try{
+   const production=await publishedConfig(token,"main");
+   const configPath=path.join(process.cwd(),"game/data/stageEncounterConfig.json");
+   const registryPath=path.join(process.cwd(),"game/data/studioAssetRegistry.json");
+   return await withLocalStudioStateLock(async()=>{
+    const snapshot=await readLocalJsonSnapshot(configPath,{version:1,stages:{"1":{monsters:[],plants:[],farmerId:null,published:false,monstersConfigured:false,plantsConfigured:false}}});
+    const config=normalizeStageEncounterConfig(snapshot.value);
+    const stage=config.stages[stageId];
+    if(!stage)return NextResponse.json({error:"احفظ إعدادات المرحلة أولاً قبل طلب نشرها.",code:"STAGE_DRAFT_MISSING"},{status:409});
+    let registry;
+    try{registry=JSON.parse(await readFile(registryPath,"utf8"));}
+    catch{return NextResponse.json({error:"تعذر قراءة سجل أصول Studio المحلي.",code:"STUDIO_ASSET_REGISTRY_MISSING"},{status:409});}
+    if(!Array.isArray(registry?.assets))return NextResponse.json({error:"سجل أصول Studio غير صالح.",code:"STUDIO_ASSET_REGISTRY_INVALID"},{status:409});
+    const statusByPath=await auditStudioStoredFiles(registry.assets,{driver:"local",cwd:process.cwd()});
+    const eligibility=evaluateStagePublishPrerequisites({config,stageId,publishedConfig:production.config,assets:registry.assets,statusByPath});
+    if(!eligibility.eligible){
+     const previousBlocked=eligibility.errors.some(error=>error.code==="PREVIOUS_STAGE_NOT_PUBLISHED");
+     return NextResponse.json({error:previousBlocked?"لا يمكن نشر هذه المرحلة قبل نشر المرحلة السابقة للاعبين.":"لا يمكن نشر المرحلة قبل استكمال النباتات والوحوش والمزارع ونشر أصولها والتحقق من ملفاتها.",code:previousBlocked?"PREVIOUS_STAGE_NOT_PUBLISHED":"STAGE_RELEASE_BLOCKED",errors:eligibility.errors},{status:previousBlocked?409:422});
+    }
+    const nextConfig={...config,stages:{...config.stages,[stageId]:{...stage,published:true}}};
+    const savedSha=await writeLocalJsonAtomically(configPath,nextConfig,snapshot.sha,{conflictMessage:"تغيرت إعدادات المرحلة أثناء طلب النشر. أعد تحميل القائمة وحاول مجدداً."});
+    const verified=await readLocalJsonSnapshot(configPath);
+    if(verified.sha!==savedSha)return NextResponse.json({error:"تعذر التحقق من حفظ حالة نشر المرحلة.",code:"STAGE_PUBLISH_SAVE_UNVERIFIED"},{status:409});
+    return NextResponse.json({success:true,stage:stageId,sha:verified.sha,message:"تم تجهيز المرحلة للنشر. ستصل للاعبين فقط بعد نجاح بوابة الإصدار والبناء."},{headers:{"Cache-Control":"no-store"}});
+   });
+  }catch(error){
+   if(error?.code==="STUDIO_WRITE_CONFLICT")return NextResponse.json({error:"تغيرت بيانات المرحلة أثناء طلب النشر. أعد تحميلها وحاول مجدداً.",code:"STUDIO_WRITE_CONFLICT"},{status:409});
+   console.error("[stage-release] Failed to prepare stage publication.",error);
+   return NextResponse.json({error:"تعذر تجهيز المرحلة للنشر.",code:"STAGE_PUBLISH_FAILED"},{status:500});
+  }
  };
 }
 export const POST=createStageReleasePostHandler();
