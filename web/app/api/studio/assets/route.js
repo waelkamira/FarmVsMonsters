@@ -1914,7 +1914,7 @@ async function setAssetCombatSettings(id, requested, expectedRevision) {
   if(!["plant","monster"].includes(asset.type)||asset.status==="archived")return NextResponse.json({error:"لا يمكن تعديل إعدادات هذه الشخصية."},{status:409});
   if(expectedRevision!=null&&Number(expectedRevision)!==Number(asset.revision||1))return NextResponse.json({error:"تغيرت الشخصية منذ فتح المحرر. أعد تحميل الإصدار الأخير.",code:"STUDIO_REVISION_CONFLICT",asset},{status:409});
   const current=asset.combat||{};
-  const behavior=current.mode||"melee";
+  const behavior=String(requested.behavior??current.mode??"melee");
   const projectile=current.projectile||null;
   const normalized=createStudioPlantCombatProfile({...current,...requested,behavior,projectile});
   if(isDeepStrictEqual(current,normalized))return NextResponse.json({success:true,operation:"set-character-combat-settings",asset,message:"لم تتغير إعدادات الشخصية."});
