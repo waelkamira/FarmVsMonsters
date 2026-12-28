@@ -100,7 +100,7 @@ test("stage publish UI requires saved edits and a previous published stage, then
 });
 
 test("embedded roster editor is locked to the accordion stage and reports unsaved changes", () => {
-  assert.match(manager, /initialStage=1,embedded=false,onDirtyChange,onDraftSaved/);
+  assert.match(manager, /initialStage=1,embedded=false,readOnly=false,onDirtyChange,onDraftSaved/);
   assert.match(manager, /useState\(initialStage\)/);
   assert.match(manager, /onDirtyChange\?\.\(true\)/);
   assert.match(manager, /onDirtyChange\?\.\(false\)/);
@@ -121,7 +121,7 @@ test("Playwright verifies the 24-stage editor at desktop and mobile sizes and up
 
 
 test("campaign stage editor and farmer assignment use the shared locale dictionary", () => {
-  const localeProvider = read("../LocaleProvider.jsx");
+  const localeProvider = read("app/LocaleProvider.jsx");
   assert.match(campaign, /useLocale\(\)/);
   assert.match(campaign, /dir=\{locale==="ar"\?"rtl":"ltr"\}/);
   assert.match(localeProvider, /"Stage Management": "إدارة المراحل"/);
