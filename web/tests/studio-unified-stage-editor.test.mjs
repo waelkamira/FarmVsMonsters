@@ -6,6 +6,7 @@ const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
 const manager = read("../app/studio/StageRosterManager.jsx");
 const page = read("../app/studio/stages/page.jsx");
 const styles = read("../app/studio/stage-roster.css");
+const navigation = read("../app/studio/StudioNavigation.jsx");
 
 test("unified stage editor reuses the existing stage roster manager and persistence workflow", () => {
   assert.match(page, /StageRosterManager kind="both"/);
@@ -50,4 +51,10 @@ test("switching editor sections keeps the same loaded draft and never reloads ov
 
 test("unified stage playtest requires an enabled monster group even while the plants tab is active", () => {
   assert.match(manager, /\(isMonster\|\|kind==="both"\)&&!\(stageSettings\.monsters\|\|\[\]\)\.some\(entry=>entry\.enabled!==false\)/);
+});
+
+test("Studio primary navigation points to the unified stage editor", () => {
+  assert.match(navigation, /href: "\/studio\/stages", label: "محرر المراحل"/);
+  assert.match(navigation, /href: "\/studio\/stages\/plants"/);
+  assert.match(navigation, /href: "\/studio\/stages\/monsters"/);
 });
