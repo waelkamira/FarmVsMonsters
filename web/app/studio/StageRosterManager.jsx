@@ -196,7 +196,7 @@ export default function StageRosterManager({kind}){
   </section>
   <section className="stage-roster-picker">
    <div className="stage-roster-section-title"><h2>مكتبة {isMonster?"الوحوش":"النباتات"}</h2><span>{selectable.length} أصل متاح</span></div>
-   {loading?<p className="stage-roster-empty">جارٍ تحميل مكتبة الأصول…</p>:<div className="stage-roster-asset-grid">{selectable.map(asset=>{const alreadyAdded=!isMonster&&hasStagePlant(entries,asset.id);return <button type="button" key={asset.id} disabled={alreadyAdded} className={"stage-roster-asset-card"+(selectedId===asset.id?" is-selected":"")+(alreadyAdded?" is-added":"")} onClick={()=>setSelectedId(asset.id)} aria-pressed={selectedId===asset.id}><AssetImage asset={asset} kind={kind}/><b>{asset.name||asset.id}</b><small>{asset.id}</small><span>{alreadyAdded?"مضافة بالفعل لهذه المرحلة":asset.builtin?"أصل أساسي":asset.status==="published"?"منشور":asset.status==="testing"?"قيد الاختبار":"مسودة محلية"}</span></button>})}</div>}
+   {loading?<p className="stage-roster-empty">جارٍ تحميل مكتبة الأصول…</p>:<div className="stage-roster-asset-grid">{selectable.map(asset=>{const alreadyAdded=!isMonster&&hasStagePlant(entries,asset.id);return <button type="button" key={asset.id} disabled={alreadyAdded} className={"stage-roster-asset-card"+(selectedId===asset.id?" is-selected":"")+(alreadyAdded?" is-added":"")} onClick={()=>setSelectedId(asset.id)} aria-pressed={selectedId===asset.id}><AssetImage asset={asset} kind={currentKind}/><b>{asset.name||asset.id}</b><small>{asset.id}</small><span>{alreadyAdded?"مضافة بالفعل لهذه المرحلة":asset.builtin?"أصل أساسي":asset.status==="published"?"منشور":asset.status==="testing"?"قيد الاختبار":"مسودة محلية"}</span></button>})}</div>}
   </section>
   {isMonster && (
    <details className="stage-roster-defaults">
@@ -213,7 +213,7 @@ export default function StageRosterManager({kind}){
    <div className="stage-roster-list-head"><h2>{isMonster?"مجموعات وحوش الموجة "+wave:"نباتات المرحلة "+stage}</h2><span>{isMonster?waveEntries.length+" مجموعة · "+waveMonsterCount+" وحش مفعّل":entries.length+" نوع · "+entries.reduce((sum,x)=>sum+x.count,0)+" إجمالي"}</span></div>
    {isMonster&&<div className="stage-roster-wave-tabs" role="group" aria-label="اختيار الموجة">{Array.from({length:maxWaveForStage(stage)},(_,i)=>i+1).map(number=><button type="button" key={number} className={wave===number?"is-active":""} onClick={()=>setWave(number)}>الموجة {number}<small>{entries.filter(entry=>Number(entry.wave||1)===number).length} مجموعة</small></button>)}</div>}
    {displayedEntries.length===0?<p className="stage-roster-empty">لا توجد {isMonster?"مجموعات في هذه الموجة":"نباتات"} بعد. اختر أصلاً من المكتبة وأضفه.</p>:displayedEntries.map(({entry,index})=>{const asset=assetById.get(entry.id);return <article className={!entry.enabled?"is-hidden":""} key={entry.key||entry.id+"-"+index}>
-    <div className="stage-roster-asset"><AssetImage asset={asset} kind={kind}/><div><b>{asset?.name||entry.id}</b><small>{isMonster?"مجموعة مستقلة · ":""}{entry.id} · {entry.enabled===false?"معطّل":entry.visible===false?"مخفي عن اللاعب":entry.unlocked===false?"ظاهر لكنه مقفول":"مفعّل"}</small></div></div>
+    <div className="stage-roster-asset"><AssetImage asset={asset} kind={currentKind}/><div><b>{asset?.name||entry.id}</b><small>{isMonster?"مجموعة مستقلة · ":""}{entry.id} · {entry.enabled===false?"معطّل":entry.visible===false?"مخفي عن اللاعب":entry.unlocked===false?"ظاهر لكنه مقفول":"مفعّل"}</small></div></div>
     <label>
      عدد الوحوش
      <input
