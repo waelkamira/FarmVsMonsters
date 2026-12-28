@@ -730,11 +730,12 @@ test("campaign publication status is derived from the production branch and chec
  const route=read("app/api/studio/stage-release/route.js");
  assert.match(route,/searchParams\.get\("all"\)==="1"/);
  assert.match(route,/publishedConfig\(token,"main"\)/);
- assert.match(route,/Array\.from\(\{length:24\}/);
+ assert.match(route,/for\(let number=1;number<=24;number\+\+\)/);
  assert.match(route,/plantsPublished/);
  assert.match(route,/monstersPublished/);
  assert.match(route,/farmerPublished/);
- assert.match(route,/published:stage\?\.published===true&&plantsPublished&&monstersPublished&&farmerPublished/);
+ assert.match(route,/const published=previousPublished&&stage\?\.published===true&&plantsPublished&&monstersPublished&&farmerPublished/);
+ assert.match(route,/previousPublished=published/);
 });
 
 test("per-stage publish endpoint enforces the 24-stage limit, farmer roster, readiness, and previous-stage gate",()=>{
