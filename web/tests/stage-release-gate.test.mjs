@@ -58,6 +58,9 @@ function assets(overrides = {}) {
       type: "farmer",
       status: "published",
       path: "/assets/farmers/farmhand.png",
+      rows: 1,
+      columns: 1,
+      spriteSheet: true,
       atlasFormat: "sprite-sheet-json",
       atlasFrameConfig: { frameWidth: 64, frameHeight: 64 }
     },
