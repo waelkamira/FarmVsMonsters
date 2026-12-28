@@ -52,6 +52,8 @@ try {
     const page = await browser.newPage({ viewport, deviceScaleFactor: 1 });
     const pageErrors = [];
     page.on("pageerror", error => pageErrors.push(error.message));
+    page.on("console", message => { if(message.type()==="error") pageErrors.push(message.text()); });
+    page.on("requestfailed", request => pageErrors.push("request failed: "+request.url()+" "+(request.failure()?.errorText||"")));
     await page.route("**/api/studio/stage-encounters*", route => route.fulfill({
       status: 200, contentType: "application/json", body: JSON.stringify(stageConfig)
     }));
@@ -66,7 +68,17 @@ try {
     }));
 
     await page.goto("http://127.0.0.1:3000/studio/stages", { waitUntil: "networkidle" });
-    await page.locator(".sc-stage").first().waitFor({ state: "visible" });
+    try {
+      await page.locator(".sc-stage").first().waitFor({ state: "visible", timeout: 10000 });
+    } catch (error) {
+      console.error("Stage campaign page diagnostic", {
+        url: page.url(),
+        title: await page.title(),
+        body: (await page.locator("body").innerText()).slice(0, 4000),
+        pageErrors
+      });
+      throw error;
+    }
     assert.equal(await page.locator(".sc-stage").count(), 24, "exactly 24 stage rows must render");
     assert.equal(await page.locator(".sc-stage-panel").count(), 0, "all stages must start collapsed");
     assert.match(await page.locator(".sc-stage").nth(23).locator(".sc-difficulty").innerText(), /24\s*\/\s*24/, "difficulty must reach 24/24 at stage 24");
