@@ -59,3 +59,15 @@ test("production release workflow merges the exact Studio source onto current pr
  assert.match(workflow,/Promotion of validated commit \$RELEASE_SHA returned an error/);
  assert.match(workflow,/Production was promoted to \$RELEASE_SHA, but GitHub could not create the release record/);
 });
+
+
+test("production release gate validates published campaign stages sequentially with a required farmer",()=>{
+ const workflow=read("../.github/workflows/studio-release.yml");
+ const validator=read("scripts/validate-stage-publications.mjs");
+ assert.match(workflow,/name: Validate published campaign stages/);
+ assert.match(workflow,/node scripts\/validate-stage-publications\.mjs/);
+ assert.match(validator,/evaluateStagePublishPrerequisites/);
+ assert.match(validator,/STAGE/);
+ assert.match(validator,/registry\.assets/);
+ assert.match(validator,/stageId < 1 \|\| stageId > 24/);
+});
