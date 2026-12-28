@@ -165,23 +165,25 @@ export default function StageCampaignManager(){
     const key=String(stageId),stage=config.stages[key]||EMPTY_STAGE;
     const plants=stage.plants||[],monsters=stage.monsters||[];
     const farmer=stage.farmerId?assetById.get(stage.farmerId):null;
-    const published=stageStatus(stageId,stage)==="published";
     const status=stageStatus(stageId,stage);
+    const published=status==="published";
+    const productionStage=publishedStages[String(stageId)]?.stage;
+    const hasUnreleasedChanges=published&&JSON.stringify(stage)!==JSON.stringify(productionStage);
     const previousPublished=stageId===1||(publishedStages[String(stageId-1)]?.published===true&&config.stages[String(stageId-1)]?.published===true);
-    const canPublish=stageHasRequiredRoster(stage)&&previousPublished&&!isDirty(stageId)&&!statusUnavailable&&!releaseInProgress&&status!=="pending"&&(status!=="published"||stage.published===false);
+    const canPublish=stageHasRequiredRoster(stage)&&previousPublished&&!isDirty(stageId)&&!statusUnavailable&&!releaseInProgress&&status!=="pending"&&(status!=="published"||hasUnreleasedChanges);
     const isOpen=openStage===stageId;
     return <article className={"sc-stage"+(isOpen?" is-open":"")+(published?" is-published":"")} key={stageId}>
      <div className="sc-stage-row">
       <button type="button" className="sc-stage-toggle" aria-expanded={isOpen} aria-controls={"stage-panel-"+stageId} onClick={()=>toggleStage(stageId)}>
        <span className="sc-stage-number">{stageId}</span>
-       <span className="sc-stage-main"><b>{t("Stage")} {stageId}</b><small>{status==="published"&&stage.published===false?t("Published · local changes exist"):status==="published"?t("Published for players"):status==="pending"?t("Checking publication"):status==="waiting"?t("Waiting for release to complete"):t("Draft not published")}</small></span>
+       <span className="sc-stage-main"><b>{t("Stage")} {stageId}</b><small>{status==="published"&&hasUnreleasedChanges?t("Published · local changes exist"):status==="published"?t("Published for players"):status==="pending"?t("Checking publication"):status==="waiting"?t("Waiting for release to complete"):t("Draft not published")}</small></span>
        <span className="sc-difficulty"><span>{t("Difficulty")} {stageId} / 24</span><i><em style={{width:(stageId/STAGE_COUNT*100)+"%"}}/></i></span>
        <span className="sc-stage-counts"><span>🌱 {activePlants(stage).length}</span><span>👾 {activeMonsters(stage).length}</span><span>🧑‍🌾 {farmer?"1":"0"}</span></span>
        <span className={"sc-published-mark"+(published?" is-published":"")} aria-label={published?t("Published for players"):t("Not published")}>{published?"✓":"•"}</span>
        <span className="sc-chevron" aria-hidden="true">⌄</span>
       </button>
       <button type="button" className="sc-publish-button" disabled={!canPublish||busyStage!==null} title={releaseInProgress?t("A Studio release is currently running. Wait for it to finish, then refresh the list."):isDirty(stageId)?t("Save the stage draft first"):!previousPublished?t("Publish the previous stage first"):!stageHasRequiredRoster(stage)?t("Assign published plants, monsters, and a farmer before publishing"):published?t("Published"):t("Publish stage")} onClick={()=>publishStage(stageId)}>
-       {busyStage===stageId?t("Publishing…"):status==="pending"?t("Checking…"):published&&stage.published!==false?t("Published"):published?t("Republish stage"):t("Publish stage")}
+       {busyStage===stageId?t("Publishing…"):status==="pending"?t("Checking…"):published&&!hasUnreleasedChanges?t("Published"):published?t("Republish stage"):t("Publish stage")}
       </button>
      </div>
      {isOpen&&<div className="sc-stage-panel" id={"stage-panel-"+stageId}>
