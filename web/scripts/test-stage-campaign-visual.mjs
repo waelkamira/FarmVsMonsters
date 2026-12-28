@@ -49,7 +49,13 @@ const publishedStages = Object.fromEntries(Array.from({ length: 24 }, (_, index)
 const browser = await chromium.launch({ headless: true, args: ["--no-sandbox"] });
 try {
   for (const viewport of [{ width: 1440, height: 1000 }, { width: 390, height: 844 }]) {
-    const page = await browser.newPage({ viewport, deviceScaleFactor: 1 });
+    const page = await browser.newPage({
+      viewport,
+      deviceScaleFactor: 1,
+      // Production-mode Studio routes are private and trust only the proxy IP.
+      // The visual test runs on the same local host allowlisted by the workflow.
+      extraHTTPHeaders: { "x-real-ip": "127.0.0.1" }
+    });
     const pageErrors = [];
     page.on("pageerror", error => pageErrors.push(error.message));
     page.on("console", message => { if(message.type()==="error") pageErrors.push(message.text()); });
