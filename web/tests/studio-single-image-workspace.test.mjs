@@ -174,3 +174,13 @@ test("the saved character editor exposes both plant and monster libraries and re
  assert.match(mainStudio,/asset\?\.type==="plant"&&asset\.atlasFormat/);
  assert.match(mainStudio,/href="\/studio\/single-image">تحرير النباتات والوحوش/);
 });
+
+
+test("saved monster editor loads the exact Atlas Import motion-range card styling",()=>{
+ const pageStyles=read("../app/studio/atlas-import/atlas-import-legacy.css");
+ assert.match(page,/import "\.\.\/atlas-import\/atlas-import-legacy\.css"/);
+ assert.match(pageStyles,/\.fx-atlas-preview--import \.fx-atlas-import-all-ranges-grid/);
+ assert.match(pageStyles,/\.fx-atlas-preview--import \.fx-atlas-import-range-row/);
+ assert.match(pageStyles,/grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
+ assert.match(pageStyles,/\.fx-atlas-preview--import \.fx-atlas-import-range-apply/);
+});
