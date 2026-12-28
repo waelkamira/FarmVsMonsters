@@ -30,7 +30,7 @@ async function studioRequest(body) {
   return result;
 }
 
-function AtlasImportedMonsterEditor({ asset, assets, onSaved, readOnly }) {
+function AtlasImportedCharacterEditor({ asset, assets, onSaved, readOnly }) {
   const [workspaceOverrides, setWorkspaceOverrides] = useState(null);
   const activeWorkspaceOverrides = workspaceOverrides?.assetId === asset.id ? workspaceOverrides : null;
   const savedCombatSettings = getAtlasWorkspaceCombatSettings(asset);
@@ -58,7 +58,7 @@ function AtlasImportedMonsterEditor({ asset, assets, onSaved, readOnly }) {
     if (readOnly || busyAction) return;
     setBusyAction("workspace"); setMessage("");
     const name = String(displayName || "").trim();
-    if (!name || name.length > 80) { setMessage("اسم الوحش مطلوب ويجب ألا يتجاوز 80 حرفاً."); setBusyAction(""); return; }
+    if (!name || name.length > 80) { setMessage("اسم الشخصية مطلوب ويجب ألا يتجاوز 80 حرفاً."); setBusyAction(""); return; }
     try {
       let latest = asset;
       async function patch(operation) {
@@ -73,10 +73,17 @@ function AtlasImportedMonsterEditor({ asset, assets, onSaved, readOnly }) {
           combat: projectileDraft.projectileCombat
         });
       }
-      await patch({
-        operation: "set-monster-workspace-settings",
-        settings: { name, scale: scalePercent / 100, combatSettings: mergeAtlasWorkspaceCombatSettings(combatSettings, latest.combat || {}) }
-      });
+      const mergedCombatSettings = mergeAtlasWorkspaceCombatSettings(combatSettings, latest.combat || {});
+      if (asset.type === "monster") {
+        await patch({
+          operation: "set-monster-workspace-settings",
+          settings: { name, scale: scalePercent / 100, combatSettings: mergedCombatSettings }
+        });
+      } else {
+        await patch({ operation: "set-character-combat-settings", settings: mergedCombatSettings });
+        await patch({ operation: "set-character-scale", scale: scalePercent / 100 });
+        if (name !== (latest.name || asset.id)) await patch({ operation: "set-asset-name", name });
+      }
       if (draftAtlas.atlasAnimations || Object.hasOwn(draftAtlas, "atlasCombat")) {
         await patch({
           operation: "set-atlas-data",
@@ -104,7 +111,7 @@ function AtlasImportedMonsterEditor({ asset, assets, onSaved, readOnly }) {
       setDraftAtlas({});
       setUnifiedCombatProfile(null);
       setProjectileDraft(null);
-      setMessage("تم حفظ جميع إعدادات الوحش بنجاح.");
+      setMessage(asset.type === "plant" ? "تم حفظ جميع إعدادات النبتة بنجاح." : "تم حفظ جميع إعدادات الوحش بنجاح.");
     } catch (error) {
       setMessage(error.message || "توقف الحفظ أثناء تنفيذ الخطوات؛ قد تكون بعض الإعدادات حُفظت بالفعل. بقيت المسودة كما هي لإكمال الحفظ.");
     } finally { setBusyAction(""); }
@@ -134,7 +141,7 @@ function AtlasImportedMonsterEditor({ asset, assets, onSaved, readOnly }) {
 
   const audioManagement = <AtlasAudioFileManagement
     key={asset.id + ":audio-files"}
-    assetType="monster"
+    assetType={asset.type}
     audioFiles={audioFiles}
     disabled={readOnly}
     busy={Boolean(busyAction)}
@@ -144,21 +151,23 @@ function AtlasImportedMonsterEditor({ asset, assets, onSaved, readOnly }) {
   function changeAudioFiles(update) {
     const next = typeof update === "function" ? update(audioFiles) : update;
     setAudioFiles(Array.isArray(next) ? next : []);
-    setMessage("تم تحديث مواضع الأصوات في المسودة. ستُحفظ مع بقية إعدادات الوحش.");
+    setMessage("تم تحديث مواضع الأصوات في المسودة. ستُحفظ مع بقية إعدادات الشخصية.");
   }
 
+  const isPlant = asset.type === "plant";
+  const characterLabel = isPlant ? "النبتة" : "الوحش";
   const identityFields = <section className="fx-atlas-identity-fields" aria-label="هوية الشخصية">
     <label>نوع الشخصية
-      <select value="monster" disabled aria-label="نوع الشخصية"><option value="monster">وحش</option></select>
+      <select value={asset.type} disabled aria-label="نوع الشخصية"><option value="plant">نبتة</option><option value="monster">وحش</option></select>
     </label>
-    <label>اسم الشخصية
+    <label>اسم {characterLabel}
       <input type="text" dir="auto" lang="ar" inputMode="text" autoComplete="off" spellCheck={false} maxLength={80} value={displayName} disabled={readOnly || Boolean(busyAction)} onChange={event => setDisplayName(event.target.value)} />
     </label>
     <small className="fx-help">يُحفظ الاسم مع بقية إعدادات الوحش من الزر الموحد أسفل الصفحة.</small>
   </section>;
 
   const characterCombatSettings = {
-    type: "monster",
+    type: asset.type,
     value: combatSettings,
     onChange: setCombatSettings,
     projectileEditorManaged: true,
@@ -170,9 +179,9 @@ function AtlasImportedMonsterEditor({ asset, assets, onSaved, readOnly }) {
   const belowFrameLibrary = <details id="atlas-projectile-link" className="fx-atlas-dashboard-accordion fx-atlas-dashboard-card" open>
     <summary><span><small>إعدادات الهجوم</small><strong>ربط قذيفة بالشخصية</strong></span></summary>
     <section className="fx-panel fx-atlas-character-loadout fx-atlas-dashboard-card fx-atlas-dashboard-projectile" aria-label="ربط قذيفة بالشخصية">
-      <p className="fx-help">القذائف مكتبة مشتركة؛ ربطها بالوحش لا ينشئ نسخة إضافية منها. إعدادات الهجوم والمدى والتوقيت تُحرر في المحرك الموحد أدناه.</p>
+      <p className="fx-help">{isPlant ? "القذائف هنا من مكتبة قذائف النباتات، وتُحفظ إعدادات مسارها ومكان خروجها مع النبتة." : "القذائف مكتبة مشتركة؛ ربطها بالوحش لا ينشئ نسخة إضافية منها. إعدادات الهجوم والمدى والتوقيت تُحرر في المحرك الموحد أدناه."}</p>
       <FxProjectileLibrary key={asset.id + ":" + (asset.revision || 1) + ":projectiles"} asset={asset} draftMode onDraftChange={setProjectileDraft} disabled={readOnly || Boolean(busyAction)} />
-      <UnifiedMonsterCombatEditor key={asset.id + ":" + (asset.revision || 1) + ":combat"} asset={asset} assets={assets} draftMode onDraftChange={setUnifiedCombatProfile} disabled={readOnly || Boolean(busyAction)} />
+      {asset.type === "monster" && <UnifiedMonsterCombatEditor key={asset.id + ":" + (asset.revision || 1) + ":combat"} asset={asset} assets={assets} draftMode onDraftChange={setUnifiedCombatProfile} disabled={readOnly || Boolean(busyAction)} />}
     </section>
   </details>;
 
@@ -199,7 +208,7 @@ function AtlasImportedMonsterEditor({ asset, assets, onSaved, readOnly }) {
       belowFrameLibrary={belowFrameLibrary}
       />
     </details>
-    <div className="fx-atlas-save-row fx-atlas-character-save-all"><span>زر واحد يحفظ الاسم والحجم والحركات والقتال والمدى والأصوات والقذائف.</span><button type="button" className="fx-atlas-import-save" disabled={readOnly || Boolean(busyAction) || !displayName.trim()} onClick={saveAllCharacterSettings}>{busyAction === "workspace" ? "جارٍ حفظ جميع الإعدادات…" : "✓ حفظ جميع إعدادات الوحش"}</button></div>
+    <div className="fx-atlas-save-row fx-atlas-character-save-all"><span>زر واحد يحفظ الاسم والحجم والحركات والقتال والمدى والأصوات والقذائف.</span><button type="button" className="fx-atlas-import-save" disabled={readOnly || Boolean(busyAction) || !displayName.trim()} onClick={saveAllCharacterSettings}>{busyAction === "workspace" ? "جارٍ حفظ جميع الإعدادات…" : isPlant ? "✓ حفظ جميع إعدادات النبتة" : "✓ حفظ جميع إعدادات الوحش"}</button></div>
     {message && <p className="fx-global-message" role="status" aria-live="polite">{message}</p>}
   </div>;
 }
@@ -212,6 +221,7 @@ export default function SingleImageStudioPage() {
   const [loginBusy, setLoginBusy] = useState(false);
   const [assets, setAssets] = useState([]);
   const [selectedId, setSelectedId] = useState("");
+  const [activeType, setActiveType] = useState("monster");
   const [search, setSearch] = useState("");
   const [message, setMessage] = useState("");
 
@@ -221,12 +231,14 @@ export default function SingleImageStudioPage() {
     if (!response.ok) throw new Error(data.error || "تعذر تحميل مكتبة Studio.");
     const allAssets = data.assets || [];
     setAssets(allAssets);
-    setSelectedId(current => {
-      const next = preferredId || current;
-      if (next && allAssets.some(asset => asset.id === next && asset.type === "monster" && asset.status !== "archived")) return next;
-      return current && allAssets.some(asset => asset.id === current && asset.type === "monster" && asset.status !== "archived")
-        ? current : (allAssets.find(asset => asset.type === "monster" && asset.status !== "archived")?.id || "");
-    });
+    const preferred = allAssets.find(asset => asset.id === preferredId && ["plant", "monster"].includes(asset.type) && asset.status !== "archived");
+    const firstAvailable = preferred || allAssets.find(asset => asset.type === "monster" && asset.status !== "archived") || allAssets.find(asset => asset.type === "plant" && asset.status !== "archived");
+    if (firstAvailable) {
+      setActiveType(firstAvailable.type);
+      setSelectedId(firstAvailable.id);
+    } else {
+      setSelectedId("");
+    }
     return allAssets;
   }, []);
 
@@ -249,10 +261,17 @@ export default function SingleImageStudioPage() {
     return () => { active = false; };
   }, [refresh]);
 
-  const monsters = useMemo(() => sortStudioAssetsByLibraryOrder(assets.filter(asset => asset.type === "monster" && asset.status !== "archived")), [assets]);
-  const filtered = useMemo(() => monsters.filter(asset => ((asset.name || "") + " " + asset.id).toLowerCase().includes(search.toLowerCase())), [monsters, search]);
-  const selected = monsters.find(asset => asset.id === selectedId) || null;
-  const isAtlasMonster = Boolean(selected?.atlasFormat && Array.isArray(selected.atlasFrames) && selected.atlasAnimations);
+  const characters = useMemo(() => sortStudioAssetsByLibraryOrder(assets.filter(asset => asset.type === activeType && asset.status !== "archived")), [assets, activeType]);
+  const filtered = useMemo(() => characters.filter(asset => ((asset.name || "") + " " + asset.id).toLowerCase().includes(search.toLowerCase())), [characters, search]);
+  const selected = characters.find(asset => asset.id === selectedId) || null;
+  const isAtlasCharacter = Boolean(selected?.atlasFormat && Array.isArray(selected.atlasFrames) && selected.atlasAnimations);
+  const activeTypeLabel = activeType === "plant" ? "النباتات" : "الوحوش";
+  function selectCharacterType(nextType) {
+    setActiveType(nextType);
+    const first = sortStudioAssetsByLibraryOrder(assets.filter(asset => asset.type === nextType && asset.status !== "archived"))[0];
+    setSelectedId(first?.id || "");
+    setSearch("");
+  }
 
   async function login(event) {
     event.preventDefault(); setLoginBusy(true); setMessage("");
@@ -269,34 +288,38 @@ export default function SingleImageStudioPage() {
   if (checking) return <main className="fx-standalone fx-atlas-import-page" dir="rtl"><p>جارٍ التحقق من جلسة Studio…</p></main>;
 
   if (!authenticated) return <main className="fx-standalone fx-atlas-import-page" dir="rtl">
-    <header className="fx-standalone-head"><div><small>FARM VS MONSTERS · STUDIO / MONSTER EDITOR</small><h1>تحرير الوحوش</h1><p>محرر Atlas الموحد — نفس بنية الاستيراد، مع تحميل بيانات الوحش المحفوظة.</p></div></header>
+    <header className="fx-standalone-head"><div><small>FARM VS MONSTERS · STUDIO / CHARACTER EDITOR</small><h1>تحرير النباتات والوحوش</h1><p>محرر Atlas موحد؛ اختر نوع الشخصية ثم حرّر إعداداتها دون إنشاء محرر منفصل.</p></div></header>
     <form className="fx-login" onSubmit={login}><h2>تسجيل الدخول</h2><label>رمز Studio<input type="password" autoComplete="current-password" value={token} onChange={event => setToken(event.target.value)} required /></label><button type="submit" disabled={loginBusy}>{loginBusy ? "جارٍ الدخول…" : "دخول إلى Studio"}</button>{message && <p role="alert">{message}</p>}</form>
   </main>;
 
   return <main className="fx-standalone fx-atlas-import-page fx-atlas-monster-page" dir="rtl">
     <header className="fx-standalone-head">
-      <div><small>FARM VS MONSTERS · STUDIO / UNIFIED ATLAS EDITOR</small><h1>تحرير الوحوش</h1><p>مسار تحرير واحد: الهوية، الإطارات والحركات، الحجم، إعدادات القتال، الأصوات، القذائف وسلوك المعركة.</p></div>
+      <div><small>FARM VS MONSTERS · STUDIO / UNIFIED ATLAS EDITOR</small><h1>تحرير النباتات والوحوش</h1><p>مسار تحرير واحد: الهوية، الإطارات والحركات، الحجم، إعدادات القتال، الأصوات والقذائف. تتغير أقسام القتال بحسب نوع الأصل.</p></div>
       <nav><Link href="/studio">الاستديو الرئيسي ↗</Link><Link href="/studio/atlas-import">استيراد شخصية جديدة عبر Atlas ↗</Link></nav>
     </header>
     <div className="fx-atlas-monster-layout">
       <aside className="fx-atlas-monster-library">
-        <div className="fx-panel-heading"><div><small>STUDIO LIBRARY</small><h2>مكتبة الوحوش</h2></div><b>{monsters.length}</b></div>
-        <input type="search" value={search} onChange={event => setSearch(event.target.value)} placeholder="ابحث عن وحش…" aria-label="البحث في مكتبة الوحوش" />
+        <div className="fx-panel-heading"><div><small>STUDIO LIBRARY</small><h2>مكتبة {activeTypeLabel}</h2></div><b>{characters.length}</b></div>
+        <div className="fx-atlas-character-type-switch" style={{display:"flex",gap:8,marginBottom:12}}>
+          <button type="button" aria-pressed={activeType === "plant"} onClick={() => selectCharacterType("plant")}>🌱 النباتات</button>
+          <button type="button" aria-pressed={activeType === "monster"} onClick={() => selectCharacterType("monster")}>👾 الوحوش</button>
+        </div>
+        <input type="search" value={search} onChange={event => setSearch(event.target.value)} placeholder={activeType === "plant" ? "ابحث عن نبتة…" : "ابحث عن وحش…"} aria-label={activeType === "plant" ? "البحث في مكتبة النباتات" : "البحث في مكتبة الوحوش"} />
         <div className="fx-atlas-monster-list">
           {filtered.map(asset => <button type="button" key={asset.id} className={selectedId === asset.id ? "is-selected" : ""} onClick={() => setSelectedId(asset.id)}>
             <StudioAssetThumbnail asset={asset} src={asset.previewUrl || asset.path} fallbackSrc={asset.previewUrl && asset.previewUrl !== asset.path ? asset.path : ""} alt="" decorative className="single-library-thumb" />
             <span><b>{asset.name || asset.id}</b><small>{asset.id}</small></span>
             <em>{asset.status === "published" ? "منشور" : asset.status === "testing" ? "اختبار" : "مسودة"}</em>
           </button>)}
-          {!filtered.length && <p className="fx-help">لا توجد وحوش مطابقة للبحث.</p>}
+          {!filtered.length && <p className="fx-help">لا توجد {activeType === "plant" ? "نباتات" : "وحوش"} مطابقة للبحث.</p>}
         </div>
       </aside>
       <section className="fx-atlas-monster-workspace">
         {selected
-          ? isAtlasMonster
-            ? <AtlasImportedMonsterEditor key={selected.id} asset={selected} assets={assets} onSaved={refresh} readOnly={storage === "github"} />
-            : <section className="fx-panel"><h2>هذا الوحش لا يحتوي بيانات Atlas</h2><p className="fx-help">لا توجد واجهة تحرير ثانية. استورد نسخة Atlas جديدة من المسار الموحد، ثم افتحها هنا لتحرير جميع خصائصها.</p><Link href="/studio/atlas-import">الانتقال إلى استيراد Atlas ↗</Link></section>
-          : <section className="fx-panel"><h2>لا توجد وحوش في المكتبة</h2><p className="fx-help">ابدأ باستيراد وحش عبر Atlas؛ سيظهر تلقائياً هنا بعد حفظه.</p><Link href="/studio/atlas-import">استيراد وحش عبر Atlas ↗</Link></section>}
+          ? isAtlasCharacter
+            ? <AtlasImportedCharacterEditor key={selected.id} asset={selected} assets={assets} onSaved={refresh} readOnly={storage === "github"} />
+            : <section className="fx-panel"><h2>هذه الشخصية لا تحتوي بيانات Atlas</h2><p className="fx-help">هذا الأصل قديم ولا يحتوي بنية Atlas المطلوبة للمحرر الموحد. افتحه من الاستديو الرئيسي لتحرير حقوله القديمة، أو استورد نسخة Atlas عند الرغبة بالتحويل.</p><Link href={"/studio?edit=" + encodeURIComponent(selected.id)}>فتح المحرر القديم لهذا الأصل ↗</Link></section>
+          : <section className="fx-panel"><h2>لا توجد {activeType === "plant" ? "نباتات" : "وحوش"} في المكتبة</h2><p className="fx-help">استورد {activeType === "plant" ? "نبتة" : "وحش"} عبر Atlas؛ سيظهر هنا بعد حفظه.</p><Link href="/studio/atlas-import">استيراد عبر Atlas ↗</Link></section>}
         {message && <p className="fx-global-message" role="status">{message}</p>}
       </section>
     </div>
