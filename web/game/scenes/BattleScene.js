@@ -2189,6 +2189,8 @@ export default class BattleScene extends Scene {
       icon = this.add.graphics();
       if (drawIcon) drawIcon(icon);
     }
+    const baseIconScaleX = Number(icon.scaleX) || 1;
+    const baseIconScaleY = Number(icon.scaleY) || 1;
     const cost = this.add.text(0, 52.5, locked ? "—" : String(costLabel), {
       fontFamily: "Arial", fontSize: "13px", color: "#ffffff", fontStyle: "bold",
       resolution: 2, align: "center"
@@ -2196,8 +2198,6 @@ export default class BattleScene extends Scene {
     const cooldownLabel = this.add.text(0, 0, "", {
       fontFamily: "Arial", fontSize: "22px", color: "#ffffff", fontStyle: "bold", resolution: 2
     }).setOrigin(0.5).setVisible(false);
-    const selectionFrame = this.add.rectangle(0, 0, 88, 112, 0x78ed63, 0.13)
-      .setStrokeStyle(3, 0x9cff69, 1).setVisible(false);
     const selectionBadge = this.add.circle(35, -45, 12, 0x239b42, 1)
       .setStrokeStyle(2, 0xeaffd7, 1).setVisible(false);
     const selectionCheck = this.add.text(35, -45, "✓", {
@@ -2205,14 +2205,23 @@ export default class BattleScene extends Scene {
       stroke: "#145b2b", strokeThickness: 2, resolution: 2
     }).setOrigin(0.5).setVisible(false);
     card.setData("cooldownLabel", cooldownLabel);
-    card.setData("selectionFrame", selectionFrame);
     card.setData("selectionBadge", selectionBadge);
     card.setData("selectionCheck", selectionCheck);
     const panel = this.add.zone(0, 0, 88, 112).setInteractive({ useHandCursor: true });
     panel.setData("cooldownLabel", cooldownLabel);
-    card.add([selectionFrame, panel, icon, cost, cooldownLabel, selectionBadge, selectionCheck]);
+    card.add([panel, icon, cost, cooldownLabel, selectionBadge, selectionCheck]);
     card.setData("plantArtwork", icon).setData("plantCost", cost);
-    
+
+    // Hover feedback is transient; selecting a seed packet never paints a green frame.
+    panel.on("pointerover", () => {
+      icon.setScale(baseIconScaleX * 1.08, baseIconScaleY * 1.08);
+      cost.setColor("#d9ffbd");
+    });
+    panel.on("pointerout", () => {
+      icon.setScale(baseIconScaleX, baseIconScaleY);
+      cost.setColor("#ffffff");
+    });
+
     panel.on("pointerdown", () => {
       if (this.gameOver) return;
       if (locked) { this.setMessage(title + " is coming soon. Its combat ability is not ready yet."); return; }
@@ -2227,7 +2236,6 @@ export default class BattleScene extends Scene {
   refreshPlantCardSelection() {
     Object.entries(this.plantCardsByType || {}).forEach(([plantType, plantCard]) => {
       const selected = plantType === this.selectedPlant;
-      plantCard.getData("selectionFrame")?.setVisible(selected);
       plantCard.getData("selectionBadge")?.setVisible(selected);
       plantCard.getData("selectionCheck")?.setVisible(selected);
       plantCard.setAlpha(1);
