@@ -170,7 +170,7 @@ export default function StageCampaignManager(){
        <span className="sc-stage-number">{stageId}</span>
        <span className="sc-stage-main"><b>{t("Stage")} {stageId}</b><small>{status==="published"&&stage.published===false?t("Published · local changes exist"):status==="published"?t("Published for players"):status==="pending"?t("Checking publication"):status==="waiting"?t("Waiting for release to complete"):t("Draft not published")}</small></span>
        <span className="sc-difficulty"><span>{t("Difficulty")} {stageId} / 24</span><i><em style={{width:(stageId/STAGE_COUNT*100)+"%"}}/></i></span>
-       <span className="sc-stage-counts"><span>🌱 {plants.length}</span><span>👾 {monsters.length}</span><span>🧑‍🌾 {farmer?"1":"0"}</span></span>
+       <span className="sc-stage-counts"><span>🌱 {activePlants(stage).length}</span><span>👾 {activeMonsters(stage).length}</span><span>🧑‍🌾 {farmer?"1":"0"}</span></span>
        <span className={"sc-published-mark"+(published?" is-published":"")} aria-label={published?t("Published for players"):t("Not published")}>{published?"✓":"•"}</span>
        <span className="sc-chevron" aria-hidden="true">⌄</span>
       </button>
