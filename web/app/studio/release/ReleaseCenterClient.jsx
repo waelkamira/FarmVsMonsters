@@ -55,7 +55,7 @@ export default function ReleaseCenterClient(){
   autoPublishStarted.current=true;
   try{window.sessionStorage.removeItem("fvm:stage-publish-request");}catch{}
   window.history.replaceState(window.history.state,"","/studio/release");
-  void start("publish","",{skipConfirm:true,stageId});
+  void Promise.resolve().then(()=>start("publish","",{skipConfirm:true,stageId}));
  },[data,loading,busy,start]);
  const grouped=categoryOrder.map(category=>({category,items:(data?.changes||[]).filter(item=>item.category===category)})).filter(group=>group.items.length);
  const latestRun=data?.runs?.[0];
