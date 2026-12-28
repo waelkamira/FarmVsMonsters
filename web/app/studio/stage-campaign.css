@@ -76,3 +76,31 @@
 .stage-campaign[dir="ltr"] .sc-roster-summary h3{text-align:left}
 .stage-campaign[dir="ltr"] .sc-editor-heading{text-align:left}
 .stage-roster-embedded--readonly{pointer-events:none!important;opacity:.68}
+
+/* Keep embedded roster surfaces on the same Studio palette even when the child stylesheet loads later. */
+.stage-campaign .stage-roster-embedded.stage-roster-shell{background:transparent!important;color:#f5e8c9!important}
+.stage-campaign .stage-roster-embedded .stage-roster-kind-tabs{border-color:#55442b!important;background:linear-gradient(145deg,#2b2418,#1d1b13)!important}
+.stage-campaign .stage-roster-embedded .stage-roster-kind-tabs button{background:#17170f!important;color:#f5e8c9!important;border-color:#51432d!important}
+.stage-campaign .stage-roster-embedded .stage-roster-kind-tabs button.is-active{background:linear-gradient(135deg,#e8bd65,#a97835)!important;color:#25190b!important;border-color:#f4d58c!important}
+.stage-campaign .stage-roster-embedded .stage-roster-toolbar,
+.stage-campaign .stage-roster-embedded .stage-roster-picker,
+.stage-campaign .stage-roster-embedded .stage-roster-list,
+.stage-campaign .stage-roster-embedded .stage-roster-defaults,
+.stage-campaign .stage-roster-embedded .stage-roster-strength{max-width:none!important;margin:0 0 10px!important;padding:12px!important;border:1px solid #55442b!important;background:linear-gradient(145deg,#2b2418,#1d1b13)!important;border-radius:11px!important;color:#f5e8c9!important}
+.stage-campaign .stage-roster-embedded .stage-roster-toolbar label,
+.stage-campaign .stage-roster-embedded .stage-roster-strength label,
+.stage-campaign .stage-roster-embedded .stage-roster-list article label,
+.stage-campaign .stage-roster-embedded .stage-roster-section-title h2,
+.stage-campaign .stage-roster-embedded .stage-roster-list-head h2{color:#f5e8c9!important}
+.stage-campaign .stage-roster-embedded input,
+.stage-campaign .stage-roster-embedded select{background:#17160f!important;border-color:#655333!important;color:#fff1ce!important}
+.stage-campaign .stage-roster-embedded button{background:linear-gradient(135deg,#e8bd65,#a97835)!important;color:#25190b!important;border:1px solid #f4d58c!important}
+.stage-campaign .stage-roster-embedded button:disabled{background:#282317!important;color:#8e8060!important;border-color:#55442b!important}
+.stage-campaign .stage-roster-embedded .stage-roster-asset-card{background:#17170f!important;color:#f5e8c9!important;border-color:#51432d!important}
+.stage-campaign .stage-roster-embedded .stage-roster-list article{background:#17170f!important;border-color:#51432d!important}
+.stage-campaign .stage-roster-embedded .stage-roster-image{background:radial-gradient(circle,#49402a,#242015 72%)!important;border-color:#685638!important}
+.stage-campaign .stage-roster-embedded .stage-roster-footer{max-width:none!important;margin:0!important;align-items:center;flex-wrap:wrap}
+.stage-campaign .stage-roster-embedded .stage-roster-footer>span{color:#e8bd65!important;font-size:11px}
+.stage-campaign .stage-roster-embedded .stage-roster-footer .secondary{background:#51432d!important;color:#f5e8c9!important}
+.stage-campaign .stage-roster-embedded .stage-roster-footer .stage-review-link{color:#f7d994!important}
+.stage-campaign .stage-roster-embedded .stage-roster-note{display:none}
