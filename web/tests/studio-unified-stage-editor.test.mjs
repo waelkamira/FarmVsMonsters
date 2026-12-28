@@ -41,3 +41,13 @@ test("unified stage editor tabs remain keyboard-focus visible and responsive", (
   assert.match(styles, /:focus-visible/);
   assert.match(styles, /@media\(max-width:620px\)/);
 });
+
+test("switching editor sections keeps the same loaded draft and never reloads over unsaved edits", () => {
+  assert.match(manager, /activeKindRef\.current=currentKind/);
+  assert.match(manager, /\},\[kind\]\);/);
+  assert.doesNotMatch(manager, /\},\[currentKind\]\);/);
+});
+
+test("unified stage playtest requires an enabled monster group even while the plants tab is active", () => {
+  assert.match(manager, /\(isMonster\|\|kind==="both"\)&&!\(stageSettings\.monsters\|\|\[\]\)\.some\(entry=>entry\.enabled!==false\)/);
+});
