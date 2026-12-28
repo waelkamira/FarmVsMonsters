@@ -43,6 +43,8 @@ jobs:
         run: npm ci
 
       - name: Validate published campaign stages
+        env:
+          STUDIO_RELEASE_BASE_MAIN_SHA: ${{ github.event.pull_request.base.sha || github.sha }}
         run: node scripts/validate-stage-publications.mjs
 
       - name: Install Chromium for Atlas Phaser browser integration
