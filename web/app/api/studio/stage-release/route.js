@@ -79,7 +79,7 @@ export async function GET(req){
     const monstersPublished=monsters.length>0&&monsters.every(entry=>findPublishedAsset(entry.id,"monster")?.status==="published");
     const farmerPublished=farmer?.type==="farmer"&&farmer.status==="published";
     const published=previousPublished&&stage?.published===true&&plantsPublished&&monstersPublished&&farmerPublished;
-    stages[id]={published,plants:plants.length,monsters:monsters.length,farmerId:stage?.farmerId||null};
+    stages[id]={published,plants:plants.length,monsters:monsters.length,farmerId:stage?.farmerId||null,stage:stage?{...stage}:null};
     previousPublished=published;
    }
    const latestRun=workflowRuns.workflow_runs?.[0]||null;
