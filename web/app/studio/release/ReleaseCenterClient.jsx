@@ -17,7 +17,7 @@ export default function ReleaseCenterClient(){
   if(busy)return;
   const message=operation==="publish"?"سيزامن النظام أولاً مسودة HUD وصورها إلى مساحة Studio، ثم ملفات Studio المحلية وإعدادات المراحل والشبكة، وبعدها يراجع نسخة المصدر ويشغّل الاختبارات والبناء. لن تصل التغييرات للاعبين إذا فشلت أي بوابة. هل تريد المتابعة؟":"سيتم استعادة الإصدار المختار بعد التحقق والبناء. هل تريد المتابعة؟";
   if(!options.skipConfirm&&!window.confirm(message))return;
-  setBusy(true);setError("");setNotice("");
+  setBusy(true);setError("");setNotice(options.stageId?"جارٍ تجهيز نشر المرحلة "+options.stageId+" عبر مركز الإصدار…":"");
   try{
    if(operation==="publish"){
     if(!data?.localDraftSyncAvailable)throw Error("النشر من المسودات المحلية يتطلب فتح Studio من بيئة التطوير المحلية.");
