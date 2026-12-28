@@ -735,6 +735,7 @@ test("campaign publication status is derived from the production branch and chec
  assert.match(route,/monstersPublished/);
  assert.match(route,/farmerPublished/);
  assert.match(route,/stage:stage\?\{\.\.\.stage\}:null/);
+ assert.match(route,/latestRun:latestRun\?/);
  assert.match(route,/const published=previousPublished&&stage\?\.published===true&&plantsPublished&&monstersPublished&&farmerPublished/);
  assert.match(route,/previousPublished=published/);
 });
