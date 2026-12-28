@@ -64,7 +64,8 @@ test("plant cards keep live plant artwork, values, cooldown and click behavior w
   assert.match(scene, /const cooldownLabel = this\.add\.text/);
   assert.doesNotMatch(scene, /battle-hud-card-(ready|selected|locked)/);
   assert.doesNotMatch(scene, /costBadge|cooldownOverlay|frameArtwork/);
-  assert.doesNotMatch(scene, /panel\.on\("pointerover"/);
+  assert.match(scene, /panel\.on\("pointerover"/);
+  assert.match(scene, /panel\.on\("pointerout"/);
 });
 
 test("the brown top rail is removed and audio is nested inside the settings control", async () => {
