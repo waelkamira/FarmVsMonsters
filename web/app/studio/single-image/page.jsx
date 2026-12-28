@@ -13,6 +13,8 @@ import "../studio.css";
 import "../../fx-studio/fx-studio.css";
 import "../../fx-studio/fx-studio-additions.css";
 import "./single-image.css";
+// Reuse the exact Atlas Import range-card layout in the saved-character editor.
+import "../atlas-import/atlas-import-legacy.css";
 
 async function studioRequest(body) {
   const response = await fetch("/api/studio/assets", {
