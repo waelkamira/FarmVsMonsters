@@ -67,16 +67,20 @@ export async function GET(req){
    ]);
    const assets=Array.isArray(registry.assets)?registry.assets:[];
    const byId=new Map(assets.map(asset=>[String(asset?.id||"").toLowerCase(),asset]));
-   const stages=Object.fromEntries(Array.from({length:24},(_,index)=>{
-    const id=String(index+1),stage=release.config.stages[id]||null;
+   const stages={};
+   let previousPublished=true;
+   for(let number=1;number<=24;number++){
+    const id=String(number),stage=release.config.stages[id]||null;
     const plants=(stage?.plants||[]).filter(entry=>entry.visible!==false&&entry.enabled!==false);
     const monsters=(stage?.monsters||[]).filter(entry=>entry.enabled!==false);
     const farmer=stage?.farmerId?byId.get(String(stage.farmerId).toLowerCase()):null;
     const plantsPublished=plants.length>0&&plants.every(entry=>byId.get(canonicalAssetId(entry.id))?.type==="plant"&&byId.get(canonicalAssetId(entry.id))?.status==="published");
     const monstersPublished=monsters.length>0&&monsters.every(entry=>byId.get(String(entry.id).toLowerCase())?.type==="monster"&&byId.get(String(entry.id).toLowerCase())?.status==="published");
     const farmerPublished=farmer?.type==="farmer"&&farmer.status==="published";
-    return [id,{published:stage?.published===true&&plantsPublished&&monstersPublished&&farmerPublished,plants:plants.length,monsters:monsters.length,farmerId:stage?.farmerId||null}];
-   }));
+    const published=previousPublished&&stage?.published===true&&plantsPublished&&monstersPublished&&farmerPublished;
+    stages[id]={published,plants:plants.length,monsters:monsters.length,farmerId:stage?.farmerId||null};
+    previousPublished=published;
+   }
    return NextResponse.json({stages,releaseSha:release.sha,releaseBranch:"main"},{headers:{"Cache-Control":"no-store"}});
   }
   let stageId;
