@@ -724,3 +724,28 @@ test("projectile runtime accepts Studio projectiles only and has no built-in pla
   assert.match(update, /if \(!shot\.studioPlantId\)/);
   assert.doesNotMatch(update, /pineapple|hazelnut|mango|snow-thrower|legacyBomb|pineappleTarget|PHASE_ONE_PLANTS/);
 });
+
+
+test("campaign publication status is derived from the production branch and checks all required asset types",()=>{
+ const route=read("app/api/studio/stage-release/route.js");
+ assert.match(route,/searchParams\.get\("all"\)==="1"/);
+ assert.match(route,/publishedConfig\(token,"main"\)/);
+ assert.match(route,/Array\.from\(\{length:24\}/);
+ assert.match(route,/plantsPublished/);
+ assert.match(route,/monstersPublished/);
+ assert.match(route,/farmerPublished/);
+ assert.match(route,/published:stage\?\.published===true&&plantsPublished&&monstersPublished&&farmerPublished/);
+});
+
+test("per-stage publish endpoint enforces the 24-stage limit, farmer roster, readiness, and previous-stage gate",()=>{
+ const route=read("app/api/studio/stage-release/route.js");
+ assert.match(route,/Number\(stageId\)>24/);
+ assert.match(route,/evaluateStagePublishPrerequisites/);
+ assert.match(route,/STAGE_RELEASE_BLOCKED/);
+ assert.match(route,/PREVIOUS_STAGE_NOT_PUBLISHED/);
+ assert.match(route,/writeLocalJsonAtomically/);
+ assert.doesNotMatch(route,/studio-release\.yml\/dispatches/);
+ const gate=read("game/studio/stageReleaseGate.mjs");
+ assert.match(gate,/STAGE_FARMER_REQUIRED/);
+ assert.match(gate,/PREVIOUS_STAGE_NOT_PUBLISHED/);
+});
