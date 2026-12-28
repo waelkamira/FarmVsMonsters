@@ -1,0 +1,43 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
+const manager = read("../app/studio/StageRosterManager.jsx");
+const page = read("../app/studio/stages/page.jsx");
+const styles = read("../app/studio/stage-roster.css");
+
+test("unified stage editor reuses the existing stage roster manager and persistence workflow", () => {
+  assert.match(page, /StageRosterManager kind="both"/);
+  assert.match(manager, /kind==="both"\?"plant":kind/);
+  assert.match(manager, /currentKind=kind==="both"\?activeKind:kind/);
+  assert.match(manager, /requestStageEncounterSave\(configToSave,sha\)/);
+  assert.match(manager, /addStagePlantOnce\(currentPlants,newEntry\)/);
+  assert.match(manager, /function remove\(index\)/);
+  assert.match(manager, /function duplicate\(index\)/);
+  assert.match(manager, /setActiveKind\("plant"\)/);
+  assert.match(manager, /setActiveKind\("monster"\)/);
+});
+
+test("unified stage editor keeps plant and monster assignments in the same stage configuration", () => {
+  assert.match(manager, /stageSettings\[isMonster\?"monsters":"plants"\]/);
+  assert.match(manager, /\[isMonster\?"monsters":"plants"\]:next/);
+  assert.match(manager, /plantsConfigured:true/);
+  assert.match(manager, /monstersConfigured/);
+  assert.match(manager, /farmerId/);
+  assert.match(manager, /stage-roster-kind-tabs/);
+});
+
+test("unified stage editor exposes the existing test, review, and draft-save lifecycle", () => {
+  assert.match(manager, /function testStage\(\)/);
+  assert.match(manager, /function save\(\)/);
+  assert.match(manager, /studio\/stages\/review\?stage=/);
+  assert.match(manager, /stage\/1\/select\?stage=/);
+  assert.match(manager, /studio-pipeline/);
+});
+
+test("unified stage editor tabs remain keyboard-focus visible and responsive", () => {
+  assert.match(styles, /\.stage-roster-kind-tabs/);
+  assert.match(styles, /:focus-visible/);
+  assert.match(styles, /@media\(max-width:620px\)/);
+});
