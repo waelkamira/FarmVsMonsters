@@ -10,6 +10,7 @@ const translations = {
   "Refresh list": "تحديث القائمة",
   "Back to Studio": "العودة إلى الاستديو",
   "Published for players": "منشورة للاعبين",
+  "Not published": "غير منشورة",
   "Draft or waiting for publication": "مسودة أو بانتظار النشر",
   "Difficulty progresses from 1 to 24": "تتدرج الصعوبة من 1 إلى 24",
   "Loading stages and asset library…": "جارٍ تحميل المراحل ومكتبة الأصول…",
