@@ -80,7 +80,7 @@ test("Phaser preview startup failures are reported to the HUD editor and can be 
 });
 test("the real Phaser plant card contains only its sprite, live cost, cooldown and hit target",()=>{
  assert.doesNotMatch(battle,/plantName|plant-name/);
- assert.match(battle,/card\.add\(\[selectionFrame, panel, icon, cost, cooldownLabel, selectionBadge, selectionCheck\]\)/);
+ assert.match(battle,/card\.add\(\[panel, icon, cost, cooldownLabel, selectionBadge, selectionCheck\]\)/);
  assert.match(battle,/const cost = this\.add\.text\(0, 52\.5, locked \? "—" : String\(costLabel\)/);
  assert.match(battle,/panel\.on\("pointerdown"/);
 });
@@ -181,7 +181,7 @@ test("default editor element coordinates match the text-only Phaser HUD",()=>{
 });
 test("plant cards keep sprite geometry independent from removed decorative overlays",()=>{
  assert.match(battle,/icon\.setOrigin\(iconLayout\.originX, iconLayout\.originY\)/);
- assert.match(battle,/card\.add\(\[selectionFrame, panel, icon, cost, cooldownLabel, selectionBadge, selectionCheck\]\)/);
+ assert.match(battle,/card\.add\(\[panel, icon, cost, cooldownLabel, selectionBadge, selectionCheck\]\)/);
  assert.match(battle,/image\.src = imageSource/);
 });
 test("plant cards stay bound to the real stage roster without rendering a shared tray panel", () => {
