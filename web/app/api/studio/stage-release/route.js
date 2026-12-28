@@ -61,9 +61,10 @@ export async function GET(req){
   if(!token)throw new Error("STUDIO_GITHUB_TOKEN is not configured.");
   const url=new URL(req.url);
   if(url.searchParams.get("all")==="1"){
-   const [release,registry]=await Promise.all([
+   const [release,registry,workflowRuns]=await Promise.all([
     publishedConfig(token,"main"),
-    readBranchJson(token,"main","web/game/data/studioAssetRegistry.json",{version:1,assets:[]})
+    readBranchJson(token,"main","web/game/data/studioAssetRegistry.json",{version:1,assets:[]}),
+    github(token,"https://api.github.com/repos/"+REPOSITORY+"/actions/workflows/studio-release.yml/runs?per_page=1")
    ]);
    const assets=Array.isArray(registry.assets)?registry.assets:[];
    const findPublishedAsset=(id,type)=>assets.find(asset=>asset?.type===type&&(type==="plant"?canonicalAssetId(asset.id)===canonicalAssetId(id):String(asset.id||"").toLowerCase()===String(id||"").toLowerCase()))||null;
@@ -81,7 +82,8 @@ export async function GET(req){
     stages[id]={published,plants:plants.length,monsters:monsters.length,farmerId:stage?.farmerId||null};
     previousPublished=published;
    }
-   return NextResponse.json({stages,releaseSha:release.sha,releaseBranch:"main"},{headers:{"Cache-Control":"no-store"}});
+   const latestRun=workflowRuns.workflow_runs?.[0]||null;
+   return NextResponse.json({stages,releaseSha:release.sha,releaseBranch:"main",latestRun:latestRun?{id:latestRun.id,status:latestRun.status,conclusion:latestRun.conclusion,createdAt:latestRun.created_at}:null},{headers:{"Cache-Control":"no-store"}});
   }
   let stageId;
   try{stageId=parseStageId(new URL(req.url).searchParams.get("stage")??"1");}
