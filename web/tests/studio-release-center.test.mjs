@@ -67,7 +67,7 @@ test("production release gate validates published campaign stages sequentially w
  assert.match(workflow,/name: Validate published campaign stages/);
  assert.match(workflow,/node scripts\/validate-stage-publications\.mjs/);
  assert.match(validator,/evaluateStagePublishPrerequisites/);
- assert.match(validator,/STAGE/);
+ assert.match(validator,/Stage /);
  assert.match(validator,/registry\.assets/);
  assert.match(validator,/stageId < 1 \|\| stageId > 24/);
 });
