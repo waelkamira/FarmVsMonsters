@@ -116,8 +116,7 @@ try {
         list: read(".stage-roster-list"),
         tabs: read(".stage-roster-kind-tabs"),
         farmerPreview: read(".stage-roster-background-preview"),
-        farmerPreviewImage: read(".stage-roster-background-preview img"),
-        farmerSummary: read(".sc-farmer-summary")
+        farmerPreviewImage: read(".stage-roster-background-preview img")
       };
     });
     for (const surface of ["toolbar", "picker", "list", "tabs"]) {
@@ -126,7 +125,8 @@ try {
     assert.equal(embeddedPalette.toolbar.color, "rgb(245, 232, 201)", "embedded editor text must use the Studio parchment color");
     assert.match(embeddedPalette.farmerPreview.image, /rgb\(43, 36, 24\)/, "farmer preview must use the dark Studio gradient");
     assert.equal(embeddedPalette.farmerPreviewImage.background, "rgb(23, 22, 15)", "farmer preview artwork must sit on a dark background");
-    assert.equal(embeddedPalette.farmerSummary.background, "rgb(33, 30, 21)", "farmer summary must use the dark Studio panel");
+    const farmerSummaryBackground = await page.locator(".sc-farmer-summary").evaluate(element => getComputedStyle(element).backgroundColor);
+    assert.equal(farmerSummaryBackground, "rgb(33, 30, 21)", "farmer summary must use the dark Studio panel");
     assert.equal(await page.locator(".sc-stage-panel").count(), 1, "only the selected stage expands");
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), "stage list must not overflow horizontally");
     assert.deepEqual(pageErrors, [], "stage editor must not produce runtime errors");
