@@ -78,7 +78,7 @@ export default function StageCampaignManager(){
   return "draft";
  }
  function stageHasRequiredRoster(stage){
-  return activePlants(stage).length>0&&activeMonsters(stage).length>0&&Boolean(stage?.farmerId);
+  return activePlants(stage).length>0&&activeMonsters(stage).length>0&&Boolean(stage?.farmerId)&&assets.some(asset=>asset.type==="farmer"&&asset.id===stage.farmerId);
  }
  function toggleStage(stageId){
   if(openStage===stageId){
@@ -129,6 +129,8 @@ export default function StageCampaignManager(){
    const prepare=await fetch("/api/studio/stage-release",{method:"POST",headers:{"Content-Type":"application/json"},credentials:"same-origin",body:JSON.stringify({stage:stageId})});
    const prepared=await prepare.json().catch(()=>({}));
    if(!prepare.ok)throw Error(prepared.error||"تعذر تجهيز المرحلة للنشر.");
+   setOpenStage(null);
+   await load({silent:true});
    const release=await syncHudAndRelease();
    setPendingStages(current=>({...current,[key]:true}));
    setNotice(release.message||"بدأ التحقق من المرحلة. لن تظهر علامة النشر الخضراء إلا بعد وصول الإصدار إلى main.");
