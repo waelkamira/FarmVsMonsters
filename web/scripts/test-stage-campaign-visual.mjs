@@ -52,13 +52,13 @@ try {
     const page = await browser.newPage({ viewport, deviceScaleFactor: 1 });
     const pageErrors = [];
     page.on("pageerror", error => pageErrors.push(error.message));
-    await page.route("**/api/studio/stage-encounters", route => route.fulfill({
+    await page.route("**/api/studio/stage-encounters*", route => route.fulfill({
       status: 200, contentType: "application/json", body: JSON.stringify(stageConfig)
     }));
-    await page.route("**/api/studio/assets", route => route.fulfill({
+    await page.route("**/api/studio/assets*", route => route.fulfill({
       status: 200, contentType: "application/json", body: JSON.stringify({ assets, storage: "local" })
     }));
-    await page.route("**/api/studio/stage-release?all=1", route => route.fulfill({
+    await page.route("**/api/studio/stage-release*", route => route.fulfill({
       status: 200, contentType: "application/json", body: JSON.stringify({ stages: publishedStages, releaseSha: "visual-release-sha", latestRun: null })
     }));
     await page.route("**/assets/**", route => route.fulfill({
