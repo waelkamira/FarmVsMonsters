@@ -54,3 +54,17 @@ test("ignores non-spritesheet assets", () => {
     height: 128
   }), null);
 });
+
+test("reports an oversized frame without also reporting a partial grid", () => {
+  const result = inspectSpritesheetFrameGrid({
+    key: "oversized-sheet",
+    url: "/assets/oversized.png",
+    type: "spritesheet",
+    width: 200,
+    height: 200,
+    frameConfig: { frameWidth: 360, frameHeight: 360 }
+  });
+  assert.equal(result.columns, 0);
+  assert.equal(result.rows, 0);
+  assert.deepEqual(result.issues, ["frame-exceeds-image"]);
+});
