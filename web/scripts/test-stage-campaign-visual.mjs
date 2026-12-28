@@ -53,7 +53,7 @@ try {
     await page.locator(".sc-stage").first().waitFor({ state: "visible" });
     assert.equal(await page.locator(".sc-stage").count(), 24, "exactly 24 stage rows must render");
     assert.equal(await page.locator(".sc-stage-panel").count(), 0, "all stages must start collapsed");
-    assert.match(await page.locator(".sc-stage").nth(23).locator(".sc-difficulty").innerText(), /24\\s*\\/\\s*24/, "difficulty must reach 24/24 at stage 24");
+    assert.match(await page.locator(".sc-stage").nth(23).locator(".sc-difficulty").innerText(), /24\s*\/\s*24/, "difficulty must reach 24/24 at stage 24");
     assert.equal(await page.locator(".sc-stage").first().locator(".sc-published-mark.is-published").count(), 1, "production-published stage must show a green check");
     assert.equal(await page.locator(".sc-stage").nth(1).locator(".sc-published-mark.is-published").count(), 0, "unpublished stage must not show a green check");
     assert.equal(await page.locator(".sc-stage").nth(1).locator(".sc-publish-button").isDisabled(), true, "stage 2 cannot publish until its roster and stage 1 are ready");
