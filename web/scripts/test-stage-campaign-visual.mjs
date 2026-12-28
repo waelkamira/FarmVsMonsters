@@ -94,9 +94,10 @@ try {
 
     await page.locator(".sc-stage").first().locator(".sc-stage-toggle").click();
     await page.locator(".sc-stage-panel").first().waitFor({ state: "visible" });
-    await page.getByText("نباتات المرحلة", { exact: true }).first().waitFor({ state: "visible" });
-    await page.getByText("وحوش المرحلة", { exact: true }).first().waitFor({ state: "visible" });
-    await page.getByText("مزارع المرحلة", { exact: true }).first().waitFor({ state: "visible" });
+    const rosterHeadings = await page.locator(".sc-roster-summary section h3").allTextContents();
+    assert.match(rosterHeadings[0] || "", /نباتات المرحلة/, "expanded stage must show its plant roster");
+    assert.match(rosterHeadings[1] || "", /وحوش المرحلة/, "expanded stage must show its monster roster");
+    assert.match(rosterHeadings[2] || "", /مزارع المرحلة/, "expanded stage must show its farmer roster");
     await page.getByText("نبتة الاختبار", { exact: true }).first().waitFor({ state: "visible" });
     await page.getByText("وحش الاختبار", { exact: true }).first().waitFor({ state: "visible" });
     await page.getByText("المزارع التجريبي", { exact: true }).first().waitFor({ state: "visible" });
