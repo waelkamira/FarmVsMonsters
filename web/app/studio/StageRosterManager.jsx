@@ -26,6 +26,8 @@ export default function StageRosterManager({kind}){
  const router=useRouter();
  const [activeKind,setActiveKind]=useState(kind==="both"?"plant":kind);
  const currentKind=kind==="both"?activeKind:kind;
+ const activeKindRef=useRef(currentKind);
+ activeKindRef.current=currentKind;
  const isMonster=currentKind==="monster";
  const [stage,setStage]=useState(1),[assets,setAssets]=useState([]),[config,setConfig]=useState(EMPTY),[sha,setSha]=useState(null);
  const [selectedId,setSelectedId]=useState(""),[quantity,setQuantity]=useState(1),[wave,setWave]=useState(1);
@@ -59,7 +61,7 @@ export default function StageRosterManager({kind}){
    if(!c.ok)throw Error(cd.error||"تعذر تحميل إعدادات المراحل");
    const nextAssets=Array.isArray(ad.assets)?ad.assets:[];
    setAssets(nextAssets);
-   setSelectedId(current=>current&&nextAssets.some(asset=>asset.type===currentKind&&asset.id===current)?current:(nextAssets.find(asset=>asset.type===currentKind&&asset.status!=="archived")?.id||""));
+   setSelectedId(current=>current&&nextAssets.some(asset=>asset.type===activeKindRef.current&&asset.id===current)?current:(nextAssets.find(asset=>asset.type===activeKindRef.current&&asset.status!=="archived")?.id||""));
    const draft=unverifiedDraft.current;
    if(draft){
     const reconciled=reconcileUnverifiedStageSave(cd,draft);
@@ -74,7 +76,7 @@ export default function StageRosterManager({kind}){
     setConfig(cd);setSha(cd.sha||null);setStorage(cd.storage||ad.storage||"local");setSaveState("saved");setMessage("");
    }
   }catch(error){setMessage(error.message);}finally{setLoading(false);}
- },[currentKind]);
+ },[kind]);
  useEffect(()=>{let active=true;Promise.resolve().then(()=>{if(active)load();});return()=>{active=false;};},[load]);
  function markPending(){
   setSaveState(current=>unverifiedDraft.current?"verificationRequired":"pending");
@@ -174,7 +176,7 @@ export default function StageRosterManager({kind}){
  async function testStage(){
   setBusy(true);setMessage("");
   try{
-   if(isMonster&&!entries.some(entry=>entry.enabled!==false)){
+   if((isMonster||kind==="both")&&!(stageSettings.monsters||[]).some(entry=>entry.enabled!==false)){
     throw Error("لا يمكن اختبار المرحلة قبل إضافة مجموعة وحوش واحدة مفعّلة على الأقل.");
    }
    await persistConfig();
