@@ -209,6 +209,7 @@ test("legacy stage background values are ignored by release readiness and are no
       1: {
         monsters: [{ id: "cave-scout", count: 1, wave: 1, enabled: true }],
         plants: [{ id: "thorn-plant", count: 1, visible: true, enabled: true }],
+        farmerId: "farmhand",
         published: false,
         monstersConfigured: true,
         plantsConfigured: true
