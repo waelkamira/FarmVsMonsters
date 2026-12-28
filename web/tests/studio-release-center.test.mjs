@@ -66,6 +66,7 @@ test("production release gate validates published campaign stages sequentially w
  const validator=read("scripts/validate-stage-publications.mjs");
  assert.match(workflow,/name: Validate published campaign stages/);
  assert.match(workflow,/node scripts\/validate-stage-publications\.mjs/);
+ assert.match(workflow,/inputs\.operation == 'publish' && steps\.target\.outputs\.current_main \|\| inputs\.target_sha/);
  assert.match(validator,/evaluateStagePublishPrerequisites/);
  assert.match(validator,/STUDIO_RELEASE_BASE_MAIN_SHA/);
  assert.match(validator,/publishedBeforeRelease/);
