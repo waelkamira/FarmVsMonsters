@@ -1159,3 +1159,11 @@ Final anti-tunneling check: replay now compares the claimed travelled distance w
 - Integrated the findings into generated `asset-audit.json` as `spritesheetFrameIssues`; this is diagnostic only and does not alter source assets or block builds.
 - Added unit tests for complete/partial grids, missing dimensions, and non-spritesheet entries, plus manifest-audit shape assertions.
 - CI validation is pending. No local Node.js test, lint, production build, or Chrome rendering result is claimed.
+
+## 2026-12-28 — Avoid duplicate warnings for oversized spritesheet frames
+
+- Reviewed the generated spritesheet frame-grid diagnostics after the initial audit implementation.
+- Found that a frame larger than the source image could be reported as both `frame-exceeds-image` and `partial-frame-grid`, even though no complete frame fits and the remainder warning adds no actionable information.
+- Made the checks mutually exclusive: oversized frames report `frame-exceeds-image`; divisibility is checked only when at least one frame fits in both dimensions.
+- Added a regression test for a 200×200 image configured with a 360×360 frame.
+- This remains a read-only diagnostic; no source art or runtime loading behavior changes. GitHub Actions validation is required; no local Node.js or Chrome runtime result is claimed.
