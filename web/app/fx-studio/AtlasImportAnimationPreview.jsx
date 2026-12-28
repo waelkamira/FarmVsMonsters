@@ -1216,7 +1216,38 @@ export default function AtlasAnimationPreview({ asset, onSaved, onClose, preview
         {({walk:"المشي",run:"الجري",idle:"الخمول",attack:"الهجوم",hurt:"الضرر",death:"الموت"})[name] || name}
       </button>)}
     </nav>}
-        {isAtlasWorkspace && <div className="fx-atlas-import-preview-toolbar" aria-label="أدوات تشغيل المعاينة">
+        {isAtlasWorkspace && (previewMode === "workspace" ? <div className="fx-atlas-import-preview-toolbar fx-atlas-workspace-preview-toolbar" aria-label="أدوات تشغيل المعاينة">
+          <div className="fx-atlas-workspace-toolbar-row fx-atlas-workspace-toolbar-transport">
+            <span>الإطار: <b>{currentSequencePosition == null ? 0 : currentSequencePosition + 1} / {selectedLength}</b></span>
+            <button type="button" disabled={selectedLength < 1} aria-label="إعادة الحركة" aria-pressed={selectedClip?.loop === true}
+              onClick={() => updateAnimationSettings(animationName, { loop: selectedClip?.loop !== true })}>↻</button>
+            <button type="button" disabled={selectedLength < 1} aria-label="إيقاف الحركة" onClick={() => { stopPlayback(true); seekToPosition(0); }}>■</button>
+            <button type="button" className="is-primary" disabled={selectedLength < 1} aria-label="تشغيل أو إيقاف الحركة"
+              onClick={() => playing ? stopPlayback() : startPlayback()}>{playing ? "Ⅱ" : "▶"}</button>
+          </div>
+          <div className="fx-atlas-workspace-toolbar-row fx-atlas-workspace-toolbar-zoom">
+            <button type="button" aria-label="تصغير المعاينة" onClick={() => setPreviewScale(Math.max(0.5, Math.round((previewZoom - 0.1) * 100) / 100))}>−</button>
+            <b>{Math.round(previewZoom * 100)}%</b>
+            <button type="button" aria-label="تكبير المعاينة" onClick={() => setPreviewScale(Math.min(2, Math.round((previewZoom + 0.1) * 100) / 100))}>＋</button>
+            <button type="button" aria-label="ملء الشاشة" onClick={() => phaserHostRef.current?.requestFullscreen?.()}>⛶</button>
+            <label className="fx-atlas-import-toolbar-setting">FPS
+              <select aria-label="سرعة الحركة" value={selectedClip?.fps ?? asset.atlasFrameConfig?.fps ?? 12}
+                onChange={(event) => updateAnimationSettings(animationName, { fps: Number(event.target.value) })}>
+                {[6,8,10,12,15,18,24,30].map((fps) => <option key={fps} value={fps}>{fps}</option>)}
+              </select>
+            </label>
+          </div>
+          <div className="fx-atlas-workspace-toolbar-row fx-atlas-workspace-toolbar-options">
+            <label className="fx-atlas-import-toolbar-setting">
+              <input type="checkbox" aria-label="تكرار الصوت طوال الحركة" checked={(Array.isArray(audioFiles) ? audioFiles : EMPTY_AUDIO_FILES).some((entry) => String(entry.state || "").toLowerCase() === String(animationName).toLowerCase() && entry.loop === true)}
+                onChange={(event) => onAudioFilesChange?.((current) => (Array.isArray(current) ? current : []).map((entry) =>
+                  String(entry.state || "").toLowerCase() === String(animationName).toLowerCase()
+                    ? { ...entry, loop: event.target.checked } : entry))}/>
+              <span>تكرار الصوت</span>
+            </label>
+            {(asset.type === "monster" || asset.type === "plant") && <button type="button" aria-pressed={flipX} onClick={togglePreviewDirection}>{flipX ? "إلغاء عكس الاتجاه" : "عكس الاتجاه"}</button>}
+          </div>
+        </div> : <div className="fx-atlas-import-preview-toolbar" aria-label="أدوات تشغيل المعاينة">
           <div className="fx-atlas-import-transport">
             <button type="button" className="is-primary" disabled={selectedLength < 1} aria-label="تشغيل أو إيقاف الحركة"
               onClick={() => playing ? stopPlayback() : startPlayback()}>{playing ? "Ⅱ" : "▶"}</button>
@@ -1245,7 +1276,7 @@ export default function AtlasAnimationPreview({ asset, onSaved, onClose, preview
             <span>تكرار الصوت</span>
           </label>
           {(asset.type === "monster" || asset.type === "plant") && <button type="button" aria-pressed={flipX} onClick={togglePreviewDirection}>{flipX ? "إلغاء عكس الاتجاه" : "عكس الاتجاه"}</button>}
-        </div>}
+        </div>)}
           </div>}
           <div className="fx-atlas-import-stage-column">
           <b>معاينة الشخصية</b>
