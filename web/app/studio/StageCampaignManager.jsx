@@ -100,7 +100,7 @@ export default function StageCampaignManager(){
  async function publishStage(stageId){
   const key=String(stageId),stage=config.stages[key]||EMPTY_STAGE;
   if(busyStage||isDirty(stageId)||statusUnavailable||releaseInProgress)return;
-  if(stageId>1&&publishedStages[String(stageId-1)]?.published!==true){
+  if(stageId>1&&(publishedStages[String(stageId-1)]?.published!==true||config.stages[String(stageId-1)]?.published!==true)){
    setError(t("You must publish the previous stage before this one.")+" ("+(stageId-1)+" → "+stageId+")");
    return;
   }
