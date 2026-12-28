@@ -24,7 +24,11 @@ function AssetImage({asset,kind,large=false}) {
 }
 export default function StageRosterManager({kind}){
  const router=useRouter();
- const isMonster=kind==="monster";
+ const [activeKind,setActiveKind]=useState(kind==="both"?"plant":kind);
+ const currentKind=kind==="both"?activeKind:kind;
+ const activeKindRef=useRef(currentKind);
+ useEffect(()=>{activeKindRef.current=currentKind;},[currentKind]);
+ const isMonster=currentKind==="monster";
  const [stage,setStage]=useState(1),[assets,setAssets]=useState([]),[config,setConfig]=useState(EMPTY),[sha,setSha]=useState(null);
  const [selectedId,setSelectedId]=useState(""),[quantity,setQuantity]=useState(1),[wave,setWave]=useState(1);
  const [interval,setInterval]=useState(5000),[delay,setDelay]=useState(0);
@@ -38,10 +42,10 @@ export default function StageRosterManager({kind}){
  const waveEntries=entries.filter(entry=>Number(entry.wave||1)===wave);
  const waveMonsterCount=waveEntries.filter(entry=>entry.enabled!==false).reduce((sum,entry)=>sum+(Number(entry.count)||0),0);
  const selectable=useMemo(()=>{
-  const available=assets.filter(a=>a.type===kind&&a.status!=="archived"&&(a.status==="published"||a.status==="testing"||(storage==="local"&&a.status==="draft")));
-  if(kind==="plant")return mergePlantLibraryEntries([],available);
+  const available=assets.filter(a=>a.type===currentKind&&a.status!=="archived"&&(a.status==="published"||a.status==="testing"||(storage==="local"&&a.status==="draft")));
+  if(currentKind==="plant")return mergePlantLibraryEntries([],available);
   return available;
- },[assets,kind,storage]);
+ },[assets,currentKind,storage]);
  const assetById=useMemo(()=>new Map(selectable.map(asset=>[asset.id,asset])),[selectable]);
 
  const farmerChoices=assets.filter(asset=>asset.type==="farmer"&&asset.atlasFormat==="sprite-sheet-json"&&Number(asset.atlasFrameConfig?.frameWidth)>0&&Number(asset.atlasFrameConfig?.frameHeight)>0&&asset.status!=="archived"&&(asset.status==="published"||asset.status==="testing"||(storage==="local"&&asset.status==="draft")));
@@ -57,7 +61,7 @@ export default function StageRosterManager({kind}){
    if(!c.ok)throw Error(cd.error||"تعذر تحميل إعدادات المراحل");
    const nextAssets=Array.isArray(ad.assets)?ad.assets:[];
    setAssets(nextAssets);
-   setSelectedId(current=>current&&nextAssets.some(asset=>asset.type===kind&&asset.id===current)?current:(nextAssets.find(asset=>asset.type===kind&&asset.status!=="archived")?.id||""));
+   setSelectedId(current=>current&&nextAssets.some(asset=>asset.type===activeKindRef.current&&asset.id===current)?current:(nextAssets.find(asset=>asset.type===activeKindRef.current&&asset.status!=="archived")?.id||""));
    const draft=unverifiedDraft.current;
    if(draft){
     const reconciled=reconcileUnverifiedStageSave(cd,draft);
@@ -172,7 +176,7 @@ export default function StageRosterManager({kind}){
  async function testStage(){
   setBusy(true);setMessage("");
   try{
-   if(isMonster&&!entries.some(entry=>entry.enabled!==false)){
+   if((isMonster||kind==="both")&&!(stageSettings.monsters||[]).some(entry=>entry.enabled!==false)){
     throw Error("لا يمكن اختبار المرحلة قبل إضافة مجموعة وحوش واحدة مفعّلة على الأقل.");
    }
    await persistConfig();
@@ -183,7 +187,8 @@ export default function StageRosterManager({kind}){
   }finally{setBusy(false);}
  }
  return <main className="stage-roster-shell" dir="rtl">
-  <header className="stage-roster-head"><div><small>FARM VS MONSTERS · STUDIO</small><h1>{isMonster?"إدارة وحوش المراحل":"إدارة نباتات المراحل"}</h1><p>{isMonster?"كوّن موجات الوحوش، شاهد صورها، واضبط العدد والقوة وتوقيت الظهور لكل مرحلة.":"اختر النباتات التي ستتاح للاعب في كل مرحلة، مع معاينة صورها وإدارة عددها."}</p></div><div className="stage-roster-head-actions"><button type="button" onClick={testStage} disabled={busy||loading||needsRemoteVerification}>{busy?"جارٍ تجهيز الاختبار…":"اختبار هذه المرحلة في المعركة"}</button><Link href="/studio">العودة إلى الاستديو</Link></div></header>
+  <header className="stage-roster-head"><div><small>FARM VS MONSTERS · STUDIO</small><h1>{kind==="both"?"محرر المراحل":isMonster?"إدارة وحوش المراحل":"إدارة نباتات المراحل"}</h1><p>{kind==="both"?"جهّز المرحلة كاملة من مكان واحد باستخدام أدوات إدارة النباتات والوحوش الحالية.":isMonster?"كوّن موجات الوحوش واضبط العدد والقوة والتوقيت.":"اختر النباتات المتاحة للاعب وحدد الظهور والفتح والعدد."}</p></div><div className="stage-roster-head-actions"><button type="button" onClick={testStage} disabled={busy||loading||needsRemoteVerification}>{busy?"جارٍ تجهيز الاختبار…":"اختبار هذه المرحلة في المعركة"}</button>{kind==="both"&&<><Link href="/studio/stages/plants">إدارة النباتات منفردة</Link><Link href="/studio/stages/monsters">إدارة الوحوش منفردة</Link></>}{kind!=="both"&&<Link href="/studio/stages">محرر المراحل</Link>}<Link href="/studio">العودة إلى الاستديو</Link></div></header>
+  {kind==="both"&&<nav className="stage-roster-kind-tabs" aria-label="نوع إعداد المرحلة"><button type="button" className={!isMonster?"is-active":""} aria-pressed={!isMonster} onClick={()=>{setActiveKind("plant");setSelectedId("");}}>النباتات ({stageSettings.plants?.length||0})</button><button type="button" className={isMonster?"is-active":""} aria-pressed={isMonster} onClick={()=>{setActiveKind("monster");setSelectedId("");}}>الوحوش والهجمات ({stageSettings.monsters?.length||0})</button></nav>}
   <section className="stage-roster-toolbar">
    <label>رقم المرحلة<input type="number" min="1" max="100" value={stage} onChange={e=>{const nextStage=normalizeStageNumber(e.target.value);setStage(nextStage);setWave(current=>normalizeWaveNumber(current,nextStage));}}/></label>
    {!isMonster&&<label>مزارع المرحلة<select value={stageSettings.farmerId||""} onChange={e=>updateStageSettings({farmerId:e.target.value||null})}><option value="">المزارع الافتراضي الحالي</option>{farmerChoices.map(asset=><option key={asset.id} value={asset.id}>{asset.name||asset.id} · {asset.id}</option>)}</select><small>{selectedFarmer?"المزارع المختار: "+(selectedFarmer.name||selectedFarmer.id):"لم يتم اختيار مزارع مخصص لهذه المرحلة."} · <Link href="/studio/atlas-import">استيراد مزارع جديد</Link> · <Link href="/studio">إدارة المزارعين وحذف ملفاتهم</Link></small>{selectedFarmer&&<span className="stage-roster-background-preview"><AssetImage asset={selectedFarmer} kind="farmer"/><b>{selectedFarmer.name||selectedFarmer.id}</b></span>}</label>}
@@ -194,7 +199,7 @@ export default function StageRosterManager({kind}){
   </section>
   <section className="stage-roster-picker">
    <div className="stage-roster-section-title"><h2>مكتبة {isMonster?"الوحوش":"النباتات"}</h2><span>{selectable.length} أصل متاح</span></div>
-   {loading?<p className="stage-roster-empty">جارٍ تحميل مكتبة الأصول…</p>:<div className="stage-roster-asset-grid">{selectable.map(asset=>{const alreadyAdded=!isMonster&&hasStagePlant(entries,asset.id);return <button type="button" key={asset.id} disabled={alreadyAdded} className={"stage-roster-asset-card"+(selectedId===asset.id?" is-selected":"")+(alreadyAdded?" is-added":"")} onClick={()=>setSelectedId(asset.id)} aria-pressed={selectedId===asset.id}><AssetImage asset={asset} kind={kind}/><b>{asset.name||asset.id}</b><small>{asset.id}</small><span>{alreadyAdded?"مضافة بالفعل لهذه المرحلة":asset.builtin?"أصل أساسي":asset.status==="published"?"منشور":asset.status==="testing"?"قيد الاختبار":"مسودة محلية"}</span></button>})}</div>}
+   {loading?<p className="stage-roster-empty">جارٍ تحميل مكتبة الأصول…</p>:<div className="stage-roster-asset-grid">{selectable.map(asset=>{const alreadyAdded=!isMonster&&hasStagePlant(entries,asset.id);return <button type="button" key={asset.id} disabled={alreadyAdded} className={"stage-roster-asset-card"+(selectedId===asset.id?" is-selected":"")+(alreadyAdded?" is-added":"")} onClick={()=>setSelectedId(asset.id)} aria-pressed={selectedId===asset.id}><AssetImage asset={asset} kind={currentKind}/><b>{asset.name||asset.id}</b><small>{asset.id}</small><span>{alreadyAdded?"مضافة بالفعل لهذه المرحلة":asset.builtin?"أصل أساسي":asset.status==="published"?"منشور":asset.status==="testing"?"قيد الاختبار":"مسودة محلية"}</span></button>})}</div>}
   </section>
   {isMonster && (
    <details className="stage-roster-defaults">
@@ -211,7 +216,7 @@ export default function StageRosterManager({kind}){
    <div className="stage-roster-list-head"><h2>{isMonster?"مجموعات وحوش الموجة "+wave:"نباتات المرحلة "+stage}</h2><span>{isMonster?waveEntries.length+" مجموعة · "+waveMonsterCount+" وحش مفعّل":entries.length+" نوع · "+entries.reduce((sum,x)=>sum+x.count,0)+" إجمالي"}</span></div>
    {isMonster&&<div className="stage-roster-wave-tabs" role="group" aria-label="اختيار الموجة">{Array.from({length:maxWaveForStage(stage)},(_,i)=>i+1).map(number=><button type="button" key={number} className={wave===number?"is-active":""} onClick={()=>setWave(number)}>الموجة {number}<small>{entries.filter(entry=>Number(entry.wave||1)===number).length} مجموعة</small></button>)}</div>}
    {displayedEntries.length===0?<p className="stage-roster-empty">لا توجد {isMonster?"مجموعات في هذه الموجة":"نباتات"} بعد. اختر أصلاً من المكتبة وأضفه.</p>:displayedEntries.map(({entry,index})=>{const asset=assetById.get(entry.id);return <article className={!entry.enabled?"is-hidden":""} key={entry.key||entry.id+"-"+index}>
-    <div className="stage-roster-asset"><AssetImage asset={asset} kind={kind}/><div><b>{asset?.name||entry.id}</b><small>{isMonster?"مجموعة مستقلة · ":""}{entry.id} · {entry.enabled===false?"معطّل":entry.visible===false?"مخفي عن اللاعب":entry.unlocked===false?"ظاهر لكنه مقفول":"مفعّل"}</small></div></div>
+    <div className="stage-roster-asset"><AssetImage asset={asset} kind={currentKind}/><div><b>{asset?.name||entry.id}</b><small>{isMonster?"مجموعة مستقلة · ":""}{entry.id} · {entry.enabled===false?"معطّل":entry.visible===false?"مخفي عن اللاعب":entry.unlocked===false?"ظاهر لكنه مقفول":"مفعّل"}</small></div></div>
     <label>
      عدد الوحوش
      <input
@@ -242,7 +247,7 @@ export default function StageRosterManager({kind}){
     </div>
    </article>})}
   </section>
-   <footer className="stage-roster-footer"><span role="status">{({pending:"Pending local save · Not yet persisted",syncing:"Saving locally…",saved:"Saved locally · Not synchronized",synced:"Saved locally · Not synchronized",failed:"Save failed · Local draft preserved",verificationRequired:"Remote save result unverified · Reload remote settings before retrying"}[saveState]||"Save state unknown")}{message&&" · "+message}</span><div><button type="button" className="secondary" onClick={()=>{setLoading(true);load();}} disabled={busy||loading}>{needsRemoteVerification?"تحقق من الحالة البعيدة":"إعادة تحميل"}</button><button type="button" onClick={save} disabled={busy||loading||needsRemoteVerification||storage!=="local"} title={storage!=="local"?"افتح مساحة Studio المحلية للحفظ":"حفظ محلي فقط"}>{busy?"جارٍ الحفظ…":"حفظ المسودة محلياً"}</button><Link className="stage-review-link" href={"/studio/stages/review?stage="+stage+"&kind="+kind}>مراجعة المرحلة قبل الإصدار</Link></div></footer>
+   <footer className="stage-roster-footer"><span role="status">{({pending:"Pending local save · Not yet persisted",syncing:"Saving locally…",saved:"Saved locally · Not synchronized",synced:"Saved locally · Not synchronized",failed:"Save failed · Local draft preserved",verificationRequired:"Remote save result unverified · Reload remote settings before retrying"}[saveState]||"Save state unknown")}{message&&" · "+message}</span><div><button type="button" className="secondary" onClick={()=>{setLoading(true);load();}} disabled={busy||loading}>{needsRemoteVerification?"تحقق من الحالة البعيدة":"إعادة تحميل"}</button><button type="button" onClick={save} disabled={busy||loading||needsRemoteVerification||storage!=="local"} title={storage!=="local"?"افتح مساحة Studio المحلية للحفظ":"حفظ محلي فقط"}>{busy?"جارٍ الحفظ…":"حفظ المسودة محلياً"}</button><Link className="stage-review-link" href={"/studio/stages/review?stage="+stage+"&kind="+currentKind}>مراجعة المرحلة قبل الإصدار</Link></div></footer>
    <p className="stage-roster-note">التحكم هنا خاص بالمرحلة المحددة: للنباتات يمكنك الإظهار والإخفاء والفتح والإغلاق، وللوحوش يمكنك التفعيل والتعطيل أو إزالتها من موجات المرحلة. «إزالة من إعداد المرحلة» لا تحذف الأصل من مكتبة اللعبة؛ الحذف النهائي للأصل يتم من مكتبة الأصول. إعداد المرحلة المنشور هو المرجع الحاسم، ولا تتدخل مكافآت الحملة في فتح نباتاتها.</p>
    <p className="stage-roster-note">زر «حفظ المسودة محلياً» يحفظ التعديلات في مساحة العمل المحلية فقط ولا يرسلها إلى GitHub. تبقى المسودة محلية حتى تضغط «نشر آخر التعديلات للاعبين» في مركز الإصدار؛ عندها فقط تُزامن إلى مساحة Studio وتبدأ بوابة الإصدار، ولا تصل للاعبين إذا فشل أي اختبار أو البناء. إذا كانت أصول المرحلة ما تزال مسودات، جهّزها للاختبار أولاً ثم احفظ مجدداً. «مراجعة المرحلة قبل الإصدار» تعرض مقارنة المسودة بنسخة اللاعبين للاطلاع والاختبار فقط. نشر جميع تعديلات Studio للاعبين متاح حصرياً من صفحة «مركز الإصدار» بعد نجاح الاختبارات وLint وBuild.</p>
  </main>;
