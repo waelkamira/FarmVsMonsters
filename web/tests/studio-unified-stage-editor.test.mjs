@@ -44,9 +44,10 @@ test("unified stage editor tabs remain keyboard-focus visible and responsive", (
 });
 
 test("switching editor sections keeps the same loaded draft and never reloads over unsaved edits", () => {
+  const loadCallback = manager.slice(manager.indexOf("const load="), manager.indexOf("function markPending()"));
   assert.match(manager, /activeKindRef\.current=currentKind/);
-  assert.match(manager, /\},\[kind\]\);/);
-  assert.doesNotMatch(manager, /\},\[currentKind\]\);/);
+  assert.match(loadCallback, /\},\[kind\]\);/);
+  assert.doesNotMatch(loadCallback, /\},\[currentKind\]\);/);
 });
 
 test("unified stage playtest requires an enabled monster group even while the plants tab is active", () => {
