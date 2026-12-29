@@ -121,8 +121,10 @@ try {
       });
     }, null, { timeout: 10000 });
     assert.deepEqual(await page.locator(".sc-stage-roster-preview--plants .is-sprite-sheet, .sc-stage-roster-preview--monsters .is-sprite-sheet, .sc-stage-farmer-art .is-sprite-sheet").evaluateAll(elements => elements.map(element => {
-      const match = getComputedStyle(element).backgroundImage.match(/url\\(["']?(.*?)["']?\\)/);
-      return match ? new URL(match[1], location.href).pathname : "";
+      const background = getComputedStyle(element).backgroundImage;
+      const urlStart = background.indexOf('url("');
+      const urlEnd = background.lastIndexOf('")');
+      return urlStart >= 0 && urlEnd > urlStart ? new URL(background.slice(urlStart + 5, urlEnd), location.href).pathname : "";
     })), ["/assets/plants/p001.png", "/assets/monsters/m001.png", "/assets/farmers/farmer-001.png"], "all three stage thumbnails must fall back to their original asset paths when GitHub preview requests fail");
 
     const actionPalette = await page.evaluate(() => ({
