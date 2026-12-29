@@ -133,6 +133,7 @@ export default function StageCampaignManager(){
 
  function openRosterEditor(){
   if(!editorDetailsRef.current)return;
+  setEditorExpanded(true);
   editorDetailsRef.current.open=true;
   editorDetailsRef.current.scrollIntoView({behavior:"smooth",block:"start"});
  }
