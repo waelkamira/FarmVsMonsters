@@ -15,6 +15,11 @@ const navigation = read("../app/studio/StudioNavigation.jsx");
 test("unified stage editor reuses the existing stage roster manager and persistence workflow", () => {
   assert.match(page, /StageCampaignManager/);
   assert.match(campaign, /StageRosterManager key=\{selectedStageId\} kind="both" initialStage=\{selectedStageId\} embedded/);
+  assert.match(campaign, /selectedRecipe\.monster\.wave/);
+  assert.match(campaign, /selectedRecipe\.plant\.visible&&selectedRecipe\.plant\.unlocked&&selectedRecipe\.plant\.enabled/);
+  assert.match(campaign, /selectedRecipe\.description/);
+  assert.match(campaign, /sc-preview-button/);
+  assert.match(campaignStyles, /grid-auto-rows:62px/);
   assert.match(manager, /kind==="both"\?"plant":kind/);
   assert.match(manager, /currentKind=kind==="both"\?activeKind:kind/);
   assert.match(manager, /requestStageEncounterSave\(configToSave,sha\)/);
@@ -48,12 +53,16 @@ test("Stage 1 campaign preview uses the farm-green, wood, and gold visual system
   assert.match(campaignStyles, /--sc-gold:#e9c16e/);
   assert.match(campaignStyles, /stage-one-empty-preview\.svg/);
   assert.match(campaignStyles, /\.sc-published-mark\.is-published[^}]*#16834d/);
-});test("unified stage editor tabs remain keyboard-focus visible and responsive", () => {
+});
+
+test("unified stage editor tabs remain keyboard-focus visible and responsive", () => {
   assert.match(styles, /\.stage-roster-kind-tabs/);
   assert.match(styles, /:focus-visible/);
   assert.match(campaignStyles, /\.sc-stage-list/);
   assert.match(campaignStyles, /@media\(max-width:620px\)/);
-});test("switching editor sections keeps the same loaded draft and never reloads over unsaved edits", () => {
+});
+
+test("switching editor sections keeps the same loaded draft and never reloads over unsaved edits", () => {
   const loadCallback = manager.slice(manager.indexOf("const load="), manager.indexOf("function markPending()"));
   assert.match(manager, /activeKindRef\.current=currentKind/);
   assert.match(loadCallback, /\},\[kind\]\);/);
@@ -80,7 +89,9 @@ test("stage editor lists 24 stages and selects Stage 1 by default with publicati
   assert.match(campaign, /publishedStages\[String\(stageId\)\]\?\.published===true/);
   assert.match(campaign, /publishedStages\[String\(stageId-1\)\]\?\.published===true/);
   assert.match(campaign, /sc-published-mark/);
-});test("Stage 1 visual mockup omits character artwork but keeps the real roster editor available", () => {
+});
+
+test("Stage 1 visual mockup omits character artwork but keeps the real roster editor available", () => {
   assert.match(campaign, /sc-roster-placeholder-grid/);
   assert.match(campaign, /selectedPlants\.length/);
   assert.match(campaign, /selectedMonsters\.length/);
@@ -91,7 +102,9 @@ test("stage editor lists 24 stages and selects Stage 1 by default with publicati
   assert.match(campaign, /onToggle=\{event=>setEditorExpanded\(event\.currentTarget\.open\)\}/);
   assert.match(campaign, /\{editorExpanded&&<StageRosterManager/);
   assert.match(campaign, /StageRosterManager key=\{selectedStageId\} kind="both" initialStage=\{selectedStageId\} embedded/);
-});test("stage publish UI requires saved edits and a previous published stage, then uses the central release workflow", () => {
+});
+
+test("stage publish UI requires saved edits and a previous published stage, then uses the central release workflow", () => {
   assert.match(campaign, /isDirty\(stageId\)/);
   assert.match(campaign, /stageHasRequiredRoster\(stage\)/);
   assert.match(campaign, /t\("You must publish the previous stage before this one\."\)/);
