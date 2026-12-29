@@ -71,6 +71,35 @@ def detect_frames(image: Image.Image, alpha_threshold: int = ALPHA_THRESHOLD):
     return rgba, boxes, rows, columns
 
 
+
+def detect_grid_frames(image: Image.Image, frame_width: int, frame_height: int,
+                       alpha_threshold: int = ALPHA_THRESHOLD):
+    """Crop a known Phaser grid; frame boundaries never depend on transparent gutters."""
+    if frame_width <= 0 or frame_height <= 0:
+        raise ValueError("Frame width and height must be positive.")
+    rgba = image.convert("RGBA")
+    width, height = rgba.size
+    if width % frame_width or height % frame_height:
+        raise ValueError(
+            f"Image {width}x{height} is not divisible by frame "
+            f"{frame_width}x{frame_height}; refusing to guess frame boundaries."
+        )
+    alpha = rgba.getchannel("A")
+    mask = alpha.point(lambda value: 255 if value > alpha_threshold else 0)
+    columns, rows = width // frame_width, height // frame_height
+    boxes = []
+    for row in range(rows):
+        for column in range(columns):
+            left, top = column * frame_width, row * frame_height
+            bbox = mask.crop((left, top, left + frame_width, top + frame_height)).getbbox()
+            if bbox:
+                boxes.append((left + bbox[0], top + bbox[1],
+                              left + bbox[2], top + bbox[3]))
+            else:
+                raise ValueError(f"Known grid cell {row * columns + column + 1} is empty.")
+    return rgba, boxes, [(row * frame_height, (row + 1) * frame_height) for row in range(rows)], [(col * frame_width, (col + 1) * frame_width) for col in range(columns)]
+
+
 def normalize_frames(image: Image.Image, boxes, canvas=CANVAS, padding=PADDING,
                      shared_scale: float | None = None):
     usable = canvas - 2 * padding
@@ -123,6 +152,8 @@ def main():
     parser.add_argument("input", type=Path)
     parser.add_argument("--output-dir", type=Path, default=None)
     parser.add_argument("--alpha-threshold", type=int, default=ALPHA_THRESHOLD)
+    parser.add_argument("--frame-width", type=int, default=None, help="Use explicit fixed-grid cell width instead of transparent-gutter detection.")
+    parser.add_argument("--frame-height", type=int, default=None, help="Use explicit fixed-grid cell height instead of transparent-gutter detection.")
     parser.add_argument(
         "--scale", type=float, default=None,
         help="Reuse the exact scale reported for the idle sheet to keep all action sheets the same visual size.",
@@ -134,10 +165,16 @@ def main():
     output_dir = args.output_dir or args.input.parent / (args.input.stem + "-frames")
     output_dir.mkdir(parents=True, exist_ok=True)
 
+    if (args.frame_width is None) != (args.frame_height is None):
+        raise SystemExit("Pass both --frame-width and --frame-height for fixed-grid extraction.")
     with Image.open(args.input) as source:
-        rgba, boxes, row_runs, column_runs = detect_frames(
-            source, args.alpha_threshold
-        )
+        detector = detect_grid_frames if args.frame_width is not None else detect_frames
+        if detector is detect_grid_frames:
+            rgba, boxes, row_runs, column_runs = detector(
+                source, args.frame_width, args.frame_height, args.alpha_threshold
+            )
+        else:
+            rgba, boxes, row_runs, column_runs = detector(source, args.alpha_threshold)
         frames, metadata, scale = normalize_frames(
             rgba, boxes, shared_scale=args.scale
         )
@@ -173,6 +210,7 @@ def main():
         "source": str(args.input),
         "frame_count": len(frames),
         "detected_grid": {"rows": rows, "columns": columns},
+        "source_frame_grid": ([args.frame_width, args.frame_height] if args.frame_width is not None else None),
         "canvas": [CANVAS, CANVAS],
         "phaser_spritesheet": {
             "file": "farmer-animation-strip.png",
