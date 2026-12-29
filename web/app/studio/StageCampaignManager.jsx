@@ -73,7 +73,6 @@ export default function StageCampaignManager(){
  },[t]);
  useEffect(()=>{void Promise.resolve().then(()=>load({silent:true,initial:true}));},[load]);
 
- const assetById=useMemo(()=>new Map(assets.filter(asset=>asset?.id).map(asset=>[String(asset.id).trim().toLowerCase(),asset])),[assets]);
  const stageNumbers=useMemo(()=>Array.from({length:STAGE_COUNT},(_,index)=>index+1),[]);
 
  function isDirty(stageId){return dirtyStages[String(stageId)]===true;}
