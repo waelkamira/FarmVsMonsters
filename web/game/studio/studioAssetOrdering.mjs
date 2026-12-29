@@ -1,7 +1,8 @@
-const LIBRARY_ORDER = Object.freeze(["plants", "monsters", "projectiles"]);
+const LIBRARY_ORDER = Object.freeze(["plants", "monsters", "farmers", "projectiles"]);
 const LIBRARY_BY_TYPE = Object.freeze({
   plant: "plants",
   monster: "monsters",
+  farmer: "farmers",
   projectile: "projectiles",
   plantProjectile: "projectiles",
   monsterProjectile: "projectiles"
@@ -12,7 +13,7 @@ export function getStudioAssetLibraryKey(type) {
 }
 
 /**
- * Adds stable, independent numeric order values to the three Studio libraries.
+ * Adds stable, independent numeric order values to the four Studio libraries.
  * Existing valid values are preserved; legacy records receive values in their
  * current registry order. Archived records remain part of the sequence.
  */
