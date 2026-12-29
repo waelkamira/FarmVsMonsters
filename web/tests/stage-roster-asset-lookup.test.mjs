@@ -74,3 +74,13 @@ test("stage thumbnail resolution preserves the original public URL as a fallback
   assert.doesNotMatch(roster, /resolveThumbnailSources\(\{\.\.\.asset,path:/);
   assert.doesNotMatch(campaign, /resolveThumbnailSources\(\{\.\.\.asset,path:/);
 });
+
+test("the campaign passes its already-loaded asset library into the embedded stage roster editor", () => {
+  const campaign = read("../app/studio/StageCampaignManager.jsx");
+  const roster = read("../app/studio/StageRosterManager.jsx");
+  assert.equal((campaign.match(/<StageRosterManager[^>]*initialAssets=\\{assets\\}/g) || []).length, 2,
+    "both Stage 1 and later-stage roster editors must receive the parent asset library");
+  assert.match(roster, /initialAssets=\[\]/);
+  assert.match(roster, /useState\(\(\)=>Array\.isArray\(initialAssets\)\?initialAssets:\[\]\)/);
+  assert.match(roster, /setAssets\(nextAssets\.length\?nextAssets:\(Array\.isArray\(initialAssets\)\?initialAssets:\[\]\)\)/);
+});
