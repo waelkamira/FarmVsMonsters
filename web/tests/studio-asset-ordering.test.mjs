@@ -126,7 +126,7 @@ test("Studio registry writes and reads persist ascending order for all four libr
   assert.match(studioPage, /studio-library-tabs/);
   assert.match(studioPage, /a.type==="farmer"/);
   assert.match(studioPage, /مكتبة المزارعين فارغة حالياً/);
-  assert.match(studioPage, /ملفات حركات المزارع الموجودة ليست أصلاً موحداً معتمداً بعد/);
+  assert.match(studioPage, /استخدم زر «استيراد صريح من الفهرس المحلي» لتجميعها في أصل مزارع واحد/);
   assert.match(studioPage, /اختبار المزارع داخل اللعبة/);
   assert.match(stageRosterManager, /stage-roster-farmer-library/);
   assert.match(stageRosterManager, /farmerChoices.map\(asset=>/);
