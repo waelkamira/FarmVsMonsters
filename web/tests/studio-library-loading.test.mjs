@@ -12,7 +12,9 @@ const farmerManifest = {
       url: "/assets/characters/farmer/farmer-" + state + ".png",
       group: "characters/farmer",
       type: "spritesheet",
-      frameConfig: { frameWidth: 180, frameHeight: 360 }
+      frameConfig: { frameWidth: 540, frameHeight: 360 },
+      width: 1080,
+      height: 720
     }))
   }
 };
@@ -27,6 +29,10 @@ test("the existing split farmer animation sheets are registered as one complete 
   assert.equal(farmer.atlasFormat, "split-spritesheet-manifest");
   assert.deepEqual(Object.keys(farmer.farmerAnimationSheets).sort(), [...farmerStates].sort());
   assert.equal(farmer.path, "/assets/characters/farmer/farmer-idle.png");
+  assert.equal(farmer.rows, 2);
+  assert.equal(farmer.columns, 2);
+  assert.equal(farmer.frameCount, 4);
+  assert.equal(farmer.spriteSheet, true);
   assert.equal(importManifestFarmers(result.registry, farmerManifest).imported, 0);
 });
 
