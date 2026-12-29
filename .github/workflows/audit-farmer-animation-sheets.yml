@@ -27,7 +27,7 @@ jobs:
         run: python -m pip install Pillow
       - name: Run farmer frame extraction regression tests
         run: python -m unittest web.tests.test_farmer_frame_extraction
-      - name: Calculate one no-clipping scale using authoritative Phaser frame grids
+      - name: Calculate one no-clipping scale using the largest authoritative Phaser cell
         id: scale
         shell: bash
         run: |
@@ -59,12 +59,12 @@ jobs:
                   _, boxes, rows, columns = extractor.detect_grid_frames(
                       source, frame_width, frame_height, trailing_right=trailing_right
                   )
-              largest = max(max(x2 - x1, y2 - y1) for x1, y1, x2, y2 in boxes)
+              largest = max(frame_width, frame_height)
               measurements[state] = {
                   "source": str(path),
                   "frame_count": len(boxes),
                   "grid": {"rows": len(rows), "columns": len(columns)},
-                  "largest_pose_dimension": largest,
+                  "maximum_cell_dimension": largest,
               }
               maximum = max(maximum, largest)
           scale = (extractor.CANVAS - 2 * extractor.PADDING) / maximum
