@@ -122,6 +122,8 @@ try {
       assert.equal(await page.locator(".sc-main-nav a").count(), 5, "all five mobile navigation links must render");
       const mobileNavigation = await page.locator(".sc-main-nav").evaluate(element => ({ clientWidth: element.clientWidth, scrollWidth: element.scrollWidth }));
       assert.ok(mobileNavigation.scrollWidth <= mobileNavigation.clientWidth + 1, "mobile navigation links must fit on their own row");
+      const mobileStageColumns = await page.locator(".sc-stage-list").evaluate(element => getComputedStyle(element).gridTemplateColumns.split(" ").length);
+      assert.equal(mobileStageColumns, 1, "the 24 stages must remain in one vertical column on mobile");
     }
     const overflowDiagnostics = await page.evaluate(() => {
       const width = window.innerWidth;
