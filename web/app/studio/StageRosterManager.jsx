@@ -78,7 +78,6 @@ export default function StageRosterManager({kind,initialStage=1,embedded=false,r
   if(currentKind==="plant")return mergePlantLibraryEntries([],available);
   return available;
  },[assets,currentKind,storage]);
- const assetById=useMemo(()=>new Map(assets.filter(asset=>asset?.id).map(asset=>[String(asset.id).trim().toLowerCase(),asset])),[assets]);
 
  const farmerChoices=assets.filter(asset=>asset.type==="farmer"&&asset.status!=="archived"&&(asset.atlasFormat==="split-spritesheet-manifest"&&asset.farmerAnimationSheets?.idle?.path||asset.atlasFormat==="sprite-sheet-json"&&Number(asset.atlasFrameConfig?.frameWidth)>0&&Number(asset.atlasFrameConfig?.frameHeight)>0)&&(asset.status==="published"||asset.status==="testing"||(storage==="local"&&asset.status==="draft")));
  const selectedFarmer=findStageRosterAsset(assets,"farmer",stageSettings.farmerId);
