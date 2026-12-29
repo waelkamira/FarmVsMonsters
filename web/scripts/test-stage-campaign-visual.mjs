@@ -95,7 +95,7 @@ try {
     });
     await page.route("**/api/studio/battle-hud*", route => route.fulfill({
       status: 200, contentType: "application/json", body: JSON.stringify({
-        layout: { version: 1, stage: 1, canvas: { width: 1120, height: 700 }, background: "/assets/studio/battle-hud/stage-1/background-1.webp", elements: [] },
+        layout: { version: 1, stage: 1, canvas: { width: 1120, height: 680 }, background: "/assets/studio/battle-hud/stage-1/background-1.webp", elements: [] },
         backgrounds: {
           "1": "/assets/studio/battle-hud/stage-1/background-1.webp",
           "2": "/assets/studio/battle-hud/stage-2/background-2.webp"
