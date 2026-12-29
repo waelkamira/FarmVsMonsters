@@ -66,6 +66,9 @@ test("asset groups and audit summary match the generated inventory", () => {
   for (const sheet of audit.spritesheets) {
     assert.ok(keys.has(sheet.key));
     assert.ok(sheet.frameConfig);
+    assert.ok(Number.isInteger(sheet.columns) && sheet.columns >= 0);
+    assert.ok(Number.isInteger(sheet.rows) && sheet.rows >= 0);
+    assert.equal(sheet.frameCount, sheet.columns * sheet.rows);
   }
 });
 
