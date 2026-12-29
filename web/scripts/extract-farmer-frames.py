@@ -73,16 +73,16 @@ def detect_frames(image: Image.Image, alpha_threshold: int = ALPHA_THRESHOLD):
 
 
 def detect_grid_frames(image: Image.Image, frame_width: int, frame_height: int,
-                       alpha_threshold: int = ALPHA_THRESHOLD):
+                       alpha_threshold: int = ALPHA_THRESHOLD, trailing_right: int = 0):
     """Crop a known Phaser grid; frame boundaries never depend on transparent gutters."""
     if frame_width <= 0 or frame_height <= 0:
         raise ValueError("Frame width and height must be positive.")
     rgba = image.convert("RGBA")
     width, height = rgba.size
-    if width % frame_width or height % frame_height:
+    if width % frame_width > trailing_right or height % frame_height:
         raise ValueError(
-            f"Image {width}x{height} is not divisible by frame "
-            f"{frame_width}x{frame_height}; refusing to guess frame boundaries."
+            f"Image {width}x{height} does not match frame grid "
+            f"{frame_width}x{frame_height} with allowed right padding {trailing_right}px; refusing to guess frame boundaries."
         )
     alpha = rgba.getchannel("A")
     mask = alpha.point(lambda value: 255 if value > alpha_threshold else 0)
@@ -154,6 +154,7 @@ def main():
     parser.add_argument("--alpha-threshold", type=int, default=ALPHA_THRESHOLD)
     parser.add_argument("--frame-width", type=int, default=None, help="Use explicit fixed-grid cell width instead of transparent-gutter detection.")
     parser.add_argument("--frame-height", type=int, default=None, help="Use explicit fixed-grid cell height instead of transparent-gutter detection.")
+    parser.add_argument("--trailing-right", type=int, default=0, help="Explicit unused right-edge padding after the final fixed-grid cell.")
     parser.add_argument(
         "--scale", type=float, default=None,
         help="Reuse the exact scale reported for the idle sheet to keep all action sheets the same visual size.",
@@ -171,7 +172,7 @@ def main():
         detector = detect_grid_frames if args.frame_width is not None else detect_frames
         if detector is detect_grid_frames:
             rgba, boxes, row_runs, column_runs = detector(
-                source, args.frame_width, args.frame_height, args.alpha_threshold
+                source, args.frame_width, args.frame_height, args.alpha_threshold, args.trailing_right
             )
         else:
             rgba, boxes, row_runs, column_runs = detector(source, args.alpha_threshold)
@@ -211,6 +212,7 @@ def main():
         "frame_count": len(frames),
         "detected_grid": {"rows": rows, "columns": columns},
         "source_frame_grid": ([args.frame_width, args.frame_height] if args.frame_width is not None else None),
+        "source_grid_trailing_right_px": args.trailing_right if args.frame_width is not None else None,
         "canvas": [CANVAS, CANVAS],
         "phaser_spritesheet": {
             "file": "farmer-animation-strip.png",
