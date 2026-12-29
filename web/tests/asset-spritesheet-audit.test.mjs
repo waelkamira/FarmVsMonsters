@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { inspectSpritesheetFrameGrid } from "../scripts/asset-spritesheet-audit.mjs";
 
-test("reports the exact grid for a complete spritesheet", () => {
+test("reports the exact grid and usable frame count for a complete spritesheet", () => {
   assert.deepEqual(inspectSpritesheetFrameGrid({
     key: "farmer-idle",
     url: "/assets/farmer-idle.png",
@@ -19,11 +19,12 @@ test("reports the exact grid for a complete spritesheet", () => {
     frameHeight: 360,
     columns: 3,
     rows: 2,
+    frameCount: 6,
     issues: []
   });
 });
 
-test("flags incomplete frame rows or columns without rejecting the asset", () => {
+test("counts only complete frames in a partial grid", () => {
   const result = inspectSpritesheetFrameGrid({
     key: "partial-sheet",
     url: "/assets/partial.png",
@@ -34,6 +35,7 @@ test("flags incomplete frame rows or columns without rejecting the asset", () =>
   });
   assert.equal(result.columns, 2);
   assert.equal(result.rows, 2);
+  assert.equal(result.frameCount, 4);
   assert.deepEqual(result.issues, ["partial-frame-grid"]);
 });
 
@@ -43,6 +45,7 @@ test("reports missing image dimensions for audit visibility", () => {
     type: "spritesheet",
     frameConfig: { frameWidth: 32, frameHeight: 32 }
   });
+  assert.equal(result.frameCount, 0);
   assert.deepEqual(result.issues, ["missing-image-dimensions"]);
 });
 
@@ -66,5 +69,6 @@ test("reports an oversized frame without also reporting a partial grid", () => {
   });
   assert.equal(result.columns, 0);
   assert.equal(result.rows, 0);
+  assert.equal(result.frameCount, 0);
   assert.deepEqual(result.issues, ["frame-exceeds-image"]);
 });
