@@ -202,12 +202,18 @@ try {
     assert.equal(await page.locator(".sc-stage-roster-preview--monsters .sc-asset-chip").count(), 1, "the assigned monster group must appear in the Stage 1 roster");
     assert.equal(await page.locator(".sc-stage-farmer-card").count(), 1, "the assigned farmer must appear in the Stage 1 roster");
     assert.equal(await page.locator(".sc-battlefield-preview img").count(), 0, "empty battlefield preview must not render character sprites");
-    assert.equal(await page.locator(".sc-roster-placeholder-grid .studio-atlas-first-frame").count(), 3, "the roster must show the three real plant atlas frames");
-    assert.equal(await page.locator(".sc-roster-placeholder-grid .is-sprite-sheet").count(), 2, "the roster must show the monster and farmer sprite-sheet artwork");
+    assert.ok(await page.locator(".sc-roster-placeholder-grid .studio-atlas-first-frame").count() >= 4, "the roster must show all three real plant atlases and the real monster atlas");
+    assert.equal(await page.locator(".sc-roster-placeholder-grid .is-sprite-sheet").count(), 1, "the roster must show the real farmer sprite-sheet artwork");
     assert.equal(await page.locator(".sc-editor-details[open]").count(), 0, "the full character editor remains collapsed until explicitly opened");
     assert.equal(await page.locator(".sc-editor-details .stage-roster-embedded").count(), 0, "the actual roster editor must not mount until the user opens it");
     assert.match(await page.locator(".sc-battlefield-preview").evaluate(element => getComputedStyle(element).backgroundImage), /stage-one-empty-farm\.webp/, "preview must use the empty farm battlefield art");
     assert.equal(await page.locator(".studio-global-nav").evaluate(element => getComputedStyle(element).display), "none", "the page-specific reference navigation replaces the generic Studio navigation");
+    await page.locator(".sc-editor-details summary").click();
+    await page.locator(".sc-editor-details[open] .stage-roster-embedded").waitFor({ state: "visible", timeout: 10000 });
+    await page.waitForFunction(() => document.querySelectorAll(".stage-roster-embedded .stage-roster-asset").length >= 4 && document.querySelectorAll(".stage-roster-embedded .stage-roster-farmer-library .stage-roster-unified-thumbnail").length >= 1, null, { timeout: 10000 });
+    assert.ok(await page.locator(".stage-roster-embedded .stage-roster-asset .stage-roster-unified-thumbnail").count() >= 4, "the embedded editor must render the selected plant and monster thumbnails");
+    assert.equal(await page.locator(".stage-roster-embedded .stage-roster-asset .stage-roster-image > span").count(), 0, "selected roster assets must not fall back to emoji placeholders");
+    assert.equal(assetLibraryRequests, 1, "opening the embedded editor must reuse the parent loaded asset library");
     if (viewport.width <= 620) {
       assert.equal(await page.locator(".sc-main-nav a").count(), 5, "all five mobile navigation links must render");
       const mobileNavigation = await page.locator(".sc-main-nav").evaluate(element => ({ clientWidth: element.clientWidth, scrollWidth: element.scrollWidth }));
