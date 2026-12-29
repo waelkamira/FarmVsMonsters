@@ -65,7 +65,7 @@ test("stage roster libraries load independently of stage encounter settings", ()
 test("split farmer records are accepted by stage reads and use their own animation sheet paths", () => {
   const api = read("../app/api/studio/stage-encounters/route.js");
   const battle = read("../game/scenes/BattleScene.js");
-  assert.match(api, /asset\.builtin===true&&asset\.farmerAnimationSheets/);
+  assert.match(api, /asset\.atlasFormat==="split-spritesheet-manifest"&&asset\.farmerAnimationSheets/);
   assert.match(battle, /splitFarmerReady/);
   assert.match(battle, /authored\?\.previewUrl\s*\|\|\s*authored\?\.path\s*\|\|\s*fallback\.path/);
   assert.match(battle, /authored\?\.frameConfig\?\.frameWidth/);
