@@ -59,6 +59,8 @@ test("stage roster libraries load independently of stage encounter settings", ()
   assert.match(manager, /setAssets\(nextAssets\)/);
   assert.match(manager, /assetResult\.status==="fulfilled"/);
   assert.match(manager, /stageResult\.status==="fulfilled"/);
+  assert.match(manager, /stageConfigLoaded/);
+  assert.match(manager, /if\(!stageConfigLoaded\)throw Error/);
   assert.match(manager, /farmerAnimationSheets\?\.idle\?\.path/);
 });
 
