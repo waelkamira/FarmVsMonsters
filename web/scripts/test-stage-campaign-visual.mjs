@@ -121,7 +121,7 @@ try {
       fullPage: true
     });
 
-    await page.locator(".sc-editor-details summary").click();
+    await page.locator(".sc-editor-details > summary").click();
     await page.locator(".sc-editor-details[open]").waitFor({ state: "visible" });
     const rosterEditor = page.locator(".stage-roster-embedded");
     await rosterEditor.waitFor({ state: "visible" });
@@ -160,7 +160,7 @@ try {
     const farmerPlaceholderBackground = await page.locator(".sc-farmer-placeholder").evaluate(element => getComputedStyle(element).backgroundImage);
     assert.notEqual(farmerPlaceholderBackground, "none", "farmer placeholder must remain a designed panel in the Stage 1 mockup");
     assert.deepEqual(pageErrors, [], "stage editor must not produce runtime errors");
-    await page.locator(".sc-editor-details summary").click();
+    await page.locator(".sc-editor-details > summary").click();
     await page.locator(".sc-editor-details[open]").waitFor({ state: "hidden" });
     await page.locator(".sc-stage").first().locator(".sc-stage-toggle").click();
     assert.equal(await page.locator(".sc-stage-panel").count(), 0, "selected stage can collapse cleanly");
