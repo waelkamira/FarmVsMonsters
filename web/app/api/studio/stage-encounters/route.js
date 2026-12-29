@@ -126,7 +126,7 @@ async function readFarmerAssets(driver){
  if(driver==="github") registry=await readGithubJson(REGISTRY_PATH,workingBranch())||{assets:[]};
  else {try{registry=JSON.parse(await readFile(path.join(process.cwd(),REGISTRY_PATH.replace(/^web\//,"")),"utf8"));}catch(error){if(error.code!=="ENOENT")throw error;}}
  return (Array.isArray(registry.assets)?registry.assets:[]).filter(asset=>asset?.type==="farmer"&&asset.status!=="archived"&&typeof asset.id==="string"&&(
-  (asset.builtin===true&&asset.farmerAnimationSheets?.idle?.path&&["idle","run","walk","jump","plant","collect","uproot","attack","hit","death"].every(state=>asset.farmerAnimationSheets?.[state]?.path&&Number(asset.farmerAnimationSheets[state]?.frameConfig?.frameWidth)>0&&Number(asset.farmerAnimationSheets[state]?.frameConfig?.frameHeight)>0))||
+  (asset.atlasFormat==="split-spritesheet-manifest"&&asset.farmerAnimationSheets?.idle?.path&&["idle","run","walk","jump","plant","collect","uproot","attack","hit","death"].every(state=>asset.farmerAnimationSheets?.[state]?.path&&Number(asset.farmerAnimationSheets[state]?.frameConfig?.frameWidth)>0&&Number(asset.farmerAnimationSheets[state]?.frameConfig?.frameHeight)>0))||
   (asset.atlasFormat==="sprite-sheet-json"&&Number(asset.atlasFrameConfig?.frameWidth)>0&&Number(asset.atlasFrameConfig?.frameHeight)>0)
  ));
 }
