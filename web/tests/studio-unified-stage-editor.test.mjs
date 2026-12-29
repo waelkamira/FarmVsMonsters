@@ -134,6 +134,9 @@ test("Playwright verifies the 24-stage editor at desktop and mobile sizes and up
   assert.match(visual, /width: 1440/);
   assert.match(visual, /width: 390/);
   assert.match(visual, /exactly 24 stage rows must render/);
+  assert.match(visual, /stage-roster-farmer-library/);
+  assert.match(visual, /farmerCard\.background/);
+  assert.match(visual, /farmer library must retain the dark Studio editor surface/);
   assert.match(visual, /stage one is selected by default/);
   assert.match(visual, /stage 3 cannot publish/);
   assert.match(visual, /overflowDiagnostics\.scrollWidth <= overflowDiagnostics\.innerWidth \+ 1/);
