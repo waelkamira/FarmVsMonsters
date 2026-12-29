@@ -98,6 +98,14 @@ try {
     "the farmer library must render even when stage encounter settings fail");
   assert.equal(await rosterPage.locator(".stage-roster-picker").last().locator(".stage-roster-asset-card").count(), 1,
     "the plant library must render even when stage encounter settings fail");
+  assert.equal(await rosterPage.locator(".stage-roster-farmer-library .stage-roster-asset-card").first().isDisabled(), true,
+    "farmer assignment must remain read-only until stage settings load");
+  assert.equal(await rosterPage.locator(".stage-roster-picker").last().locator(".stage-roster-asset-card").first().isDisabled(), true,
+    "plant assignment must remain read-only until stage settings load");
+  assert.equal(await rosterPage.getByRole("button", { name: "حفظ المسودة محلياً" }).isDisabled(), true,
+    "saving must remain disabled while stage settings are unavailable");
+  assert.equal(await rosterPage.getByRole("button", { name: "اختبار هذه المرحلة في المعركة" }).isDisabled(), true,
+    "playtesting must remain disabled while stage settings are unavailable");
   assert.deepEqual(rosterErrors, [], "a failed stage settings request must not break asset library rendering");
   await rosterPage.screenshot({
     path: new URL("stage-roster-libraries-stage-settings-failure-1440x1000.png", outputDirectory).pathname,
