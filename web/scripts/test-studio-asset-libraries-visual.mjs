@@ -106,6 +106,8 @@ try {
     "saving must remain disabled while stage settings are unavailable");
   assert.equal(await rosterPage.getByRole("button", { name: "اختبار هذه المرحلة في المعركة" }).isDisabled(), true,
     "playtesting must remain disabled while stage settings are unavailable");
+  assert.match(await rosterPage.locator(".stage-roster-footer [role=status]").innerText(), /إعدادات المرحلة غير متاحة/,
+    "the editor must not present the empty fallback as a saved stage when settings failed");
   assert.deepEqual(rosterErrors, [], "a failed stage settings request must not break asset library rendering");
   await rosterPage.screenshot({
     path: new URL("stage-roster-libraries-stage-settings-failure-1440x1000.png", outputDirectory).pathname,
