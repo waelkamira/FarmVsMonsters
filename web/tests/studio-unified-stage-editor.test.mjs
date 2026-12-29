@@ -147,6 +147,7 @@ test("campaign stage editor and farmer assignment use the shared locale dictiona
   assert.match(localeProvider, /"Stage Management": "إدارة المراحل"/);
   assert.match(localeProvider, /"Publish stage": "نشر المرحلة"/);
   assert.match(localeProvider, /"A Studio release is currently running/);
-  assert.match(manager, /t\("Choose a farmer for this stage"\)/);
+  assert.match(manager, /stage-roster-farmer-library/);
+  assert.match(manager, /اختر مزارعاً واحداً لهذه المرحلة قبل نشرها/);
   assert.match(localeProvider, /"Choose a farmer for this stage": "اختر مزارعاً للمرحلة"/);
 });
