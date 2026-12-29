@@ -15,9 +15,9 @@ const EMPTY_STAGE={plants:[],monsters:[],farmerId:null,published:false};
 const activePlants=stage=>(stage?.plants||[]).filter(entry=>entry.visible!==false&&entry.enabled!==false);
 const activeMonsters=stage=>(stage?.monsters||[]).filter(entry=>entry.enabled!==false);
 
-function RosterPreview({entries,assets,type,emptyLabel}){
+function RosterPreview({entries,assets,type,emptyLabel,className="sc-roster-preview"}){
  if(!entries.length)return <p className="sc-empty">{emptyLabel}</p>;
- return <div className="sc-roster-preview">{entries.map((entry,index)=>{
+ return <div className={className}>{entries.map((entry,index)=>{
   const asset=assets.find(item=>item.type===type&&(type==="plant"?item.id.replace(/-level-\d+$/,"")===entry.id.replace(/-level-\d+$/,""):item.id===entry.id));
   const sources=asset?resolveThumbnailSources({...asset,path:asset.previewUrl||asset.path}):{primarySrc:"",fallbackSrc:""};
   return <div className="sc-asset-chip" key={(entry.key||entry.id)+"-"+index}>
@@ -141,8 +141,8 @@ export default function StageCampaignManager(){
  const selectedStageId=openStage;
  const selectedKey=String(selectedStageId??1);
  const selectedStage=selectedStageId===null?null:(config.stages[selectedKey]||EMPTY_STAGE);
- const selectedPlants=selectedStage?.plants||[];
- const selectedMonsters=selectedStage?.monsters||[];
+ const selectedPlants=activePlants(selectedStage||EMPTY_STAGE);
+ const selectedMonsters=activeMonsters(selectedStage||EMPTY_STAGE);
  const selectedFarmer=selectedStage?.farmerId?assetById.get(selectedStage.farmerId):null;
  const selectedStatus=selectedStage?stageStatus(selectedStageId,selectedStage):"draft";
  const selectedPublished=selectedStatus==="published";
@@ -241,15 +241,21 @@ export default function StageCampaignManager(){
       <div className="sc-roster-placeholder-grid">
        <section className="sc-placeholder-panel">
         <div className="sc-section-heading"><div><small>PLANT ROSTER</small><h2>{t("Stage plants")}</h2></div><span>{selectedPlants.length} {t("saved groups")}</span></div>
-        <div className="sc-empty-slots"><div className="sc-empty-slot"><span>＋</span><b>{selectedPlants.length?t("Plant groups are hidden"):t("Selection slot")}</b><small>{selectedPlants.length?t("Plant artwork is hidden in this preview"):t("Open the library to choose plants")}</small></div><div className="sc-empty-slot"><span>＋</span><b>{t("Selection slot")}</b><small>{t("No character artwork in this preview")}</small></div></div>
+        <div className="sc-stage-roster-content">
+         <RosterPreview entries={selectedPlants} assets={assets} type="plant" emptyLabel={t("No plants added yet.")} className="sc-roster-preview sc-stage-roster-preview sc-stage-roster-preview--plants"/>
+         {selectedPlants.length<4&&<button type="button" className="sc-stage-roster-add-slot" onClick={openRosterEditor}><span>＋</span><b>{t("Add plant")}</b></button>}
+        </div>
        </section>
        <section className="sc-placeholder-panel">
         <div className="sc-section-heading"><div><small>MONSTER GROUPS</small><h2>{t("Stage monsters")}</h2></div><span>{selectedMonsters.length} {t("saved groups")}</span></div>
-        <div className="sc-empty-slots"><div className="sc-empty-slot"><span>＋</span><b>{selectedMonsters.length?t("Monster groups are hidden"):t("Selection slot")}</b><small>{selectedMonsters.length?t("Monster artwork is hidden in this preview"):t("Open the library to choose monsters")}</small></div><div className="sc-empty-slot"><span>＋</span><b>{t("Selection slot")}</b><small>{t("No character artwork in this preview")}</small></div></div>
+        <div className="sc-stage-roster-content">
+         <RosterPreview entries={selectedMonsters} assets={assets} type="monster" emptyLabel={t("No monster groups added yet.")} className="sc-roster-preview sc-stage-roster-preview sc-stage-roster-preview--monsters"/>
+         {selectedMonsters.length<3&&<button type="button" className="sc-stage-roster-add-slot" onClick={openRosterEditor}><span>＋</span><b>{t("Add monster group")}</b></button>}
+        </div>
        </section>
        <section className="sc-placeholder-panel sc-farmer-placeholder">
         <div className="sc-section-heading"><div><small>FARMER SLOT</small><h2>{t("Stage farmer")}</h2></div><span>{selectedStage.farmerId?1:0} / 1</span></div>
-        <div className="sc-empty-slot sc-empty-slot--farmer"><span>＋</span><b>{selectedStage.farmerId?t("Farmer assigned"):t("Assign a farmer")}</b><small>{selectedStage.farmerId?t("Farmer artwork is hidden in this preview"):t("Choose one farmer from the library when editing stage content")}</small></div>
+        {selectedFarmer?<div className="sc-stage-farmer-card"><div className="sc-stage-farmer-art">{selectedFarmer.previewUrl||selectedFarmer.path?<StudioAssetThumbnail asset={selectedFarmer} src={selectedFarmer.previewUrl||selectedFarmer.path} alt={selectedFarmer.name||selectedFarmer.id}/>:<span>🧑‍🌾</span>}</div><div><b>{selectedFarmer.name||selectedFarmer.id}</b><small>{selectedFarmer.id}</small><strong>{t("Assigned")}</strong></div></div>:<button type="button" className="sc-stage-roster-add-slot sc-stage-roster-add-slot--farmer" onClick={openRosterEditor}><span>＋</span><b>{t("Assign a farmer")}</b></button>}
        </section>
       </div>
 

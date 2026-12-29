@@ -96,6 +96,13 @@ try {
     const stageListScrolls = await page.locator(".sc-stage-list").evaluate(element => element.scrollHeight > element.clientHeight);
     assert.equal(stageListScrolls, true, "the 24-stage list must scroll rather than compressing every row");
     assert.equal(await page.locator(".sc-stage-panel").count(), 1, "Stage 1 is selected by default and its detail panel is visible");
+    assert.equal(await page.locator(".sc-stage-roster-preview--plants .sc-asset-chip").count(), 1, "Stage 1 plant library artwork must be visible in its roster preview");
+    assert.equal(await page.locator(".sc-stage-roster-preview--monsters .sc-asset-chip").count(), 1, "Stage 1 monster library artwork must be visible in its roster preview");
+    assert.equal(await page.locator(".sc-stage-farmer-card").count(), 1, "the assigned farmer library artwork must be visible in its roster preview");
+    assert.equal(await page.locator(".sc-stage-roster-preview--plants img").count(), 1, "plant preview must use the existing library image, not generated character artwork");
+    assert.equal(await page.locator(".sc-stage-roster-preview--monsters img").count(), 1, "monster preview must use the existing library image, not generated character artwork");
+    assert.equal(await page.locator(".sc-stage-farmer-art img").count(), 1, "farmer preview must use the existing library image, not generated character artwork");
+
     const actionPalette = await page.evaluate(() => ({
       preview: getComputedStyle(document.querySelector(".sc-preview-button")).backgroundImage,
       save: getComputedStyle(document.querySelector(".sc-secondary-action")).backgroundImage,
