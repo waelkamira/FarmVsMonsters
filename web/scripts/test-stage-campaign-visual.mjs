@@ -210,9 +210,13 @@ try {
     assert.equal(await page.locator(".studio-global-nav").evaluate(element => getComputedStyle(element).display), "none", "the page-specific reference navigation replaces the generic Studio navigation");
     await page.locator(".sc-editor-details summary").click();
     await page.locator(".sc-editor-details[open] .stage-roster-embedded").waitFor({ state: "visible", timeout: 10000 });
-    await page.waitForFunction(() => document.querySelectorAll(".stage-roster-embedded .stage-roster-asset").length >= 4 && document.querySelectorAll(".stage-roster-embedded .stage-roster-farmer-library .stage-roster-unified-thumbnail").length >= 1, null, { timeout: 10000 });
-    assert.ok(await page.locator(".stage-roster-embedded .stage-roster-asset .stage-roster-unified-thumbnail").count() >= 4, "the embedded editor must render the selected plant and monster thumbnails");
-    assert.equal(await page.locator(".stage-roster-embedded .stage-roster-asset .stage-roster-image > span").count(), 0, "selected roster assets must not fall back to emoji placeholders");
+    await page.waitForFunction(() => document.querySelectorAll(".stage-roster-embedded .stage-roster-asset").length >= 3 && document.querySelectorAll(".stage-roster-embedded .stage-roster-farmer-library .stage-roster-unified-thumbnail").length >= 1, null, { timeout: 10000 });
+    assert.ok(await page.locator(".stage-roster-embedded .stage-roster-asset .stage-roster-unified-thumbnail").count() >= 3, "the embedded editor must render the selected plant thumbnails");
+    assert.equal(await page.locator(".stage-roster-embedded .stage-roster-asset .stage-roster-image > span").count(), 0, "selected plant assets must not fall back to emoji placeholders");
+    await page.locator(".stage-roster-kind-tabs button").nth(1).click();
+    await page.waitForFunction(() => document.querySelectorAll(".stage-roster-embedded .stage-roster-asset").length >= 1, null, { timeout: 10000 });
+    assert.ok(await page.locator(".stage-roster-embedded .stage-roster-asset .stage-roster-unified-thumbnail").count() >= 1, "the embedded editor must render the selected monster thumbnail");
+    assert.equal(await page.locator(".stage-roster-embedded .stage-roster-asset .stage-roster-image > span").count(), 0, "selected monster assets must not fall back to emoji placeholders");
     assert.equal(assetLibraryRequests, 1, "opening the embedded editor must reuse the parent loaded asset library");
     if (viewport.width <= 620) {
       assert.equal(await page.locator(".sc-main-nav a").count(), 5, "all five mobile navigation links must render");
