@@ -204,8 +204,8 @@ export async function GET(req){
  try{
   const state=await readAll(sourceBranch);
   const layout=state.layouts[String(stage)]||{version:1,stage,canvas:{width:1120,height:700},elements:[]};
-  const layouts=Object.fromEntries(Object.entries(state.layouts).map(([key,value])=>[key,exposeLayoutAssets(value,preview)]));
-  return NextResponse.json({layout:exposeLayoutAssets(layout,preview),layouts,sha:state.sha,headSha:state.headSha,sourceBranch},{headers:{"Cache-Control":"no-store"}});
+  const backgrounds=Object.fromEntries(Object.entries(state.layouts).map(([key,value])=>[key,previewAssetPath(value?.background,preview)]));
+  return NextResponse.json({layout:exposeLayoutAssets(layout,preview),layouts:state.layouts,backgrounds,sha:state.sha,headSha:state.headSha,sourceBranch},{headers:{"Cache-Control":"no-store"}});
  }catch(error){return NextResponse.json({error:error.message||"تعذر قراءة تصميم شاشة المعركة."},{status:503});}
 }
 export async function POST(req){
