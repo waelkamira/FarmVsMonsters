@@ -194,7 +194,7 @@ test("stage persistence UI reports pending, local-only, and stale-save states wi
  assert.doesNotMatch(manager,/Syncing to studio\/assets|Synced to studio\/assets|Syncing with Studio source branch|Synced remotely/);
  assert.doesNotMatch(manager,/fetch\("\/api\/studio\/source-sync"/);
  assert.match(manager,/stageReferences=\{farmerId:stageSettings\.farmerId\|\|null,plants:\(stageSettings\.plants\|\|\[\]\)/);
- assert.match(manager,/getStageDraftAssetsToPrepare\(stageReferences,assets\)/);
+ assert.match(manager,/getStageDraftAssetsToPrepare\(stageReferences,availableAssets\)/);
  assert.match(manager,/const configToSave=\{version:config\.version,stages:Object\.fromEntries/);
  assert.match(manager,/requestStageEncounterSave\(configToSave,sha\)/);
  assert.doesNotMatch(manager,/const configToSave=\{\.\.\.config,stages:/);
