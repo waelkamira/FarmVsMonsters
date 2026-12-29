@@ -115,12 +115,50 @@ export function importManifestMonsters(registry, manifest, catalog, now = new Da
   return { registry: next, imported, skippedDeleted: [...candidates.keys()].filter((id) => deleted.has(normalizeStudioIdentity(id))) };
 }
 
+
+/** Register the built-in farmer as one character backed by its existing split animation sheets. */
+export function importManifestFarmers(registry, manifest, now = new Date().toISOString()) {
+  const next = { ...(registry || {}), version: registry?.version || 1, assets: [...(registry?.assets || [])] };
+  const id = "farmer-default";
+  const identity = normalizeStudioIdentity(id);
+  const known = new Set(next.assets.map((asset) => normalizeStudioIdentity(asset.id)));
+  const deleted = deletedIdSet(next);
+  const tombstones = Array.isArray(next.deletedAssetIds) ? next.deletedAssetIds : [];
+  const tombstonedPaths = new Set(tombstones.filter((entry) => typeof entry === "object" && entry?.path).map((entry) => entry.path));
+  if (known.has(identity)) return { registry: next, imported: 0, skippedDeleted: [] };
+  const requiredStates = ["idle", "run", "walk", "jump", "plant", "collect", "uproot", "attack", "hit", "death"];
+  const entries = manifestEntries(manifest).filter((entry) => entry?.group === "characters/farmer");
+  const sheets = Object.fromEntries(entries.map((entry) => {
+    const state = String(entry.key || "").replace(/^farmer-/, "");
+    return [state, { path: entry.url || entry.path, frameConfig: entry.frameConfig, width: entry.width, height: entry.height }];
+  }).filter(([state, sheet]) => requiredStates.includes(state) && typeof sheet.path === "string" &&
+    sheet.path.startsWith("/assets/characters/farmer/") &&
+    Number(sheet.frameConfig?.frameWidth) > 0 && Number(sheet.frameConfig?.frameHeight) > 0));
+  if (deleted.has(identity) || requiredStates.some((state) => !sheets[state] || tombstonedPaths.has(sheets[state].path))) {
+    return { registry: next, imported: 0, skippedDeleted: deleted.has(identity) ? [id] : [] };
+  }
+  const idle = sheets.idle;
+  const idleFrameWidth = Number(idle.frameConfig.frameWidth);
+  const idleFrameHeight = Number(idle.frameConfig.frameHeight);
+  const columns = Math.max(1, Math.floor(Number(idle.width) / idleFrameWidth));
+  const rows = Math.max(1, Math.floor(Number(idle.height) / idleFrameHeight));
+  next.assets.push({
+    id, type: "farmer", name: "المزارع الأساسي", filename: path.basename(idle.path), path: idle.path,
+    schemaVersion: 1, status: "published", builtin: true, atlasFormat: "split-spritesheet-manifest",
+    rows, columns, frameCount: rows * columns, spriteSheet: true, atlasFrameConfig: idle.frameConfig,
+    farmerAnimationSheets: sheets, farmerProfile: { schemaVersion: 1, sizePercent: 100 }, createdAt: now, updatedAt: now
+  });
+  return { registry: next, imported: 1, skippedDeleted: [] };
+}
+
 export function importManifestAssets(registry, manifest, catalog, now) {
   const plants = importManifestPlants(registry, manifest, catalog, now);
   const monsters = importManifestMonsters(plants.registry, manifest, catalog, now);
+  const farmers = importManifestFarmers(monsters.registry, manifest, now);
   return {
-    registry: monsters.registry,
-    imported: plants.imported + monsters.imported,
-    skippedDeleted: [...new Set([...plants.skippedDeleted, ...monsters.skippedDeleted])]
+    registry: farmers.registry,
+    imported: plants.imported + monsters.imported + farmers.imported,
+    importedByType: { plants: plants.imported, monsters: monsters.imported, farmers: farmers.imported },
+    skippedDeleted: [...new Set([...plants.skippedDeleted, ...monsters.skippedDeleted, ...farmers.skippedDeleted])]
   };
 }

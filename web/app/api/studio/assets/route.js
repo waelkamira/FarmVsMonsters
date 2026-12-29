@@ -38,7 +38,7 @@ import {validateProjectileImpactAnchor} from "../../../../game/studio/projectile
 import {validateCharacterStateAnimation} from "../../../../game/studio/characterStateAnimations.mjs";
 import {getStudioStorageDriver,canWriteStudioStorage} from "../../../../game/studio/storageDriver.mjs";
 import {getLocalGitStatus} from "../../../../game/studio/localGitStatus.mjs";
-import {importManifestAssets,importManifestPlants,importManifestMonsters} from "../../../../game/studio/assetLibraryImport.mjs";
+import {importManifestAssets,importManifestPlants,importManifestMonsters,importManifestFarmers} from "../../../../game/studio/assetLibraryImport.mjs";
 import {createStudioReleaseBranchName} from "../../../../game/studio/releaseLifecycle.mjs";
 import {approveCutoutAnimationProfile} from "../../../../game/studio/cutoutAnimationReview.mjs";
 import {atomicWriteFile} from "../../../../game/studio/atomicFile.mjs";
@@ -1440,7 +1440,8 @@ export async function PATCH(req){
    try{monsterCatalog.monsters=JSON.parse(await readFile(path.join(process.cwd(),"public/assets/studio-monster-catalog.json"),"utf8")).monsters||[];}catch(error){if(error.code!=="ENOENT")throw error;}
    const plants=importManifestPlants(registry,manifest,{...catalog,...monsterCatalog});
    const monsters=importManifestMonsters(plants.registry,manifest,{...catalog,...monsterCatalog});
-   const result={registry:{...monsters.registry,assets:sortStudioAssetsByLibraryOrder(ensureStudioLibrarySortOrders(monsters.registry.assets||[]))},imported:plants.imported+monsters.imported,skippedDeleted:[...new Set([...plants.skippedDeleted,...monsters.skippedDeleted])]};
+   const farmers=importManifestFarmers(monsters.registry,manifest);
+   const result={registry:{...farmers.registry,assets:sortStudioAssetsByLibraryOrder(ensureStudioLibrarySortOrders(farmers.registry.assets||[]))},imported:plants.imported+monsters.imported+farmers.imported,importedByType:{plants:plants.imported,monsters:monsters.imported,farmers:farmers.imported},skippedDeleted:[...new Set([...plants.skippedDeleted,...monsters.skippedDeleted,...farmers.skippedDeleted])]};
    if(result.imported)await saveLocalRegistry(result.registry,registrySha);
    return NextResponse.json({success:true,operation,imported:result.imported,skippedDeleted:result.skippedDeleted,storage:"local"});
   }catch(error){return NextResponse.json({error:error.message||"تعذر استيراد الأصول."},{status:error.code==="STUDIO_WRITE_CONFLICT"?409:500});}
@@ -1506,6 +1507,7 @@ export async function PATCH(req){
    const snapshot=await localRegistrySnapshot(),registry=snapshot.registry,registrySha=snapshot.sha,index=registry.assets.findIndex(asset=>asset.id===id);
    if(index<0){const deleted=(registry.deletedAssetIds||[]).some(entry=>typeof entry==="string"?entry===id:entry?.id===id);if(operation==="delete"&&deleted)return NextResponse.json({success:true,operation,deletedId:id,alreadyDeleted:true,storage:"local"});return NextResponse.json({error:"Asset not found."},{status:404});}
    const asset=registry.assets[index];
+   if(asset.builtin===true&&["delete","plan-delete","confirm-delete","archive"].includes(operation))return NextResponse.json({error:"هذا أصل أساسي مدمج في اللعبة ولا يمكن حذفه أو أرشفته من مكتبة الأصول.",code:"BUILTIN_ASSET_PROTECTED"},{status:409});
    if(operation==="plan-delete"||operation==="confirm-delete"){
     const plan=await planDeletion(id,{projectRoot:process.cwd(),mode:"local-draft",keepHistoricalVersions:false});
     if(!plan.entity)return NextResponse.json({error:"Asset not found in the dependency snapshot."},{status:404});
