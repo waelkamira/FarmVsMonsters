@@ -110,16 +110,18 @@ export default function SpriteThumbnail({
       aria-hidden={decorative ? true : undefined} loading={loading} onError={onError} />;
   }
   const grid = resolveSpriteThumbnailGrid(count, rows, columns);
-  return <span
-    className={className + " is-sprite-sheet"}
-    role={decorative ? undefined : "img"}
-    aria-label={decorative ? undefined : alt}
-    aria-hidden={decorative ? true : undefined}
-    style={{
-      backgroundImage: `url("${src}")`,
-      backgroundSize: `${grid.columns * 100}% ${grid.rows * 100}%`,
-      backgroundPosition: "left top",
-      backgroundRepeat: "no-repeat"
-    }}
-  />;
+  return <>
+    <span
+      className={className + " is-sprite-sheet"}
+      role={decorative ? undefined : "img"}
+      aria-label={decorative ? undefined : alt}
+      aria-hidden={decorative ? true : undefined}
+      style={{
+        backgroundImage: `url("${src}")`,
+        backgroundSize: `${grid.columns * 100}% ${grid.rows * 100}%`,
+        backgroundPosition: "left top",
+        backgroundRepeat: "no-repeat"
+      }}
+    />
+  </>;
 }

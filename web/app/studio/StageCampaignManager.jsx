@@ -20,7 +20,7 @@ function RosterPreview({entries,assets,type,emptyLabel,className="sc-roster-prev
  if(!entries.length)return <p className="sc-empty">{emptyLabel}</p>;
  return <div className={className}>{entries.map((entry,index)=>{
   const asset=findStageRosterAsset(assets,type,entry.id);
-  const sources=asset?resolveThumbnailSources({...asset,path:asset.previewUrl||asset.path}):{primarySrc:"",fallbackSrc:""};
+  const sources=asset?resolveThumbnailSources(asset):{primarySrc:"",fallbackSrc:""};
   return <div className="sc-asset-chip" key={(entry.key||entry.id)+"-"+index}>
    <div className="sc-asset-art">{sources.primarySrc?<StudioAssetThumbnail asset={asset} src={sources.primarySrc} fallbackSrc={sources.fallbackSrc} alt={asset.name||entry.id}/>:<span>{type==="plant"?"🌱":"👾"}</span>}</div>
    <div><b>{asset?.name||entry.id}</b><small>{entry.id} · ×{entry.count||1}</small></div>
@@ -144,6 +144,7 @@ export default function StageCampaignManager(){
  const selectedPlants=activePlants(selectedStage||EMPTY_STAGE);
  const selectedMonsters=activeMonsters(selectedStage||EMPTY_STAGE);
  const selectedFarmer=findStageRosterAsset(assets,"farmer",selectedStage?.farmerId);
+ const selectedFarmerSources=selectedFarmer?resolveThumbnailSources(selectedFarmer):{primarySrc:"",fallbackSrc:""};
  const selectedStatus=selectedStage?stageStatus(selectedStageId,selectedStage):"draft";
  const selectedPublished=selectedStatus==="published";
  const selectedProductionStage=publishedStages[String(selectedStageId)]?.stage;
@@ -255,7 +256,7 @@ export default function StageCampaignManager(){
        </section>
        <section className="sc-placeholder-panel sc-farmer-placeholder">
         <div className="sc-section-heading"><div><small>FARMER SLOT</small><h2>{t("Stage farmer")}</h2></div><span>{selectedStage.farmerId?1:0} / 1</span></div>
-        {selectedFarmer?<div className="sc-stage-farmer-card"><div className="sc-stage-farmer-art">{selectedFarmer.previewUrl||selectedFarmer.path?<StudioAssetThumbnail asset={selectedFarmer} src={selectedFarmer.previewUrl||selectedFarmer.path} alt={selectedFarmer.name||selectedFarmer.id}/>:<span>🧑‍🌾</span>}</div><div><b>{selectedFarmer.name||selectedFarmer.id}</b><small>{selectedFarmer.id}</small><strong>{t("Assigned")}</strong></div></div>:<button type="button" className="sc-stage-roster-add-slot sc-stage-roster-add-slot--farmer" onClick={openRosterEditor}><span>＋</span><b>{t("Assign a farmer")}</b></button>}
+        {selectedFarmer?<div className="sc-stage-farmer-card"><div className="sc-stage-farmer-art">{selectedFarmer.previewUrl||selectedFarmer.path?<StudioAssetThumbnail asset={selectedFarmer} src={selectedFarmerSources.primarySrc} fallbackSrc={selectedFarmerSources.fallbackSrc} alt={selectedFarmer.name||selectedFarmer.id}/>:<span>🧑‍🌾</span>}</div><div><b>{selectedFarmer.name||selectedFarmer.id}</b><small>{selectedFarmer.id}</small><strong>{t("Assigned")}</strong></div></div>:<button type="button" className="sc-stage-roster-add-slot sc-stage-roster-add-slot--farmer" onClick={openRosterEditor}><span>＋</span><b>{t("Assign a farmer")}</b></button>}
        </section>
       </div>
 
@@ -288,7 +289,7 @@ export default function StageCampaignManager(){
       <div className="sc-roster-summary">
        <section><h3>{t("Stage plants")} <span>{selectedPlants.length}</span></h3><RosterPreview entries={selectedPlants} assets={assets} type="plant" emptyLabel={t("No plants added yet.")}/></section>
        <section><h3>{t("Stage monsters")} <span>{selectedMonsters.length}</span></h3><RosterPreview entries={selectedMonsters} assets={assets} type="monster" emptyLabel={t("No monster groups added yet.")}/></section>
-       <section className="sc-farmer-summary"><h3>{t("Stage farmer")}</h3>{selectedFarmer?<div className="sc-asset-chip"><div className="sc-asset-art">{selectedFarmer.previewUrl||selectedFarmer.path?<StudioAssetThumbnail asset={selectedFarmer} src={selectedFarmer.previewUrl||selectedFarmer.path} alt={selectedFarmer.name||selectedFarmer.id}/>:<span>🧑‍🌾</span>}</div><div><b>{selectedFarmer.name||selectedFarmer.id}</b><small>{selectedFarmer.id}</small></div></div>:<p className="sc-empty">{t("No farmer assigned to this stage.")}</p>}</section>
+       <section className="sc-farmer-summary"><h3>{t("Stage farmer")}</h3>{selectedFarmer?<div className="sc-asset-chip"><div className="sc-asset-art">{selectedFarmerSources.primarySrc?<StudioAssetThumbnail asset={selectedFarmer} src={selectedFarmerSources.primarySrc} fallbackSrc={selectedFarmerSources.fallbackSrc} alt={selectedFarmer.name||selectedFarmer.id}/>:<span>🧑‍🌾</span>}</div><div><b>{selectedFarmer.name||selectedFarmer.id}</b><small>{selectedFarmer.id}</small></div></div>:<p className="sc-empty">{t("No farmer assigned to this stage.")}</p>}</section>
       </div>
       <div className="sc-editor-heading"><b>{t("Manage stage content")} {selectedStageId}</b><small>{t("Use the existing plant and monster management tools to add, remove, and edit this stage roster.")}</small></div>
       {releaseInProgress&&<div className="sc-warning">{t("Editing is paused while a Studio release is running.")}</div>}

@@ -33,7 +33,30 @@ export default function StudioAssetThumbnail({ asset, src, fallbackSrc = "", alt
     image.src = displaySrc;
     return () => { active = false; image.onload = null; image.onerror = null; };
   }, [displaySrc, firstFrame, failed, src, fallbackSrc, viewportWidth, viewportHeight, thumbnailPadding]);
-  if (firstFrame && failed) return <span className={"studio-atlas-thumb-fallback " + className}
+  useEffect(() => {
+    let active = true;
+    if (!displaySrc || firstFrame || failed) return () => { active = false; };
+    const image = new window.Image();
+    image.onload = () => {};
+    image.onerror = () => {
+      if (!active) return;
+      if (displaySrc === src && fallbackSrc && fallbackSrc !== src) {
+        setImageState({ source: src, currentSrc: fallbackSrc, failed: false });
+      } else {
+        setImageState({ source: src, currentSrc: displaySrc, failed: true });
+      }
+    };
+    image.src = displaySrc;
+    return () => { active = false; image.onload = null; image.onerror = null; };
+  }, [displaySrc, firstFrame, failed, src, fallbackSrc]);
+  const handleSpriteImageError = () => {
+    if (displaySrc === src && fallbackSrc && fallbackSrc !== src) {
+      setImageState({ source: src, currentSrc: fallbackSrc, failed: false });
+    } else {
+      setImageState({ source: src, currentSrc: displaySrc, failed: true });
+    }
+  };
+  if (failed) return <span className={"studio-atlas-thumb-fallback " + className}
     role={decorative ? undefined : "img"} aria-label={decorative ? undefined : alt || asset?.name || asset?.id}>🖼️</span>;
   if (firstFrame) {
     return <canvas ref={canvasRef} className={"studio-atlas-first-frame " + className}
@@ -47,7 +70,7 @@ export default function StudioAssetThumbnail({ asset, src, fallbackSrc = "", alt
   const isSpriteSheet = asset?.spriteSheet === true ||
     Number(asset?.frameCount) > 1 || rows * columns > 1;
   const frameCount = isSpriteSheet ? Math.max(1, Number(asset?.frameCount) || rows * columns) : 1;
-  return <SpriteThumbnail src={src} rows={isSpriteSheet ? rows : 1}
+  return <SpriteThumbnail src={displaySrc} rows={isSpriteSheet ? rows : 1}
     columns={isSpriteSheet ? columns : 1} frameCount={frameCount}
-    alt={alt || asset?.name || asset?.id} decorative={decorative} className={className} fit={thumbnailFit} viewportWidth={viewportWidth} viewportHeight={viewportHeight} fitPadding={thumbnailPadding} />;
+    alt={alt || asset?.name || asset?.id} decorative={decorative} className={className} fit={thumbnailFit} viewportWidth={viewportWidth} viewportHeight={viewportHeight} fitPadding={thumbnailPadding} onError={handleSpriteImageError} />;
 }

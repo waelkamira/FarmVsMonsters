@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { findStageRosterAsset } from "../game/studio/stageRosterAssetLookup.mjs";
+import { resolveThumbnailSources } from "../game/studio/spriteSheetGrid.mjs";
 
 const read = (relative) => readFileSync(new URL(relative, import.meta.url), "utf8");
 
@@ -38,4 +39,38 @@ test("both stage roster editors use the shared source-record lookup for artwork"
   assert.match(roster, /findStageRosterAsset\(assets,"farmer",stageSettings\.farmerId\)/);
   assert.match(campaign, /findStageRosterAsset\(assets,type,entry\.id\)/);
   assert.match(campaign, /findStageRosterAsset\(assets,"farmer",selectedStage\?\.farmerId\)/);
+  assert.match(campaign, /const selectedFarmerSources=selectedFarmer\?resolveThumbnailSources\(selectedFarmer\)/);
+  assert.equal((campaign.match(/fallbackSrc=\{selectedFarmerSources\.fallbackSrc\}/g) || []).length, 2,
+    "both farmer thumbnails in the 24-stage campaign must use the shared fallback URL");
+});
+
+test("sprite-sheet stage thumbnails detect image load failures and retry the original asset URL", () => {
+  const studioThumbnail = read("../app/components/StudioAssetThumbnail.jsx");
+  const spriteThumbnail = read("../app/components/SpriteThumbnail.jsx");
+  assert.match(studioThumbnail, /handleSpriteImageError/);
+  assert.match(studioThumbnail, /currentSrc:\s*fallbackSrc/);
+  assert.match(studioThumbnail, /const image = new window\.Image\(\)/);
+  assert.match(studioThumbnail, /onError=\{handleSpriteImageError\}/);
+  assert.match(studioThumbnail, /<SpriteThumbnail src=\{displaySrc\}/);
+  assert.match(spriteThumbnail, /onError=\{onError\}/);
+  assert.match(spriteThumbnail, /backgroundImage:\s*`url\("\$\{src\}"\)`/);
+});
+
+test("stage thumbnail resolution preserves the original public URL as a fallback", () => {
+  const asset = {
+    id: "p002",
+    type: "plant",
+    previewUrl: "/api/studio/assets?preview=%2Fassets%2Fplants%2Fp002.webp",
+    path: "/assets/plants/p002.webp"
+  };
+  assert.deepEqual(resolveThumbnailSources(asset), {
+    primarySrc: asset.previewUrl,
+    fallbackSrc: asset.path
+  });
+  const roster = read("../app/studio/StageRosterManager.jsx");
+  const campaign = read("../app/studio/StageCampaignManager.jsx");
+  assert.match(roster, /resolveThumbnailSources\(asset\)/);
+  assert.match(campaign, /resolveThumbnailSources\(asset\)/);
+  assert.doesNotMatch(roster, /resolveThumbnailSources\(\{\.\.\.asset,path:/);
+  assert.doesNotMatch(campaign, /resolveThumbnailSources\(\{\.\.\.asset,path:/);
 });

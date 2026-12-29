@@ -17,9 +17,8 @@ import { reconcileUnverifiedStageSave, requestStageEncounterSave, STUDIO_WRITE_U
 const EMPTY={version:1,stages:{"1":{monsters:[],plants:[],farmerId:null,published:false}}};
 const createDefaultStageSettings=()=>({monsters:[],plants:[],farmerId:null,published:false});
 const makeKey=()=> "entry-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,7);
-function assetImage(asset){return asset?.previewUrl||asset?.path||"";}
 function AssetImage({asset,kind,large=false}) {
- const {primarySrc,fallbackSrc}=resolveThumbnailSources({...asset,path:assetImage(asset)});
+ const {primarySrc,fallbackSrc}=resolveThumbnailSources(asset);
  return <div className={"stage-roster-image"+(large?" is-large":"")}>
   {primarySrc?<StudioAssetThumbnail asset={asset} src={primarySrc} fallbackSrc={fallbackSrc}
    alt={asset?.name||asset?.id||"صورة الأصل"} className="stage-roster-unified-thumbnail"/>:<span aria-hidden="true">{kind==="monster"?"👾":kind==="farmer"?"🧑‍🌾":"🌱"}</span>}
