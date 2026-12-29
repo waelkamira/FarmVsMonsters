@@ -186,7 +186,7 @@ export default function StageCampaignManager(){
        <button type="button" className="sc-stage-toggle" aria-expanded={isOpen} aria-controls={isOpen?"stage-panel-"+stageId:undefined} onClick={()=>toggleStage(stageId)}>
         <span className="sc-stage-number">{String(stageId).padStart(2,"0")}</span>
         <span className="sc-stage-main"><b>{t("Stage")} {stageId}</b><small>{status==="published"&&hasUnreleasedChanges?t("Published · local changes exist"):status==="published"?t("Published for players"):locked?t("Locked until previous stage is published"):status==="waiting"?t("Waiting for release to complete"):t("Draft not published")}</small></span>
-        <span className="sc-difficulty"><span>{stageId} / 24</span><i><em style={{width:(stageId/STAGE_COUNT*100)+"%"}}/></i></span>
+        <span className="sc-difficulty"><span dir="ltr">{stageId} / 24</span><i><em style={{width:(stageId/STAGE_COUNT*100)+"%"}}/></i></span>
         <span className={"sc-published-mark"+(published?" is-published":"")+(locked?" is-locked":"")} aria-label={published?t("Published for players"):locked?t("Locked"):t("Not published")}>{published?"✓":locked?"🔒":"•"}</span>
        </button>
       </article>;
@@ -204,7 +204,7 @@ export default function StageCampaignManager(){
       <header className="sc-stage-hero">
        <div className="sc-stage-seal"><span>01</span><small>STAGE</small></div>
        <div className="sc-stage-hero-copy"><small>CAMPAIGN · STAGE 01</small><h1>{t("Stage")} 1 — {t("The Beginning")}</h1><p>{t("The first steps of the farm adventure. New characters inherit this stage recipe when added.")}</p></div>
-       <div className="sc-stage-hero-side"><span className="sc-prototype-badge">{t("Prototype recipe")}</span><strong>01 <i>/</i> 24</strong><small>{selectedPublished?t("Published for players"):t("Not published yet")}</small><button type="button" className="sc-preview-button" onClick={()=>document.getElementById("sc-stage-preview")?.scrollIntoView({behavior:"smooth",block:"center"})}>{t("Preview stage")}</button></div>
+       <div className="sc-stage-hero-side"><span className="sc-prototype-badge">{t("Prototype recipe")}</span><strong dir="ltr">01 <i>/</i> 24</strong><small>{selectedPublished?t("Published for players"):t("Not published yet")}</small><button type="button" className="sc-preview-button" onClick={()=>document.getElementById("sc-stage-preview")?.scrollIntoView({behavior:"smooth",block:"center"})}>{t("Preview stage")}</button></div>
       </header>
 
       <div className="sc-overview-grid">
@@ -254,7 +254,7 @@ export default function StageCampaignManager(){
       </div>
 
       <section className="sc-difficulty-analysis">
-       <div className="sc-analysis-head"><div><small>DIFFICULTY ANALYSIS</small><h2>{t("Difficulty progression")}</h2></div><span>{t("Stage")} 1 / 24</span></div>
+       <div className="sc-analysis-head"><div><small>DIFFICULTY ANALYSIS</small><h2>{t("Difficulty progression")}</h2></div><span>{t("Stage")} <b dir="ltr">1 / 24</b></span></div>
        <div className="sc-analysis-progress"><div><span>{t("Campaign progression")}</span><strong>4.2%</strong></div><i><em style={{width:(1/STAGE_COUNT*100)+"%"}}/></i></div>
        <div className="sc-analysis-grid">
         <div><span>{t("Target waves")}</span><b>{selectedRecipe.targetWaveCount??"—"}</b></div>
