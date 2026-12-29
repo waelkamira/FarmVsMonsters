@@ -148,3 +148,11 @@ test("Studio first-frame thumbnails maximize the frame inside every thumbnail ca
   assert.match(atlasPreview, /Math\.min\(canvasWidth \* padding \/ sourceWidth, canvasHeight \* padding \/ sourceHeight\)/);
   assert.match(roster, /stage-roster-unified-thumbnail/);
 });
+
+
+test("sprite-sheet thumbnails occupy the full thumbnail frame instead of collapsing as empty inline spans", () => {
+  assert.ok(thumbnail.includes('className={className + " is-sprite-sheet"}'));
+  assert.ok(thumbnail.includes('display: "block"'));
+  assert.ok(thumbnail.includes('width: "100%"'));
+  assert.ok(thumbnail.includes('height: "100%"'));
+});

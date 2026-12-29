@@ -117,6 +117,9 @@ export default function SpriteThumbnail({
       aria-label={decorative ? undefined : alt}
       aria-hidden={decorative ? true : undefined}
       style={{
+        display: "block",
+        width: "100%",
+        height: "100%",
         backgroundImage: `url("${src}")`,
         backgroundSize: `${grid.columns * 100}% ${grid.rows * 100}%`,
         backgroundPosition: "left top",
