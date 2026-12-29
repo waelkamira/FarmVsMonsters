@@ -87,8 +87,11 @@ export default function StageRosterManager({kind,initialStage=1,embedded=false,r
   const errors=[];
   const hadUnverifiedDraft=Boolean(unverifiedDraft.current);
   try{
+   const assetRequest=Array.isArray(initialAssets)&&initialAssets.length
+    ?Promise.resolve({ok:true,json:async()=>({assets:initialAssets})})
+    :fetch("/api/studio/assets",{cache:"no-store",credentials:"same-origin"});
    const [assetResult,stageResult]=await Promise.allSettled([
-    fetch("/api/studio/assets",{cache:"no-store",credentials:"same-origin"}),
+    assetRequest,
     fetch("/api/studio/stage-encounters",{cache:"no-store",credentials:"same-origin"})
    ]);
    if(requestId!==loadRequestId.current)return;
