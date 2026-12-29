@@ -134,6 +134,14 @@ test("Playwright verifies the 24-stage editor at desktop and mobile sizes and up
   assert.match(visual, /width: 1440/);
   assert.match(visual, /width: 390/);
   assert.match(visual, /exactly 24 stage rows must render/);
+  assert.match(visual, /stage-roster-farmer-library/);
+  assert.match(visual, /farmerCard\.background/);
+  assert.match(visual, /farmer library must retain the dark Studio editor surface/);
+  const libraryVisual = read("../scripts/test-studio-asset-libraries-visual.mjs");
+  assert.match(libraryVisual, /studio-library-tabs/);
+  assert.match(libraryVisual, /farmerTestButton\.isEnabled\(\)/);
+  assert.match(workflow, /node scripts\/test-studio-asset-libraries-visual\.mjs/);
+  assert.match(workflow, /studio-character-libraries-visual-regression/);
   assert.match(visual, /stage one is selected by default/);
   assert.match(visual, /stage 3 cannot publish/);
   assert.match(visual, /overflowDiagnostics\.scrollWidth <= overflowDiagnostics\.innerWidth \+ 1/);
@@ -147,6 +155,7 @@ test("campaign stage editor and farmer assignment use the shared locale dictiona
   assert.match(localeProvider, /"Stage Management": "إدارة المراحل"/);
   assert.match(localeProvider, /"Publish stage": "نشر المرحلة"/);
   assert.match(localeProvider, /"A Studio release is currently running/);
-  assert.match(manager, /t\("Choose a farmer for this stage"\)/);
+  assert.match(manager, /stage-roster-farmer-library/);
+  assert.match(manager, /اختر مزارعاً واحداً لهذه المرحلة قبل نشرها/);
   assert.match(localeProvider, /"Choose a farmer for this stage": "اختر مزارعاً للمرحلة"/);
 });

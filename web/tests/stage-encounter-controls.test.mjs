@@ -141,8 +141,13 @@ test("each stage supports one optional farmer selected from the farmer library",
  const api=read("app/api/studio/stage-encounters/route.js");
  const atlas=read("app/fx-studio/AtlasFolderImport.jsx");
  assert.match(manager,/farmerChoices=assets\.filter\(asset=>asset\.type==="farmer"/);
- assert.match(manager,/مزارع المرحلة<select value=\{stageSettings\.farmerId\|\|""\}/);
- assert.match(manager,/updateStageSettings\(\{farmerId:e\.target\.value\|\|null\}\)/);
+ assert.match(manager,/stage-roster-farmer-library/);
+ assert.match(manager,/لا يوجد مزارع موحّد جاهز للاختيار بعد/);
+ assert.match(manager,/\{kind!=="monster"&&<section className="stage-roster-picker stage-roster-farmer-library"/);
+ assert.match(manager,/farmerChoices\.map\(asset=>/);
+ assert.match(manager,/aria-pressed=\{stageSettings\.farmerId===asset\.id\}/);
+ assert.match(manager,/updateStageSettings\(\{farmerId:stageSettings\.farmerId===asset\.id\?null:asset\.id\}\)/);
+ assert.doesNotMatch(manager,/مزارع المرحلة<select/);
  assert.match(configModule,/farmerId/);
  assert.match(api,/INVALID_STAGE_FARMER_REFERENCES/);
  assert.match(read("app/api/studio/assets/route.js"),/FARMER_ATLAS_FORMAT_UNSUPPORTED/);
@@ -251,6 +256,9 @@ test("stage roster management shows real plant and monster artwork for library a
  assert.doesNotMatch(manager,/BUILTIN_IMAGES|BUILT_INS|BUILTIN_SHEETS|BUILTIN_MONSTER_SHEETS/);
  assert.match(manager,/previewUrl\|\|asset\?\.path/);
  assert.match(manager,/stage-roster-asset-grid/);
+ assert.match(manager,/setSelectedId\(asset\.id\);add\(asset\.id\)/);
+ assert.match(manager,/className="stage-roster-picker"[\s\S]*onClick=\{add\}/);
+ assert.doesNotMatch(manager,/اختر \{isMonster\?"الوحش":"النبتة"\}<select/);
  assert.match(manager,/<AssetImage asset=\{asset\} kind=\{(?:kind|currentKind)\}/);
  assert.match(manager,/assetById\.get\(entry\.id\)/);
  assert.match(manager,/return available;/);

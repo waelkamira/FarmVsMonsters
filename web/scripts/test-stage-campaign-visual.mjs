@@ -160,7 +160,8 @@ try {
     await page.getByText("وحش الاختبار", { exact: true }).first().waitFor({ state: "visible" });
     await page.locator(".stage-roster-kind-tabs button").first().click();
     await page.getByText("المزارع التجريبي", { exact: true }).first().waitFor({ state: "visible" });
-    await page.locator(".stage-roster-asset-grid").waitFor({ state: "visible" });
+    await page.locator(".stage-roster-farmer-library .stage-roster-asset-grid").waitFor({ state: "visible" });
+    await page.locator(".stage-roster-picker:not(.stage-roster-farmer-library) .stage-roster-asset-grid").waitFor({ state: "visible" });
     const embeddedPalette = await rosterEditor.evaluate(shell => {
       const read = selector => {
         const element = shell.querySelector(selector);
@@ -173,16 +174,19 @@ try {
         picker: read(".stage-roster-picker"),
         list: read(".stage-roster-list"),
         tabs: read(".stage-roster-kind-tabs"),
-        farmerPreview: read(".stage-roster-background-preview"),
-        farmerPreviewImage: read(".stage-roster-background-preview img")
+        farmerLibrary: read(".stage-roster-farmer-library"),
+        farmerCard: read(".stage-roster-farmer-library .stage-roster-asset-card"),
+        farmerImage: read(".stage-roster-farmer-library .stage-roster-image")
       };
     });
     for (const surface of ["toolbar", "picker", "list", "tabs"]) {
       assert.match(embeddedPalette[surface].image, /rgb\(43, 36, 24\)/, surface + " must retain the dark bronze Studio editor surface");
     }
     assert.equal(embeddedPalette.toolbar.color, "rgb(245, 232, 201)", "embedded editor text must retain the Studio parchment color");
-    assert.match(embeddedPalette.farmerPreview.image, /rgb\(43, 36, 24\)/, "farmer preview must retain the dark Studio editor surface");
-    assert.equal(embeddedPalette.farmerPreviewImage.background, "rgb(23, 22, 15)", "farmer preview artwork must sit on a dark background");
+    assert.match(embeddedPalette.farmerLibrary.image, /rgb\(43, 36, 24\)/, "farmer library must retain the dark Studio editor surface");
+    assert.equal(embeddedPalette.farmerCard.background, "rgb(23, 23, 15)", "farmer cards must retain the dark Studio surface");
+    assert.match(embeddedPalette.farmerImage.image, /rgb\(73, 64, 42\)/, "farmer artwork must retain the olive thumbnail frame");
+    assert.equal(await rosterEditor.locator(".stage-roster-farmer-library .stage-roster-asset-card.is-selected").count(), 1, "the assigned farmer must be visibly selected in its library");
     const disabledRosterButton = await rosterEditor.locator("button:disabled").first().evaluate(element => { const style = getComputedStyle(element); return { opacity: style.opacity, background: style.backgroundColor, color: style.color }; });
     assert.equal(disabledRosterButton.opacity, "1", "disabled embedded controls must not fade the Studio palette into grey");
     assert.equal(disabledRosterButton.background, "rgb(40, 35, 23)", "disabled embedded controls must use the dark Studio surface");
