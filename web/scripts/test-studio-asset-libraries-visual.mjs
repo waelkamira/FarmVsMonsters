@@ -100,13 +100,14 @@ try {
   await rosterPage.locator(".stage-roster-farmer-library").waitFor({ state: "visible", timeout: 10000 });
   await rosterPage.getByText("نبتة الاختبار", { exact: true }).first().waitFor({ state: "visible", timeout: 10000 });
   await rosterPage.getByText("المزارع التجريبي", { exact: true }).first().waitFor({ state: "visible", timeout: 10000 });
+  console.log("Stage roster thumbnail fallback debug", JSON.stringify(await rosterPage.evaluate(() => Array.from(document.querySelectorAll(".stage-roster-asset-card")).map(card => ({ name: card.innerText, thumbs: Array.from(card.querySelectorAll(".is-sprite-sheet")).map(el => ({ background: getComputedStyle(el).backgroundImage, cls: el.className })), images: Array.from(card.querySelectorAll("img")).map(img => ({ src: img.currentSrc || img.src, width: img.naturalWidth, complete: img.complete })) }))));
   await rosterPage.waitForFunction(() => {
     const plant = document.querySelector(".stage-roster-picker:not(.stage-roster-farmer-library) .stage-roster-asset-card .is-sprite-sheet");
     const farmer = document.querySelector(".stage-roster-farmer-library .stage-roster-asset-card .is-sprite-sheet");
     return plant && farmer &&
       getComputedStyle(plant).backgroundImage.includes("/assets/plants/p001.png") &&
       getComputedStyle(farmer).backgroundImage.includes("/assets/farmers/farmer-001.png");
-  }, { timeout: 10000 });
+  }, null, { timeout: 10000 });
   assert.equal(await rosterPage.locator(".stage-roster-farmer-library .stage-roster-asset-card").count(), 1,
     "the farmer library must render even when stage encounter settings fail");
   assert.equal(await rosterPage.locator(".stage-roster-picker").last().locator(".stage-roster-asset-card").count(), 1,
