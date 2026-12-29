@@ -142,6 +142,7 @@ test("each stage supports one optional farmer selected from the farmer library",
  const atlas=read("app/fx-studio/AtlasFolderImport.jsx");
  assert.match(manager,/farmerChoices=assets\.filter\(asset=>asset\.type==="farmer"/);
  assert.match(manager,/stage-roster-farmer-library/);
+ assert.match(manager,/\{kind!=="monster"&&<section className="stage-roster-picker stage-roster-farmer-library"/);
  assert.match(manager,/farmerChoices\.map\(asset=>/);
  assert.match(manager,/aria-pressed=\{stageSettings\.farmerId===asset\.id\}/);
  assert.match(manager,/updateStageSettings\(\{farmerId:stageSettings\.farmerId===asset\.id\?null:asset\.id\}\)/);
