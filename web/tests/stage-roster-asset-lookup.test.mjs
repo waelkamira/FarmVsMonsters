@@ -39,3 +39,13 @@ test("both stage roster editors use the shared source-record lookup for artwork"
   assert.match(campaign, /findStageRosterAsset\(assets,type,entry\.id\)/);
   assert.match(campaign, /findStageRosterAsset\(assets,"farmer",selectedStage\?\.farmerId\)/);
 });
+
+test("sprite-sheet stage thumbnails detect image load failures and retry the original asset URL", () => {
+  const studioThumbnail = read("../app/components/StudioAssetThumbnail.jsx");
+  const spriteThumbnail = read("../app/components/SpriteThumbnail.jsx");
+  assert.match(studioThumbnail, /handleSpriteImageError/);
+  assert.match(studioThumbnail, /currentSrc:\s*fallbackSrc/);
+  assert.match(studioThumbnail, /onError=\{handleSpriteImageError\}/);
+  assert.match(spriteThumbnail, /onError=\{onError\}/);
+  assert.match(spriteThumbnail, /backgroundImage:\s*`url\("\$\{src\}"\)`/);
+});
