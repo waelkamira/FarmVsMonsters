@@ -70,3 +70,8 @@ test("manifest import reports farmer imports and protects built-in farmer source
   assert.match(api, /BUILTIN_ASSET_PROTECTED/);
   assert.match(studio, /a\.builtin===true/);
 });
+
+test("release integrity audit includes every split built-in farmer animation sheet", () => {
+  const readiness = read("../game/studio/assetReadiness.mjs");
+  assert.match(readiness, /Object\.values\(asset\?\.farmerAnimationSheets \|\| \{\}\)\.map\(\(state\) => state\?\.path\)/);
+});
