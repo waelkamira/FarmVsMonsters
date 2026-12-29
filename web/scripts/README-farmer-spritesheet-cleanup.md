@@ -106,3 +106,8 @@ this.load.spritesheet("farmer-plant-review", "/path/farmer-animation-strip.png",
 Keep the generated strip as a review artifact first. Do not replace the live
 `farmer-plant.png` until the contact sheet confirms the frame order, crop,
 and pose timing.
+
+
+### Shared-scale preflight across the complete action set
+
+An idle-derived scale is not guaranteed to fit every pose: the running sheet can contain a taller or wider pose than idle. Before extracting the full farmer set, measure the largest detected frame across every distinct action sheet and derive one scale from that global maximum. Apply that exact scale to every action. If any sheet still clips, stop and correct the source artwork; never shrink only one action independently. The automated review workflow performs this preflight and records the common scale in its job log.
