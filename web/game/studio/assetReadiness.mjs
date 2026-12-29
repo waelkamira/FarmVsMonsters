@@ -46,6 +46,7 @@ export function collectStudioAssetFilePaths(assets) {
     asset?.sound?.path,
     asset?.combat?.projectile?.path,
     ...Object.values(asset?.stateAnimations || {}).map((state) => state?.path),
+    ...Object.values(asset?.farmerAnimationSheets || {}).map((state) => state?.path),
     ...(Array.isArray(asset?.animationStates) ? asset.animationStates.map((state) => state?.path) : []),
     ...Object.values(asset?.monsterProductionProfile?.behavior?.events || asset?.monsterBehavior?.events || {})
       .flatMap((event) => (event?.steps || [])
