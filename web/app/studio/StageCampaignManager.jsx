@@ -20,7 +20,7 @@ function RosterPreview({entries,assets,type,emptyLabel,className="sc-roster-prev
  if(!entries.length)return <p className="sc-empty">{emptyLabel}</p>;
  return <div className={className}>{entries.map((entry,index)=>{
   const asset=findStageRosterAsset(assets,type,entry.id);
-  const sources=asset?resolveThumbnailSources({...asset,path:asset.previewUrl||asset.path}):{primarySrc:"",fallbackSrc:""};
+  const sources=asset?resolveThumbnailSources(asset):{primarySrc:"",fallbackSrc:""};
   return <div className="sc-asset-chip" key={(entry.key||entry.id)+"-"+index}>
    <div className="sc-asset-art">{sources.primarySrc?<StudioAssetThumbnail asset={asset} src={sources.primarySrc} fallbackSrc={sources.fallbackSrc} alt={asset.name||entry.id}/>:<span>{type==="plant"?"🌱":"👾"}</span>}</div>
    <div><b>{asset?.name||entry.id}</b><small>{entry.id} · ×{entry.count||1}</small></div>
