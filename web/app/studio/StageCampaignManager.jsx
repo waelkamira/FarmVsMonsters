@@ -282,7 +282,7 @@ export default function StageCampaignManager(){
       <details className="sc-editor-details" ref={editorDetailsRef} onToggle={event=>setEditorExpanded(event.currentTarget.open)}>
        <summary><span>{t("Open the actual stage content editor")}</span><small>{t("Plant and monster libraries, farmer assignment, roster settings, and save controls")}</small></summary>
        {releaseInProgress&&<div className="sc-warning">{t("Editing is paused while a Studio release is running.")}</div>}
-       {editorExpanded&&<StageRosterManager key={selectedStageId} kind="both" initialStage={selectedStageId} embedded readOnly={releaseInProgress} onDirtyChange={dirty=>setStageDirty(selectedStageId,dirty)} onDraftSaved={()=>load({silent:true})}/>}
+       {editorExpanded&&<StageRosterManager key={selectedStageId} kind="both" initialStage={selectedStageId} embedded initialAssets={assets} readOnly={releaseInProgress} onDirtyChange={dirty=>setStageDirty(selectedStageId,dirty)} onDraftSaved={()=>load({silent:true})}/>}
       </details>
      </div>:<div className="sc-stage-panel sc-legacy-stage" id={"stage-panel-"+selectedStageId}>
       <header className="sc-stage-hero sc-stage-hero--compact"><div className="sc-stage-seal"><span>{String(selectedStageId).padStart(2,"0")}</span><small>STAGE</small></div><div className="sc-stage-hero-copy"><small>CAMPAIGN · STAGE {String(selectedStageId).padStart(2,"0")}</small><h1>{t("Stage")} {selectedStageId}</h1><p>{t("Manage the published roster and stage settings.")}</p></div><div className="sc-stage-hero-side"><strong>{String(selectedStageId).padStart(2,"0")} <i>/</i> 24</strong><small>{selectedPublished?t("Published for players"):t("Draft not published")}</small></div></header>
@@ -293,7 +293,7 @@ export default function StageCampaignManager(){
       </div>
       <div className="sc-editor-heading"><b>{t("Manage stage content")} {selectedStageId}</b><small>{t("Use the existing plant and monster management tools to add, remove, and edit this stage roster.")}</small></div>
       {releaseInProgress&&<div className="sc-warning">{t("Editing is paused while a Studio release is running.")}</div>}
-      <StageRosterManager key={selectedStageId} kind="both" initialStage={selectedStageId} embedded readOnly={releaseInProgress} onDirtyChange={dirty=>setStageDirty(selectedStageId,dirty)} onDraftSaved={()=>load({silent:true})}/>
+      <StageRosterManager key={selectedStageId} kind="both" initialStage={selectedStageId} embedded initialAssets={assets} readOnly={releaseInProgress} onDirtyChange={dirty=>setStageDirty(selectedStageId,dirty)} onDraftSaved={()=>load({silent:true})}/>
       <div className="sc-stage-actions"><button type="button" className="sc-publish-button" disabled={!selectedCanPublish||busyStage!==null} onClick={()=>publishStage(selectedStageId)}>{busyStage===selectedStageId?t("Publishing…"):selectedPublished&&!selectedHasUnreleasedChanges?t("Published"):selectedPublished?t("Republish stage"):t("Publish stage")}</button></div>
      </div>
     ):<div className="sc-empty-selection"><span>✦</span><h2>{t("Select a stage")}</h2><p>{t("Choose one of the 24 stages from the campaign list.")}</p></div>}

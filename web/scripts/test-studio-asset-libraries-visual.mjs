@@ -96,7 +96,7 @@ try {
   await rosterPage.route("**/assets/**", route => route.fulfill({
     status: 200, contentType: "image/svg+xml", body: svg
   }));
-  await rosterPage.goto("http://127.0.0.1:3000/studio/stages/plants", { waitUntil: "networkidle" });
+  await rosterPage.goto("http://127.0.0.1:3000/studio/stages/plants", { waitUntil: "domcontentloaded", timeout: 60000 });
   await rosterPage.locator(".stage-roster-farmer-library").waitFor({ state: "visible", timeout: 10000 });
   await rosterPage.getByText("نبتة الاختبار", { exact: true }).first().waitFor({ state: "visible", timeout: 10000 });
   await rosterPage.getByText("المزارع التجريبي", { exact: true }).first().waitFor({ state: "visible", timeout: 10000 });

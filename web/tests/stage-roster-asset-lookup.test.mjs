@@ -1,7 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { findStageRosterAsset } from "../game/studio/stageRosterAssetLookup.mjs";
+import { importManifestFarmers } from "../game/studio/assetLibraryImport.mjs";
 import { resolveThumbnailSources } from "../game/studio/spriteSheetGrid.mjs";
 
 const read = (relative) => readFileSync(new URL(relative, import.meta.url), "utf8");
@@ -35,8 +36,8 @@ test("monster and farmer previews resolve by normalized IDs from the complete as
 test("both stage roster editors use the shared source-record lookup for artwork", () => {
   const roster = read("../app/studio/StageRosterManager.jsx");
   const campaign = read("../app/studio/StageCampaignManager.jsx");
-  assert.match(roster, /findStageRosterAsset\(assets,currentKind,entry\.id\)/);
-  assert.match(roster, /findStageRosterAsset\(assets,"farmer",stageSettings\.farmerId\)/);
+  assert.match(roster, /findStageRosterAsset\(availableAssets,currentKind,entry\.id\)/);
+  assert.match(roster, /findStageRosterAsset\(availableAssets,"farmer",stageSettings\.farmerId\)/);
   assert.match(campaign, /findStageRosterAsset\(assets,type,entry\.id\)/);
   assert.match(campaign, /findStageRosterAsset\(assets,"farmer",selectedStage\?\.farmerId\)/);
   assert.match(campaign, /const selectedFarmerSources=selectedFarmer\?resolveThumbnailSources\(selectedFarmer\)/);
@@ -73,4 +74,62 @@ test("stage thumbnail resolution preserves the original public URL as a fallback
   assert.match(campaign, /resolveThumbnailSources\(asset\)/);
   assert.doesNotMatch(roster, /resolveThumbnailSources\(\{\.\.\.asset,path:/);
   assert.doesNotMatch(campaign, /resolveThumbnailSources\(\{\.\.\.asset,path:/);
+});
+
+test("the campaign passes its already-loaded asset library into the embedded stage roster editor", () => {
+  const campaign = read("../app/studio/StageCampaignManager.jsx");
+  const roster = read("../app/studio/StageRosterManager.jsx");
+  assert.equal(campaign.split("initialAssets={assets}").length - 1, 2,
+    "both Stage 1 and later-stage roster editors must receive the parent asset library");
+  assert.match(roster, /initialAssets=\[\]/);
+  assert.match(roster, /useState\(\(\)=>Array\.isArray\(initialAssets\)\?initialAssets:\[\]\)/);
+  assert.match(roster, /const resolvedAssets=nextAssets\.length\?nextAssets:/);
+  assert.match(roster, /setAssets\(resolvedAssets\)/);
+});
+
+
+test("real Stage 1 roster assets and the built-in farmer resolve to existing thumbnail files", () => {
+  const registry = JSON.parse(read("../game/data/studioAssetRegistry.json"));
+  const stageConfig = JSON.parse(read("../game/data/stageEncounterConfig.json"));
+  const stage = stageConfig.stages["1"];
+  assert.ok(stage, "Stage 1 configuration must exist");
+
+  const references = [
+    ...(stage.monsters || []).map((entry) => ["monster", entry.id]),
+    ...(stage.plants || []).map((entry) => ["plant", entry.id])
+  ];
+  assert.ok(references.length > 0, "Stage 1 must contain real roster references");
+
+  for (const [kind, id] of references) {
+    const asset = findStageRosterAsset(registry.assets, kind, id);
+    assert.ok(asset, `Stage 1 ${kind} ${id} must resolve to a registry asset`);
+    const sources = resolveThumbnailSources(asset);
+    assert.ok(sources.primarySrc, `Stage 1 ${kind} ${id} must have a thumbnail source`);
+    assert.ok(asset.path, `Stage 1 ${kind} ${id} must retain its public asset path`);
+    assert.ok(existsSync(new URL(`../public${asset.path}`, import.meta.url)),
+      `Stage 1 ${kind} ${id} public image must exist: ${asset.path}`);
+  }
+
+  const manifest = JSON.parse(read("../public/assets/asset-manifest.json"));
+  const farmerImport = importManifestFarmers({ version: 1, assets: [], deletedAssetIds: [] }, manifest, "2026-12-29T00:00:00.000Z");
+  assert.equal(farmerImport.imported, 1, "The existing Studio importer must create the built-in farmer record");
+  const farmer = findStageRosterAsset(farmerImport.registry.assets, "farmer", "farmer-default");
+  assert.ok(farmer, "The built-in farmer must resolve from the Studio importer output");
+  assert.equal(farmer.status, "published");
+  for (const state of ["idle", "run", "walk", "jump", "plant", "collect", "uproot", "attack", "hit", "death"]) {
+    const sheet = farmer.farmerAnimationSheets?.[state];
+    assert.ok(sheet?.path, `Farmer ${state} animation must have a source path`);
+    assert.ok(existsSync(new URL(`../public${sheet.path}`, import.meta.url)),
+      `Farmer ${state} animation file must exist: ${sheet.path}`);
+  }
+});
+
+test("stage roster ignores stale asset responses when its initial library changes", () => {
+  const roster = read("../app/studio/StageRosterManager.jsx");
+  assert.match(roster, /const loadRequestId=useRef\(0\)/);
+  assert.match(roster, /const requestId=\+\+loadRequestId\.current/);
+  assert.match(roster, /if\(requestId!==loadRequestId\.current\)return/);
+  assert.match(roster, /finally\{if\(requestId===loadRequestId\.current\)setLoading\(false\);\}/);
+  assert.match(roster, /loadRequestId\.current\+=1/);
+  assert.match(roster, /const assetRequest=Array\.isArray\(initialAssets\)&&initialAssets\.length/);
 });

@@ -24,7 +24,7 @@ function AssetImage({asset,kind,large=false}) {
    alt={asset?.name||asset?.id||"صورة الأصل"} className="stage-roster-unified-thumbnail"/>:<span aria-hidden="true">{kind==="monster"?"👾":kind==="farmer"?"🧑‍🌾":"🌱"}</span>}
  </div>;
 }
-export default function StageRosterManager({kind,initialStage=1,embedded=false,readOnly=false,onDirtyChange,onDraftSaved}){
+export default function StageRosterManager({kind,initialStage=1,embedded=false,readOnly=false,onDirtyChange,onDraftSaved,initialAssets=[]}){
  const {t,locale}=useLocale();
  const router=useRouter();
  const [activeKind,setActiveKind]=useState(kind==="both"?"plant":kind);
@@ -32,10 +32,12 @@ export default function StageRosterManager({kind,initialStage=1,embedded=false,r
  const activeKindRef=useRef(currentKind);
  useEffect(()=>{activeKindRef.current=currentKind;},[currentKind]);
  const isMonster=currentKind==="monster";
- const [stage,setStage]=useState(initialStage),[assets,setAssets]=useState([]),[config,setConfig]=useState(EMPTY),[sha,setSha]=useState(null);
+ const [stage,setStage]=useState(initialStage),[assets,setAssets]=useState(()=>Array.isArray(initialAssets)?initialAssets:[]),[config,setConfig]=useState(EMPTY),[sha,setSha]=useState(null);
  const [selectedId,setSelectedId]=useState(""),[entryDraft,setEntryDraft]=useState(null);
  const [busy,setBusy]=useState(false),[loading,setLoading]=useState(true),[stageConfigLoaded,setStageConfigLoaded]=useState(false),[message,setMessage]=useState(""),[storage,setStorage]=useState("local"),[saveState,setSaveState]=useState("saved"),[needsRemoteVerification,setNeedsRemoteVerification]=useState(false);
  const unverifiedDraft=useRef(null);
+ const loadRequestId=useRef(0);
+  const availableAssets=assets.length?assets:(Array.isArray(initialAssets)?initialAssets:[]);
  const stageSettings=config.stages?.[String(stage)]||{};
  const stageRecipe=getStageDifficultyRecipe(stage);
  const entryDraftKey=String(stage)+":"+currentKind;
@@ -73,29 +75,37 @@ export default function StageRosterManager({kind,initialStage=1,embedded=false,r
  const configuredWaveCount=entries.reduce((highest,entry)=>Math.max(highest,Number(entry.wave)||1),0);
  const visibleWaveCount=Math.max(stageRecipe.targetWaveCount||maxWaveForStage(stage),configuredWaveCount,wave);
  const selectable=useMemo(()=>{
-  const available=assets.filter(a=>a.type===currentKind&&a.status!=="archived"&&(a.status==="published"||a.status==="testing"||(storage==="local"&&a.status==="draft")));
+  const available=availableAssets.filter(a=>a.type===currentKind&&a.status!=="archived"&&(a.status==="published"||a.status==="testing"||(storage==="local"&&a.status==="draft")));
   if(currentKind==="plant")return mergePlantLibraryEntries([],available);
   return available;
- },[assets,currentKind,storage]);
+ },[availableAssets,currentKind,storage]);
 
- const farmerChoices=assets.filter(asset=>asset.type==="farmer"&&asset.status!=="archived"&&(asset.atlasFormat==="split-spritesheet-manifest"&&asset.farmerAnimationSheets?.idle?.path||asset.atlasFormat==="sprite-sheet-json"&&Number(asset.atlasFrameConfig?.frameWidth)>0&&Number(asset.atlasFrameConfig?.frameHeight)>0)&&(asset.status==="published"||asset.status==="testing"||(storage==="local"&&asset.status==="draft")));
- const selectedFarmer=findStageRosterAsset(assets,"farmer",stageSettings.farmerId);
+ const farmerChoices=availableAssets.filter(asset=>asset.type==="farmer"&&asset.status!=="archived"&&(asset.atlasFormat==="split-spritesheet-manifest"&&asset.farmerAnimationSheets?.idle?.path||asset.atlasFormat==="sprite-sheet-json"&&Number(asset.atlasFrameConfig?.frameWidth)>0&&Number(asset.atlasFrameConfig?.frameHeight)>0)&&(asset.status==="published"||asset.status==="testing"||(storage==="local"&&asset.status==="draft")));
+ const selectedFarmer=findStageRosterAsset(availableAssets,"farmer",stageSettings.farmerId);
  const load=useCallback(async()=>{
+  const requestId=++loadRequestId.current;
   const errors=[];
   const hadUnverifiedDraft=Boolean(unverifiedDraft.current);
   try{
+   const assetRequest=Array.isArray(initialAssets)&&initialAssets.length
+    ?Promise.resolve({ok:true,json:async()=>({assets:initialAssets})})
+    :fetch("/api/studio/assets",{cache:"no-store",credentials:"same-origin"});
    const [assetResult,stageResult]=await Promise.allSettled([
-    fetch("/api/studio/assets",{cache:"no-store",credentials:"same-origin"}),
+    assetRequest,
     fetch("/api/studio/stage-encounters",{cache:"no-store",credentials:"same-origin"})
    ]);
+   if(requestId!==loadRequestId.current)return;
    let ad=null,cd=null;
    if(assetResult.status==="fulfilled"){
     try{
      ad=await assetResult.value.json();
      if(!assetResult.value.ok)throw Error(ad.error||"تعذر تحميل مكتبة الأصول");
      const nextAssets=Array.isArray(ad.assets)?ad.assets:[];
-     setAssets(nextAssets);
-     setSelectedId(current=>current&&nextAssets.some(asset=>asset.type===activeKindRef.current&&asset.id===current)?current:(nextAssets.find(asset=>asset.type===activeKindRef.current&&asset.status!=="archived")?.id||""));
+     // The campaign page already loaded this library. Reuse those records instead of
+     // issuing a second request that could race and replace them with an empty response.
+     const resolvedAssets=nextAssets.length?nextAssets:(Array.isArray(initialAssets)?initialAssets:[]);
+     setAssets(resolvedAssets);
+     setSelectedId(current=>current&&resolvedAssets.some(asset=>asset.type===activeKindRef.current&&asset.id===current)?current:(resolvedAssets.find(asset=>asset.type===activeKindRef.current&&asset.status!=="archived")?.id||""));
     }catch(error){errors.push(error.message||"تعذر تحميل مكتبة الأصول");}
    }else errors.push(assetResult.reason?.message||"تعذر الاتصال بمكتبة الأصول");
    if(stageResult.status==="fulfilled"){
@@ -121,9 +131,9 @@ export default function StageRosterManager({kind,initialStage=1,embedded=false,r
    if(ad?.storage||cd?.storage)setStorage(cd?.storage||ad?.storage||"local");
    if(errors.length)setMessage(errors.join(" · "));
    else if(!hadUnverifiedDraft)setMessage("");
-  }finally{setLoading(false);}
- },[kind]);
- useEffect(()=>{let active=true;Promise.resolve().then(()=>{if(active)load();});return()=>{active=false;};},[load]);
+  }finally{if(requestId===loadRequestId.current)setLoading(false);}
+ },[kind,initialAssets]);
+ useEffect(()=>{let active=true;Promise.resolve().then(()=>{if(active)load();});return()=>{active=false;loadRequestId.current+=1;};},[load]);
  function markPending(){
   setSaveState(current=>unverifiedDraft.current?"verificationRequired":"pending");
   onDirtyChange?.(true);
@@ -206,7 +216,7 @@ export default function StageRosterManager({kind,initialStage=1,embedded=false,r
   try{
    await persistConfig();
    const stageReferences={farmerId:stageSettings.farmerId||null,plants:(stageSettings.plants||[]).map(entry=>({...entry,enabled:true,visible:true})),monsters:(stageSettings.monsters||[]).map(entry=>({...entry,enabled:true}))};
-   const pendingAssets=getStageDraftAssetsToPrepare(stageReferences,assets);
+   const pendingAssets=getStageDraftAssetsToPrepare(stageReferences,availableAssets);
    if(pendingAssets.length){
     setSaveState("saved");
     const names=pendingAssets.map(asset=>asset.name||asset.id).join("، ");
@@ -219,7 +229,7 @@ export default function StageRosterManager({kind,initialStage=1,embedded=false,r
  }
  async function prepareStageDraftAssets(){
   if(storage!=="local")return;
-  const pending=getStageDraftAssetsToPrepare(stageSettings,assets);
+  const pending=getStageDraftAssetsToPrepare(stageSettings,availableAssets);
   for(const asset of pending){
    const response=await fetch("/api/studio/assets",{method:"PATCH",headers:{"Content-Type":"application/json"},credentials:"same-origin",body:JSON.stringify({id:asset.id,operation:"prepare-test"})});
    const data=await response.json().catch(()=>({}));
@@ -275,7 +285,7 @@ export default function StageRosterManager({kind,initialStage=1,embedded=false,r
   <section className="stage-roster-list">
    <div className="stage-roster-list-head"><h2>{isMonster?"مجموعات وحوش الموجة "+wave:"نباتات المرحلة "+stage}</h2><span>{isMonster?waveEntries.length+" مجموعة · "+waveMonsterCount+" وحش مفعّل":entries.length+" نوع · "+entries.reduce((sum,x)=>sum+x.count,0)+" إجمالي"}</span></div>
    {isMonster&&<div className="stage-roster-wave-tabs" role="group" aria-label="اختيار الموجة">{Array.from({length:visibleWaveCount},(_,i)=>i+1).map(number=><button type="button" key={number} className={wave===number?"is-active":""} onClick={()=>setWave(number)}>الموجة {number}<small>{entries.filter(entry=>Number(entry.wave||1)===number).length} مجموعة</small></button>)}</div>}
-   {displayedEntries.length===0?<p className="stage-roster-empty">لا توجد {isMonster?"مجموعات في هذه الموجة":"نباتات"} بعد. اختر أصلاً من المكتبة وأضفه.</p>:displayedEntries.map(({entry,index})=>{const asset=findStageRosterAsset(assets,currentKind,entry.id);return <article className={!entry.enabled?"is-hidden":""} key={entry.key||entry.id+"-"+index}>
+   {displayedEntries.length===0?<p className="stage-roster-empty">لا توجد {isMonster?"مجموعات في هذه الموجة":"نباتات"} بعد. اختر أصلاً من المكتبة وأضفه.</p>:displayedEntries.map(({entry,index})=>{const asset=findStageRosterAsset(availableAssets,currentKind,entry.id);return <article className={!entry.enabled?"is-hidden":""} key={entry.key||entry.id+"-"+index}>
     <div className="stage-roster-asset"><AssetImage asset={asset} kind={currentKind}/><div><b>{asset?.name||entry.id}</b><small>{isMonster?"مجموعة مستقلة · ":""}{entry.id} · {entry.enabled===false?"معطّل":entry.visible===false?"مخفي عن اللاعب":entry.unlocked===false?"ظاهر لكنه مقفول":"مفعّل"}</small></div></div>
     <label>
      عدد الوحوش

@@ -140,7 +140,7 @@ test("each stage supports one optional farmer selected from the farmer library",
  const configModule=read("game/studio/stageEncounterConfig.mjs");
  const api=read("app/api/studio/stage-encounters/route.js");
  const atlas=read("app/fx-studio/AtlasFolderImport.jsx");
- assert.match(manager,/farmerChoices=assets\.filter\(asset=>asset\.type==="farmer"/);
+ assert.match(manager,/farmerChoices=availableAssets\.filter\(asset=>asset\.type==="farmer"/);
  assert.match(manager,/stage-roster-farmer-library/);
  assert.match(manager,/لا يوجد مزارع موحّد جاهز للاختيار بعد/);
  assert.match(manager,/\{kind!=="monster"&&<section className="stage-roster-picker stage-roster-farmer-library"/);
@@ -194,7 +194,7 @@ test("stage persistence UI reports pending, local-only, and stale-save states wi
  assert.doesNotMatch(manager,/Syncing to studio\/assets|Synced to studio\/assets|Syncing with Studio source branch|Synced remotely/);
  assert.doesNotMatch(manager,/fetch\("\/api\/studio\/source-sync"/);
  assert.match(manager,/stageReferences=\{farmerId:stageSettings\.farmerId\|\|null,plants:\(stageSettings\.plants\|\|\[\]\)/);
- assert.match(manager,/getStageDraftAssetsToPrepare\(stageReferences,assets\)/);
+ assert.match(manager,/getStageDraftAssetsToPrepare\(stageReferences,availableAssets\)/);
  assert.match(manager,/const configToSave=\{version:config\.version,stages:Object\.fromEntries/);
  assert.match(manager,/requestStageEncounterSave\(configToSave,sha\)/);
  assert.doesNotMatch(manager,/const configToSave=\{\.\.\.config,stages:/);
@@ -261,7 +261,7 @@ test("stage roster management shows real plant and monster artwork for library a
  assert.match(manager,/className="stage-roster-picker"[\s\S]*onClick=\{add\}/);
  assert.doesNotMatch(manager,/اختر \{isMonster\?"الوحش":"النبتة"\}<select/);
  assert.match(manager,/<AssetImage asset=\{asset\} kind=\{(?:kind|currentKind)\}/);
- assert.match(manager,/findStageRosterAsset\(assets,currentKind,entry\.id\)/);
+ assert.match(manager,/findStageRosterAsset\(availableAssets,currentKind,entry\.id\)/);
  assert.match(manager,/return available;/);
  assert.doesNotMatch(manager,/radish|electric-mushroom/);
  const styles=read("app/studio/stage-roster.css");
