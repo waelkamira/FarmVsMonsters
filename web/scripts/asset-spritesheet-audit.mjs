@@ -24,6 +24,13 @@ export function inspectSpritesheetFrameGrid(asset) {
     }
   }
 
+  const columns = Number.isInteger(frameWidth) && frameWidth > 0 && Number.isInteger(width) && width > 0
+    ? Math.floor(width / frameWidth)
+    : 0;
+  const rows = Number.isInteger(frameHeight) && frameHeight > 0 && Number.isInteger(height) && height > 0
+    ? Math.floor(height / frameHeight)
+    : 0;
+
   return {
     key: asset.key,
     url: asset.url,
@@ -31,12 +38,9 @@ export function inspectSpritesheetFrameGrid(asset) {
     height,
     frameWidth,
     frameHeight,
-    columns: Number.isInteger(frameWidth) && frameWidth > 0 && Number.isInteger(width)
-      ? Math.floor(width / frameWidth)
-      : 0,
-    rows: Number.isInteger(frameHeight) && frameHeight > 0 && Number.isInteger(height)
-      ? Math.floor(height / frameHeight)
-      : 0,
+    columns,
+    rows,
+    frameCount: columns * rows,
     issues
   };
 }
