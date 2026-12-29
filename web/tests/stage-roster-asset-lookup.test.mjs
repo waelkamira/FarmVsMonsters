@@ -36,7 +36,7 @@ test("both stage roster editors use the shared source-record lookup for artwork"
   const roster = read("../app/studio/StageRosterManager.jsx");
   const campaign = read("../app/studio/StageCampaignManager.jsx");
   assert.match(roster, /findStageRosterAsset\(availableAssets,currentKind,entry\.id\)/);
-  assert.match(roster, /findStageRosterAsset\(assets,"farmer",stageSettings\.farmerId\)/);
+  assert.match(roster, /findStageRosterAsset\(availableAssets,"farmer",stageSettings\.farmerId\)/);
   assert.match(campaign, /findStageRosterAsset\(assets,type,entry\.id\)/);
   assert.match(campaign, /findStageRosterAsset\(assets,"farmer",selectedStage\?\.farmerId\)/);
   assert.match(campaign, /const selectedFarmerSources=selectedFarmer\?resolveThumbnailSources\(selectedFarmer\)/);
