@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { findStageRosterAsset } from "../game/studio/stageRosterAssetLookup.mjs";
+import { resolveThumbnailSources } from "../game/studio/spriteSheetGrid.mjs";
 
 const read = (relative) => readFileSync(new URL(relative, import.meta.url), "utf8");
 
@@ -48,4 +49,23 @@ test("sprite-sheet stage thumbnails detect image load failures and retry the ori
   assert.match(studioThumbnail, /onError=\{handleSpriteImageError\}/);
   assert.match(spriteThumbnail, /onError=\{onError\}/);
   assert.match(spriteThumbnail, /backgroundImage:\s*`url\("\$\{src\}"\)`/);
+});
+
+test("stage thumbnail resolution preserves the original public URL as a fallback", () => {
+  const asset = {
+    id: "p002",
+    type: "plant",
+    previewUrl: "/api/studio/assets?preview=%2Fassets%2Fplants%2Fp002.webp",
+    path: "/assets/plants/p002.webp"
+  };
+  assert.deepEqual(resolveThumbnailSources(asset), {
+    primarySrc: asset.previewUrl,
+    fallbackSrc: asset.path
+  });
+  const roster = read("../app/studio/StageRosterManager.jsx");
+  const campaign = read("../app/studio/StageCampaignManager.jsx");
+  assert.match(roster, /resolveThumbnailSources\(asset\)/);
+  assert.match(campaign, /resolveThumbnailSources\(asset\)/);
+  assert.doesNotMatch(roster, /resolveThumbnailSources\(\{\.\.\.asset,path:/);
+  assert.doesNotMatch(campaign, /resolveThumbnailSources\(\{\.\.\.asset,path:/);
 });
