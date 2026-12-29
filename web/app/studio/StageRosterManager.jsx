@@ -103,7 +103,6 @@ export default function StageRosterManager({kind,initialStage=1,embedded=false,r
     try{
      cd=await stageResult.value.json();
      if(!stageResult.value.ok)throw Error(cd.error||"تعذر تحميل إعدادات المراحل");
-     setStageConfigLoaded(true);
      const draft=unverifiedDraft.current;
      if(draft){
       const reconciled=reconcileUnverifiedStageSave(cd,draft);
@@ -117,6 +116,7 @@ export default function StageRosterManager({kind,initialStage=1,embedded=false,r
      }else{
       setConfig(cd);setSha(cd.sha||null);setStorage(cd.storage||ad?.storage||"local");setSaveState("saved");
      }
+     setStageConfigLoaded(true);
     }catch(error){errors.push(error.message||"تعذر تحميل إعدادات المراحل");}
    }else errors.push(stageResult.reason?.message||"تعذر الاتصال بإعدادات المراحل");
    if(ad?.storage||cd?.storage)setStorage(cd?.storage||ad?.storage||"local");
