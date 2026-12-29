@@ -122,6 +122,7 @@ export default function StageCampaignManager(){
     const message=prepared.code==="STUDIO_RELEASE_IN_PROGRESS"?t("A Studio release is currently running. Wait for it to finish, then refresh the list."):prepared.code==="PREVIOUS_STAGE_NOT_PUBLISHED"?t("You must publish the previous stage before this one."):prepared.code==="STAGE_RELEASE_BLOCKED"?t("Stage assets must be published in the asset library before the stage can be published."):prepared.code==="STUDIO_GITHUB_TOKEN_MISSING"?t("GitHub release token is not configured."):prepared.code==="STUDIO_LOCAL_WORKSPACE_REQUIRED"?t("Open the local Studio workspace to publish a stage."):t("Stage publication failed. Check the roster and release settings, then try again.");
     throw Error(message);
    }
+   setEditorExpanded(false);
    setOpenStage(null);
    setConfig(current=>({...current,stages:{...current.stages,[key]:{...(current.stages[key]||EMPTY_STAGE),published:true}}}));
    try{window.sessionStorage.setItem("fvm:stage-publish-request",JSON.stringify({stageId:String(stageId),createdAt:Date.now()}));}catch{}
