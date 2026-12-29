@@ -6,9 +6,9 @@ const outputDirectory = new URL("../artifacts/studio-asset-libraries/", import.m
 await mkdir(outputDirectory, { recursive: true });
 const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96"><rect width="96" height="96" rx="18" fill="#dcebd4"/><circle cx="48" cy="36" r="20" fill="#5b9b52"/><path d="M48 54V84" stroke="#315b36" stroke-width="8" stroke-linecap="round"/></svg>';
 const assets = [
-  { id: "p001", name: "نبتة الاختبار", type: "plant", status: "published", path: "/assets/plants/p001.png", previewUrl: "/assets/plants/p001.png", rows: 1, columns: 1, frameCount: 1, spriteSheet: true, sortOrder: 1 },
-  { id: "m001", name: "وحش الاختبار", type: "monster", status: "published", path: "/assets/monsters/m001.png", previewUrl: "/assets/monsters/m001.png", rows: 1, columns: 1, frameCount: 1, spriteSheet: true, sortOrder: 1 },
-  { id: "farmer-001", name: "المزارع التجريبي", type: "farmer", status: "draft", path: "/assets/farmers/farmer-001.png", previewUrl: "/assets/farmers/farmer-001.png", rows: 1, columns: 1, frameCount: 1, spriteSheet: true, atlasFormat: "sprite-sheet-json", atlasFrameConfig: { frameWidth: 96, frameHeight: 96 }, sortOrder: 1 }
+  { id: "p001", name: "نبتة الاختبار", type: "plant", status: "published", path: "/assets/plants/p001.png", previewUrl: "/api/studio/assets?preview=%2Fassets%2Fplants%2Fp001.png", rows: 2, columns: 2, frameCount: 4, spriteSheet: true, sortOrder: 1 },
+  { id: "m001", name: "وحش الاختبار", type: "monster", status: "published", path: "/assets/monsters/m001.png", previewUrl: "/api/studio/assets?preview=%2Fassets%2Fmonsters%2Fm001.png", rows: 2, columns: 2, frameCount: 4, spriteSheet: true, sortOrder: 1 },
+  { id: "farmer-001", name: "المزارع التجريبي", type: "farmer", status: "draft", path: "/assets/farmers/farmer-001.png", previewUrl: "/api/studio/assets?preview=%2Fassets%2Ffarmers%2Ffarmer-001.png", rows: 2, columns: 2, frameCount: 4, spriteSheet: true, atlasFormat: "sprite-sheet-json", atlasFrameConfig: { frameWidth: 96, frameHeight: 96 }, sortOrder: 1 }
 ];
 
 const browser = await chromium.launch({ headless: true, args: ["--no-sandbox"] });
@@ -29,6 +29,9 @@ try {
     await page.route("**/api/studio/assets*", route => route.fulfill({
       status: 200, contentType: "application/json", body: JSON.stringify({ assets, storage: "local", syncStates: [], gitStatus: null })
     }));
+    await page.route("**/api/studio/assets?preview=**", route => route.fulfill({
+      status: 502, contentType: "application/json", body: JSON.stringify({ error: "Preview proxy unavailable for fallback regression." })
+    }));
     await page.route("**/assets/**", route => route.fulfill({
       status: 200, contentType: "image/svg+xml", body: svg
     }));
@@ -39,6 +42,10 @@ try {
     assert.equal(await page.locator(".studio-library-tab[aria-pressed=true]").count(), 1, "exactly one library tab must be active");
     await page.locator(".studio-asset-row").nth(2).waitFor({ state: "visible", timeout: 10000 });
     assert.equal(await page.locator(".studio-asset-row").count(), 3, "the shared registry fixture must render all three character assets");
+    await page.waitForFunction(() => {
+      const image = document.querySelector(".studio-asset-row .is-sprite-sheet");
+      return image && getComputedStyle(image).backgroundImage.includes("/assets/plants/p001.png");
+    }, { timeout: 10000 });
 
     const libraryTabs = [
       { index: 1, type: "plant", name: "نبتة الاختبار" },
@@ -84,6 +91,9 @@ try {
   await rosterPage.route("**/api/studio/assets*", route => route.fulfill({
     status: 200, contentType: "application/json", body: JSON.stringify({ assets, storage: "local", syncStates: [], gitStatus: null })
   }));
+  await rosterPage.route("**/api/studio/assets?preview=**", route => route.fulfill({
+    status: 502, contentType: "application/json", body: JSON.stringify({ error: "Preview proxy unavailable for fallback regression." })
+  }));
   await rosterPage.route("**/api/studio/stage-encounters*", route => route.fulfill({
     status: 502, contentType: "application/json", body: JSON.stringify({ error: "تعذر تحميل إعدادات المراحل." })
   }));
@@ -94,6 +104,13 @@ try {
   await rosterPage.locator(".stage-roster-farmer-library").waitFor({ state: "visible", timeout: 10000 });
   await rosterPage.getByText("نبتة الاختبار", { exact: true }).first().waitFor({ state: "visible", timeout: 10000 });
   await rosterPage.getByText("المزارع التجريبي", { exact: true }).first().waitFor({ state: "visible", timeout: 10000 });
+  await rosterPage.waitForFunction(() => {
+    const plant = document.querySelector(".stage-roster-picker .stage-roster-asset-card .is-sprite-sheet");
+    const farmer = document.querySelector(".stage-roster-farmer-library .stage-roster-asset-card .is-sprite-sheet");
+    return plant && farmer &&
+      getComputedStyle(plant).backgroundImage.includes("/assets/plants/p001.png") &&
+      getComputedStyle(farmer).backgroundImage.includes("/assets/farmers/farmer-001.png");
+  }, { timeout: 10000 });
   assert.equal(await rosterPage.locator(".stage-roster-farmer-library .stage-roster-asset-card").count(), 1,
     "the farmer library must render even when stage encounter settings fail");
   assert.equal(await rosterPage.locator(".stage-roster-picker").last().locator(".stage-roster-asset-card").count(), 1,
