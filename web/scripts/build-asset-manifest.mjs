@@ -114,12 +114,21 @@ const groupSummary = Object.fromEntries(Object.entries(groups).map(([name, entri
   assetCount: entries.length,
   totalBytes: assets.filter((asset) => asset.group === name).reduce((sum, asset) => sum + asset.bytes, 0)
 }]));
-const spritesheets = assets.filter((asset) => asset.type === "spritesheet").map((asset) => ({
-  key: asset.key, url: asset.url, bytes: asset.bytes, frameConfig: asset.frameConfig
-}));
-const spritesheetFrameIssues = assets
-  .map(inspectSpritesheetFrameGrid)
-  .filter((result) => result && result.issues.length > 0);
+const spritesheetAudits = assets.map(inspectSpritesheetFrameGrid).filter(Boolean);
+const spritesheetFrameIssues = spritesheetAudits.filter((result) => result.issues.length > 0);
+const frameAuditByKey = new Map(spritesheetAudits.map((result) => [result.key, result]));
+const spritesheets = assets.filter((asset) => asset.type === "spritesheet").map((asset) => {
+  const frameAudit = frameAuditByKey.get(asset.key);
+  return {
+    key: asset.key,
+    url: asset.url,
+    bytes: asset.bytes,
+    frameConfig: asset.frameConfig,
+    columns: frameAudit.columns,
+    rows: frameAudit.rows,
+    frameCount: frameAudit.frameCount
+  };
+});
 const audit = {
   schemaVersion: 1,
   generatedAt: new Date().toISOString(),
