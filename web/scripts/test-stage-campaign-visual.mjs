@@ -122,7 +122,9 @@ try {
     const rosterEditor = page.locator(".stage-roster-embedded");
     await rosterEditor.waitFor({ state: "visible" });
     await page.getByText("نبتة الاختبار", { exact: true }).first().waitFor({ state: "visible" });
+    await page.locator(".stage-roster-kind-tabs button").nth(1).click();
     await page.getByText("وحش الاختبار", { exact: true }).first().waitFor({ state: "visible" });
+    await page.locator(".stage-roster-kind-tabs button").first().click();
     await page.getByText("المزارع التجريبي", { exact: true }).first().waitFor({ state: "visible" });
     await page.locator(".stage-roster-asset-grid").waitFor({ state: "visible" });
     const embeddedPalette = await rosterEditor.evaluate(shell => {
