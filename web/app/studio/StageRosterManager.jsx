@@ -124,9 +124,10 @@ export default function StageRosterManager({kind,initialStage=1,embedded=false,r
   markPending();
   updateDraft(current=>({...current,stages:{...current.stages,[String(stage)]:{...(current.stages?.[String(stage)]||createDefaultStageSettings()),[isMonster?"monsters":"plants"]:next,[isMonster?"monstersConfigured":"plantsConfigured"]:true,published:false}}}));
  }
- function add(){
-  if(!selectedId)return;
-  const newEntry={...(isMonster?{key:makeKey(),wave,spawnIntervalMs:interval,firstSpawnDelayMs:delay,hpMultiplier:hp,speedMultiplier:speed,damageMultiplier:damage,attackIntervalMultiplier:attack}:{visible:true,unlocked:true}),id:selectedId,count:quantity,enabled:true};
+ function add(assetId=selectedId){
+  if(!assetId)return;
+  const alreadyAdded=!isMonster&&hasStagePlant(entries,assetId);
+  const newEntry={...(isMonster?{key:makeKey(),wave,spawnIntervalMs:interval,firstSpawnDelayMs:delay,hpMultiplier:hp,speedMultiplier:speed,damageMultiplier:damage,attackIntervalMultiplier:attack}:{visible:true,unlocked:true}),id:assetId,count:quantity,enabled:true};
   if(!isMonster){
    markPending();
    updateDraft(current=>{
@@ -136,10 +137,10 @@ export default function StageRosterManager({kind,initialStage=1,embedded=false,r
     if(nextPlants===currentPlants)return current;
     return {...current,stages:{...current.stages,[String(stage)]:{...currentStage,plants:nextPlants,plantsConfigured:true,published:false}}};
    });
-   setMessage(selectedPlantAlreadyAdded?"هذه النبتة مضافة بالفعل إلى هذه المرحلة.":"أُضيفت النبتة مرة واحدة إلى إعدادات المرحلة "+stage+". احفظ التغييرات لتطبيقها.");
+   setMessage(alreadyAdded?"هذه النبتة مضافة بالفعل إلى هذه المرحلة.":"أُضيفت النبتة مرة واحدة إلى إعدادات المرحلة "+stage+". احفظ التغييرات لتطبيقها.");
    return;
   }
-  updateEntries([...entries,newEntry]);setMessage("أُضيفت مجموعة مستقلة من "+selectedId+" إلى الموجة "+wave+".");
+  updateEntries([...entries,newEntry]);setMessage("أُضيفت مجموعة مستقلة من "+assetId+" إلى الموجة "+wave+".");
  }
  function duplicate(index){
   const source=entries[index];if(!source)return;
@@ -239,7 +240,7 @@ export default function StageRosterManager({kind,initialStage=1,embedded=false,r
   </section>
   <section className="stage-roster-picker">
    <div className="stage-roster-section-title"><h2>مكتبة {isMonster?"الوحوش":"النباتات"}</h2><span>{selectable.length} أصل متاح</span></div>
-   {loading?<p className="stage-roster-empty">جارٍ تحميل مكتبة الأصول…</p>:<div className="stage-roster-asset-grid">{selectable.map(asset=>{const alreadyAdded=!isMonster&&hasStagePlant(entries,asset.id);return <button type="button" key={asset.id} disabled={alreadyAdded} className={"stage-roster-asset-card"+(selectedId===asset.id?" is-selected":"")+(alreadyAdded?" is-added":"")} onClick={()=>setSelectedId(asset.id)} aria-pressed={selectedId===asset.id}><AssetImage asset={asset} kind={currentKind}/><b>{asset.name||asset.id}</b><small>{asset.id}</small><span>{alreadyAdded?"مضافة بالفعل لهذه المرحلة":asset.builtin?"أصل أساسي":asset.status==="published"?"منشور":asset.status==="testing"?"قيد الاختبار":"مسودة محلية"}</span></button>})}</div>}<button type="button" onClick={add} disabled={!selectedId||!selectable.some(a=>a.id===selectedId)||selectedPlantAlreadyAdded}>＋ {selectedPlantAlreadyAdded?"النبتة مضافة بالفعل":"إضافة "+(isMonster?"الوحش":"النبتة")}</button>
+   {loading?<p className="stage-roster-empty">جارٍ تحميل مكتبة الأصول…</p>:<div className="stage-roster-asset-grid">{selectable.map(asset=>{const alreadyAdded=!isMonster&&hasStagePlant(entries,asset.id);return <button type="button" key={asset.id} disabled={alreadyAdded} className={"stage-roster-asset-card"+(selectedId===asset.id?" is-selected":"")+(alreadyAdded?" is-added":"")} onClick={()=>{setSelectedId(asset.id);add(asset.id);}} aria-pressed={selectedId===asset.id}><AssetImage asset={asset} kind={currentKind}/><b>{asset.name||asset.id}</b><small>{asset.id}</small><span>{alreadyAdded?"مضافة بالفعل لهذه المرحلة":asset.builtin?"أصل أساسي":asset.status==="published"?"منشور":asset.status==="testing"?"قيد الاختبار":"مسودة محلية"}</span></button>})}</div>}<button type="button" onClick={add} disabled={!selectedId||!selectable.some(a=>a.id===selectedId)||selectedPlantAlreadyAdded}>＋ {selectedPlantAlreadyAdded?"النبتة مضافة بالفعل":"إضافة "+(isMonster?"الوحش":"النبتة")}</button>
   </section>
   <details className="stage-roster-defaults" open>
    <summary>وصفة المرحلة {stage} · إعدادات موروثة تلقائياً عند الإضافة</summary>
