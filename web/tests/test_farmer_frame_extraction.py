@@ -55,6 +55,17 @@ class FarmerFrameExtractionTests(unittest.TestCase):
         self.assertEqual(boxes[0], (2, 2, 20, 19))
         self.assertEqual(boxes[1], (20, 2, 39, 19))
 
+    def test_fixed_grid_allows_only_explicit_right_edge_padding(self):
+        image = Image.new("RGBA", (914, 430), (0, 0, 0, 0))
+        draw = ImageDraw.Draw(image)
+        for column in range(6):
+            draw.rectangle((column * 152 + 4, 4, column * 152 + 140, 420), fill=(220, 90, 50, 255))
+        _, boxes, rows, columns = EXTRACTOR.detect_grid_frames(image, 152, 430, trailing_right=2)
+        self.assertEqual(len(boxes), 6)
+        self.assertEqual((len(rows), len(columns)), (1, 6))
+        with self.assertRaises(ValueError):
+            EXTRACTOR.detect_grid_frames(image, 152, 430)
+
     def test_fixed_grid_refuses_non_divisible_source_dimensions(self):
         image = Image.new("RGBA", (41, 20), (0, 0, 0, 0))
         with self.assertRaises(ValueError):
