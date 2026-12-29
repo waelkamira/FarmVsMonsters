@@ -46,6 +46,7 @@ test("sprite-sheet stage thumbnails detect image load failures and retry the ori
   const spriteThumbnail = read("../app/components/SpriteThumbnail.jsx");
   assert.match(studioThumbnail, /handleSpriteImageError/);
   assert.match(studioThumbnail, /currentSrc:\s*fallbackSrc/);
+  assert.match(studioThumbnail, /const image = new window\.Image\(\)/);
   assert.match(studioThumbnail, /onError=\{handleSpriteImageError\}/);
   assert.match(spriteThumbnail, /onError=\{onError\}/);
   assert.match(spriteThumbnail, /backgroundImage:\s*`url\("\$\{src\}"\)`/);
