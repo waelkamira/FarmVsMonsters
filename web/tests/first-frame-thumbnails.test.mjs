@@ -117,7 +117,8 @@ test("Studio detail and stage roster continue to preview uploaded images and spr
   assert.match(studio, /setAnimationPlaying/);
   assert.match(roster, /<StudioAssetThumbnail asset=\{asset\}/);
   assert.doesNotMatch(roster, /stage-roster-first-frame|stage-roster-image-probe/);
-  assert.match(roster, /resolveThumbnailSources\(\{\.\.\.asset,path:assetImage\(asset\)\}\)/);
+  assert.match(roster, /resolveThumbnailSources\(asset\)/);
+  assert.doesNotMatch(roster, /resolveThumbnailSources\(\{\.\.\.asset,path:/);
 });
 
 test("Phaser no longer preloads any experimental plant or Monster 01 artwork", () => {
