@@ -164,7 +164,7 @@ test("campaign stage editor and farmer assignment use the shared locale dictiona
 test("farm-wood stage reference keeps generated battlefield art and compact mobile navigation", () => {
   const referenceStyles = read("../app/studio/stage-campaign-reference.css");
   assert.match(referenceStyles, /stage-one-empty-farm\.webp/);
-  assert.match(referenceStyles, /\.stage-campaign \.sc-main-nav\\s*\\{/);
+  assert.ok(referenceStyles.includes(".stage-campaign .sc-main-nav{"));
   assert.match(referenceStyles, /flex:1 1 0/);
   assert.match(referenceStyles, /overflow:hidden/);
 });
