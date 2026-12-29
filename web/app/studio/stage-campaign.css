@@ -188,3 +188,13 @@
 .stage-campaign .stage-roster-embedded .stage-roster-background-preview img{background:#17160f!important;border:1px solid #685638!important;object-fit:contain!important}
 .stage-campaign .sc-roster-summary>.sc-farmer-summary{background:#211e15!important;border-color:#51432d!important;color:#f5e8c9!important}
 .stage-campaign .stage-roster-embedded button:disabled{opacity:1!important;background:#282317!important;color:#b9a981!important;border:1px solid #55442b!important;filter:saturate(.8)}
+
+/* Keep all 24 campaign rows readable; the sidebar scrolls instead of compressing them. */
+.stage-campaign .sc-stage-list{grid-auto-rows:62px}
+.stage-campaign .sc-stage{min-height:62px}
+.stage-campaign .sc-stage-toggle{height:62px!important;min-height:62px!important;align-self:stretch}
+@media(max-width:620px){
+ .stage-campaign .sc-stage-list{grid-auto-rows:55px}
+ .stage-campaign .sc-stage{min-height:55px}
+ .stage-campaign .sc-stage-toggle{height:55px!important;min-height:55px!important}
+}
