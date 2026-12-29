@@ -140,7 +140,7 @@ test("each stage supports one optional farmer selected from the farmer library",
  const configModule=read("game/studio/stageEncounterConfig.mjs");
  const api=read("app/api/studio/stage-encounters/route.js");
  const atlas=read("app/fx-studio/AtlasFolderImport.jsx");
- assert.match(manager,/farmerChoices=availableAssets\\.filter\(asset=>asset\.type==="farmer"/);
+ assert.match(manager,/farmerChoices=availableAssets\.filter\(asset=>asset\.type==="farmer"/);
  assert.match(manager,/stage-roster-farmer-library/);
  assert.match(manager,/لا يوجد مزارع موحّد جاهز للاختيار بعد/);
  assert.match(manager,/\{kind!=="monster"&&<section className="stage-roster-picker stage-roster-farmer-library"/);
