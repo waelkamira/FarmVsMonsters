@@ -16,7 +16,7 @@ class FarmerFrameExtractionTests(unittest.TestCase):
         # Four separate sprites, with fully transparent 8px gutters.
         draw.rectangle((3, 3, 15, 17), fill=(220, 90, 50, 255))
         draw.rectangle((24, 5, 45, 16), fill=(50, 180, 90, 255))
-        draw.rectangle((5, 27, 16, 46), fill=(70, 100, 220, 255))
+        draw.rectangle((5, 27, 15, 46), fill=(70, 100, 220, 255))
         draw.rectangle((27, 29, 42, 45), fill=(220, 180, 40, 255))
         return image
 
@@ -52,7 +52,7 @@ class FarmerFrameExtractionTests(unittest.TestCase):
         rgba, boxes, rows, columns = EXTRACTOR.detect_grid_frames(image, 20, 20)
         self.assertEqual(len(boxes), 2)
         self.assertEqual((len(rows), len(columns)), (1, 2))
-        self.assertEqual(boxes[0], (2, 2, 21, 19))
+        self.assertEqual(boxes[0], (2, 2, 20, 19))
         self.assertEqual(boxes[1], (21, 2, 39, 19))
 
     def test_fixed_grid_refuses_non_divisible_source_dimensions(self):
