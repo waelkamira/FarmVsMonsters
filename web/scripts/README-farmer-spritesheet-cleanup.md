@@ -111,3 +111,10 @@ and pose timing.
 ### Shared-scale preflight across the complete action set
 
 An idle-derived scale is not guaranteed to fit every pose: the running sheet can contain a taller or wider pose than idle. Before extracting the full farmer set, measure the largest detected frame across every distinct action sheet and derive one scale from that global maximum. Apply that exact scale to every action. If any sheet still clips, stop and correct the source artwork; never shrink only one action independently. The automated review workflow performs this preflight and records the common scale in its job log.
+
+
+### Existing live farmer sheets use explicit fixed Phaser grids
+
+The currently committed farmer runtime sheets are not the newly spaced/gutter-separated source format. Several poses touch or overlap their neighboring cells, so transparent-gutter detection can merge adjacent frames. For these existing sheets, always pass both `--frame-width` and `--frame-height` using the corresponding `SPRITESHEET_OVERRIDES` entry in `web/scripts/build-asset-manifest.mjs`. The extractor then validates exact divisibility and crops each cell independently. It rejects empty cells or dimensions that do not match the declared grid.
+
+The full review workflow calculates one common scale from the largest visible pose across all known grids and applies it to every action. This is intentionally different from assuming that the idle-derived scale will fit every other action. Do not change runtime frame metadata or replace live images based only on the generated strips; inspect every contact sheet and confirm animation order and timing first.
