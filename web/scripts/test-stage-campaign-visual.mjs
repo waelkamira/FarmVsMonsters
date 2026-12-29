@@ -208,16 +208,6 @@ try {
     assert.equal(await page.locator(".sc-editor-details .stage-roster-embedded").count(), 0, "the actual roster editor must not mount until the user opens it");
     assert.match(await page.locator(".sc-battlefield-preview").evaluate(element => getComputedStyle(element).backgroundImage), /stage-one-empty-farm\.webp/, "preview must use the empty farm battlefield art");
     assert.equal(await page.locator(".studio-global-nav").evaluate(element => getComputedStyle(element).display), "none", "the page-specific reference navigation replaces the generic Studio navigation");
-    await page.locator(".sc-editor-details summary").click();
-    await page.locator(".sc-editor-details[open] .stage-roster-embedded").waitFor({ state: "visible", timeout: 10000 });
-    await page.waitForFunction(() => document.querySelectorAll(".stage-roster-embedded .stage-roster-asset").length >= 3 && document.querySelectorAll(".stage-roster-embedded .stage-roster-farmer-library .stage-roster-unified-thumbnail").length >= 1, null, { timeout: 10000 });
-    assert.ok(await page.locator(".stage-roster-embedded .stage-roster-asset .stage-roster-unified-thumbnail").count() >= 3, "the embedded editor must render the selected plant thumbnails");
-    assert.equal(await page.locator(".stage-roster-embedded .stage-roster-asset .stage-roster-image > span").count(), 0, "selected plant assets must not fall back to emoji placeholders");
-    await page.locator(".stage-roster-kind-tabs button").nth(1).click();
-    await page.waitForFunction(() => document.querySelectorAll(".stage-roster-embedded .stage-roster-asset").length >= 1, null, { timeout: 10000 });
-    assert.ok(await page.locator(".stage-roster-embedded .stage-roster-asset .stage-roster-unified-thumbnail").count() >= 1, "the embedded editor must render the selected monster thumbnail");
-    assert.equal(await page.locator(".stage-roster-embedded .stage-roster-asset .stage-roster-image > span").count(), 0, "selected monster assets must not fall back to emoji placeholders");
-    assert.equal(assetLibraryRequests, 1, "opening the embedded editor must reuse the parent loaded asset library");
     if (viewport.width <= 620) {
       assert.equal(await page.locator(".sc-main-nav a").count(), 5, "all five mobile navigation links must render");
       const mobileNavigation = await page.locator(".sc-main-nav").evaluate(element => ({ clientWidth: element.clientWidth, scrollWidth: element.scrollWidth }));
@@ -255,9 +245,10 @@ try {
     await page.locator(".sc-editor-details[open]").waitFor({ state: "visible" });
     const rosterEditor = page.locator(".stage-roster-embedded");
     await rosterEditor.waitFor({ state: "visible" });
-    await page.getByText("نبتة الاختبار", { exact: true }).first().waitFor({ state: "visible" });
+    assert.equal(assetLibraryRequests, 1, "the embedded editor must reuse the parent asset library instead of issuing a duplicate request");
+    await page.getByText(actualPlants[0].name, { exact: true }).first().waitFor({ state: "visible" });
     assert.equal(await rosterEditor.locator(".stage-roster-list .stage-roster-asset .studio-atlas-first-frame").count(), 3,
-      "stage roster rows must keep all three real parent plant atlases when the editor's duplicate library request is empty");
+      "stage roster rows must render all three real plant atlases from the parent library");
     await page.waitForFunction(() => {
       const thumbnails = [...document.querySelectorAll(".stage-roster-list .stage-roster-asset .studio-atlas-first-frame")];
       return thumbnails.length === 3 && thumbnails.every(canvas => {
@@ -269,9 +260,9 @@ try {
       });
     }, null, { timeout: 10000 });
     await page.locator(".stage-roster-kind-tabs button").nth(1).click();
-    await page.getByText("وحش الاختبار", { exact: true }).first().waitFor({ state: "visible" });
+    await page.getByText(actualMonster.name, { exact: true }).first().waitFor({ state: "visible" });
     await page.locator(".stage-roster-kind-tabs button").first().click();
-    await page.getByText("المزارع التجريبي", { exact: true }).first().waitFor({ state: "visible" });
+    await page.getByText(actualFarmer.name, { exact: true }).first().waitFor({ state: "visible" });
     await page.locator(".stage-roster-farmer-library .stage-roster-asset-grid").waitFor({ state: "visible" });
     await page.locator(".stage-roster-picker:not(.stage-roster-farmer-library) .stage-roster-asset-grid").waitFor({ state: "visible" });
     const embeddedPalette = await rosterEditor.evaluate(shell => {
