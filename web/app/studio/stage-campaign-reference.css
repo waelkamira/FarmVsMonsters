@@ -211,3 +211,35 @@
   padding:7px 3px;font-size:clamp(8px,2.1vw,10px);
  }
 }
+
+/* Match the reference's left-to-right composition while keeping Arabic content RTL. */
+.stage-campaign .sc-topbar,
+.stage-campaign .sc-shell,
+.stage-campaign .sc-stage-hero,
+.stage-campaign .sc-overview-grid,
+.stage-campaign .sc-roster-placeholder-grid,
+.stage-campaign .sc-difficulty-analysis,
+.stage-campaign .sc-stage-actions{direction:ltr}
+.stage-campaign .sc-brand,
+.stage-campaign .sc-main-nav,
+.stage-campaign .sc-main-nav a,
+.stage-campaign .sc-topbar-actions,
+.stage-campaign .sc-sidebar,
+.stage-campaign .sc-main,
+.stage-campaign .sc-stage-hero>*,
+.stage-campaign .sc-preview-card,
+.stage-campaign .sc-recipe-card,
+.stage-campaign .sc-placeholder-panel,
+.stage-campaign .sc-difficulty-analysis>*,
+.stage-campaign .sc-stage-actions>*{direction:rtl}
+.stage-campaign .sc-main-nav{direction:ltr}
+.stage-campaign .sc-stage-toggle{direction:ltr}
+.stage-campaign .sc-stage-toggle>*{direction:rtl}
+.stage-campaign .sc-preview-card,
+.stage-campaign .sc-recipe-card,
+.stage-campaign .sc-placeholder-panel,
+.stage-campaign .sc-difficulty-analysis{
+ background:linear-gradient(145deg,#33232c,#211923)!important;
+ border-color:#a66c3c;
+}
+.stage-campaign .sc-stage-actions{direction:ltr}
