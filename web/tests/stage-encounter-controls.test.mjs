@@ -20,9 +20,12 @@ test("Studio exposes dedicated stage monster and plant management screens",()=>{
  assert.match(read("app/studio/stages/plants/page.js"),/kind="plant"/);
 });
 
-test("stage roster controls default to one and keep hiding separate from asset deletion",()=>{
+test("stage roster controls inherit recipe defaults and keep hiding separate from asset deletion",()=>{
  const manager=read("app/studio/StageRosterManager.jsx");
- assert.match(manager,/quantity,setQuantity\]=useState\(1\)/);
+ assert.match(manager,/const stageRecipe=getStageDifficultyRecipe\(stage\)/);
+ assert.match(manager,/quantity:isMonster\?stageRecipe\.monster\.count:stageRecipe\.plant\.count/);
+ assert.match(manager,/const setQuantity=value=>setEntryDraftField\("quantity",value\)/);
+ assert.doesNotMatch(manager,/useEffect\(\(\)=>\{\s*setQuantity/);
  assert.match(manager,/count:quantity/);
  assert.doesNotMatch(manager,/backgroundChoices|selectedBackground|stageSettings\.background|updateStageSettings\(\{background/);
  assert.match(manager,/isMonster\?\{key:makeKey\(\),wave,spawnIntervalMs:interval,firstSpawnDelayMs:delay,hpMultiplier:hp,speedMultiplier:speed,damageMultiplier:damage,attackIntervalMultiplier:attack\}:\{visible:true,unlocked:true\}/);
@@ -772,6 +775,7 @@ test("stage one applies its own inherited recipe to newly added roster entries w
  assert.equal(getStageDifficultyRecipe(2).monster.count, 1);
  const manager = read("app/studio/StageRosterManager.jsx");
  assert.match(manager, /getStageDifficultyRecipe\(stage\)/);
- assert.match(manager, /setQuantity\(isMonster\?stageRecipe\.monster\.count:stageRecipe\.plant\.count\)/);
+ assert.match(manager, /quantity:isMonster\?stageRecipe\.monster\.count:stageRecipe\.plant\.count/);
+ assert.match(manager, /الموجات المستهدفة:/);
  assert.match(manager, /وصفة المرحلة \{stage\} · إعدادات موروثة تلقائياً عند الإضافة/);
 });
