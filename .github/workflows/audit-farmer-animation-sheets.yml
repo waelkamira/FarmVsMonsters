@@ -57,7 +57,7 @@ jobs:
             "شخصيات/farmer/WhatsApp Image 2026-11-14 at 7.27.42 PM (2)-Photoroom.png" \
             --scale "$SHARED_SCALE" --output-dir /tmp/farmer-review/death
           python web/scripts/extract-farmer-frames.py \
-            "jump-Photoroom.png" \
+            "شخصيات/farmer/jump-Photoroom.png" \
             --scale "$SHARED_SCALE" --output-dir /tmp/farmer-review/jump
           python web/scripts/extract-farmer-frames.py \
             "شخصيات/farmer/WhatsApp Image 2026-11-14 at 7.27.41 PM (2)-Photoroom.png" \
