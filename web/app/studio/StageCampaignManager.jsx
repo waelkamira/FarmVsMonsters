@@ -263,7 +263,7 @@ export default function StageCampaignManager(){
       </section>
 
       <div className="sc-stage-actions">
-       <button type="button" className="sc-secondary-action" onClick={openRosterEditor}>{t("Open character libraries and editor")}</button>
+       <button type="button" className="sc-secondary-action" onClick={openRosterEditor}>{t("Open editor to manage and save")}</button>
        <button type="button" className="sc-publish-button" disabled={!selectedCanPublish||busyStage!==null} title={releaseInProgress?t("A Studio release is currently running. Wait for it to finish, then refresh the list."):isDirty(selectedStageId)?t("Save the stage draft first"):!selectedPreviousPublished?t("Publish the previous stage first"):!stageHasRequiredRoster(selectedStage)?t("Assign published plants, monsters, and a farmer before publishing"):selectedPublished?t("Published"):t("Publish stage")} onClick={()=>publishStage(selectedStageId)}>
         {busyStage===selectedStageId?t("Publishing…"):selectedPublished&&!selectedHasUnreleasedChanges?t("Published"):selectedPublished?t("Republish stage"):t("Publish stage")}
        </button>
