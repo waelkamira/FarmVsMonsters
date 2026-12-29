@@ -57,7 +57,7 @@ const stageConfig = {
 };
 const publishedStages = Object.fromEntries(Array.from({ length: 24 }, (_, index) => {
   const id = String(index + 1);
-  return [id, { published: id === "1", plants: id === "1" ? actualPlants.length : 0, monsters: id === "1" ? 1 : 0, farmerId: id === "1" ? "farmer-001" : null, stage: stageConfig.stages[id] || null }];
+  return [id, { published: id === "1", plants: id === "1" ? actualPlants.length : 0, monsters: id === "1" ? 1 : 0, farmerId: id === "1" ? actualFarmer.id : null, stage: stageConfig.stages[id] || null }];
 }));
 
 const browser = await chromium.launch({ headless: true, args: ["--no-sandbox"] });
@@ -124,12 +124,7 @@ try {
     assert.equal(await page.locator(".sc-stage-roster-preview--plants .studio-atlas-first-frame").count(), 3, "all three real plant atlases must render their first-frame canvases");
     assert.equal(await page.locator(".sc-stage-roster-preview--monsters .studio-atlas-first-frame").count(), 1, "real monster atlas must render its first-frame canvas");
     assert.equal(await page.locator(".sc-stage-farmer-art .is-sprite-sheet").count(), 1, "farmer preview must render its sprite-sheet thumbnail");
-    await page.waitForFunction(() => {
-      const selectors = [
-        ".sc-stage-roster-preview--plants .studio-atlas-first-frame",
-        ".sc-stage-roster-preview--monsters .studio-atlas-first-frame",
-        ".sc-stage-farmer-art .is-sprite-sheet"
-      ];
+    await page.waitForFunction((farmerPath) => {
       const monster = document.querySelector(".sc-stage-roster-preview--monsters .studio-atlas-first-frame");
       const farmer = document.querySelector(".sc-stage-farmer-art .is-sprite-sheet");
       if (!monster || !farmer) return false;
@@ -139,7 +134,7 @@ try {
       return rect.width > 0 && rect.height > 0 && pixels && pixels.some((value, index) => index % 4 === 3 && value > 0) && farmerBackground.includes(farmerPath);
     }, { farmerPath: actualFarmer.path }, { timeout: 10000 });
     assert.equal(assetLibraryRequests, 1, "the embedded roster must reuse the parent asset library instead of issuing a duplicate request");
-    assert.equal(await page.locator(".sc-stage-farmer-art .is-sprite-sheet").evaluate(element => getComputedStyle(element).backgroundImage.includes(actualFarmerPath)), true, "farmer thumbnail must fall back to its original animation-sheet path when GitHub preview requests fail");
+    assert.equal(await page.locator(".sc-stage-farmer-art .is-sprite-sheet").evaluate((element, farmerPath) => getComputedStyle(element).backgroundImage.includes(farmerPath), actualFarmer.path), true, "farmer thumbnail must fall back to its original animation-sheet path when GitHub preview requests fail");
 
     const actionPalette = await page.evaluate(() => ({
       preview: getComputedStyle(document.querySelector(".sc-preview-button")).backgroundImage,
