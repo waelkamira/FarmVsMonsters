@@ -36,7 +36,7 @@ test("unpublished testing assets stay isolated from player-facing source-of-trut
   assert.equal(encounters.stages["1"].monstersConfigured, true);
 });
 
-test("all experimental plant, projectile, icon and Monster 01 files are physically removed", () => {
+test("retired experimental files stay removed while Monster 01 is restored only in Studio testing", () => {
   const removed = [
     "/assets/plants/mushroom.png", "/assets/plants/pumpkin.png",
     "/assets/plants/pineapple-level-1.png", "/assets/plants/pineapple-level-1-bomb.png",
@@ -46,7 +46,6 @@ test("all experimental plant, projectile, icon and Monster 01 files are physical
     "/assets/plants/bamboo-level-1.png", "/assets/plants/bamboo-throwing-level-1.png",
     "/assets/plants/corn_monster.png", "/assets/plants/corn_monster.json",
     "/assets/plants/pepper-flamethrower-level-1.png",
-    "/assets/characters/monsters/01/01.png",
     "/assets/plant-icons/pea-shooter.svg", "/assets/plant-icons/thorn-wall.svg",
     "/assets/plant-icons/sunflower.svg", "/assets/plant-icons/ice-bloom.svg",
     "/assets/plant-icons/explosive-berry.svg", "/assets/plant-icons/pumpkin-guard.svg",
@@ -56,6 +55,11 @@ test("all experimental plant, projectile, icon and Monster 01 files are physical
     "/assets/projectiles/plants/pepper-flamethrower-level-1-projectile-30572f40a67eec42f4ceec6b79ed9017a0313f2a524dcf916a2226301990a207.png"
   ];
   for (const path of removed) assert.equal(publicAssetExists(path), false, path + " must be deleted");
+  const monster01 = registry.assets.find((asset) => asset.id === "01" && asset.type === "monster");
+  assert.ok(monster01);
+  assert.equal(monster01.status, "testing");
+  assert.equal(publicAssetExists(monster01.path), true);
+  assert.deepEqual(monsterCatalog.monsters, []);
   const preload = battleScene.slice(battleScene.indexOf("  preload() {"), battleScene.indexOf("  create() {"));
   assert.doesNotMatch(preload, /\/assets\/plants\//);
   assert.doesNotMatch(preload, /\/assets\/characters\/monsters\/01/);

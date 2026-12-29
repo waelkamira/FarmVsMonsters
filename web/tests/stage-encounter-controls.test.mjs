@@ -765,7 +765,7 @@ test("stage one applies its own inherited recipe to newly added roster entries w
  const recipe = getStageDifficultyRecipe(1);
  assert.equal(recipe.stage, 1);
  assert.equal(recipe.difficulty, "prototype");
- assert.equal(recipe.targetWaveCount, 2);
+ assert.equal(recipe.targetWaveCount, 5);
  assert.deepEqual(recipe.monster, {
   count: 3, wave: 1, spawnIntervalMs: 5000, firstSpawnDelayMs: 0,
   hpMultiplier: 1, speedMultiplier: 1, damageMultiplier: 1, attackIntervalMultiplier: 1
@@ -787,8 +787,11 @@ test("stage one recipe leaves the existing monster and plant roster unchanged", 
  const config = JSON.parse(read("game/data/stageEncounterConfig.json"));
  const stageOne = config.stages["1"];
  assert.deepEqual(stageOne.monsters.map(({id,wave,count,spawnIntervalMs}) => ({id,wave,count,spawnIntervalMs})), [
-  {id:"m007",wave:1,count:3,spawnIntervalMs:5000},
-  {id:"m007",wave:2,count:3,spawnIntervalMs:5000}
+  {id:"01",wave:1,count:3,spawnIntervalMs:5000},
+  {id:"01",wave:2,count:5,spawnIntervalMs:5000},
+  {id:"01",wave:3,count:6,spawnIntervalMs:5000},
+  {id:"01",wave:4,count:7,spawnIntervalMs:5000},
+  {id:"01",wave:5,count:9,spawnIntervalMs:5000}
  ]);
  assert.deepEqual(stageOne.plants.map(({id,count}) => ({id,count})), [
   {id:"fire-pepper",count:22},

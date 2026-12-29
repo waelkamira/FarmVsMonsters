@@ -7,9 +7,12 @@ const battle = read("../game/scenes/BattleScene.js");
 const catalog = JSON.parse(read("../public/assets/studio-monster-catalog.json"));
 const registry = JSON.parse(read("../game/data/studioAssetRegistry.json"));
 
-test("Monster 01 is removed and Studio owns all monster animation assets", () => {
+test("Monster 01 is restored as a testing Studio asset; player catalog stays unpublished", () => {
   assert.deepEqual(catalog.monsters, []);
-  assert.equal(registry.assets.some((asset) => asset.type === "monster" && asset.id === "01"), false);
+  const monster01 = registry.assets.find((asset) => asset.type === "monster" && asset.id === "01");
+  assert.ok(monster01);
+  assert.equal(monster01.status, "testing");
+  assert.equal(monster01.monsterProfile.baseArchetype, "standard");
   assert.doesNotMatch(battle, /this\.load\.image\("monster-01"/);
   assert.match(battle, /createStudioAnimationProfile/);
   assert.match(battle, /queueStudioCharacterTexture\(entry, monsterTextureKey\)/);

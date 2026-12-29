@@ -18,7 +18,9 @@ test("the committed stage-one roster preserves authored Studio assets", () => {
   assert.equal(stage.monstersConfigured, true);
   assert.equal(stage.plantsConfigured, true);
   assert.equal(stage.published, false);
-  assert.ok(stage.monsters.some((entry) => entry.id === "m007"));
+  assert.deepEqual(stage.monsters.map((entry) => entry.id), ["01", "01", "01", "01", "01"]);
+  assert.deepEqual(stage.monsters.map((entry) => entry.count), [3, 5, 6, 7, 9]);
+  assert.equal(stage.monsters.reduce((sum, entry) => sum + entry.count, 0), 30);
   assert.ok(stage.plants.some((entry) => entry.id === "fire-pepper"));
   assert.equal(findNextConfiguredMonsterWave(stage.monsters, 1, 5), 1);
   assert.match(stageRoute, /if\(driver==="local"\)[\s\S]*localPlaytest:true/);
