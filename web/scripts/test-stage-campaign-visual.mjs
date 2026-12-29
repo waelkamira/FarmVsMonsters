@@ -101,6 +101,7 @@ try {
       preview: getComputedStyle(document.querySelector(".sc-preview-card")).backgroundImage,
       recipe: getComputedStyle(document.querySelector(".sc-recipe-card")).backgroundImage
     }));
+    console.log("Stage campaign surface palette", JSON.stringify(stageSurfacePalette));
     for (const [surface, background] of Object.entries(stageSurfacePalette)) {
       assert.ok(background.includes("rgb(51, 35, 44)"), surface + " must use the dark plum reference surface");
     }

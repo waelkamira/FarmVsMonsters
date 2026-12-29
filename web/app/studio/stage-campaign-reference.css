@@ -259,3 +259,12 @@
  background-color:#211923!important;
  background-image:linear-gradient(145deg,#33232c,#211923)!important;
 }
+
+.stage-campaign .sc-main .sc-stage-panel.sc-stage-one,
+.stage-campaign .sc-main .sc-stage-panel.sc-stage-one .sc-preview-card,
+.stage-campaign .sc-main .sc-stage-panel.sc-stage-one .sc-recipe-card,
+.stage-campaign .sc-main .sc-stage-panel.sc-stage-one .sc-placeholder-panel,
+.stage-campaign .sc-main .sc-stage-panel.sc-stage-one .sc-difficulty-analysis{
+ background:#211923!important;
+ background-image:linear-gradient(145deg,#33232c,#211923)!important;
+}
