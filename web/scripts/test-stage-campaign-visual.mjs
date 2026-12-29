@@ -71,7 +71,7 @@ try {
     }));
     await page.route("**/assets/**", route => {
       const url = new URL(route.request().url());
-      if (url.pathname === "/assets/backgrounds/stage-one-empty-preview.svg") return route.continue();
+      if (url.pathname === "/assets/backgrounds/stage-one-empty-farm.webp") return route.continue();
       return route.fulfill({
         status: 200, contentType: "image/svg+xml", body: decodeURIComponent(svg.split(",")[1])
       });
@@ -96,6 +96,46 @@ try {
     const stageListScrolls = await page.locator(".sc-stage-list").evaluate(element => element.scrollHeight > element.clientHeight);
     assert.equal(stageListScrolls, true, "the 24-stage list must scroll rather than compressing every row");
     assert.equal(await page.locator(".sc-stage-panel").count(), 1, "Stage 1 is selected by default and its detail panel is visible");
+    const actionPalette = await page.evaluate(() => ({
+      preview: getComputedStyle(document.querySelector(".sc-preview-button")).backgroundImage,
+      save: getComputedStyle(document.querySelector(".sc-secondary-action")).backgroundImage,
+      panelBorder: getComputedStyle(document.querySelector(".sc-stage-panel")).borderTopColor
+    }));
+    assert.ok(actionPalette.preview.includes("rgb(128, 223, 35)"), "preview action must use the farm-green reference gradient");
+    assert.ok(actionPalette.save.includes("rgb(143, 229, 58)"), "save action must use the farm-green reference gradient");
+    assert.equal(actionPalette.panelBorder, "rgb(154, 92, 49)", "Stage 1 main frame must use the warm wood border");
+    const stageSurfacePalette = await page.evaluate(() => ({
+      panel: getComputedStyle(document.querySelector(".sc-stage-panel")).backgroundImage,
+      preview: getComputedStyle(document.querySelector(".sc-preview-card")).backgroundImage,
+      recipe: getComputedStyle(document.querySelector(".sc-recipe-card")).backgroundImage
+    }));
+    console.log("Stage campaign surface palette", JSON.stringify(stageSurfacePalette));
+    for (const [surface, background] of Object.entries(stageSurfacePalette)) {
+      assert.ok(background.includes("rgb(51, 35, 44)"), surface + " must use the dark plum reference surface");
+    }
+
+    if (viewport.width > 900) {
+      const bounds = await page.evaluate(() => {
+        const rect = selector => {
+          const r = document.querySelector(selector).getBoundingClientRect();
+          return { left: r.left, right: r.right };
+        };
+        return {
+          sidebar: rect(".sc-sidebar"), main: rect(".sc-main"),
+          preview: rect(".sc-preview-card"), recipe: rect(".sc-recipe-card"),
+          plants: rect(".sc-roster-placeholder-grid .sc-placeholder-panel:nth-child(1)"),
+          farmer: rect(".sc-roster-placeholder-grid .sc-placeholder-panel:nth-child(3)"),
+          save: rect(".sc-secondary-action"), publish: rect(".sc-publish-button"),
+          brand: rect(".sc-brand"), nav: rect(".sc-main-nav"), actions: rect(".sc-topbar-actions")
+        };
+      });
+      assert.ok(bounds.sidebar.left < bounds.main.left, "stage list must occupy the left rail");
+      assert.ok(bounds.preview.left < bounds.recipe.left, "battlefield preview must be left of the recipe panel");
+      assert.ok(bounds.plants.left < bounds.farmer.left, "plant panel must be left of the farmer panel");
+      assert.ok(bounds.save.left < bounds.publish.left, "save action must be left of publish action");
+      assert.ok(bounds.brand.left < bounds.nav.left && bounds.nav.left < bounds.actions.left, "brand, navigation, and Studio controls must follow the reference header order");
+    }
+
     assert.equal(await page.locator(".sc-stage.is-open").count(), 1, "stage one is selected by default");
     assert.match(await page.locator(".sc-stage").nth(23).locator(".sc-difficulty").innerText(), /24\s*\/\s*24/, "difficulty must reach 24/24 at stage 24");
     assert.equal(await page.locator(".sc-stage").first().locator(".sc-published-mark.is-published").count(), 1, "production-published stage must show a green check");
@@ -116,7 +156,7 @@ try {
     assert.equal(await page.locator(".sc-roster-placeholder-grid img").count(), 0, "Stage 1 roster mockup must not render plant, monster, or farmer artwork");
     assert.equal(await page.locator(".sc-editor-details[open]").count(), 0, "actual character libraries remain collapsed in the visual mockup");
     assert.equal(await page.locator(".sc-editor-details .stage-roster-embedded").count(), 0, "the actual roster editor must not mount until the user opens it");
-    assert.match(await page.locator(".sc-battlefield-preview").evaluate(element => getComputedStyle(element).backgroundImage), /stage-one-empty-preview\.svg/, "preview must use the empty farm battlefield art");
+    assert.match(await page.locator(".sc-battlefield-preview").evaluate(element => getComputedStyle(element).backgroundImage), /stage-one-empty-farm\.webp/, "preview must use the empty farm battlefield art");
     assert.equal(await page.locator(".studio-global-nav").evaluate(element => getComputedStyle(element).display), "none", "the page-specific reference navigation replaces the generic Studio navigation");
     if (viewport.width <= 620) {
       assert.equal(await page.locator(".sc-main-nav a").count(), 5, "all five mobile navigation links must render");
