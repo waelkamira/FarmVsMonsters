@@ -102,7 +102,7 @@ try {
       recipe: getComputedStyle(document.querySelector(".sc-recipe-card")).backgroundImage
     }));
     for (const [surface, background] of Object.entries(stageSurfacePalette)) {
-      assert.match(background, /rgb\\(51, 35, 44\\)/, surface + " must use the dark plum reference surface");
+      assert.ok(background.includes("rgb(51, 35, 44)"), surface + " must use the dark plum reference surface");
     }
 
     if (viewport.width > 900) {
