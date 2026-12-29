@@ -88,6 +88,8 @@ test("stage editor lists 24 stages and selects Stage 1 by default with publicati
   assert.match(campaign, /RosterPreview entries=\{selectedPlants\}/);
   assert.match(campaign, /RosterPreview entries=\{selectedMonsters\}/);
   assert.match(campaign, /className="sc-editor-details"/);
+  assert.match(campaign, /onToggle=\{event=>setEditorExpanded\(event\.currentTarget\.open\)\}/);
+  assert.match(campaign, /\{editorExpanded&&<StageRosterManager/);
   assert.match(campaign, /StageRosterManager key=\{selectedStageId\} kind="both" initialStage=\{selectedStageId\} embedded/);
 });test("stage publish UI requires saved edits and a previous published stage, then uses the central release workflow", () => {
   assert.match(campaign, /isDirty\(stageId\)/);
