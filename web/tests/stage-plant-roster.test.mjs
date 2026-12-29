@@ -58,7 +58,7 @@ test("testing a stage prepares its staged local draft plants and monsters before
   const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
   const manager = await readFile(resolve(root, "app/studio/StageRosterManager.jsx"), "utf8");
   assert.match(manager, /async function prepareStageDraftAssets\(\)/);
-  assert.match(manager, /getStageDraftAssetsToPrepare\(stageSettings,assets\)/);
+  assert.match(manager, /getStageDraftAssetsToPrepare\(stageSettings,availableAssets\)/);
   assert.match(manager, /operation:"prepare-test"/);
   const helper = await readFile(resolve(root, "game/studio/stageDraftAssets.mjs"), "utf8");
   assert.match(helper, /entry\?\.enabled\s*!==\s*false\s*&&\s*entry\?\.visible\s*!==\s*false/);
