@@ -36,6 +36,7 @@ export default function StageRosterManager({kind,initialStage=1,embedded=false,r
  const [selectedId,setSelectedId]=useState(""),[entryDraft,setEntryDraft]=useState(null);
  const [busy,setBusy]=useState(false),[loading,setLoading]=useState(true),[stageConfigLoaded,setStageConfigLoaded]=useState(false),[message,setMessage]=useState(""),[storage,setStorage]=useState("local"),[saveState,setSaveState]=useState("saved"),[needsRemoteVerification,setNeedsRemoteVerification]=useState(false);
  const unverifiedDraft=useRef(null);
+ const loadRequestId=useRef(0);
   const availableAssets=assets.length?assets:(Array.isArray(initialAssets)?initialAssets:[]);
  const stageSettings=config.stages?.[String(stage)]||{};
  const stageRecipe=getStageDifficultyRecipe(stage);
@@ -82,6 +83,7 @@ export default function StageRosterManager({kind,initialStage=1,embedded=false,r
  const farmerChoices=availableAssets.filter(asset=>asset.type==="farmer"&&asset.status!=="archived"&&(asset.atlasFormat==="split-spritesheet-manifest"&&asset.farmerAnimationSheets?.idle?.path||asset.atlasFormat==="sprite-sheet-json"&&Number(asset.atlasFrameConfig?.frameWidth)>0&&Number(asset.atlasFrameConfig?.frameHeight)>0)&&(asset.status==="published"||asset.status==="testing"||(storage==="local"&&asset.status==="draft")));
  const selectedFarmer=findStageRosterAsset(availableAssets,"farmer",stageSettings.farmerId);
  const load=useCallback(async()=>{
+  const requestId=++loadRequestId.current;
   const errors=[];
   const hadUnverifiedDraft=Boolean(unverifiedDraft.current);
   try{
@@ -89,6 +91,7 @@ export default function StageRosterManager({kind,initialStage=1,embedded=false,r
     fetch("/api/studio/assets",{cache:"no-store",credentials:"same-origin"}),
     fetch("/api/studio/stage-encounters",{cache:"no-store",credentials:"same-origin"})
    ]);
+   if(requestId!==loadRequestId.current)return;
    let ad=null,cd=null;
    if(assetResult.status==="fulfilled"){
     try{
@@ -125,9 +128,9 @@ export default function StageRosterManager({kind,initialStage=1,embedded=false,r
    if(ad?.storage||cd?.storage)setStorage(cd?.storage||ad?.storage||"local");
    if(errors.length)setMessage(errors.join(" · "));
    else if(!hadUnverifiedDraft)setMessage("");
-  }finally{setLoading(false);}
+  }finally{if(requestId===loadRequestId.current)setLoading(false);}
  },[kind,initialAssets]);
- useEffect(()=>{let active=true;Promise.resolve().then(()=>{if(active)load();});return()=>{active=false;};},[load]);
+ useEffect(()=>{let active=true;Promise.resolve().then(()=>{if(active)load();});return()=>{active=false;loadRequestId.current+=1;};},[load]);
  function markPending(){
   setSaveState(current=>unverifiedDraft.current?"verificationRequired":"pending");
   onDirtyChange?.(true);
