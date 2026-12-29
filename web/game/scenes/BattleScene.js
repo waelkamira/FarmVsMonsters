@@ -990,6 +990,18 @@ export default class BattleScene extends Scene {
         }
       }
     });
+    // Battle HUD owns the per-stage battlefield background. Do not preload
+    // stageEncounterConfig.background here: it is not a competing source.
+    this.load.json("stage-encounter-config", "/api/studio/stage-encounters");
+    this.load.on("loaderror", (file) => {
+      if (file.key === "farm-battlefield") this.backgroundAssetFailed = true;
+      if (file.key.startsWith("farmer-")) this.farmerAssetFailed = true;
+
+      if (file.key.startsWith("sfx-")) {
+        this.failedSoundAssets = this.failedSoundAssets || [];
+        this.failedSoundAssets.push(file.key);
+      }
+    });
   }
 
   create() {
