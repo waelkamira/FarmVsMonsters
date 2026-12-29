@@ -96,6 +96,15 @@ try {
     const stageListScrolls = await page.locator(".sc-stage-list").evaluate(element => element.scrollHeight > element.clientHeight);
     assert.equal(stageListScrolls, true, "the 24-stage list must scroll rather than compressing every row");
     assert.equal(await page.locator(".sc-stage-panel").count(), 1, "Stage 1 is selected by default and its detail panel is visible");
+    const stageSurfacePalette = await page.evaluate(() => ({
+      panel: getComputedStyle(document.querySelector(".sc-stage-panel")).backgroundImage,
+      preview: getComputedStyle(document.querySelector(".sc-preview-card")).backgroundImage,
+      recipe: getComputedStyle(document.querySelector(".sc-recipe-card")).backgroundImage
+    }));
+    for (const [surface, background] of Object.entries(stageSurfacePalette)) {
+      assert.match(background, /rgb\\(51, 35, 44\\)/, surface + " must use the dark plum reference surface");
+    }
+
     if (viewport.width > 900) {
       const bounds = await page.evaluate(() => {
         const rect = selector => {

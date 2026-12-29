@@ -249,3 +249,13 @@
 .stage-campaign .sc-brand-copy{direction:rtl}
 .stage-campaign .sc-topbar-actions{direction:ltr}
 .stage-campaign .sc-mode-badge{direction:rtl}
+
+/* Keep all large content surfaces in the dark plum palette from the supplied reference. */
+.stage-campaign .sc-stage-panel,
+.stage-campaign .sc-stage-panel .sc-preview-card,
+.stage-campaign .sc-stage-panel .sc-recipe-card,
+.stage-campaign .sc-stage-panel .sc-placeholder-panel,
+.stage-campaign .sc-stage-panel .sc-difficulty-analysis{
+ background-color:#211923!important;
+ background-image:linear-gradient(145deg,#33232c,#211923)!important;
+}
