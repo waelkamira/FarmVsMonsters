@@ -6,6 +6,7 @@ import { readStorageSnapshot, subscribeToBrowserStorage } from "../game/hooks/br
 const translations = {
   "FARM VS MONSTERS · STUDIO": "فارم ضد الوحوش · الاستديو",
   "Main navigation": "التنقل الرئيسي",
+  "Loading stage details…": "جارٍ تحميل تفاصيل المرحلة…",
   "Home": "الرئيسية",
   "Monsters": "الوحوش",
   "Plants": "النباتات",
