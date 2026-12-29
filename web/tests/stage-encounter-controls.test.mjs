@@ -258,7 +258,8 @@ test("stage roster management shows real plant and monster artwork for library a
  assert.doesNotMatch(manager,/resolveThumbnailSources\(\{\.\.\.asset,path:/);
  assert.match(manager,/stage-roster-asset-grid/);
  assert.match(manager,/setSelectedId\(asset\.id\);add\(asset\.id\)/);
- assert.match(manager,/className="stage-roster-picker"[\s\S]*onClick=\{add\}/);
+ assert.match(manager,/typeof assetId!=="string"\|\|!assetId\.trim\(\)/);
+ assert.match(manager,/className="stage-roster-picker"[\s\S]*onClick=\{\(\)=>add\(\)\}/);
  assert.doesNotMatch(manager,/اختر \{isMonster\?"الوحش":"النبتة"\}<select/);
  assert.match(manager,/<AssetImage asset=\{asset\} kind=\{(?:kind|currentKind)\}/);
  assert.match(manager,/findStageRosterAsset\(availableAssets,currentKind,entry\.id\)/);
