@@ -144,6 +144,7 @@ export default function StageCampaignManager(){
  const selectedPlants=activePlants(selectedStage||EMPTY_STAGE);
  const selectedMonsters=activeMonsters(selectedStage||EMPTY_STAGE);
  const selectedFarmer=findStageRosterAsset(assets,"farmer",selectedStage?.farmerId);
+ const selectedFarmerSources=selectedFarmer?resolveThumbnailSources(selectedFarmer):{primarySrc:"",fallbackSrc:""};
  const selectedStatus=selectedStage?stageStatus(selectedStageId,selectedStage):"draft";
  const selectedPublished=selectedStatus==="published";
  const selectedProductionStage=publishedStages[String(selectedStageId)]?.stage;
@@ -255,7 +256,7 @@ export default function StageCampaignManager(){
        </section>
        <section className="sc-placeholder-panel sc-farmer-placeholder">
         <div className="sc-section-heading"><div><small>FARMER SLOT</small><h2>{t("Stage farmer")}</h2></div><span>{selectedStage.farmerId?1:0} / 1</span></div>
-        {selectedFarmer?<div className="sc-stage-farmer-card"><div className="sc-stage-farmer-art">{selectedFarmer.previewUrl||selectedFarmer.path?<StudioAssetThumbnail asset={selectedFarmer} src={selectedFarmer.previewUrl||selectedFarmer.path} alt={selectedFarmer.name||selectedFarmer.id}/>:<span>🧑‍🌾</span>}</div><div><b>{selectedFarmer.name||selectedFarmer.id}</b><small>{selectedFarmer.id}</small><strong>{t("Assigned")}</strong></div></div>:<button type="button" className="sc-stage-roster-add-slot sc-stage-roster-add-slot--farmer" onClick={openRosterEditor}><span>＋</span><b>{t("Assign a farmer")}</b></button>}
+        {selectedFarmer?<div className="sc-stage-farmer-card"><div className="sc-stage-farmer-art">{selectedFarmer.previewUrl||selectedFarmer.path?<StudioAssetThumbnail asset={selectedFarmer} src={selectedFarmerSources.primarySrc} fallbackSrc={selectedFarmerSources.fallbackSrc} alt={selectedFarmer.name||selectedFarmer.id}/>:<span>🧑‍🌾</span>}</div><div><b>{selectedFarmer.name||selectedFarmer.id}</b><small>{selectedFarmer.id}</small><strong>{t("Assigned")}</strong></div></div>:<button type="button" className="sc-stage-roster-add-slot sc-stage-roster-add-slot--farmer" onClick={openRosterEditor}><span>＋</span><b>{t("Assign a farmer")}</b></button>}
        </section>
       </div>
 
