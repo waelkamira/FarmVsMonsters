@@ -91,6 +91,10 @@ try {
       throw error;
     }
     assert.equal(await page.locator(".sc-stage").count(), 24, "exactly 24 stage rows must render");
+    const firstStageRowHeight = await page.locator(".sc-stage-toggle").first().evaluate(element => element.getBoundingClientRect().height);
+    assert.ok(firstStageRowHeight >= 55, "stage rows must remain tall enough to read");
+    const stageListScrolls = await page.locator(".sc-stage-list").evaluate(element => element.scrollHeight > element.clientHeight);
+    assert.equal(stageListScrolls, true, "the 24-stage list must scroll rather than compressing every row");
     assert.equal(await page.locator(".sc-stage-panel").count(), 1, "Stage 1 is selected by default and its detail panel is visible");
     assert.equal(await page.locator(".sc-stage.is-open").count(), 1, "stage one is selected by default");
     assert.match(await page.locator(".sc-stage").nth(23).locator(".sc-difficulty").innerText(), /24\s*\/\s*24/, "difficulty must reach 24/24 at stage 24");
