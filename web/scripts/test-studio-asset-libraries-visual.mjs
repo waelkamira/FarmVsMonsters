@@ -66,6 +66,42 @@ try {
     });
     await page.close();
   }
+
+  const rosterPage = await browser.newPage({
+    viewport: { width: 1440, height: 1000 },
+    deviceScaleFactor: 1,
+    extraHTTPHeaders: { "x-real-ip": "127.0.0.1" }
+  });
+  const rosterErrors = [];
+  rosterPage.on("pageerror", error => rosterErrors.push(error.message));
+  rosterPage.on("console", message => { if (message.type() === "error") rosterErrors.push(message.text()); });
+  rosterPage.on("requestfailed", request => rosterErrors.push("request failed: " + request.url() + " " + (request.failure()?.errorText || "")));
+  await rosterPage.route("**/api/studio/session*", route => route.fulfill({
+    status: 200, contentType: "application/json", body: JSON.stringify({ authenticated: true, storage: "local" })
+  }));
+  await rosterPage.route("**/api/studio/assets*", route => route.fulfill({
+    status: 200, contentType: "application/json", body: JSON.stringify({ assets, storage: "local", syncStates: [], gitStatus: null })
+  }));
+  await rosterPage.route("**/api/studio/stage-encounters*", route => route.fulfill({
+    status: 502, contentType: "application/json", body: JSON.stringify({ error: "تعذر تحميل إعدادات المراحل." })
+  }));
+  await rosterPage.route("**/assets/**", route => route.fulfill({
+    status: 200, contentType: "image/svg+xml", body: svg
+  }));
+  await rosterPage.goto("http://127.0.0.1:3000/studio/stages/plants", { waitUntil: "networkidle" });
+  await rosterPage.locator(".stage-roster-farmer-library").waitFor({ state: "visible", timeout: 10000 });
+  await rosterPage.getByText("نبتة الاختبار", { exact: true }).first().waitFor({ state: "visible", timeout: 10000 });
+  await rosterPage.getByText("المزارع التجريبي", { exact: true }).first().waitFor({ state: "visible", timeout: 10000 });
+  assert.equal(await rosterPage.locator(".stage-roster-farmer-library .stage-roster-asset-card").count(), 1,
+    "the farmer library must render even when stage encounter settings fail");
+  assert.equal(await rosterPage.locator(".stage-roster-picker").last().locator(".stage-roster-asset-card").count(), 1,
+    "the plant library must render even when stage encounter settings fail");
+  assert.deepEqual(rosterErrors, [], "a failed stage settings request must not break asset library rendering");
+  await rosterPage.screenshot({
+    path: new URL("stage-roster-libraries-stage-settings-failure-1440x1000.png", outputDirectory).pathname,
+    fullPage: true
+  });
+  await rosterPage.close();
 } finally {
   await browser.close();
 }
