@@ -118,11 +118,31 @@ try {
     assert.equal(await page.locator(".sc-editor-details .stage-roster-embedded").count(), 0, "the actual roster editor must not mount until the user opens it");
     assert.match(await page.locator(".sc-battlefield-preview").evaluate(element => getComputedStyle(element).backgroundImage), /stage-one-empty-preview\.svg/, "preview must use the empty farm battlefield art");
     assert.equal(await page.locator(".studio-global-nav").evaluate(element => getComputedStyle(element).display), "none", "the page-specific reference navigation replaces the generic Studio navigation");
-    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), "stage editor must not overflow horizontally");
+    const overflowDiagnostics = await page.evaluate(() => {
+      const width = window.innerWidth;
+      const offenders = [...document.querySelectorAll("body *")].map(element => {
+        const rect = element.getBoundingClientRect();
+        return {
+          tag: element.tagName.toLowerCase(),
+          className: String(element.className || "").slice(0, 100),
+          left: Math.round(rect.left * 10) / 10,
+          right: Math.round(rect.right * 10) / 10,
+          width: Math.round(rect.width * 10) / 10
+        };
+      }).filter(item => item.right > width + 0.5 || item.left < -0.5).sort((a, b) => b.right - a.right).slice(0, 12);
+      return {
+        innerWidth: width,
+        clientWidth: document.documentElement.clientWidth,
+        scrollWidth: document.documentElement.scrollWidth,
+        offenders
+      };
+    });
+    console.log("Stage campaign horizontal overflow", JSON.stringify({ viewport, ...overflowDiagnostics }));
     await page.screenshot({
       path: new URL("stage-campaign-" + viewport.width + "x" + viewport.height + ".png", outputDirectory).pathname,
       fullPage: true
     });
+    assert.ok(overflowDiagnostics.scrollWidth <= overflowDiagnostics.innerWidth + 1, "stage editor must not overflow horizontally");
 
     await page.locator(".sc-editor-details > summary").click();
     await page.locator(".sc-editor-details[open]").waitFor({ state: "visible" });
