@@ -79,7 +79,7 @@ export default function StageRosterManager({kind,initialStage=1,embedded=false,r
  },[assets,currentKind,storage]);
  const assetById=useMemo(()=>new Map(selectable.map(asset=>[asset.id,asset])),[selectable]);
 
- const farmerChoices=assets.filter(asset=>asset.type==="farmer"&&asset.status!=="archived"&&(asset.builtin===true&&asset.farmerAnimationSheets?.idle?.path||asset.atlasFormat==="sprite-sheet-json"&&Number(asset.atlasFrameConfig?.frameWidth)>0&&Number(asset.atlasFrameConfig?.frameHeight)>0)&&(asset.status==="published"||asset.status==="testing"||(storage==="local"&&asset.status==="draft")));
+ const farmerChoices=assets.filter(asset=>asset.type==="farmer"&&asset.status!=="archived"&&(asset.atlasFormat==="split-spritesheet-manifest"&&asset.farmerAnimationSheets?.idle?.path||asset.atlasFormat==="sprite-sheet-json"&&Number(asset.atlasFrameConfig?.frameWidth)>0&&Number(asset.atlasFrameConfig?.frameHeight)>0)&&(asset.status==="published"||asset.status==="testing"||(storage==="local"&&asset.status==="draft")));
  const selectedFarmer=farmerChoices.find(asset=>asset.id===stageSettings.farmerId)||null;
  const load=useCallback(async()=>{
   const errors=[];
