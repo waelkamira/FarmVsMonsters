@@ -93,7 +93,7 @@ try {
     assert.equal(await page.locator(".sc-stage").count(), 24, "exactly 24 stage rows must render");
     assert.equal(await page.locator(".sc-stage-panel").count(), 1, "Stage 1 is selected by default and its detail panel is visible");
     assert.equal(await page.locator(".sc-stage.is-open").count(), 1, "stage one is selected by default");
-    assert.match(await page.locator(".sc-stage").nth(23).locator(".sc-difficulty").innerText(), /24\\s*\\/\\s*24/, "difficulty must reach 24/24 at stage 24");
+    assert.match(await page.locator(".sc-stage").nth(23).locator(".sc-difficulty").innerText(), /24\s*\/\s*24/, "difficulty must reach 24/24 at stage 24");
     assert.equal(await page.locator(".sc-stage").first().locator(".sc-published-mark.is-published").count(), 1, "production-published stage must show a green check");
     assert.equal(await page.locator(".sc-stage").nth(1).locator(".sc-published-mark.is-published").count(), 0, "unpublished stage must not show a green check");
 
@@ -108,7 +108,7 @@ try {
     assert.equal(await page.locator(".sc-battlefield-preview img").count(), 0, "empty battlefield preview must not render character sprites");
     assert.equal(await page.locator(".sc-roster-placeholder-grid img").count(), 0, "Stage 1 roster mockup must not render plant, monster, or farmer artwork");
     assert.equal(await page.locator(".sc-editor-details[open]").count(), 0, "actual character libraries remain collapsed in the visual mockup");
-    assert.match(await page.locator(".sc-battlefield-preview").evaluate(element => getComputedStyle(element).backgroundImage), /stage-one-empty-preview\\.svg/, "preview must use the empty farm battlefield art");
+    assert.match(await page.locator(".sc-battlefield-preview").evaluate(element => getComputedStyle(element).backgroundImage), /stage-one-empty-preview\.svg/, "preview must use the empty farm battlefield art");
     assert.equal(await page.locator(".studio-global-nav").evaluate(element => getComputedStyle(element).display), "none", "the page-specific reference navigation replaces the generic Studio navigation");
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), "stage editor must not overflow horizontally");
     await page.screenshot({
@@ -141,10 +141,10 @@ try {
       };
     });
     for (const surface of ["toolbar", "picker", "list", "tabs"]) {
-      assert.match(embeddedPalette[surface].image, /rgb\\(43, 36, 24\\)/, surface + " must retain the dark bronze Studio editor surface");
+      assert.match(embeddedPalette[surface].image, /rgb\(43, 36, 24\)/, surface + " must retain the dark bronze Studio editor surface");
     }
     assert.equal(embeddedPalette.toolbar.color, "rgb(245, 232, 201)", "embedded editor text must retain the Studio parchment color");
-    assert.match(embeddedPalette.farmerPreview.image, /rgb\\(43, 36, 24\\)/, "farmer preview must retain the dark Studio editor surface");
+    assert.match(embeddedPalette.farmerPreview.image, /rgb\(43, 36, 24\)/, "farmer preview must retain the dark Studio editor surface");
     assert.equal(embeddedPalette.farmerPreviewImage.background, "rgb(23, 22, 15)", "farmer preview artwork must sit on a dark background");
     const disabledRosterButton = await rosterEditor.locator("button:disabled").first().evaluate(element => { const style = getComputedStyle(element); return { opacity: style.opacity, background: style.backgroundColor, color: style.color }; });
     assert.equal(disabledRosterButton.opacity, "1", "disabled embedded controls must not fade the Studio palette into grey");
