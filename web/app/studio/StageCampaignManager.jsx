@@ -8,6 +8,7 @@ import StageRosterManager from "./StageRosterManager.jsx";
 import StudioAssetThumbnail from "../components/StudioAssetThumbnail.jsx";
 import {resolveThumbnailSources} from "../../game/studio/spriteSheetGrid.mjs";
 import {getStageDifficultyRecipe} from "../../game/studio/stageDifficultyRecipes.mjs";
+import {findStageRosterAsset} from "../../game/studio/stageRosterAssetLookup.mjs";
 import "./stage-campaign.css";
 
 const STAGE_COUNT=24;
@@ -18,7 +19,7 @@ const activeMonsters=stage=>(stage?.monsters||[]).filter(entry=>entry.enabled!==
 function RosterPreview({entries,assets,type,emptyLabel,className="sc-roster-preview"}){
  if(!entries.length)return <p className="sc-empty">{emptyLabel}</p>;
  return <div className={className}>{entries.map((entry,index)=>{
-  const asset=assets.find(item=>item.type===type&&(type==="plant"?item.id.replace(/-level-\d+$/,"")===entry.id.replace(/-level-\d+$/,""):item.id===entry.id));
+  const asset=findStageRosterAsset(assets,type,entry.id);
   const sources=asset?resolveThumbnailSources({...asset,path:asset.previewUrl||asset.path}):{primarySrc:"",fallbackSrc:""};
   return <div className="sc-asset-chip" key={(entry.key||entry.id)+"-"+index}>
    <div className="sc-asset-art">{sources.primarySrc?<StudioAssetThumbnail asset={asset} src={sources.primarySrc} fallbackSrc={sources.fallbackSrc} alt={asset.name||entry.id}/>:<span>{type==="plant"?"🌱":"👾"}</span>}</div>
@@ -72,7 +73,6 @@ export default function StageCampaignManager(){
  },[t]);
  useEffect(()=>{void Promise.resolve().then(()=>load({silent:true,initial:true}));},[load]);
 
- const assetById=useMemo(()=>new Map(assets.map(asset=>[asset.id,asset])),[assets]);
  const stageNumbers=useMemo(()=>Array.from({length:STAGE_COUNT},(_,index)=>index+1),[]);
 
  function isDirty(stageId){return dirtyStages[String(stageId)]===true;}
@@ -143,7 +143,7 @@ export default function StageCampaignManager(){
  const selectedStage=selectedStageId===null?null:(config.stages[selectedKey]||EMPTY_STAGE);
  const selectedPlants=activePlants(selectedStage||EMPTY_STAGE);
  const selectedMonsters=activeMonsters(selectedStage||EMPTY_STAGE);
- const selectedFarmer=selectedStage?.farmerId?assetById.get(selectedStage.farmerId):null;
+ const selectedFarmer=findStageRosterAsset(assets,"farmer",selectedStage?.farmerId);
  const selectedStatus=selectedStage?stageStatus(selectedStageId,selectedStage):"draft";
  const selectedPublished=selectedStatus==="published";
  const selectedProductionStage=publishedStages[String(selectedStageId)]?.stage;
