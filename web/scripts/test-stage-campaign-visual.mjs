@@ -96,6 +96,14 @@ try {
     const stageListScrolls = await page.locator(".sc-stage-list").evaluate(element => element.scrollHeight > element.clientHeight);
     assert.equal(stageListScrolls, true, "the 24-stage list must scroll rather than compressing every row");
     assert.equal(await page.locator(".sc-stage-panel").count(), 1, "Stage 1 is selected by default and its detail panel is visible");
+    const actionPalette = await page.evaluate(() => ({
+      preview: getComputedStyle(document.querySelector(".sc-preview-button")).backgroundImage,
+      save: getComputedStyle(document.querySelector(".sc-secondary-action")).backgroundImage,
+      panelBorder: getComputedStyle(document.querySelector(".sc-stage-panel")).borderTopColor
+    }));
+    assert.ok(actionPalette.preview.includes("rgb(128, 223, 35)"), "preview action must use the farm-green reference gradient");
+    assert.ok(actionPalette.save.includes("rgb(143, 229, 58)"), "save action must use the farm-green reference gradient");
+    assert.equal(actionPalette.panelBorder, "rgb(154, 92, 49)", "Stage 1 main frame must use the warm wood border");
     const stageSurfacePalette = await page.evaluate(() => ({
       panel: getComputedStyle(document.querySelector(".sc-stage-panel")).backgroundImage,
       preview: getComputedStyle(document.querySelector(".sc-preview-card")).backgroundImage,
