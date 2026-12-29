@@ -74145,7 +74145,8 @@
         "firstWave": 1
       },
       "flipX": false,
-      "revision": 1
+      "revision": 1,
+      "sortOrder": 1
     }
   ],
   "deletedAssetIds": [
