@@ -125,6 +125,8 @@ test("Studio registry writes and reads persist ascending order for all four libr
   assert.match(projectileLibrary, /sortStudioAssetsByLibraryOrder/);
   assert.match(studioPage, /studio-library-tabs/);
   assert.match(studioPage, /a.type==="farmer"/);
+  assert.match(studioPage, /مكتبة المزارعين فارغة حالياً/);
+  assert.match(studioPage, /اختبار المزارع داخل اللعبة/);
   assert.match(stageRosterManager, /stage-roster-farmer-library/);
   assert.match(stageRosterManager, /farmerChoices.map\(asset=>/);
 });
@@ -172,6 +174,10 @@ test("published catalog records preserve the numeric library order", () => {
     id: "p007", type: "plant", name: "Plant 7", path: "/assets/plants/p007.png", sortOrder: 7
   });
   assert.equal(record.sortOrder, 7);
+  const farmerRecord = createStudioCatalogRecord({
+    id: "farmer-01", type: "farmer", name: "Farmer 01", path: "/assets/farmers/farmer-01.png", sortOrder: 3
+  });
+  assert.equal(farmerRecord.sortOrder, 3);
   assert.match(syncScript, /sortStudioAssetsByLibraryOrder/);
   assert.match(syncScript, /sort\(\(left, right\) => Number\(left\.sortOrder/);
 });
