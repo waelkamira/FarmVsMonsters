@@ -241,15 +241,15 @@ export default function StageCampaignManager(){
       <div className="sc-roster-placeholder-grid">
        <section className="sc-placeholder-panel">
         <div className="sc-section-heading"><div><small>PLANT ROSTER</small><h2>{t("Stage plants")}</h2></div><span>{selectedPlants.length} {t("saved groups")}</span></div>
-        <div className="sc-empty-slots"><div className="sc-empty-slot"><span>＋</span><b>{t("Selection slot")}</b><small>{t("Open the library to choose plants")}</small></div><div className="sc-empty-slot"><span>＋</span><b>{t("Selection slot")}</b><small>{t("No character artwork in this preview")}</small></div></div>
+        <div className="sc-empty-slots"><div className="sc-empty-slot"><span>＋</span><b>{selectedPlants.length?t("Plant groups are hidden"):t("Selection slot")}</b><small>{selectedPlants.length?t("Plant artwork is hidden in this preview"):t("Open the library to choose plants")}</small></div><div className="sc-empty-slot"><span>＋</span><b>{t("Selection slot")}</b><small>{t("No character artwork in this preview")}</small></div></div>
        </section>
        <section className="sc-placeholder-panel">
         <div className="sc-section-heading"><div><small>MONSTER GROUPS</small><h2>{t("Stage monsters")}</h2></div><span>{selectedMonsters.length} {t("saved groups")}</span></div>
-        <div className="sc-empty-slots"><div className="sc-empty-slot"><span>＋</span><b>{t("Selection slot")}</b><small>{t("Open the library to choose monsters")}</small></div><div className="sc-empty-slot"><span>＋</span><b>{t("Selection slot")}</b><small>{t("No character artwork in this preview")}</small></div></div>
+        <div className="sc-empty-slots"><div className="sc-empty-slot"><span>＋</span><b>{selectedMonsters.length?t("Monster groups are hidden"):t("Selection slot")}</b><small>{selectedMonsters.length?t("Monster artwork is hidden in this preview"):t("Open the library to choose monsters")}</small></div><div className="sc-empty-slot"><span>＋</span><b>{t("Selection slot")}</b><small>{t("No character artwork in this preview")}</small></div></div>
        </section>
        <section className="sc-placeholder-panel sc-farmer-placeholder">
         <div className="sc-section-heading"><div><small>FARMER SLOT</small><h2>{t("Stage farmer")}</h2></div><span>{selectedStage.farmerId?1:0} / 1</span></div>
-        <div className="sc-empty-slot sc-empty-slot--farmer"><span>＋</span><b>{t("Assign a farmer")}</b><small>{t("Choose one farmer from the library when editing stage content")}</small></div>
+        <div className="sc-empty-slot sc-empty-slot--farmer"><span>＋</span><b>{selectedStage.farmerId?t("Farmer assigned"):t("Assign a farmer")}</b><small>{selectedStage.farmerId?t("Farmer artwork is hidden in this preview"):t("Choose one farmer from the library when editing stage content")}</small></div>
        </section>
       </div>
 
