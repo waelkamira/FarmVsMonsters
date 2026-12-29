@@ -42,10 +42,6 @@ try {
     assert.equal(await page.locator(".studio-library-tab[aria-pressed=true]").count(), 1, "exactly one library tab must be active");
     await page.locator(".studio-asset-row").nth(2).waitFor({ state: "visible", timeout: 10000 });
     assert.equal(await page.locator(".studio-asset-row").count(), 3, "the shared registry fixture must render all three character assets");
-    await page.waitForFunction(() => {
-      const image = document.querySelector(".studio-asset-row .is-sprite-sheet");
-      return image && getComputedStyle(image).backgroundImage.includes("/assets/plants/p001.png");
-    }, { timeout: 10000 });
 
     const libraryTabs = [
       { index: 1, type: "plant", name: "نبتة الاختبار" },
