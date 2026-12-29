@@ -59,7 +59,7 @@ test("split farmer records are accepted by stage reads and use their own animati
   const battle = read("../game/scenes/BattleScene.js");
   assert.match(api, /asset\.builtin===true&&asset\.farmerAnimationSheets/);
   assert.match(battle, /splitFarmerReady/);
-  assert.match(battle, /authored\?\.previewUrl\|\|authored\?\.path\|\|fallback\.path/);
+  assert.match(battle, /authored\?\.previewUrl\s*\|\|\s*authored\?\.path\s*\|\|\s*fallback\.path/);
   assert.match(battle, /authored\?\.frameConfig\?\.frameWidth/);
 });
 
