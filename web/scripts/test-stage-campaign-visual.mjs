@@ -38,17 +38,17 @@ const stageConfig = {
       published: true
     },
     "2": {
-      plants: [{ id: "p001", count: 1, visible: true, enabled: true, unlocked: true }],
+      plants: [{ id: actualPlants[0].id, count: 1, visible: true, enabled: true, unlocked: true }],
       monsters: [{ key: "monster-group-2", id: actualMonster.id, count: 2, wave: 1, enabled: true }],
-      farmerId: "farmer-001",
+      farmerId: actualFarmer.id,
       plantsConfigured: true,
       monstersConfigured: true,
       published: true
     },
     "3": {
-      plants: [{ id: "p001", count: 1, visible: true, enabled: true, unlocked: true }],
-      monsters: [{ key: "monster-group-3", id: "m001", count: 2, wave: 1, enabled: true }],
-      farmerId: "farmer-001",
+      plants: [{ id: actualPlants[0].id, count: 1, visible: true, enabled: true, unlocked: true }],
+      monsters: [{ key: "monster-group-3", id: actualMonster.id, count: 2, wave: 1, enabled: true }],
+      farmerId: actualFarmer.id,
       plantsConfigured: true,
       monstersConfigured: true,
       published: false
@@ -130,21 +130,16 @@ try {
         ".sc-stage-roster-preview--monsters .studio-atlas-first-frame",
         ".sc-stage-farmer-art .is-sprite-sheet"
       ];
-      const paths = ["${actualMonster.path}", "${actualFarmer.path}"];
-      return selectors.slice(1).every((selector, index) => {
-        const element = document.querySelector(selector);
-        if (!element) return false;
-        const rect = element.getBoundingClientRect();
-        const style = getComputedStyle(element);
-        return style.display === "block" && rect.width > 0 && rect.height > 0 && style.backgroundImage.includes(paths[index]);
-      });
-    }, null, { timeout: 10000 });
-    assert.deepEqual(await page.locator(".sc-stage-farmer-art .is-sprite-sheet").evaluateAll(elements => elements.map(element => {
-      const background = getComputedStyle(element).backgroundImage;
-      const urlStart = background.indexOf('url("');
-      const urlEnd = background.lastIndexOf('")');
-      return urlStart >= 0 && urlEnd > urlStart ? new URL(background.slice(urlStart + 5, urlEnd), location.href).pathname : "";
-    })), [new URL(actualFarmer.path, "http://127.0.0.1").pathname], "farmer thumbnail must fall back to its original animation-sheet path when GitHub preview requests fail");
+      const monster = document.querySelector(".sc-stage-roster-preview--monsters .studio-atlas-first-frame");
+      const farmer = document.querySelector(".sc-stage-farmer-art .is-sprite-sheet");
+      if (!monster || !farmer) return false;
+      const rect = monster.getBoundingClientRect();
+      const pixels = monster.getContext("2d")?.getImageData(0, 0, monster.width, monster.height).data;
+      const farmerBackground = getComputedStyle(farmer).backgroundImage;
+      return rect.width > 0 && rect.height > 0 && pixels && pixels.some((value, index) => index % 4 === 3 && value > 0) && farmerBackground.includes(farmerPath);
+    }, { farmerPath: actualFarmer.path }, { timeout: 10000 });
+    assert.equal(assetLibraryRequests, 1, "the embedded roster must reuse the parent asset library instead of issuing a duplicate request");
+    assert.equal(await page.locator(".sc-stage-farmer-art .is-sprite-sheet").evaluate(element => getComputedStyle(element).backgroundImage.includes(actualFarmerPath)), true, "farmer thumbnail must fall back to its original animation-sheet path when GitHub preview requests fail");
 
     const actionPalette = await page.evaluate(() => ({
       preview: getComputedStyle(document.querySelector(".sc-preview-button")).backgroundImage,
