@@ -126,4 +126,5 @@ test("stage roster ignores stale asset responses when its initial library change
   assert.match(roster, /if\(requestId!==loadRequestId\.current\)return/);
   assert.match(roster, /finally\{if\(requestId===loadRequestId\.current\)setLoading\(false\);\}/);
   assert.match(roster, /loadRequestId\.current\+=1/);
+  assert.match(roster, /const assetRequest=Array\.isArray\(initialAssets\)&&initialAssets\.length/);
 });
