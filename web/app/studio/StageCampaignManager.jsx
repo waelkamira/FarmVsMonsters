@@ -33,6 +33,7 @@ export default function StageCampaignManager(){
  const router=useRouter();
  const [config,setConfig]=useState({version:1,stages:{}});
  const [assets,setAssets]=useState([]);
+ const [battleHudLayouts,setBattleHudLayouts]=useState({});
  const [publishedStages,setPublishedStages]=useState({});
  const [openStage,setOpenStage]=useState(1);
  const [dirtyStages,setDirtyStages]=useState({});
@@ -72,6 +73,14 @@ export default function StageCampaignManager(){
   finally{if(!silent||initial)setLoading(false);}
  },[t]);
  useEffect(()=>{void Promise.resolve().then(()=>load({silent:true,initial:true}));},[load]);
+ useEffect(()=>{
+  let active=true;
+  fetch("/api/studio/battle-hud?stage=1&preview=1",{cache:"no-store",credentials:"same-origin"})
+   .then(response=>{if(!response.ok)throw new Error("Unable to load Battle HUD backgrounds.");return response.json();})
+   .then(payload=>{if(active)setBattleHudLayouts(payload.layouts&&typeof payload.layouts==="object"?payload.layouts:{});})
+   .catch(()=>{if(active)setBattleHudLayouts({});});
+  return()=>{active=false;};
+ },[]);
 
  const stageNumbers=useMemo(()=>Array.from({length:STAGE_COUNT},(_,index)=>index+1),[]);
 
@@ -152,6 +161,7 @@ export default function StageCampaignManager(){
  const selectedPreviousPublished=selectedStageId===1||(publishedStages[String(selectedStageId-1)]?.published===true&&config.stages[String(selectedStageId-1)]?.published===true);
  const selectedCanPublish=Boolean(selectedStage&&stageHasRequiredRoster(selectedStage)&&selectedPreviousPublished&&!isDirty(selectedStageId)&&!statusUnavailable&&!releaseInProgress&&(selectedStatus!=="published"||selectedHasUnreleasedChanges));
  const selectedRecipe=getStageDifficultyRecipe(selectedStageId||1);
+ const selectedBattlefieldBackground=battleHudLayouts[selectedKey]?.background||"";
 
  return <main className="stage-campaign" dir={locale==="ar"?"rtl":"ltr"}>
   <header className="sc-topbar">
@@ -183,8 +193,9 @@ export default function StageCampaignManager(){
       const previousPublished=stageId===1||(publishedStages[String(stageId-1)]?.published===true&&config.stages[String(stageId-1)]?.published===true);
       const isOpen=openStage===stageId;
       const locked=stageId>1&&!previousPublished;
+      const stageBackground=battleHudLayouts[key]?.background||"";
       return <article className={"sc-stage"+(isOpen?" is-open":"")+(published?" is-published":"")+(locked?" is-locked":"")} key={stageId}>
-       <button type="button" className="sc-stage-toggle" aria-expanded={isOpen} aria-controls={isOpen?"stage-panel-"+stageId:undefined} onClick={()=>toggleStage(stageId)}>
+       <button type="button" className="sc-stage-toggle" style={stageBackground?{"--sc-stage-background":`url("${stageBackground}")`}:undefined} aria-expanded={isOpen} aria-controls={isOpen?"stage-panel-"+stageId:undefined} onClick={()=>toggleStage(stageId)}>
         <span className="sc-stage-number">{String(stageId).padStart(2,"0")}</span>
         <span className="sc-stage-main"><b>{t("Stage")} {stageId}</b><small>{status==="published"&&hasUnreleasedChanges?t("Published · local changes exist"):status==="published"?t("Published for players"):locked?t("Locked until previous stage is published"):status==="waiting"?t("Waiting for release to complete"):t("Draft not published")}</small></span>
         <span className="sc-difficulty"><span dir="ltr">{stageId} / 24</span><i><em style={{width:(stageId/STAGE_COUNT*100)+"%"}}/></i></span>
@@ -211,7 +222,7 @@ export default function StageCampaignManager(){
       <div className="sc-overview-grid">
        <section className="sc-preview-card" id="sc-stage-preview">
         <div className="sc-section-heading"><div><small>FIELD PREVIEW</small><h2>{t("Stage battlefield")}</h2></div><span>{t("Empty preview · no characters")}</span></div>
-        <div className="sc-battlefield-preview" role="img" aria-label={t("Empty farm battlefield background without monsters, plant units, or farmers")}>
+        <div className="sc-battlefield-preview" style={selectedBattlefieldBackground?{backgroundImage:`url("${selectedBattlefieldBackground}")`}:undefined} role="img" aria-label={t("Empty farm battlefield background without monsters, plant units, or farmers")}>
          <span className="sc-preview-corner">{t("STAGE 01")}</span>
          <span className="sc-preview-caption">{t("Farm battlefield")}</span>
         </div>
@@ -286,6 +297,7 @@ export default function StageCampaignManager(){
       </details>
      </div>:<div className="sc-stage-panel sc-legacy-stage" id={"stage-panel-"+selectedStageId}>
       <header className="sc-stage-hero sc-stage-hero--compact"><div className="sc-stage-seal"><span>{String(selectedStageId).padStart(2,"0")}</span><small>STAGE</small></div><div className="sc-stage-hero-copy"><small>CAMPAIGN · STAGE {String(selectedStageId).padStart(2,"0")}</small><h1>{t("Stage")} {selectedStageId}</h1><p>{t("Manage the published roster and stage settings.")}</p></div><div className="sc-stage-hero-side"><strong>{String(selectedStageId).padStart(2,"0")} <i>/</i> 24</strong><small>{selectedPublished?t("Published for players"):t("Draft not published")}</small></div></header>
+      <section className="sc-preview-card sc-stage-battlefield-card"><div className="sc-section-heading"><div><small>FIELD PREVIEW</small><h2>{t("Stage battlefield")}</h2></div><span>{t("Battle HUD background")}</span></div><div className="sc-battlefield-preview" style={selectedBattlefieldBackground?{backgroundImage:`url("${selectedBattlefieldBackground}")`}:undefined} role="img" aria-label={t("Stage battlefield background")}/></section>
       <div className="sc-roster-summary">
        <section><h3>{t("Stage plants")} <span>{selectedPlants.length}</span></h3><RosterPreview entries={selectedPlants} assets={assets} type="plant" emptyLabel={t("No plants added yet.")}/></section>
        <section><h3>{t("Stage monsters")} <span>{selectedMonsters.length}</span></h3><RosterPreview entries={selectedMonsters} assets={assets} type="monster" emptyLabel={t("No monster groups added yet.")}/></section>
