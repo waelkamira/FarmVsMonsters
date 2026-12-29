@@ -243,3 +243,9 @@
  border-color:#a66c3c;
 }
 .stage-campaign .sc-stage-actions{direction:ltr}
+
+/* Brand artwork and profile controls sit on the outer edges of the desktop header. */
+.stage-campaign .sc-brand{direction:ltr}
+.stage-campaign .sc-brand-copy{direction:rtl}
+.stage-campaign .sc-topbar-actions{direction:ltr}
+.stage-campaign .sc-mode-badge{direction:rtl}
