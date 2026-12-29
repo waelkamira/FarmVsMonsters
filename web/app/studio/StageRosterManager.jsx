@@ -120,7 +120,7 @@ export default function StageRosterManager({kind,initialStage=1,embedded=false,r
     }catch(error){errors.push(error.message||"تعذر تحميل إعدادات المراحل");}
    }else errors.push(stageResult.reason?.message||"تعذر الاتصال بإعدادات المراحل");
    if(ad?.storage||cd?.storage)setStorage(cd?.storage||ad?.storage||"local");
-   if(errors.length)setMessage(errors.join(" · "));
+   if(errors.length)setMessage(errors.join(" · ")+(!stageConfigLoaded?" · المكتبات للعرض فقط؛ أعد تحميل إعدادات المرحلة قبل التعديل أو الحفظ.":""));
    else if(!hadUnverifiedDraft)setMessage("");
   }finally{setLoading(false);}
  },[kind]);
