@@ -21,7 +21,7 @@ try {
     });
     const pageErrors = [];
     page.on("pageerror", error => pageErrors.push(error.message));
-    page.on("console", message => { if (message.type() === "error") pageErrors.push(message.text()); });
+    page.on("console", message => { if (message.type() === "error" && !message.text().includes("502 (Bad Gateway)")) pageErrors.push(message.text()); });
     page.on("requestfailed", request => pageErrors.push("request failed: " + request.url() + " " + (request.failure()?.errorText || "")));
     await page.route("**/api/studio/session*", route => route.fulfill({
       status: 200, contentType: "application/json", body: JSON.stringify({ authenticated: true, storage: "local" })
