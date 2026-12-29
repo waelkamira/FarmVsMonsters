@@ -136,7 +136,7 @@ test("Playwright verifies the 24-stage editor at desktop and mobile sizes and up
   assert.match(visual, /exactly 24 stage rows must render/);
   assert.match(visual, /stage one is selected by default/);
   assert.match(visual, /stage 3 cannot publish/);
-  assert.match(visual, /documentElement\.scrollWidth <= window\.innerWidth/);
+  assert.match(visual, /overflowDiagnostics\.scrollWidth <= overflowDiagnostics\.innerWidth \+ 1/);
 });
 
 
