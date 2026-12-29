@@ -24,7 +24,7 @@ function AssetImage({asset,kind,large=false}) {
    alt={asset?.name||asset?.id||"صورة الأصل"} className="stage-roster-unified-thumbnail"/>:<span aria-hidden="true">{kind==="monster"?"👾":kind==="farmer"?"🧑‍🌾":"🌱"}</span>}
  </div>;
 }
-export default function StageRosterManager({kind,initialStage=1,embedded=false,readOnly=false,onDirtyChange,onDraftSaved}){
+export default function StageRosterManager({kind,initialStage=1,embedded=false,readOnly=false,onDirtyChange,onDraftSaved,initialAssets=[]}){
  const {t,locale}=useLocale();
  const router=useRouter();
  const [activeKind,setActiveKind]=useState(kind==="both"?"plant":kind);
@@ -32,10 +32,11 @@ export default function StageRosterManager({kind,initialStage=1,embedded=false,r
  const activeKindRef=useRef(currentKind);
  useEffect(()=>{activeKindRef.current=currentKind;},[currentKind]);
  const isMonster=currentKind==="monster";
- const [stage,setStage]=useState(initialStage),[assets,setAssets]=useState([]),[config,setConfig]=useState(EMPTY),[sha,setSha]=useState(null);
+ const [stage,setStage]=useState(initialStage),[assets,setAssets]=useState(()=>Array.isArray(initialAssets)?initialAssets:[]),[config,setConfig]=useState(EMPTY),[sha,setSha]=useState(null);
  const [selectedId,setSelectedId]=useState(""),[entryDraft,setEntryDraft]=useState(null);
  const [busy,setBusy]=useState(false),[loading,setLoading]=useState(true),[stageConfigLoaded,setStageConfigLoaded]=useState(false),[message,setMessage]=useState(""),[storage,setStorage]=useState("local"),[saveState,setSaveState]=useState("saved"),[needsRemoteVerification,setNeedsRemoteVerification]=useState(false);
  const unverifiedDraft=useRef(null);
+ useEffect(()=>{if(Array.isArray(initialAssets)&&initialAssets.length)setAssets(initialAssets);},[initialAssets]);
  const stageSettings=config.stages?.[String(stage)]||{};
  const stageRecipe=getStageDifficultyRecipe(stage);
  const entryDraftKey=String(stage)+":"+currentKind;
@@ -94,7 +95,9 @@ export default function StageRosterManager({kind,initialStage=1,embedded=false,r
      ad=await assetResult.value.json();
      if(!assetResult.value.ok)throw Error(ad.error||"تعذر تحميل مكتبة الأصول");
      const nextAssets=Array.isArray(ad.assets)?ad.assets:[];
-     setAssets(nextAssets);
+     // The campaign page already loaded this same library. Keep its verified records
+     // available if the editor's duplicate request returns an empty payload.
+     setAssets(nextAssets.length?nextAssets:(Array.isArray(initialAssets)?initialAssets:[]));
      setSelectedId(current=>current&&nextAssets.some(asset=>asset.type===activeKindRef.current&&asset.id===current)?current:(nextAssets.find(asset=>asset.type===activeKindRef.current&&asset.status!=="archived")?.id||""));
     }catch(error){errors.push(error.message||"تعذر تحميل مكتبة الأصول");}
    }else errors.push(assetResult.reason?.message||"تعذر الاتصال بمكتبة الأصول");
@@ -122,7 +125,7 @@ export default function StageRosterManager({kind,initialStage=1,embedded=false,r
    if(errors.length)setMessage(errors.join(" · "));
    else if(!hadUnverifiedDraft)setMessage("");
   }finally{setLoading(false);}
- },[kind]);
+ },[kind,initialAssets]);
  useEffect(()=>{let active=true;Promise.resolve().then(()=>{if(active)load();});return()=>{active=false;};},[load]);
  function markPending(){
   setSaveState(current=>unverifiedDraft.current?"verificationRequired":"pending");
