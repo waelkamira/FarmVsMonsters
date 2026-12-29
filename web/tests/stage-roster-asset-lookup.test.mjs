@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { findStageRosterAsset } from "../game/studio/stageRosterAssetLookup.mjs";
+import { importManifestFarmers } from "../game/studio/assetLibraryImport.mjs";
 import { resolveThumbnailSources } from "../game/studio/spriteSheetGrid.mjs";
 
 const read = (relative) => readFileSync(new URL(relative, import.meta.url), "utf8");
@@ -109,8 +110,12 @@ test("real Stage 1 roster assets and the built-in farmer resolve to existing thu
       `Stage 1 ${kind} ${id} public image must exist: ${asset.path}`);
   }
 
-  const farmer = findStageRosterAsset(registry.assets, "farmer", "farmer-default");
-  assert.ok(farmer, "The built-in farmer must be available in the Studio farmer library");
+  const manifest = JSON.parse(read("../public/assets/asset-manifest.json"));
+  const farmerImport = importManifestFarmers({ version: 1, assets: [], deletedAssetIds: [] }, manifest, "2026-12-29T00:00:00.000Z");
+  assert.equal(farmerImport.imported, 1, "The existing Studio importer must create the built-in farmer record");
+  const farmer = findStageRosterAsset(farmerImport.registry.assets, "farmer", "farmer-default");
+  assert.ok(farmer, "The built-in farmer must resolve from the Studio importer output");
+  assert.equal(farmer.status, "published");
   for (const state of ["idle", "run", "walk", "jump", "plant", "collect", "uproot", "attack", "hit", "death"]) {
     const sheet = farmer.farmerAnimationSheets?.[state];
     assert.ok(sheet?.path, `Farmer ${state} animation must have a source path`);
