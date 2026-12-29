@@ -123,7 +123,5 @@ export default function SpriteThumbnail({
         backgroundRepeat: "no-repeat"
       }}
     />
-    {onError && <img src={src} alt="" aria-hidden="true" tabIndex={-1}
-      onError={onError} style={{ display: "none" }} />}
   </>;
 }
