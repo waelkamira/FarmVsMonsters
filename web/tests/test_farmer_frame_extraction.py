@@ -43,6 +43,30 @@ class FarmerFrameExtractionTests(unittest.TestCase):
         self.assertEqual(len(boxes), 4)
         self.assertEqual(boxes[0], (3, 3, 16, 18))
 
+    def test_fixed_grid_keeps_touching_neighbor_frames_separate(self):
+        image = Image.new("RGBA", (40, 20), (0, 0, 0, 0))
+        draw = ImageDraw.Draw(image)
+        # Both poses touch their shared cell edge; transparent-gutter detection would merge them.
+        draw.rectangle((2, 2, 20, 18), fill=(220, 90, 50, 255))
+        draw.rectangle((21, 2, 38, 18), fill=(50, 180, 90, 255))
+        rgba, boxes, rows, columns = EXTRACTOR.detect_grid_frames(image, 20, 20)
+        self.assertEqual(len(boxes), 2)
+        self.assertEqual((len(rows), len(columns)), (1, 2))
+        self.assertEqual(boxes[0], (2, 2, 21, 19))
+        self.assertEqual(boxes[1], (21, 2, 39, 19))
+
+    def test_fixed_grid_refuses_non_divisible_source_dimensions(self):
+        image = Image.new("RGBA", (41, 20), (0, 0, 0, 0))
+        with self.assertRaises(ValueError):
+            EXTRACTOR.detect_grid_frames(image, 20, 20)
+
+    def test_fixed_grid_rejects_empty_cells(self):
+        image = Image.new("RGBA", (40, 20), (0, 0, 0, 0))
+        draw = ImageDraw.Draw(image)
+        draw.rectangle((2, 2, 18, 18), fill=(220, 90, 50, 255))
+        with self.assertRaises(ValueError):
+            EXTRACTOR.detect_grid_frames(image, 20, 20)
+
     def test_normalizes_frames_to_fixed_canvas_and_baseline(self):
         image = self.make_guttered_sheet()
         rgba, boxes, _, _ = EXTRACTOR.detect_frames(image)
