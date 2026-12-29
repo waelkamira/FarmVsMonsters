@@ -14,7 +14,7 @@ const navigation = read("../app/studio/StudioNavigation.jsx");
 
 test("unified stage editor reuses the existing stage roster manager and persistence workflow", () => {
   assert.match(page, /StageCampaignManager/);
-  assert.match(campaign, /StageRosterManager key=\{selectedStageId\} kind="both" initialStage=\{selectedStageId\} embedded/);
+  assert.match(campaign, /StageRosterManager key=\{selectedStageId\} kind="both" initialStage=\{selectedStageId\} embedded initialAssets=\{assets\}/);
   assert.match(campaign, /selectedRecipe\.monster\.wave/);
   assert.match(campaign, /selectedRecipe\.plant\.visible&&selectedRecipe\.plant\.unlocked&&selectedRecipe\.plant\.enabled/);
   assert.match(campaign, /selectedRecipe\.description/);
@@ -65,7 +65,7 @@ test("unified stage editor tabs remain keyboard-focus visible and responsive", (
 test("switching editor sections keeps the same loaded draft and never reloads over unsaved edits", () => {
   const loadCallback = manager.slice(manager.indexOf("const load="), manager.indexOf("function markPending()"));
   assert.match(manager, /activeKindRef\.current=currentKind/);
-  assert.match(loadCallback, /\},\[kind\]\);/);
+  assert.match(loadCallback, /\},\[kind,initialAssets\]\);/);
   assert.doesNotMatch(loadCallback, /\},\[currentKind\]\);/);
 });
 
@@ -101,7 +101,7 @@ test("Stage 1 visual mockup omits character artwork but keeps the real roster ed
   assert.match(campaign, /className="sc-editor-details"/);
   assert.match(campaign, /onToggle=\{event=>setEditorExpanded\(event\.currentTarget\.open\)\}/);
   assert.match(campaign, /\{editorExpanded&&<StageRosterManager/);
-  assert.match(campaign, /StageRosterManager key=\{selectedStageId\} kind="both" initialStage=\{selectedStageId\} embedded/);
+  assert.match(campaign, /StageRosterManager key=\{selectedStageId\} kind="both" initialStage=\{selectedStageId\} embedded initialAssets=\{assets\}/);
 });
 
 test("stage publish UI requires saved edits and a previous published stage, then uses the central release workflow", () => {
