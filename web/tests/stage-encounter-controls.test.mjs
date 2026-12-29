@@ -662,11 +662,14 @@ test("only Battle HUD can author battlefield backgrounds; stage roster pages can
  const grid=read("app/studio/battle-grid/BattleGridEditor.jsx");
  const hud=read("app/studio/battle-hud/BattleHudEditor.jsx");
  const hudApi=read("app/api/studio/battle-hud/route.js");
+ const campaignManager=read("app/studio/StageCampaignManager.jsx");
  assert.doesNotMatch(manager,/backgroundChoices|selectedBackground|stageSettings\.background|updateStageSettings\(\{background/);
  assert.doesNotMatch(grid,/uploadBackground|saveBackgroundDraft|testBackgroundInGame|saveBattleHudDraft/);
  assert.match(grid,/hudPayload\?\.layout\?\.background/);
  assert.match(hud,/uploadBackground/);
  assert.match(hudApi,/layout\.background=/);
+ assert.match(hudApi,/const backgrounds=Object\.fromEntries\(Object\.entries\(state\.layouts\)\.map\(\(\[key,value\]\)=>\[key,previewAssetPath\(value\?\.background,preview\)\]\)\)/);
+ assert.match(campaignManager,/payload\.backgrounds&&typeof payload\.backgrounds==="object"/);
 });
 
 test("legacy stage background data is optional and cannot participate in release decisions",()=>{

@@ -93,6 +93,15 @@ try {
       const responseAssets = assetLibraryRequests === 1 ? assets : [];
       return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ assets: responseAssets, storage: "github" }) });
     });
+    await page.route("**/api/studio/battle-hud*", route => route.fulfill({
+      status: 200, contentType: "application/json", body: JSON.stringify({
+        layout: { version: 1, stage: 1, canvas: { width: 1120, height: 680 }, background: "/assets/studio/battle-hud/stage-1/background-1.webp", elements: [] },
+        backgrounds: {
+          "1": "/assets/studio/battle-hud/stage-1/background-1.webp",
+          "2": "/assets/studio/battle-hud/stage-2/background-2.webp"
+        }
+      })
+    }));
     await page.route("**/api/studio/stage-release*", route => route.fulfill({
       status: 200, contentType: "application/json", body: JSON.stringify({ stages: publishedStages, releaseSha: "visual-release-sha", latestRun: null })
     }));
@@ -123,6 +132,12 @@ try {
     const stageListScrolls = await page.locator(".sc-stage-list").evaluate(element => element.scrollHeight > element.clientHeight);
     assert.equal(stageListScrolls, true, "the 24-stage list must scroll rather than compressing every row");
     assert.equal(await page.locator(".sc-stage-panel").count(), 1, "Stage 1 is selected by default and its detail panel is visible");
+    await page.waitForFunction(() => getComputedStyle(document.querySelector(".sc-stage-toggle"), "::before").backgroundImage.includes("stage-1/background-1.webp"));
+    assert.match(await page.locator(".sc-battlefield-preview").evaluate(element => getComputedStyle(element).backgroundImage), /stage-1\/background-1\.webp/, "Stage 1 battlefield preview must use the exact saved Battle HUD background");
+    assert.equal(await page.locator(".sc-battlefield-preview").evaluate(element => getComputedStyle(element).backgroundSize), "100% 100%", "battlefield preview must preserve the complete Battle HUD image without cropping");
+    assert.equal(await page.locator(".sc-battlefield-preview").evaluate(element => getComputedStyle(element).aspectRatio), "1120 / 680", "battlefield preview must use the exact Battle HUD canvas ratio");
+    assert.match(await page.locator(".sc-stage").nth(1).locator(".sc-stage-toggle").evaluate(element => getComputedStyle(element, "::before").backgroundImage), /stage-2\/background-2\.webp/, "each stage list thumbnail must use its own Battle HUD background");
+    assert.equal(await page.locator(".sc-stage-toggle").first().evaluate(element => getComputedStyle(element, "::before").backgroundSize), "100% 100%", "stage thumbnails must show the complete uploaded image without cropping");
     assert.equal(await page.locator(".sc-stage-roster-preview--plants .sc-asset-chip").count(), 3, "all three real Stage 1 plant library artworks must be visible in the roster preview");
     assert.equal(await page.locator(".sc-stage-roster-preview--monsters .sc-asset-chip").count(), 1, "Stage 1 monster library artwork must be visible in its roster preview");
     assert.equal(await page.locator(".sc-stage-farmer-card").count(), 1, "the assigned farmer library artwork must be visible in its roster preview");
@@ -190,6 +205,9 @@ try {
     assert.equal(await page.locator(".sc-stage").first().locator(".sc-published-mark.is-published").count(), 1, "production-published stage must show a green check");
     assert.equal(await page.locator(".sc-stage").nth(1).locator(".sc-published-mark.is-published").count(), 0, "unpublished stage must not show a green check");
 
+    await page.locator(".sc-stage").nth(1).locator(".sc-stage-toggle").click();
+    await page.locator("#stage-panel-2").waitFor({ state: "visible" });
+    assert.match(await page.locator(".sc-stage-battlefield-card .sc-battlefield-preview").evaluate(element => getComputedStyle(element).backgroundImage), /stage-2\/background-2\.webp/, "Stage 2 detail preview must use its own Battle HUD background");
     await page.locator(".sc-stage").nth(2).locator(".sc-stage-toggle").click();
     await page.locator("#stage-panel-3").waitFor({ state: "visible" });
     assert.equal(await page.locator(".sc-main .sc-publish-button").isDisabled(), true, "stage 3 cannot publish while stage 2 is not published");
@@ -206,7 +224,7 @@ try {
     assert.equal(await page.locator(".sc-roster-placeholder-grid .is-sprite-sheet").count(), 1, "the roster must show the real farmer sprite-sheet artwork");
     assert.equal(await page.locator(".sc-editor-details[open]").count(), 0, "the full character editor remains collapsed until explicitly opened");
     assert.equal(await page.locator(".sc-editor-details .stage-roster-embedded").count(), 0, "the actual roster editor must not mount until the user opens it");
-    assert.match(await page.locator(".sc-battlefield-preview").evaluate(element => getComputedStyle(element).backgroundImage), /stage-one-empty-farm\.webp/, "preview must use the empty farm battlefield art");
+    assert.match(await page.locator(".sc-battlefield-preview").evaluate(element => getComputedStyle(element).backgroundImage), /stage-1\/background-1\.webp/, "preview must use the saved Stage 1 Battle HUD artwork");
     assert.equal(await page.locator(".studio-global-nav").evaluate(element => getComputedStyle(element).display), "none", "the page-specific reference navigation replaces the generic Studio navigation");
     if (viewport.width <= 620) {
       assert.equal(await page.locator(".sc-main-nav a").count(), 5, "all five mobile navigation links must render");
