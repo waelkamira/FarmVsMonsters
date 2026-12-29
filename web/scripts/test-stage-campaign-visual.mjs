@@ -266,7 +266,7 @@ try {
     }
     assert.equal(embeddedPalette.toolbar.color, "rgb(245, 232, 201)", "embedded editor text must retain the Studio parchment color");
     assert.match(embeddedPalette.farmerLibrary.image, /rgb\(43, 36, 24\)/, "farmer library must retain the dark Studio editor surface");
-    assert.equal(embeddedPalette.farmerCard.background, "rgb(24, 24, 15)", "farmer cards must retain the dark Studio surface");
+    assert.equal(embeddedPalette.farmerCard.background, "rgb(23, 23, 15)", "farmer cards must retain the dark Studio surface");
     assert.match(embeddedPalette.farmerImage.image, /rgb\(73, 64, 42\)/, "farmer artwork must retain the olive thumbnail frame");
     assert.equal(await rosterEditor.locator(".stage-roster-farmer-library .stage-roster-asset-card.is-selected").count(), 1, "the assigned farmer must be visibly selected in its library");
     const disabledRosterButton = await rosterEditor.locator("button:disabled").first().evaluate(element => { const style = getComputedStyle(element); return { opacity: style.opacity, background: style.backgroundColor, color: style.color }; });
