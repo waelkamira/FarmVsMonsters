@@ -103,7 +103,13 @@ try {
   await rosterPage.waitForFunction(() => {
     const plant = document.querySelector(".stage-roster-picker:not(.stage-roster-farmer-library) .stage-roster-asset-card .is-sprite-sheet");
     const farmer = document.querySelector(".stage-roster-farmer-library .stage-roster-asset-card .is-sprite-sheet");
-    return plant && farmer &&
+    if (!plant || !farmer) return false;
+    const plantRect = plant.getBoundingClientRect();
+    const farmerRect = farmer.getBoundingClientRect();
+    return getComputedStyle(plant).display === "block" &&
+      getComputedStyle(farmer).display === "block" &&
+      plantRect.width > 0 && plantRect.height > 0 &&
+      farmerRect.width > 0 && farmerRect.height > 0 &&
       getComputedStyle(plant).backgroundImage.includes("/assets/plants/p001.png") &&
       getComputedStyle(farmer).backgroundImage.includes("/assets/farmers/farmer-001.png");
   }, null, { timeout: 10000 });
