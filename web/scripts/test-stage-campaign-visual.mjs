@@ -109,6 +109,9 @@ try {
 
     const rosterSections = page.locator(".sc-roster-placeholder-grid section");
     assert.equal(await rosterSections.count(), 3, "Stage 1 mockup must reserve separate plant, monster, and farmer areas");
+    await page.getByText("مجموعات النباتات مخفية", { exact: true }).waitFor({ state: "visible" });
+    await page.getByText("مجموعات الوحوش مخفية", { exact: true }).waitFor({ state: "visible" });
+    await page.getByText("تم تعيين المزارع", { exact: true }).waitFor({ state: "visible" });
     assert.equal(await page.locator(".sc-battlefield-preview img").count(), 0, "empty battlefield preview must not render character sprites");
     assert.equal(await page.locator(".sc-roster-placeholder-grid img").count(), 0, "Stage 1 roster mockup must not render plant, monster, or farmer artwork");
     assert.equal(await page.locator(".sc-editor-details[open]").count(), 0, "actual character libraries remain collapsed in the visual mockup");
