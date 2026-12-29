@@ -63,11 +63,16 @@ try {
     await page.route("**/api/studio/stage-encounters*", route => route.fulfill({
       status: 200, contentType: "application/json", body: JSON.stringify(stageConfig)
     }));
+    let assetLibraryRequests = 0;
     await page.route("**/api/studio/assets*", async route => {
       if (new URL(route.request().url()).searchParams.has("preview")) {
         return route.fulfill({ status: 502, contentType: "application/json", body: JSON.stringify({ error: "Preview proxy unavailable for stage campaign fallback regression." }) });
       }
-      return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ assets, storage: "github" }) });
+      assetLibraryRequests += 1;
+      // The campaign's parent request succeeds; the embedded editor's duplicate request
+      // deliberately returns an empty list to verify it inherits the already-loaded records.
+      const responseAssets = assetLibraryRequests === 1 ? assets : [];
+      return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ assets: responseAssets, storage: "github" }) });
     });
     await page.route("**/api/studio/stage-release*", route => route.fulfill({
       status: 200, contentType: "application/json", body: JSON.stringify({ stages: publishedStages, releaseSha: "visual-release-sha", latestRun: null })
@@ -227,6 +232,12 @@ try {
     const rosterEditor = page.locator(".stage-roster-embedded");
     await rosterEditor.waitFor({ state: "visible" });
     await page.getByText("نبتة الاختبار", { exact: true }).first().waitFor({ state: "visible" });
+    assert.equal(await rosterEditor.locator(".stage-roster-list .stage-roster-asset .is-sprite-sheet").count(), 1,
+      "stage roster rows must keep the parent's plant artwork when the editor's duplicate library request is empty");
+    await page.waitForFunction(() => {
+      const thumbnail = document.querySelector(".stage-roster-list .stage-roster-asset .is-sprite-sheet");
+      return Boolean(thumbnail && getComputedStyle(thumbnail).backgroundImage.includes("/assets/plants/p001.png"));
+    }, null, { timeout: 10000 });
     await page.locator(".stage-roster-kind-tabs button").nth(1).click();
     await page.getByText("وحش الاختبار", { exact: true }).first().waitFor({ state: "visible" });
     await page.locator(".stage-roster-kind-tabs button").first().click();
