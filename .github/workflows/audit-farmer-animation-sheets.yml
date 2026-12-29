@@ -42,7 +42,7 @@ jobs:
               Path("شخصيات/farmer/WhatsApp Image 2026-11-14 at 7.27.41 PM (1)-Photoroom.png"),
               Path("شخصيات/farmer/walk-Photoroom.png"),
               Path("شخصيات/farmer/run-Photoroom.png"),
-              Path("شخصيات/farmer/WhatsApp Image 2026-11-14 at 7.27.42 PM.png"),
+              Path("شخصيات/farmer/WhatsApp Image 2026-11-14 at 7.27.42 PM-Photoroom.png"),
               Path("شخصيات/farmer/WhatsApp Image 2026-11-14 at 7.27.42 PM (1)-Photoroom.png"),
               Path("شخصيات/farmer/WhatsApp Image 2026-11-14 at 7.27.42 PM (2)-Photoroom.png"),
               Path("شخصيات/farmer/jump-Photoroom.png"),
@@ -81,7 +81,7 @@ jobs:
             "شخصيات/farmer/run-Photoroom.png" \
             --scale "$SHARED_SCALE" --output-dir /tmp/farmer-review/run
           python web/scripts/extract-farmer-frames.py \
-            "شخصيات/farmer/WhatsApp Image 2026-11-14 at 7.27.42 PM.png" \
+            "شخصيات/farmer/WhatsApp Image 2026-11-14 at 7.27.42 PM-Photoroom.png" \
             --scale "$SHARED_SCALE" --output-dir /tmp/farmer-review/attack
           python web/scripts/extract-farmer-frames.py \
             "شخصيات/farmer/WhatsApp Image 2026-11-14 at 7.27.42 PM (1)-Photoroom.png" \
