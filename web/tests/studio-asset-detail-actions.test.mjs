@@ -38,7 +38,8 @@ test("asset detail stage-management links resolve to the dedicated plant and mon
   assert.match(detail, /asset\.type === "monster" \? "\/studio\/stages\/monsters" : "\/studio\/stages\/plants"/);
   assert.match(monsterRoute, /StageRosterManager kind="monster"/);
   assert.match(plantRoute, /StageRosterManager kind="plant"/);
-  assert.match(rosterManager, /\[selectedId,setSelectedId\][\s\S]*\[quantity,setQuantity\]=useState\(1\)/);
+  assert.match(rosterManager, /\[selectedId,setSelectedId\][\s\S]*\[entryDraft,setEntryDraft\]=useState\(null\)/);
+  assert.match(rosterManager, /const stageRecipe=getStageDifficultyRecipe\(stage\)/);
   assert.match(rosterManager, /updateEntries\(\[\.\.\.entries,newEntry\]\)/);
   assert.doesNotMatch(rosterManager, /const existing=entries\.find/);
 });

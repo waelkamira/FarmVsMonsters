@@ -1,12 +1,13 @@
 "use client";
 
-import {useCallback,useEffect,useMemo,useState} from "react";
+import {useCallback,useEffect,useMemo,useRef,useState} from "react";
 import Link from "next/link";
 import {useRouter} from "next/navigation";
 import {useLocale} from "../LocaleProvider.jsx";
 import StageRosterManager from "./StageRosterManager.jsx";
 import StudioAssetThumbnail from "../components/StudioAssetThumbnail.jsx";
 import {resolveThumbnailSources} from "../../game/studio/spriteSheetGrid.mjs";
+import {getStageDifficultyRecipe} from "../../game/studio/stageDifficultyRecipes.mjs";
 import "./stage-campaign.css";
 
 const STAGE_COUNT=24;
@@ -32,13 +33,15 @@ export default function StageCampaignManager(){
  const [config,setConfig]=useState({version:1,stages:{}});
  const [assets,setAssets]=useState([]);
  const [publishedStages,setPublishedStages]=useState({});
- const [openStage,setOpenStage]=useState(null);
+ const [openStage,setOpenStage]=useState(1);
  const [dirtyStages,setDirtyStages]=useState({});
  const [loading,setLoading]=useState(true);
  const [busyStage,setBusyStage]=useState(null);
  const [error,setError]=useState("");
  const [statusUnavailable,setStatusUnavailable]=useState(false);
  const [releaseInProgress,setReleaseInProgress]=useState(false);
+ const [editorExpanded,setEditorExpanded]=useState(false);
+ const editorDetailsRef=useRef(null);
 
  const load=useCallback(async({silent=false,initial=false}={})=>{
   if(!silent&&!initial){setLoading(true);setError("");}
@@ -59,7 +62,7 @@ export default function StageCampaignManager(){
     const latestRun=statusData.latestRun;
     const runActive=["queued","in_progress","requested","waiting","pending"].includes(latestRun?.status);
     setReleaseInProgress(runActive);
-       }else{
+   }else{
     setStatusUnavailable(true);
     setPublishedStages({});
     if(!silent)throw Error(t("Unable to read player publication status."));
@@ -89,11 +92,13 @@ export default function StageCampaignManager(){
  function toggleStage(stageId){
   if(openStage===stageId){
    if(isDirty(stageId)){setError(t("Save the stage draft before collapsing it so edits are not lost."));return;}
+   setEditorExpanded(false);
    setOpenStage(null);
    return;
   }
   if(openStage!==null&&isDirty(openStage)){setError(t("Save the open stage draft before switching to another stage."));return;}
   setError("");
+  setEditorExpanded(false);
   setOpenStage(stageId);
  }
 
@@ -117,6 +122,7 @@ export default function StageCampaignManager(){
     const message=prepared.code==="STUDIO_RELEASE_IN_PROGRESS"?t("A Studio release is currently running. Wait for it to finish, then refresh the list."):prepared.code==="PREVIOUS_STAGE_NOT_PUBLISHED"?t("You must publish the previous stage before this one."):prepared.code==="STAGE_RELEASE_BLOCKED"?t("Stage assets must be published in the asset library before the stage can be published."):prepared.code==="STUDIO_GITHUB_TOKEN_MISSING"?t("GitHub release token is not configured."):prepared.code==="STUDIO_LOCAL_WORKSPACE_REQUIRED"?t("Open the local Studio workspace to publish a stage."):t("Stage publication failed. Check the roster and release settings, then try again.");
     throw Error(message);
    }
+   setEditorExpanded(false);
    setOpenStage(null);
    setConfig(current=>({...current,stages:{...current.stages,[key]:{...(current.stages[key]||EMPTY_STAGE),published:true}}}));
    try{window.sessionStorage.setItem("fvm:stage-publish-request",JSON.stringify({stageId:String(stageId),createdAt:Date.now()}));}catch{}
@@ -125,53 +131,166 @@ export default function StageCampaignManager(){
   finally{setBusyStage(null);}
  }
 
+ function openRosterEditor(){
+  if(!editorDetailsRef.current)return;
+  setEditorExpanded(true);
+  editorDetailsRef.current.open=true;
+  editorDetailsRef.current.scrollIntoView({behavior:"smooth",block:"start"});
+ }
+
+ const selectedStageId=openStage;
+ const selectedKey=String(selectedStageId??1);
+ const selectedStage=selectedStageId===null?null:(config.stages[selectedKey]||EMPTY_STAGE);
+ const selectedPlants=selectedStage?.plants||[];
+ const selectedMonsters=selectedStage?.monsters||[];
+ const selectedFarmer=selectedStage?.farmerId?assetById.get(selectedStage.farmerId):null;
+ const selectedStatus=selectedStage?stageStatus(selectedStageId,selectedStage):"draft";
+ const selectedPublished=selectedStatus==="published";
+ const selectedProductionStage=publishedStages[String(selectedStageId)]?.stage;
+ const selectedHasUnreleasedChanges=selectedPublished&&JSON.stringify(selectedStage)!==JSON.stringify(selectedProductionStage);
+ const selectedPreviousPublished=selectedStageId===1||(publishedStages[String(selectedStageId-1)]?.published===true&&config.stages[String(selectedStageId-1)]?.published===true);
+ const selectedCanPublish=Boolean(selectedStage&&stageHasRequiredRoster(selectedStage)&&selectedPreviousPublished&&!isDirty(selectedStageId)&&!statusUnavailable&&!releaseInProgress&&(selectedStatus!=="published"||selectedHasUnreleasedChanges));
+ const selectedRecipe=getStageDifficultyRecipe(selectedStageId||1);
+
  return <main className="stage-campaign" dir={locale==="ar"?"rtl":"ltr"}>
-  <header className="sc-header">
-   <div><small>{t("FARM VS MONSTERS · STUDIO")}</small><h1>{t("Stage Management")}</h1><p>{t("24 stages ordered by progress and difficulty. Open a stage to manage its plants, monsters, and farmer.")}</p></div>
-   <div className="sc-header-actions"><button type="button" onClick={()=>load()} disabled={loading||Boolean(busyStage)}>{t("Refresh list")}</button><Link href="/studio">{t("Back to Studio")}</Link></div>
+  <header className="sc-topbar">
+   <Link href="/studio" className="sc-brand" aria-label="FarmVsMonsters Studio home">
+    <span className="sc-brand-mark" aria-hidden="true">FvM</span>
+    <span className="sc-brand-copy"><strong>Farm vs Monsters</strong><small>STUDIO WORKSPACE</small></span>
+   </Link>
+   <nav className="sc-main-nav" aria-label={t("Main navigation")}>
+    <Link href="/studio">{t("Home")}</Link>
+    <Link href="/studio/stages/monsters">{t("Monsters")}</Link>
+    <Link href="/studio/stages/plants">{t("Plants")}</Link>
+    <Link href="/studio/stages" className="is-active" aria-current="page">{t("Stages")}</Link>
+    <Link href="/settings">{t("Settings")}</Link>
+   </nav>
+   <div className="sc-topbar-actions"><span className="sc-mode-badge">STUDIO MODE</span><span className="sc-profile-mark" aria-hidden="true">✦</span></div>
   </header>
-  <div className="sc-legend"><span><i className="sc-check">✓</i> {t("Published for players")}</span><span><i className="sc-dot"/> {t("Draft or waiting for publication")}</span><span>{t("Difficulty progresses from 1 to 24")}</span></div>
-  {error&&<div className="sc-error" role="alert">{error}</div>}
-  {statusUnavailable&&<div className="sc-warning">{t("Could not verify the player release status. Green checks and stage publication are disabled until release status is available.")}</div>}
-  {releaseInProgress&&!busyStage&&<div className="sc-warning">{t("A Studio release is currently running. Wait for it to finish, then refresh the list.")}</div>}
-  {loading?<div className="sc-loading">{t("Loading stages and asset library…")}</div>:<section className="sc-stage-list" aria-label={t("Stages 1 through 24")}>
-   {stageNumbers.map(stageId=>{
-    const key=String(stageId),stage=config.stages[key]||EMPTY_STAGE;
-    const plants=stage.plants||[],monsters=stage.monsters||[];
-    const farmer=stage.farmerId?assetById.get(stage.farmerId):null;
-    const status=stageStatus(stageId,stage);
-    const published=status==="published";
-    const productionStage=publishedStages[String(stageId)]?.stage;
-    const hasUnreleasedChanges=published&&JSON.stringify(stage)!==JSON.stringify(productionStage);
-    const previousPublished=stageId===1||(publishedStages[String(stageId-1)]?.published===true&&config.stages[String(stageId-1)]?.published===true);
-    const canPublish=stageHasRequiredRoster(stage)&&previousPublished&&!isDirty(stageId)&&!statusUnavailable&&!releaseInProgress&&(status!=="published"||hasUnreleasedChanges);
-    const isOpen=openStage===stageId;
-    return <article className={"sc-stage"+(isOpen?" is-open":"")+(published?" is-published":"")} key={stageId}>
-     <div className="sc-stage-row">
-      <button type="button" className="sc-stage-toggle" aria-expanded={isOpen} aria-controls={"stage-panel-"+stageId} onClick={()=>toggleStage(stageId)}>
-       <span className="sc-stage-number">{stageId}</span>
-       <span className="sc-stage-main"><b>{t("Stage")} {stageId}</b><small>{status==="published"&&hasUnreleasedChanges?t("Published · local changes exist"):status==="published"?t("Published for players"):status==="waiting"?t("Waiting for release to complete"):t("Draft not published")}</small></span>
-       <span className="sc-difficulty"><span>{t("Difficulty")} {stageId} / 24</span><i><em style={{width:(stageId/STAGE_COUNT*100)+"%"}}/></i></span>
-       <span className="sc-stage-counts"><span>🌱 {activePlants(stage).length}</span><span>👾 {activeMonsters(stage).length}</span><span>🧑‍🌾 {farmer?"1":"0"}</span></span>
-       <span className={"sc-published-mark"+(published?" is-published":"")} aria-label={published?t("Published for players"):t("Not published")}>{published?"✓":"•"}</span>
-       <span className="sc-chevron" aria-hidden="true">⌄</span>
-      </button>
-      <button type="button" className="sc-publish-button" disabled={!canPublish||busyStage!==null} title={releaseInProgress?t("A Studio release is currently running. Wait for it to finish, then refresh the list."):isDirty(stageId)?t("Save the stage draft first"):!previousPublished?t("Publish the previous stage first"):!stageHasRequiredRoster(stage)?t("Assign published plants, monsters, and a farmer before publishing"):published?t("Published"):t("Publish stage")} onClick={()=>publishStage(stageId)}>
-       {busyStage===stageId?t("Publishing…"):published&&!hasUnreleasedChanges?t("Published"):published?t("Republish stage"):t("Publish stage")}
-      </button>
-     </div>
-     {isOpen&&<div className="sc-stage-panel" id={"stage-panel-"+stageId}>
-      <div className="sc-roster-summary">
-       <section><h3>{t("Stage plants")} <span>{plants.length}</span></h3><RosterPreview entries={plants} assets={assets} type="plant" emptyLabel={t("No plants added yet.")}/></section>
-       <section><h3>{t("Stage monsters")} <span>{monsters.length}</span></h3><RosterPreview entries={monsters} assets={assets} type="monster" emptyLabel={t("No monster groups added yet.")}/></section>
-       <section className="sc-farmer-summary"><h3>{t("Stage farmer")}</h3>{farmer?<div className="sc-asset-chip"><div className="sc-asset-art">{farmer.previewUrl||farmer.path?<StudioAssetThumbnail asset={farmer} src={farmer.previewUrl||farmer.path} alt={farmer.name||farmer.id}/>:<span>🧑‍🌾</span>}</div><div><b>{farmer.name||farmer.id}</b><small>{farmer.id}</small></div></div>:<p className="sc-empty">{t("No farmer assigned to this stage.")}</p>}</section>
+
+  <div className="sc-shell">
+   <aside className="sc-sidebar">
+    <div className="sc-sidebar-heading"><div><small>CAMPAIGN MAP</small><h2>{t("Stages")}</h2></div><span className="sc-stage-total">24</span></div>
+    <p className="sc-sidebar-intro">{t("Difficulty progresses from 1 to 24")}</p>
+    {loading?<div className="sc-loading">{t("Loading stages and asset library…")}</div>:<div className="sc-stage-list" aria-label={t("Stages 1 through 24")}>
+     {stageNumbers.map(stageId=>{
+      const key=String(stageId),stage=config.stages[key]||EMPTY_STAGE;
+      const status=stageStatus(stageId,stage);
+      const published=status==="published";
+      const productionStage=publishedStages[String(stageId)]?.stage;
+      const hasUnreleasedChanges=published&&JSON.stringify(stage)!==JSON.stringify(productionStage);
+      const previousPublished=stageId===1||(publishedStages[String(stageId-1)]?.published===true&&config.stages[String(stageId-1)]?.published===true);
+      const isOpen=openStage===stageId;
+      const locked=stageId>1&&!previousPublished;
+      return <article className={"sc-stage"+(isOpen?" is-open":"")+(published?" is-published":"")+(locked?" is-locked":"")} key={stageId}>
+       <button type="button" className="sc-stage-toggle" aria-expanded={isOpen} aria-controls={isOpen?"stage-panel-"+stageId:undefined} onClick={()=>toggleStage(stageId)}>
+        <span className="sc-stage-number">{String(stageId).padStart(2,"0")}</span>
+        <span className="sc-stage-main"><b>{t("Stage")} {stageId}</b><small>{status==="published"&&hasUnreleasedChanges?t("Published · local changes exist"):status==="published"?t("Published for players"):locked?t("Locked until previous stage is published"):status==="waiting"?t("Waiting for release to complete"):t("Draft not published")}</small></span>
+        <span className="sc-difficulty"><span dir="ltr">{stageId} / 24</span><i><em style={{width:(stageId/STAGE_COUNT*100)+"%"}}/></i></span>
+        <span className={"sc-published-mark"+(published?" is-published":"")+(locked?" is-locked":"")} aria-label={published?t("Published for players"):locked?t("Locked"):t("Not published")}>{published?"✓":locked?"🔒":"•"}</span>
+       </button>
+      </article>;
+     })}
+    </div>}
+    <div className="sc-sidebar-legend"><span><i className="sc-check">✓</i>{t("Published")}</span><span><i className="sc-lock">⌑</i>{t("Locked")}</span></div>
+   </aside>
+
+   <section className="sc-main">
+    {error&&<div className="sc-error" role="alert">{error}</div>}
+    {statusUnavailable&&<div className="sc-warning">{t("Could not verify the player release status. Green checks and stage publication are disabled until release status is available.")}</div>}
+    {releaseInProgress&&!busyStage&&<div className="sc-warning">{t("A Studio release is currently running. Wait for it to finish, then refresh the list.")}</div>}
+    {loading?<div className="sc-loading sc-main-loading">{t("Loading stage details…")}</div>:selectedStage?(
+     selectedStageId===1?<div className="sc-stage-panel sc-stage-one" id="stage-panel-1">
+      <header className="sc-stage-hero">
+       <div className="sc-stage-seal"><span>01</span><small>STAGE</small></div>
+       <div className="sc-stage-hero-copy"><small>CAMPAIGN · STAGE 01</small><h1>{t("Stage")} 1 — {t("The Beginning")}</h1><p>{t("The first steps of the farm adventure. New characters inherit this stage recipe when added.")}</p></div>
+       <div className="sc-stage-hero-side"><span className="sc-prototype-badge">{t("Prototype recipe")}</span><strong dir="ltr">01 <i>/</i> 24</strong><small>{selectedPublished?t("Published for players"):t("Not published yet")}</small><button type="button" className="sc-preview-button" onClick={()=>document.getElementById("sc-stage-preview")?.scrollIntoView({behavior:"smooth",block:"center"})}>{t("Preview stage")}</button></div>
+      </header>
+
+      <div className="sc-overview-grid">
+       <section className="sc-preview-card" id="sc-stage-preview">
+        <div className="sc-section-heading"><div><small>FIELD PREVIEW</small><h2>{t("Stage battlefield")}</h2></div><span>{t("Empty preview · no characters")}</span></div>
+        <div className="sc-battlefield-preview" role="img" aria-label={t("Empty farm battlefield background without monsters, plant units, or farmers")}>
+         <span className="sc-preview-corner">{t("STAGE 01")}</span>
+         <span className="sc-preview-caption">{t("Farm battlefield")}</span>
+        </div>
+       </section>
+
+       <section className="sc-recipe-card">
+        <div className="sc-section-heading"><div><small>DIFFICULTY RECIPE</small><h2>{t("Stage recipe")}</h2></div><span>{t("Inherited defaults")}</span></div>
+        <div className="sc-recipe-grid">
+         <div className="sc-recipe-stat"><small>{t("Target waves")}</small><strong>{selectedRecipe.targetWaveCount??"—"}</strong><em>{t("waves")}</em></div>
+         <div className="sc-recipe-stat"><small>{t("Default monsters per group")}</small><strong>{selectedRecipe.monster.count}</strong><em>{t("monsters")}</em></div>
+         <div className="sc-recipe-stat"><small>{t("Monster spawn interval")}</small><strong>{selectedRecipe.monster.spawnIntervalMs/1000}</strong><em>{t("seconds")}</em></div>
+         <div className="sc-recipe-stat"><small>{t("First spawn delay")}</small><strong>{selectedRecipe.monster.firstSpawnDelayMs/1000}</strong><em>{t("seconds")}</em></div>
+         <div className="sc-recipe-stat"><small>{t("Default plants per entry")}</small><strong>{selectedRecipe.plant.count}</strong><em>{t("plants")}</em></div>
+         <div className="sc-recipe-stat"><small>{t("Default monster wave")}</small><strong>{selectedRecipe.monster.wave}</strong><em>{t("wave")}</em></div>
+        </div>
+        <div className="sc-plant-defaults"><span>{t("New plant defaults")}</span><b>{selectedRecipe.plant.visible&&selectedRecipe.plant.unlocked&&selectedRecipe.plant.enabled?t("Visible, unlocked, and enabled"):t("Custom plant settings")}</b></div>
+        <div className="sc-recipe-multipliers">
+         <div><span>{t("Health")}</span><b>{selectedRecipe.monster.hpMultiplier}×</b></div>
+         <div><span>{t("Speed")}</span><b>{selectedRecipe.monster.speedMultiplier}×</b></div>
+         <div><span>{t("Damage")}</span><b>{selectedRecipe.monster.damageMultiplier}×</b></div>
+         <div><span>{t("Attack interval")}</span><b>{selectedRecipe.monster.attackIntervalMultiplier}×</b></div>
+        </div>
+        <p className="sc-recipe-description">{selectedRecipe.description}</p>
+        <p className="sc-recipe-note">{t("These defaults apply to newly added characters only. Existing stage entries and original library assets are not rewritten.")}</p>
+       </section>
       </div>
-      <div className="sc-editor-heading"><b>{t("Manage stage content")} {stageId}</b><small>{t("Use the existing plant and monster management tools to add, remove, and edit this stage roster.")}</small></div>
+
+      <div className="sc-roster-placeholder-grid">
+       <section className="sc-placeholder-panel">
+        <div className="sc-section-heading"><div><small>PLANT ROSTER</small><h2>{t("Stage plants")}</h2></div><span>{selectedPlants.length} {t("saved groups")}</span></div>
+        <div className="sc-empty-slots"><div className="sc-empty-slot"><span>＋</span><b>{selectedPlants.length?t("Plant groups are hidden"):t("Selection slot")}</b><small>{selectedPlants.length?t("Plant artwork is hidden in this preview"):t("Open the library to choose plants")}</small></div><div className="sc-empty-slot"><span>＋</span><b>{t("Selection slot")}</b><small>{t("No character artwork in this preview")}</small></div></div>
+       </section>
+       <section className="sc-placeholder-panel">
+        <div className="sc-section-heading"><div><small>MONSTER GROUPS</small><h2>{t("Stage monsters")}</h2></div><span>{selectedMonsters.length} {t("saved groups")}</span></div>
+        <div className="sc-empty-slots"><div className="sc-empty-slot"><span>＋</span><b>{selectedMonsters.length?t("Monster groups are hidden"):t("Selection slot")}</b><small>{selectedMonsters.length?t("Monster artwork is hidden in this preview"):t("Open the library to choose monsters")}</small></div><div className="sc-empty-slot"><span>＋</span><b>{t("Selection slot")}</b><small>{t("No character artwork in this preview")}</small></div></div>
+       </section>
+       <section className="sc-placeholder-panel sc-farmer-placeholder">
+        <div className="sc-section-heading"><div><small>FARMER SLOT</small><h2>{t("Stage farmer")}</h2></div><span>{selectedStage.farmerId?1:0} / 1</span></div>
+        <div className="sc-empty-slot sc-empty-slot--farmer"><span>＋</span><b>{selectedStage.farmerId?t("Farmer assigned"):t("Assign a farmer")}</b><small>{selectedStage.farmerId?t("Farmer artwork is hidden in this preview"):t("Choose one farmer from the library when editing stage content")}</small></div>
+       </section>
+      </div>
+
+      <section className="sc-difficulty-analysis">
+       <div className="sc-analysis-head"><div><small>DIFFICULTY ANALYSIS</small><h2>{t("Difficulty progression")}</h2></div><span>{t("Stage")} <b dir="ltr">1 / 24</b></span></div>
+       <div className="sc-analysis-progress"><div><span>{t("Campaign progression")}</span><strong>4.2%</strong></div><i><em style={{width:(1/STAGE_COUNT*100)+"%"}}/></i></div>
+       <div className="sc-analysis-grid">
+        <div><span>{t("Target waves")}</span><b>{selectedRecipe.targetWaveCount??"—"}</b></div>
+        <div><span>{t("Health multiplier")}</span><b>{selectedRecipe.monster.hpMultiplier}×</b></div>
+        <div><span>{t("Speed multiplier")}</span><b>{selectedRecipe.monster.speedMultiplier}×</b></div>
+        <div><span>{t("Damage multiplier")}</span><b>{selectedRecipe.monster.damageMultiplier}×</b></div>
+       </div>
+       <p>{t("This panel describes the configured recipe. A final difficulty score is not claimed until the selected roster and its mechanics are evaluated.")}</p>
+      </section>
+
+      <div className="sc-stage-actions">
+       <button type="button" className="sc-secondary-action" onClick={openRosterEditor}>{t("Open editor to manage and save")}</button>
+       <button type="button" className="sc-publish-button" disabled={!selectedCanPublish||busyStage!==null} title={releaseInProgress?t("A Studio release is currently running. Wait for it to finish, then refresh the list."):isDirty(selectedStageId)?t("Save the stage draft first"):!selectedPreviousPublished?t("Publish the previous stage first"):!stageHasRequiredRoster(selectedStage)?t("Assign published plants, monsters, and a farmer before publishing"):selectedPublished?t("Published"):t("Publish stage")} onClick={()=>publishStage(selectedStageId)}>
+        {busyStage===selectedStageId?t("Publishing…"):selectedPublished&&!selectedHasUnreleasedChanges?t("Published"):selectedPublished?t("Republish stage"):t("Publish stage")}
+       </button>
+      </div>
+
+      <details className="sc-editor-details" ref={editorDetailsRef} onToggle={event=>setEditorExpanded(event.currentTarget.open)}>
+       <summary><span>{t("Open the actual stage content editor")}</span><small>{t("Plant and monster libraries, farmer assignment, roster settings, and save controls")}</small></summary>
+       {releaseInProgress&&<div className="sc-warning">{t("Editing is paused while a Studio release is running.")}</div>}
+       {editorExpanded&&<StageRosterManager key={selectedStageId} kind="both" initialStage={selectedStageId} embedded readOnly={releaseInProgress} onDirtyChange={dirty=>setStageDirty(selectedStageId,dirty)} onDraftSaved={()=>load({silent:true})}/>}
+      </details>
+     </div>:<div className="sc-stage-panel sc-legacy-stage" id={"stage-panel-"+selectedStageId}>
+      <header className="sc-stage-hero sc-stage-hero--compact"><div className="sc-stage-seal"><span>{String(selectedStageId).padStart(2,"0")}</span><small>STAGE</small></div><div className="sc-stage-hero-copy"><small>CAMPAIGN · STAGE {String(selectedStageId).padStart(2,"0")}</small><h1>{t("Stage")} {selectedStageId}</h1><p>{t("Manage the published roster and stage settings.")}</p></div><div className="sc-stage-hero-side"><strong>{String(selectedStageId).padStart(2,"0")} <i>/</i> 24</strong><small>{selectedPublished?t("Published for players"):t("Draft not published")}</small></div></header>
+      <div className="sc-roster-summary">
+       <section><h3>{t("Stage plants")} <span>{selectedPlants.length}</span></h3><RosterPreview entries={selectedPlants} assets={assets} type="plant" emptyLabel={t("No plants added yet.")}/></section>
+       <section><h3>{t("Stage monsters")} <span>{selectedMonsters.length}</span></h3><RosterPreview entries={selectedMonsters} assets={assets} type="monster" emptyLabel={t("No monster groups added yet.")}/></section>
+       <section className="sc-farmer-summary"><h3>{t("Stage farmer")}</h3>{selectedFarmer?<div className="sc-asset-chip"><div className="sc-asset-art">{selectedFarmer.previewUrl||selectedFarmer.path?<StudioAssetThumbnail asset={selectedFarmer} src={selectedFarmer.previewUrl||selectedFarmer.path} alt={selectedFarmer.name||selectedFarmer.id}/>:<span>🧑‍🌾</span>}</div><div><b>{selectedFarmer.name||selectedFarmer.id}</b><small>{selectedFarmer.id}</small></div></div>:<p className="sc-empty">{t("No farmer assigned to this stage.")}</p>}</section>
+      </div>
+      <div className="sc-editor-heading"><b>{t("Manage stage content")} {selectedStageId}</b><small>{t("Use the existing plant and monster management tools to add, remove, and edit this stage roster.")}</small></div>
       {releaseInProgress&&<div className="sc-warning">{t("Editing is paused while a Studio release is running.")}</div>}
-      <StageRosterManager key={stageId} kind="both" initialStage={stageId} embedded readOnly={releaseInProgress} onDirtyChange={dirty=>setStageDirty(stageId,dirty)} onDraftSaved={()=>load({silent:true})}/>
-     </div>}
-    </article>;
-   })}
-  </section>}
+      <StageRosterManager key={selectedStageId} kind="both" initialStage={selectedStageId} embedded readOnly={releaseInProgress} onDirtyChange={dirty=>setStageDirty(selectedStageId,dirty)} onDraftSaved={()=>load({silent:true})}/>
+      <div className="sc-stage-actions"><button type="button" className="sc-publish-button" disabled={!selectedCanPublish||busyStage!==null} onClick={()=>publishStage(selectedStageId)}>{busyStage===selectedStageId?t("Publishing…"):selectedPublished&&!selectedHasUnreleasedChanges?t("Published"):selectedPublished?t("Republish stage"):t("Publish stage")}</button></div>
+     </div>
+    ):<div className="sc-empty-selection"><span>✦</span><h2>{t("Select a stage")}</h2><p>{t("Choose one of the 24 stages from the campaign list.")}</p></div>}
+   </section>
+  </div>
  </main>;
 }

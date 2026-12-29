@@ -20,9 +20,12 @@ test("Studio exposes dedicated stage monster and plant management screens",()=>{
  assert.match(read("app/studio/stages/plants/page.js"),/kind="plant"/);
 });
 
-test("stage roster controls default to one and keep hiding separate from asset deletion",()=>{
+test("stage roster controls inherit recipe defaults and keep hiding separate from asset deletion",()=>{
  const manager=read("app/studio/StageRosterManager.jsx");
- assert.match(manager,/quantity,setQuantity\]=useState\(1\)/);
+ assert.match(manager,/const stageRecipe=getStageDifficultyRecipe\(stage\)/);
+ assert.match(manager,/quantity:isMonster\?stageRecipe\.monster\.count:stageRecipe\.plant\.count/);
+ assert.match(manager,/const setQuantity=value=>setEntryDraftField\("quantity",value\)/);
+ assert.doesNotMatch(manager,/useEffect\(\(\)=>\{\s*setQuantity/);
  assert.match(manager,/count:quantity/);
  assert.doesNotMatch(manager,/backgroundChoices|selectedBackground|stageSettings\.background|updateStageSettings\(\{background/);
  assert.match(manager,/isMonster\?\{key:makeKey\(\),wave,spawnIntervalMs:interval,firstSpawnDelayMs:delay,hpMultiplier:hp,speedMultiplier:speed,damageMultiplier:damage,attackIntervalMultiplier:attack\}:\{visible:true,unlocked:true\}/);
@@ -753,4 +756,44 @@ test("per-stage publish endpoint enforces the 24-stage limit, farmer roster, rea
  const gate=read("game/studio/stageReleaseGate.mjs");
  assert.match(gate,/STAGE_FARMER_REQUIRED/);
  assert.match(gate,/PREVIOUS_STAGE_NOT_PUBLISHED/);
+});
+
+
+import { getStageDifficultyRecipe } from "../game/studio/stageDifficultyRecipes.mjs";
+
+test("stage one applies its own inherited recipe to newly added roster entries without changing other stages", () => {
+ const recipe = getStageDifficultyRecipe(1);
+ assert.equal(recipe.stage, 1);
+ assert.equal(recipe.difficulty, "prototype");
+ assert.equal(recipe.targetWaveCount, 2);
+ assert.deepEqual(recipe.monster, {
+  count: 3, wave: 1, spawnIntervalMs: 5000, firstSpawnDelayMs: 0,
+  hpMultiplier: 1, speedMultiplier: 1, damageMultiplier: 1, attackIntervalMultiplier: 1
+ });
+ assert.deepEqual(recipe.plant, { count: 1, visible: true, unlocked: true, enabled: true });
+ assert.equal(getStageDifficultyRecipe(2).stage, null);
+ assert.equal(getStageDifficultyRecipe(2).monster.count, 1);
+ const manager = read("app/studio/StageRosterManager.jsx");
+ assert.match(manager, /getStageDifficultyRecipe\(stage\)/);
+ assert.match(manager, /quantity:isMonster\?stageRecipe\.monster\.count:stageRecipe\.plant\.count/);
+ assert.match(manager, /الموجات المستهدفة:/);
+ assert.match(manager, /وصفة المرحلة \{stage\} · إعدادات موروثة تلقائياً عند الإضافة/);
+ assert.match(manager, /const visibleWaveCount=Math.max\(stageRecipe.targetWaveCount\|\|maxWaveForStage\(stage\),configuredWaveCount,wave\)/);
+ assert.match(manager, /Array.from\(\{length:visibleWaveCount\}/);
+});
+
+
+test("stage one recipe leaves the existing monster and plant roster unchanged", () => {
+ const config = JSON.parse(read("game/data/stageEncounterConfig.json"));
+ const stageOne = config.stages["1"];
+ assert.deepEqual(stageOne.monsters.map(({id,wave,count,spawnIntervalMs}) => ({id,wave,count,spawnIntervalMs})), [
+  {id:"m007",wave:1,count:3,spawnIntervalMs:5000},
+  {id:"m007",wave:2,count:3,spawnIntervalMs:5000}
+ ]);
+ assert.deepEqual(stageOne.plants.map(({id,count}) => ({id,count})), [
+  {id:"fire-pepper",count:22},
+  {id:"p002",count:6},
+  {id:"p008",count:5},
+  {id:"p009",count:7}
+ ]);
 });

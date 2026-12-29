@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import "./stage-roster.css";
 import { resolveThumbnailSources } from "../../game/studio/spriteSheetGrid.mjs";
 import { maxWaveForStage, normalizeStageNumber, normalizeWaveNumber } from "../../game/studio/stageRosterInput.mjs";
+import { getStageDifficultyRecipe } from "../../game/studio/stageDifficultyRecipes.mjs";
 import { mergePlantLibraryEntries } from "../../game/studio/plantIdentity.mjs";
 import { addStagePlantOnce, hasStagePlant } from "../../game/studio/stagePlantRoster.mjs";
 import { getStageDraftAssetsToPrepare } from "../../game/studio/stageDraftAssets.mjs";
@@ -32,17 +33,45 @@ export default function StageRosterManager({kind,initialStage=1,embedded=false,r
  useEffect(()=>{activeKindRef.current=currentKind;},[currentKind]);
  const isMonster=currentKind==="monster";
  const [stage,setStage]=useState(initialStage),[assets,setAssets]=useState([]),[config,setConfig]=useState(EMPTY),[sha,setSha]=useState(null);
- const [selectedId,setSelectedId]=useState(""),[quantity,setQuantity]=useState(1),[wave,setWave]=useState(1);
- const [interval,setInterval]=useState(5000),[delay,setDelay]=useState(0);
- const [hp,setHp]=useState(1),[speed,setSpeed]=useState(1),[damage,setDamage]=useState(1),[attack,setAttack]=useState(1);
+ const [selectedId,setSelectedId]=useState(""),[entryDraft,setEntryDraft]=useState(null);
  const [busy,setBusy]=useState(false),[loading,setLoading]=useState(true),[message,setMessage]=useState(""),[storage,setStorage]=useState("local"),[saveState,setSaveState]=useState("saved"),[needsRemoteVerification,setNeedsRemoteVerification]=useState(false);
  const unverifiedDraft=useRef(null);
  const stageSettings=config.stages?.[String(stage)]||{};
+ const stageRecipe=getStageDifficultyRecipe(stage);
+ const entryDraftKey=String(stage)+":"+currentKind;
+ const defaultEntryDraft={
+  key:entryDraftKey,
+  quantity:isMonster?stageRecipe.monster.count:stageRecipe.plant.count,
+  wave:stageRecipe.monster.wave,
+  interval:stageRecipe.monster.spawnIntervalMs,
+  delay:stageRecipe.monster.firstSpawnDelayMs,
+  hp:stageRecipe.monster.hpMultiplier,
+  speed:stageRecipe.monster.speedMultiplier,
+  damage:stageRecipe.monster.damageMultiplier,
+  attack:stageRecipe.monster.attackIntervalMultiplier
+ };
+ const activeEntryDraft=entryDraft?.key===entryDraftKey?entryDraft:defaultEntryDraft;
+ const {quantity,wave,interval,delay,hp,speed,damage,attack}=activeEntryDraft;
+ const setEntryDraftField=(field,value)=>setEntryDraft(current=>({
+  ...(current?.key===entryDraftKey?current:defaultEntryDraft),
+  key:entryDraftKey,
+  [field]:value
+ }));
+ const setQuantity=value=>setEntryDraftField("quantity",value);
+ const setWave=value=>setEntryDraftField("wave",value);
+ const setInterval=value=>setEntryDraftField("interval",value);
+ const setDelay=value=>setEntryDraftField("delay",value);
+ const setHp=value=>setEntryDraftField("hp",value);
+ const setSpeed=value=>setEntryDraftField("speed",value);
+ const setDamage=value=>setEntryDraftField("damage",value);
+ const setAttack=value=>setEntryDraftField("attack",value);
  const entries=stageSettings[isMonster?"monsters":"plants"]||[];
  const selectedPlantAlreadyAdded=!isMonster&&hasStagePlant(entries,selectedId);
  const displayedEntries=entries.map((entry,index)=>({entry,index})).filter(({entry})=>!isMonster||Number(entry.wave||1)===wave);
  const waveEntries=entries.filter(entry=>Number(entry.wave||1)===wave);
  const waveMonsterCount=waveEntries.filter(entry=>entry.enabled!==false).reduce((sum,entry)=>sum+(Number(entry.count)||0),0);
+ const configuredWaveCount=entries.reduce((highest,entry)=>Math.max(highest,Number(entry.wave)||1),0);
+ const visibleWaveCount=Math.max(stageRecipe.targetWaveCount||maxWaveForStage(stage),configuredWaveCount,wave);
  const selectable=useMemo(()=>{
   const available=assets.filter(a=>a.type===currentKind&&a.status!=="archived"&&(a.status==="published"||a.status==="testing"||(storage==="local"&&a.status==="draft")));
   if(currentKind==="plant")return mergePlantLibraryEntries([],available);
@@ -194,33 +223,37 @@ export default function StageRosterManager({kind,initialStage=1,embedded=false,r
  const Shell=embedded?"div":"main";
  return <Shell className={"stage-roster-shell"+(embedded?" stage-roster-embedded":"")} dir={locale==="ar"?"rtl":"ltr"} inert={readOnly} aria-disabled={readOnly}>
   <header className="stage-roster-head"><div><small>FARM VS MONSTERS · STUDIO</small><h1>{kind==="both"?"محرر المراحل":isMonster?"إدارة وحوش المراحل":"إدارة نباتات المراحل"}</h1><p>{kind==="both"?"جهّز المرحلة كاملة من مكان واحد باستخدام أدوات إدارة النباتات والوحوش الحالية.":isMonster?"كوّن موجات الوحوش واضبط العدد والقوة والتوقيت.":"اختر النباتات المتاحة للاعب وحدد الظهور والفتح والعدد."}</p></div><div className="stage-roster-head-actions"><button type="button" onClick={testStage} disabled={busy||loading||needsRemoteVerification}>{busy?"جارٍ تجهيز الاختبار…":"اختبار هذه المرحلة في المعركة"}</button>{kind==="both"&&<><Link href="/studio/stages/plants">إدارة النباتات منفردة</Link><Link href="/studio/stages/monsters">إدارة الوحوش منفردة</Link></>}{kind!=="both"&&<Link href="/studio/stages">محرر المراحل</Link>}<Link href="/studio">العودة إلى الاستديو</Link></div></header>
-  {kind==="both"&&<nav className="stage-roster-kind-tabs" aria-label="نوع إعداد المرحلة"><button type="button" className={!isMonster?"is-active":""} aria-pressed={!isMonster} onClick={()=>{setActiveKind("plant");setSelectedId("");}}>النباتات ({stageSettings.plants?.length||0})</button><button type="button" className={isMonster?"is-active":""} aria-pressed={isMonster} onClick={()=>{setActiveKind("monster");setSelectedId("");}}>الوحوش والهجمات ({stageSettings.monsters?.length||0})</button></nav>}
+  {kind==="both"&&<nav className="stage-roster-kind-tabs" aria-label="نوع إعداد المرحلة"><button type="button" className={!isMonster?"is-active":""} aria-pressed={!isMonster} onClick={()=>{setEntryDraft(null);setActiveKind("plant");setSelectedId("");}}>النباتات ({stageSettings.plants?.length||0})</button><button type="button" className={isMonster?"is-active":""} aria-pressed={isMonster} onClick={()=>{setEntryDraft(null);setActiveKind("monster");setSelectedId("");}}>الوحوش والهجمات ({stageSettings.monsters?.length||0})</button></nav>}
   <section className="stage-roster-toolbar">
-   {kind!=="both"&&<label>رقم المرحلة<input type="number" min="1" max="100" value={stage} onChange={e=>{const nextStage=normalizeStageNumber(e.target.value);setStage(nextStage);setWave(current=>normalizeWaveNumber(current,nextStage));}}/></label>}
+   {kind!=="both"&&<label>رقم المرحلة<input type="number" min="1" max="100" value={stage} onChange={e=>{const nextStage=normalizeStageNumber(e.target.value);setEntryDraft(null);setStage(nextStage);}}/></label>}
    {!isMonster&&<label>مزارع المرحلة<select value={stageSettings.farmerId||""} onChange={e=>updateStageSettings({farmerId:e.target.value||null})}><option value="">{t("Choose a farmer for this stage")}</option>{farmerChoices.map(asset=><option key={asset.id} value={asset.id}>{asset.name||asset.id} · {asset.id}</option>)}</select><small>{selectedFarmer?t("Selected farmer")+": "+(selectedFarmer.name||selectedFarmer.id):t("Assign a farmer before publishing this stage.")} · <Link href="/studio/atlas-import">{t("Import a new farmer")}</Link> · <Link href="/studio">{t("Manage farmers and their files")}</Link></small>{selectedFarmer&&<span className="stage-roster-background-preview"><AssetImage asset={selectedFarmer} kind="farmer"/><b>{selectedFarmer.name||selectedFarmer.id}</b></span>}</label>}
    <label>اختر {isMonster?"الوحش":"النبتة"}<select value={selectedId} onChange={e=>setSelectedId(e.target.value)}><option value="">اختر من المكتبة</option>{selectable.map(a=><option key={a.id} value={a.id} disabled={!isMonster&&hasStagePlant(entries,a.id)}>{a.name||a.id} · {a.id}{!isMonster&&hasStagePlant(entries,a.id)?" · مضافة بالفعل":""}</option>)}</select></label>
-   <label>العدد<input type="number" min="1" max="500" value={quantity} onChange={e=>setQuantity(Math.max(1,Math.min(500,Math.round(Number(e.target.value)||1))))}/><small>من 1 إلى 500</small></label>
-   {isMonster&&<><label>رقم الموجة<input type="number" min="1" max={stage===1?5:10} value={wave} onChange={e=>setWave(normalizeWaveNumber(e.target.value,stage))}/></label><label>الفاصل بين الوحوش (ثانية)<input type="number" min=".1" max="60" step=".1" value={interval/1000} onChange={e=>setInterval(Math.max(100,Math.round((Number(e.target.value)||.1)*1000)))}/></label><label>بدء المجموعة بعد (ثانية)<input type="number" min="0" max="120" step=".1" value={delay/1000} onChange={e=>setDelay(Math.max(0,Math.round((Number(e.target.value)||0)*1000)))}/></label></>}
+   <details className="stage-roster-advanced">
+    <summary>تعديلات استثنائية اختيارية قبل الإضافة</summary>
+    <div>
+     <label>العدد<input type="number" min="1" max="500" value={quantity} onChange={e=>setQuantity(Math.max(1,Math.min(500,Math.round(Number(e.target.value)||1))))}/><small>القيمة الموروثة: {isMonster?stageRecipe.monster.count:stageRecipe.plant.count}</small></label>
+     {isMonster&&<><label>رقم الموجة<input type="number" min="1" max={stage===1?5:10} value={wave} onChange={e=>setWave(normalizeWaveNumber(e.target.value,stage))}/></label><label>الفاصل بين الوحوش (ثانية)<input type="number" min=".1" max="60" step=".1" value={interval/1000} onChange={e=>setInterval(Math.max(100,Math.round((Number(e.target.value)||.1)*1000)))}/></label><label>بدء المجموعة بعد (ثانية)<input type="number" min="0" max="120" step=".1" value={delay/1000} onChange={e=>setDelay(Math.max(0,Math.round((Number(e.target.value)||0)*1000)))}/></label></>}
+    </div>
+   </details>
    <button type="button" onClick={add} disabled={!selectedId||!selectable.some(a=>a.id===selectedId)||selectedPlantAlreadyAdded}>＋ {selectedPlantAlreadyAdded?"النبتة مضافة بالفعل":"إضافة "+(isMonster?"الوحش":"النبتة")}</button>
   </section>
   <section className="stage-roster-picker">
    <div className="stage-roster-section-title"><h2>مكتبة {isMonster?"الوحوش":"النباتات"}</h2><span>{selectable.length} أصل متاح</span></div>
    {loading?<p className="stage-roster-empty">جارٍ تحميل مكتبة الأصول…</p>:<div className="stage-roster-asset-grid">{selectable.map(asset=>{const alreadyAdded=!isMonster&&hasStagePlant(entries,asset.id);return <button type="button" key={asset.id} disabled={alreadyAdded} className={"stage-roster-asset-card"+(selectedId===asset.id?" is-selected":"")+(alreadyAdded?" is-added":"")} onClick={()=>setSelectedId(asset.id)} aria-pressed={selectedId===asset.id}><AssetImage asset={asset} kind={currentKind}/><b>{asset.name||asset.id}</b><small>{asset.id}</small><span>{alreadyAdded?"مضافة بالفعل لهذه المرحلة":asset.builtin?"أصل أساسي":asset.status==="published"?"منشور":asset.status==="testing"?"قيد الاختبار":"مسودة محلية"}</span></button>})}</div>}
   </section>
-  {isMonster && (
-   <details className="stage-roster-defaults">
-    <summary>القيم الافتراضية للمجموعات الجديدة · القوة</summary>
-    <section className="stage-roster-strength">
-     <label>الصحة ×<input type="number" min=".1" max="10" step=".1" value={hp} onChange={e=>setHp(Number(e.target.value)||1)} /></label>
-     <label>السرعة ×<input type="number" min=".1" max="5" step=".1" value={speed} onChange={e=>setSpeed(Number(e.target.value)||1)} /></label>
-     <label>الضرر ×<input type="number" min=".1" max="10" step=".1" value={damage} onChange={e=>setDamage(Number(e.target.value)||1)} /></label>
-     <label>فاصل الهجوم ×<input type="number" min=".1" max="10" step=".1" value={attack} onChange={e=>setAttack(Number(e.target.value)||1)} /></label>
-    </section>
-   </details>
-  )}
+  <details className="stage-roster-defaults" open>
+   <summary>وصفة المرحلة {stage} · إعدادات موروثة تلقائياً عند الإضافة</summary>
+   <div className="stage-roster-recipe-grid">
+    <p><b>الوحوش:</b> {stageRecipe.monster.count} لكل مجموعة · الموجة {stageRecipe.monster.wave} · فاصل الظهور {stageRecipe.monster.spawnIntervalMs/1000} ثانية · تأخير البداية {stageRecipe.monster.firstSpawnDelayMs/1000} ثانية.</p>
+    <p><b>الموازنة:</b> صحة ×{stageRecipe.monster.hpMultiplier} · سرعة ×{stageRecipe.monster.speedMultiplier} · ضرر ×{stageRecipe.monster.damageMultiplier} · فاصل الهجوم ×{stageRecipe.monster.attackIntervalMultiplier}.</p>
+    <p><b>النباتات:</b> العدد الافتراضي {stageRecipe.plant.count} · مرئية ومفتوحة ومفعّلة.</p>
+    <p><b>الموجات المستهدفة:</b> {stageRecipe.targetWaveCount??"غير محدد"}.</p>
+    <p className="stage-roster-recipe-note">{stageRecipe.description}</p>
+   </div>
+  </details>
   <section className="stage-roster-list">
    <div className="stage-roster-list-head"><h2>{isMonster?"مجموعات وحوش الموجة "+wave:"نباتات المرحلة "+stage}</h2><span>{isMonster?waveEntries.length+" مجموعة · "+waveMonsterCount+" وحش مفعّل":entries.length+" نوع · "+entries.reduce((sum,x)=>sum+x.count,0)+" إجمالي"}</span></div>
-   {isMonster&&<div className="stage-roster-wave-tabs" role="group" aria-label="اختيار الموجة">{Array.from({length:maxWaveForStage(stage)},(_,i)=>i+1).map(number=><button type="button" key={number} className={wave===number?"is-active":""} onClick={()=>setWave(number)}>الموجة {number}<small>{entries.filter(entry=>Number(entry.wave||1)===number).length} مجموعة</small></button>)}</div>}
+   {isMonster&&<div className="stage-roster-wave-tabs" role="group" aria-label="اختيار الموجة">{Array.from({length:visibleWaveCount},(_,i)=>i+1).map(number=><button type="button" key={number} className={wave===number?"is-active":""} onClick={()=>setWave(number)}>الموجة {number}<small>{entries.filter(entry=>Number(entry.wave||1)===number).length} مجموعة</small></button>)}</div>}
    {displayedEntries.length===0?<p className="stage-roster-empty">لا توجد {isMonster?"مجموعات في هذه الموجة":"نباتات"} بعد. اختر أصلاً من المكتبة وأضفه.</p>:displayedEntries.map(({entry,index})=>{const asset=assetById.get(entry.id);return <article className={!entry.enabled?"is-hidden":""} key={entry.key||entry.id+"-"+index}>
     <div className="stage-roster-asset"><AssetImage asset={asset} kind={currentKind}/><div><b>{asset?.name||entry.id}</b><small>{isMonster?"مجموعة مستقلة · ":""}{entry.id} · {entry.enabled===false?"معطّل":entry.visible===false?"مخفي عن اللاعب":entry.unlocked===false?"ظاهر لكنه مقفول":"مفعّل"}</small></div></div>
     <label>

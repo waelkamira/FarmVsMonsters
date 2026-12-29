@@ -14,7 +14,12 @@ const navigation = read("../app/studio/StudioNavigation.jsx");
 
 test("unified stage editor reuses the existing stage roster manager and persistence workflow", () => {
   assert.match(page, /StageCampaignManager/);
-  assert.match(campaign, /StageRosterManager key=\{stageId\} kind="both" initialStage=\{stageId\} embedded/);
+  assert.match(campaign, /StageRosterManager key=\{selectedStageId\} kind="both" initialStage=\{selectedStageId\} embedded/);
+  assert.match(campaign, /selectedRecipe\.monster\.wave/);
+  assert.match(campaign, /selectedRecipe\.plant\.visible&&selectedRecipe\.plant\.unlocked&&selectedRecipe\.plant\.enabled/);
+  assert.match(campaign, /selectedRecipe\.description/);
+  assert.match(campaign, /sc-preview-button/);
+  assert.match(campaignStyles, /grid-auto-rows:62px/);
   assert.match(manager, /kind==="both"\?"plant":kind/);
   assert.match(manager, /currentKind=kind==="both"\?activeKind:kind/);
   assert.match(manager, /requestStageEncounterSave\(configToSave,sha\)/);
@@ -42,13 +47,11 @@ test("unified stage editor exposes the existing test, review, and draft-save lif
   assert.match(manager, /stage-roster-note/);
 });
 
-test("campaign manager uses the same dark bronze and gold palette as the standalone stage editors", () => {
+test("Stage 1 campaign preview uses the farm-green, wood, and gold visual system", () => {
   assert.match(styles, /linear-gradient\(145deg,#17140d,#241b12 58%,#14130d\)/);
-  assert.match(styles, /#e8bd65/);
-  assert.match(styles, /#f5e8c9/);
-  assert.match(campaignStyles, /linear-gradient\(145deg,#17140d,#241b12 58%,#14130d\)/);
-  assert.match(campaignStyles, /#e8bd65/);
-  assert.match(campaignStyles, /#f5e8c9/);
+  assert.match(campaignStyles, /--sc-forest:#173d2b/);
+  assert.match(campaignStyles, /--sc-gold:#e9c16e/);
+  assert.match(campaignStyles, /stage-one-empty-preview\.svg/);
   assert.match(campaignStyles, /\.sc-published-mark\.is-published[^}]*#16834d/);
 });
 
@@ -56,7 +59,7 @@ test("unified stage editor tabs remain keyboard-focus visible and responsive", (
   assert.match(styles, /\.stage-roster-kind-tabs/);
   assert.match(styles, /:focus-visible/);
   assert.match(campaignStyles, /\.sc-stage-list/);
-  assert.match(campaignStyles, /@media\(max-width:760px\)/);
+  assert.match(campaignStyles, /@media\(max-width:620px\)/);
 });
 
 test("switching editor sections keeps the same loaded draft and never reloads over unsaved edits", () => {
@@ -77,24 +80,28 @@ test("Studio primary navigation points to the unified stage editor", () => {
 });
 
 
-test("stage editor renders exactly 24 collapsed rows with increasing difficulty and player-published checks", () => {
+test("stage editor lists 24 stages and selects Stage 1 by default with publication checks", () => {
   assert.match(campaign, /const STAGE_COUNT=24/);
   assert.match(campaign, /Array\.from\(\{length:STAGE_COUNT\}/);
+  assert.match(campaign, /const \[openStage,setOpenStage\]=useState\(1\)/);
+  assert.match(campaign, /className="sc-stage-list"/);
   assert.match(campaign, /aria-expanded=\{isOpen\}/);
-  assert.match(campaign, /t\("Difficulty"\)/);
-  assert.match(campaign, /\{stageId\} \/ 24/);
   assert.match(campaign, /publishedStages\[String\(stageId\)\]\?\.published===true/);
   assert.match(campaign, /publishedStages\[String\(stageId-1\)\]\?\.published===true/);
   assert.match(campaign, /sc-published-mark/);
 });
 
-test("stage expansion previews plants, monsters, and its single assigned farmer", () => {
-  assert.match(campaign, /t\("Stage plants"\)/);
-  assert.match(campaign, /t\("Stage monsters"\)/);
-  assert.match(campaign, /t\("Stage farmer"\)/);
-  assert.match(campaign, /stage\.farmerId\?assetById\.get\(stage\.farmerId\)/);
-  assert.match(campaign, /RosterPreview entries=\{plants\}/);
-  assert.match(campaign, /RosterPreview entries=\{monsters\}/);
+test("Stage 1 visual mockup omits character artwork but keeps the real roster editor available", () => {
+  assert.match(campaign, /sc-roster-placeholder-grid/);
+  assert.match(campaign, /selectedPlants\.length/);
+  assert.match(campaign, /selectedMonsters\.length/);
+  assert.match(campaign, /selectedFarmer=selectedStage\?\.farmerId\?assetById\.get\(selectedStage\.farmerId\)/);
+  assert.match(campaign, /RosterPreview entries=\{selectedPlants\}/);
+  assert.match(campaign, /RosterPreview entries=\{selectedMonsters\}/);
+  assert.match(campaign, /className="sc-editor-details"/);
+  assert.match(campaign, /onToggle=\{event=>setEditorExpanded\(event\.currentTarget\.open\)\}/);
+  assert.match(campaign, /\{editorExpanded&&<StageRosterManager/);
+  assert.match(campaign, /StageRosterManager key=\{selectedStageId\} kind="both" initialStage=\{selectedStageId\} embedded/);
 });
 
 test("stage publish UI requires saved edits and a previous published stage, then uses the central release workflow", () => {
@@ -127,9 +134,9 @@ test("Playwright verifies the 24-stage editor at desktop and mobile sizes and up
   assert.match(visual, /width: 1440/);
   assert.match(visual, /width: 390/);
   assert.match(visual, /exactly 24 stage rows must render/);
-  assert.match(visual, /all stages must start collapsed/);
+  assert.match(visual, /stage one is selected by default/);
   assert.match(visual, /stage 3 cannot publish/);
-  assert.match(visual, /documentElement\.scrollWidth <= window\.innerWidth/);
+  assert.match(visual, /overflowDiagnostics\.scrollWidth <= overflowDiagnostics\.innerWidth \+ 1/);
 });
 
 
