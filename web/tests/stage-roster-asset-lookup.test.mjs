@@ -39,6 +39,9 @@ test("both stage roster editors use the shared source-record lookup for artwork"
   assert.match(roster, /findStageRosterAsset\(assets,"farmer",stageSettings\.farmerId\)/);
   assert.match(campaign, /findStageRosterAsset\(assets,type,entry\.id\)/);
   assert.match(campaign, /findStageRosterAsset\(assets,"farmer",selectedStage\?\.farmerId\)/);
+  assert.match(campaign, /const selectedFarmerSources=selectedFarmer\?resolveThumbnailSources\(selectedFarmer\)/);
+  assert.equal((campaign.match(/fallbackSrc=\{selectedFarmerSources\.fallbackSrc\}/g) || []).length, 2,
+    "both farmer thumbnails in the 24-stage campaign must use the shared fallback URL");
 });
 
 test("sprite-sheet stage thumbnails detect image load failures and retry the original asset URL", () => {
