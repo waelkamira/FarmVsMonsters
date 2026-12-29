@@ -69,8 +69,10 @@ test("split farmer records are accepted by stage reads and use their own animati
   const battle = read("../game/scenes/BattleScene.js");
   assert.match(api, /asset\.atlasFormat==="split-spritesheet-manifest"&&asset\.farmerAnimationSheets/);
   assert.match(battle, /splitFarmerReady/);
-  assert.match(battle, /authored\?\.previewUrl\s*\|\|\s*authored\?\.path\s*\|\|\s*fallback\.path/);
-  assert.match(battle, /authored\?\.frameConfig\?\.frameWidth/);
+  assert.match(battle, /const splitSheets = selectedFarmer\.farmerAnimationSheets/);
+  assert.match(battle, /this\.load\.spritesheet\("farmer-" \+ state, sheet\.path/);
+  assert.match(battle, /sheet\.frameConfig\.frameWidth/);
+  assert.match(battle, /this\.load\.spritesheet\("farmer-run", "\/assets\/characters\/farmer\/farmer-run\.png"/);
 });
 
 test("manifest import reports farmer imports and protects built-in farmer source assets", () => {
