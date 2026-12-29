@@ -137,6 +137,8 @@ test("sprite metadata and preview URL helpers remain generic for new Studio asse
   assert.deepEqual(resolveThumbnailSources({ id: "studio-plant", path, previewUrl: "/api/studio/assets?preview=" + encodeURIComponent(path) }), {
     primarySrc: "/api/studio/assets?preview=" + encodeURIComponent(path), fallbackSrc: path
   });
+  assert.deepEqual(resolveThumbnailSources(null), { primarySrc: "", fallbackSrc: "" });
+  assert.deepEqual(resolveThumbnailSources(undefined), { primarySrc: "", fallbackSrc: "" });
   assert.equal(manifest.assets.some((asset) => /plants\/|characters\/monsters\/01/.test(asset.url)), false);
 });
 
