@@ -204,7 +204,7 @@ export default function StageCampaignManager(){
       <header className="sc-stage-hero">
        <div className="sc-stage-seal"><span>01</span><small>STAGE</small></div>
        <div className="sc-stage-hero-copy"><small>CAMPAIGN · STAGE 01</small><h1>{t("Stage")} 1 — {t("The Beginning")}</h1><p>{t("The first steps of the farm adventure. New characters inherit this stage recipe when added.")}</p></div>
-       <div className="sc-stage-hero-side"><span className="sc-prototype-badge">{t("Prototype recipe")}</span><strong>01 <i>/</i> 24</strong><small>{selectedPublished?t("Published for players"):t("Not published yet")}</small></div>
+       <div className="sc-stage-hero-side"><span className="sc-prototype-badge">{t("Prototype recipe")}</span><strong>01 <i>/</i> 24</strong><small>{selectedPublished?t("Published for players"):t("Not published yet")}</small><button type="button" className="sc-preview-button" onClick={()=>document.getElementById("sc-stage-preview")?.scrollIntoView({behavior:"smooth",block:"center"})}>{t("Preview stage")}</button></div>
       </header>
 
       <div className="sc-overview-grid">
@@ -224,13 +224,16 @@ export default function StageCampaignManager(){
          <div className="sc-recipe-stat"><small>{t("Monster spawn interval")}</small><strong>{selectedRecipe.monster.spawnIntervalMs/1000}</strong><em>{t("seconds")}</em></div>
          <div className="sc-recipe-stat"><small>{t("First spawn delay")}</small><strong>{selectedRecipe.monster.firstSpawnDelayMs/1000}</strong><em>{t("seconds")}</em></div>
          <div className="sc-recipe-stat"><small>{t("Default plants per entry")}</small><strong>{selectedRecipe.plant.count}</strong><em>{t("plants")}</em></div>
+         <div className="sc-recipe-stat"><small>{t("Default monster wave")}</small><strong>{selectedRecipe.monster.wave}</strong><em>{t("wave")}</em></div>
         </div>
+        <div className="sc-plant-defaults"><span>{t("New plant defaults")}</span><b>{selectedRecipe.plant.visible&&selectedRecipe.plant.unlocked&&selectedRecipe.plant.enabled?t("Visible, unlocked, and enabled"):t("Custom plant settings")}</b></div>
         <div className="sc-recipe-multipliers">
          <div><span>{t("Health")}</span><b>{selectedRecipe.monster.hpMultiplier}×</b></div>
          <div><span>{t("Speed")}</span><b>{selectedRecipe.monster.speedMultiplier}×</b></div>
          <div><span>{t("Damage")}</span><b>{selectedRecipe.monster.damageMultiplier}×</b></div>
          <div><span>{t("Attack interval")}</span><b>{selectedRecipe.monster.attackIntervalMultiplier}×</b></div>
         </div>
+        <p className="sc-recipe-description">{selectedRecipe.description}</p>
         <p className="sc-recipe-note">{t("These defaults apply to newly added characters only. Existing stage entries and original library assets are not rewritten.")}</p>
        </section>
       </div>
