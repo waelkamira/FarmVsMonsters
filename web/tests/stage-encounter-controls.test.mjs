@@ -141,8 +141,11 @@ test("each stage supports one optional farmer selected from the farmer library",
  const api=read("app/api/studio/stage-encounters/route.js");
  const atlas=read("app/fx-studio/AtlasFolderImport.jsx");
  assert.match(manager,/farmerChoices=assets\.filter\(asset=>asset\.type==="farmer"/);
- assert.match(manager,/مزارع المرحلة<select value=\{stageSettings\.farmerId\|\|""\}/);
- assert.match(manager,/updateStageSettings\(\{farmerId:e\.target\.value\|\|null\}\)/);
+ assert.match(manager,/stage-roster-farmer-library/);
+ assert.match(manager,/farmerChoices\.map\(asset=>/);
+ assert.match(manager,/aria-pressed=\{stageSettings\.farmerId===asset\.id\}/);
+ assert.match(manager,/updateStageSettings\(\{farmerId:stageSettings\.farmerId===asset\.id\?null:asset\.id\}\)/);
+ assert.doesNotMatch(manager,/مزارع المرحلة<select/);
  assert.match(configModule,/farmerId/);
  assert.match(api,/INVALID_STAGE_FARMER_REFERENCES/);
  assert.match(read("app/api/studio/assets/route.js"),/FARMER_ATLAS_FORMAT_UNSUPPORTED/);
