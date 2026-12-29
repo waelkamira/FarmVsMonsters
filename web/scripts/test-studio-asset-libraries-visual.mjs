@@ -28,7 +28,6 @@ try {
     }));
     await page.route("**/api/studio/assets*", async route => {
       if (new URL(route.request().url()).searchParams.has("preview")) {
-        console.log("Intercepted preview request", route.request().url());
         return route.fulfill({ status: 502, contentType: "application/json", body: JSON.stringify({ error: "Preview proxy unavailable for fallback regression." }) });
       }
       return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ assets, storage: "local", syncStates: [], gitStatus: null }) });
@@ -87,7 +86,6 @@ try {
   }));
   await rosterPage.route("**/api/studio/assets*", async route => {
     if (new URL(route.request().url()).searchParams.has("preview")) {
-      console.log("Intercepted roster preview request", route.request().url());
       return route.fulfill({ status: 502, contentType: "application/json", body: JSON.stringify({ error: "Preview proxy unavailable for fallback regression." }) });
     }
     return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ assets, storage: "local", syncStates: [], gitStatus: null }) });
@@ -102,12 +100,6 @@ try {
   await rosterPage.locator(".stage-roster-farmer-library").waitFor({ state: "visible", timeout: 10000 });
   await rosterPage.getByText("نبتة الاختبار", { exact: true }).first().waitFor({ state: "visible", timeout: 10000 });
   await rosterPage.getByText("المزارع التجريبي", { exact: true }).first().waitFor({ state: "visible", timeout: 10000 });
-  const thumbnailDebug = await rosterPage.evaluate(() => Array.from(document.querySelectorAll(".stage-roster-asset-card")).map(card => ({
-    name: card.innerText,
-    thumbs: Array.from(card.querySelectorAll(".is-sprite-sheet")).map(el => ({ background: getComputedStyle(el).backgroundImage, cls: el.className })),
-    images: Array.from(card.querySelectorAll("img")).map(img => ({ src: img.currentSrc || img.src, width: img.naturalWidth, complete: img.complete }))
-  })));
-  console.log("Stage roster thumbnail fallback debug", JSON.stringify(thumbnailDebug));
   await rosterPage.waitForFunction(() => {
     const plant = document.querySelector(".stage-roster-picker:not(.stage-roster-farmer-library) .stage-roster-asset-card .is-sprite-sheet");
     const farmer = document.querySelector(".stage-roster-farmer-library .stage-roster-asset-card .is-sprite-sheet");
