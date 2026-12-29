@@ -160,7 +160,8 @@ try {
     await page.getByText("وحش الاختبار", { exact: true }).first().waitFor({ state: "visible" });
     await page.locator(".stage-roster-kind-tabs button").first().click();
     await page.getByText("المزارع التجريبي", { exact: true }).first().waitFor({ state: "visible" });
-    await page.locator(".stage-roster-asset-grid").waitFor({ state: "visible" });
+    await page.locator(".stage-roster-farmer-library .stage-roster-asset-grid").waitFor({ state: "visible" });
+    await page.locator(".stage-roster-picker:not(.stage-roster-farmer-library) .stage-roster-asset-grid").waitFor({ state: "visible" });
     const embeddedPalette = await rosterEditor.evaluate(shell => {
       const read = selector => {
         const element = shell.querySelector(selector);
