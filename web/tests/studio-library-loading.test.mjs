@@ -26,6 +26,8 @@ test("the existing split farmer animation sheets are registered as one complete 
   assert.equal(farmer.id, "farmer-default");
   assert.equal(farmer.type, "farmer");
   assert.equal(farmer.builtin, true);
+  assert.equal(farmer.schemaVersion, 1);
+  assert.equal(farmer.farmerProfile.schemaVersion, 1);
   assert.equal(farmer.atlasFormat, "split-spritesheet-manifest");
   assert.deepEqual(Object.keys(farmer.farmerAnimationSheets).sort(), [...farmerStates].sort());
   assert.equal(farmer.path, "/assets/characters/farmer/farmer-idle.png");
