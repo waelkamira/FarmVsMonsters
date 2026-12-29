@@ -6,13 +6,13 @@ const outputDirectory = new URL("../artifacts/stage-campaign/", import.meta.url)
 await mkdir(outputDirectory, { recursive: true });
 const svg = "data:image/svg+xml;charset=utf-8," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96"><rect width="96" height="96" rx="18" fill="#dcebd4"/><circle cx="48" cy="36" r="20" fill="#5b9b52"/><path d="M48 54V84" stroke="#315b36" stroke-width="8" stroke-linecap="round"/></svg>');
 const assets = [
-  { id: "p001", name: "نبتة الاختبار", type: "plant", status: "published", path: "/assets/plants/p001.png", previewUrl: "/assets/plants/p001.png", rows: 1, columns: 1, spriteSheet: true },
-  { id: "m001", name: "وحش الاختبار", type: "monster", status: "published", path: "/assets/monsters/m001.png", previewUrl: "/assets/monsters/m001.png", rows: 1, columns: 1, spriteSheet: true },
-  { id: "farmer-001", name: "المزارع التجريبي", type: "farmer", status: "published", path: "/assets/farmers/farmer-001.png", previewUrl: "/assets/farmers/farmer-001.png", rows: 1, columns: 1, spriteSheet: true, atlasFormat: "sprite-sheet-json", atlasFrameConfig: { frameWidth: 96, frameHeight: 96 } }
+  { id: "p001", name: "نبتة الاختبار", type: "plant", status: "published", path: "/assets/plants/p001.png", previewUrl: "/api/studio/assets?preview=%2Fassets%2Fplants%2Fp001.png", rows: 1, columns: 1, spriteSheet: true },
+  { id: "m001", name: "وحش الاختبار", type: "monster", status: "published", path: "/assets/monsters/m001.png", previewUrl: "/api/studio/assets?preview=%2Fassets%2Fmonsters%2Fm001.png", rows: 1, columns: 1, spriteSheet: true },
+  { id: "farmer-001", name: "المزارع التجريبي", type: "farmer", status: "published", path: "/assets/farmers/farmer-001.png", previewUrl: "/api/studio/assets?preview=%2Fassets%2Ffarmers%2Ffarmer-001.png", rows: 1, columns: 1, spriteSheet: true, atlasFormat: "sprite-sheet-json", atlasFrameConfig: { frameWidth: 96, frameHeight: 96 } }
 ];
 const stageConfig = {
   version: 1,
-  storage: "local",
+  storage: "github",
   sha: "visual-stage-campaign-fixture",
   stages: {
     "1": {
@@ -58,14 +58,17 @@ try {
     });
     const pageErrors = [];
     page.on("pageerror", error => pageErrors.push(error.message));
-    page.on("console", message => { if(message.type()==="error") pageErrors.push(message.text()); });
+    page.on("console", message => { if(message.type()==="error"&&!message.text().includes("502 (Bad Gateway)")) pageErrors.push(message.text()); });
     page.on("requestfailed", request => pageErrors.push("request failed: "+request.url()+" "+(request.failure()?.errorText||"")));
     await page.route("**/api/studio/stage-encounters*", route => route.fulfill({
       status: 200, contentType: "application/json", body: JSON.stringify(stageConfig)
     }));
-    await page.route("**/api/studio/assets*", route => route.fulfill({
-      status: 200, contentType: "application/json", body: JSON.stringify({ assets, storage: "local" })
-    }));
+    await page.route("**/api/studio/assets*", async route => {
+      if (new URL(route.request().url()).searchParams.has("preview")) {
+        return route.fulfill({ status: 502, contentType: "application/json", body: JSON.stringify({ error: "Preview proxy unavailable for stage campaign fallback regression." }) });
+      }
+      return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ assets, storage: "github" }) });
+    });
     await page.route("**/api/studio/stage-release*", route => route.fulfill({
       status: 200, contentType: "application/json", body: JSON.stringify({ stages: publishedStages, releaseSha: "visual-release-sha", latestRun: null })
     }));
@@ -102,6 +105,15 @@ try {
     assert.equal(await page.locator(".sc-stage-roster-preview--plants img").count(), 1, "plant preview must use the existing library image, not generated character artwork");
     assert.equal(await page.locator(".sc-stage-roster-preview--monsters img").count(), 1, "monster preview must use the existing library image, not generated character artwork");
     assert.equal(await page.locator(".sc-stage-farmer-art img").count(), 1, "farmer preview must use the existing library image, not generated character artwork");
+    await page.waitForFunction(() => {
+      const sources = [
+        document.querySelector(".sc-stage-roster-preview--plants img")?.getAttribute("src"),
+        document.querySelector(".sc-stage-roster-preview--monsters img")?.getAttribute("src"),
+        document.querySelector(".sc-stage-farmer-art img")?.getAttribute("src")
+      ];
+      return sources.every((source, index) => source === ["/assets/plants/p001.png", "/assets/monsters/m001.png", "/assets/farmers/farmer-001.png"][index]);
+    }, null, { timeout: 10000 });
+    assert.deepEqual(await page.locator(".sc-stage-roster-preview img, .sc-stage-farmer-art img").evaluateAll(images => images.map(image => new URL(image.src).pathname)), ["/assets/plants/p001.png", "/assets/monsters/m001.png", "/assets/farmers/farmer-001.png"], "all three stage thumbnails must fall back to their original asset paths when GitHub preview requests fail");
 
     const actionPalette = await page.evaluate(() => ({
       preview: getComputedStyle(document.querySelector(".sc-preview-button")).backgroundImage,
