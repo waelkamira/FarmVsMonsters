@@ -214,8 +214,9 @@ test("Phaser preview uses Runtime animation definitions, controls playback, seek
   assert.equal(harness.sprite.anims.isPaused, true);
 
   harness.sprite.listeners.get("animationupdate")({ key: "walk" }, { index: 1 });
+  harness.sprite.listeners.get("animationupdate")({ key: "walk" }, { index: 1 });
   harness.sprite.listeners.get("animationcomplete")();
-  assert.deepEqual(callbacks.frames, [["walk", 1]]);
+  assert.deepEqual(callbacks.frames, [["walk", 1]], "duplicate Phaser notifications for the same frame must not be forwarded to React");
   assert.equal(callbacks.completed, 1);
 
   scene.shutdown();
