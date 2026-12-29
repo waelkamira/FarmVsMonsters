@@ -261,7 +261,7 @@ test("stage roster management shows real plant and monster artwork for library a
  assert.match(manager,/className="stage-roster-picker"[\s\S]*onClick=\{add\}/);
  assert.doesNotMatch(manager,/اختر \{isMonster\?"الوحش":"النبتة"\}<select/);
  assert.match(manager,/<AssetImage asset=\{asset\} kind=\{(?:kind|currentKind)\}/);
- assert.match(manager,/findStageRosterAsset\(assets,currentKind,entry\.id\)/);
+ assert.match(manager,/findStageRosterAsset\(availableAssets,currentKind,entry\.id\)/);
  assert.match(manager,/return available;/);
  assert.doesNotMatch(manager,/radish|electric-mushroom/);
  const styles=read("app/studio/stage-roster.css");
