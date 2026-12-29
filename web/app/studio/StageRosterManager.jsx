@@ -32,25 +32,39 @@ export default function StageRosterManager({kind,initialStage=1,embedded=false,r
  const activeKindRef=useRef(currentKind);
  useEffect(()=>{activeKindRef.current=currentKind;},[currentKind]);
  const isMonster=currentKind==="monster";
- const initialRecipe=getStageDifficultyRecipe(initialStage);
  const [stage,setStage]=useState(initialStage),[assets,setAssets]=useState([]),[config,setConfig]=useState(EMPTY),[sha,setSha]=useState(null);
- const [selectedId,setSelectedId]=useState(""),[quantity,setQuantity]=useState(kind==="monster"?initialRecipe.monster.count:initialRecipe.plant.count),[wave,setWave]=useState(initialRecipe.monster.wave);
- const [interval,setInterval]=useState(initialRecipe.monster.spawnIntervalMs),[delay,setDelay]=useState(initialRecipe.monster.firstSpawnDelayMs);
- const [hp,setHp]=useState(initialRecipe.monster.hpMultiplier),[speed,setSpeed]=useState(initialRecipe.monster.speedMultiplier),[damage,setDamage]=useState(initialRecipe.monster.damageMultiplier),[attack,setAttack]=useState(initialRecipe.monster.attackIntervalMultiplier);
+ const [selectedId,setSelectedId]=useState(""),[entryDraft,setEntryDraft]=useState(null);
  const [busy,setBusy]=useState(false),[loading,setLoading]=useState(true),[message,setMessage]=useState(""),[storage,setStorage]=useState("local"),[saveState,setSaveState]=useState("saved"),[needsRemoteVerification,setNeedsRemoteVerification]=useState(false);
  const unverifiedDraft=useRef(null);
  const stageSettings=config.stages?.[String(stage)]||{};
  const stageRecipe=getStageDifficultyRecipe(stage);
- useEffect(()=>{
-  setQuantity(isMonster?stageRecipe.monster.count:stageRecipe.plant.count);
-  setWave(stageRecipe.monster.wave);
-  setInterval(stageRecipe.monster.spawnIntervalMs);
-  setDelay(stageRecipe.monster.firstSpawnDelayMs);
-  setHp(stageRecipe.monster.hpMultiplier);
-  setSpeed(stageRecipe.monster.speedMultiplier);
-  setDamage(stageRecipe.monster.damageMultiplier);
-  setAttack(stageRecipe.monster.attackIntervalMultiplier);
- },[stage,isMonster]);
+ const entryDraftKey=String(stage)+":"+currentKind;
+ const defaultEntryDraft={
+  key:entryDraftKey,
+  quantity:isMonster?stageRecipe.monster.count:stageRecipe.plant.count,
+  wave:stageRecipe.monster.wave,
+  interval:stageRecipe.monster.spawnIntervalMs,
+  delay:stageRecipe.monster.firstSpawnDelayMs,
+  hp:stageRecipe.monster.hpMultiplier,
+  speed:stageRecipe.monster.speedMultiplier,
+  damage:stageRecipe.monster.damageMultiplier,
+  attack:stageRecipe.monster.attackIntervalMultiplier
+ };
+ const activeEntryDraft=entryDraft?.key===entryDraftKey?entryDraft:defaultEntryDraft;
+ const {quantity,wave,interval,delay,hp,speed,damage,attack}=activeEntryDraft;
+ const setEntryDraftField=(field,value)=>setEntryDraft(current=>({
+  ...(current?.key===entryDraftKey?current:defaultEntryDraft),
+  key:entryDraftKey,
+  [field]:value
+ }));
+ const setQuantity=value=>setEntryDraftField("quantity",value);
+ const setWave=value=>setEntryDraftField("wave",value);
+ const setInterval=value=>setEntryDraftField("interval",value);
+ const setDelay=value=>setEntryDraftField("delay",value);
+ const setHp=value=>setEntryDraftField("hp",value);
+ const setSpeed=value=>setEntryDraftField("speed",value);
+ const setDamage=value=>setEntryDraftField("damage",value);
+ const setAttack=value=>setEntryDraftField("attack",value);
  const entries=stageSettings[isMonster?"monsters":"plants"]||[];
  const selectedPlantAlreadyAdded=!isMonster&&hasStagePlant(entries,selectedId);
  const displayedEntries=entries.map((entry,index)=>({entry,index})).filter(({entry})=>!isMonster||Number(entry.wave||1)===wave);
@@ -207,9 +221,9 @@ export default function StageRosterManager({kind,initialStage=1,embedded=false,r
  const Shell=embedded?"div":"main";
  return <Shell className={"stage-roster-shell"+(embedded?" stage-roster-embedded":"")} dir={locale==="ar"?"rtl":"ltr"} inert={readOnly} aria-disabled={readOnly}>
   <header className="stage-roster-head"><div><small>FARM VS MONSTERS · STUDIO</small><h1>{kind==="both"?"محرر المراحل":isMonster?"إدارة وحوش المراحل":"إدارة نباتات المراحل"}</h1><p>{kind==="both"?"جهّز المرحلة كاملة من مكان واحد باستخدام أدوات إدارة النباتات والوحوش الحالية.":isMonster?"كوّن موجات الوحوش واضبط العدد والقوة والتوقيت.":"اختر النباتات المتاحة للاعب وحدد الظهور والفتح والعدد."}</p></div><div className="stage-roster-head-actions"><button type="button" onClick={testStage} disabled={busy||loading||needsRemoteVerification}>{busy?"جارٍ تجهيز الاختبار…":"اختبار هذه المرحلة في المعركة"}</button>{kind==="both"&&<><Link href="/studio/stages/plants">إدارة النباتات منفردة</Link><Link href="/studio/stages/monsters">إدارة الوحوش منفردة</Link></>}{kind!=="both"&&<Link href="/studio/stages">محرر المراحل</Link>}<Link href="/studio">العودة إلى الاستديو</Link></div></header>
-  {kind==="both"&&<nav className="stage-roster-kind-tabs" aria-label="نوع إعداد المرحلة"><button type="button" className={!isMonster?"is-active":""} aria-pressed={!isMonster} onClick={()=>{setActiveKind("plant");setSelectedId("");}}>النباتات ({stageSettings.plants?.length||0})</button><button type="button" className={isMonster?"is-active":""} aria-pressed={isMonster} onClick={()=>{setActiveKind("monster");setSelectedId("");}}>الوحوش والهجمات ({stageSettings.monsters?.length||0})</button></nav>}
+  {kind==="both"&&<nav className="stage-roster-kind-tabs" aria-label="نوع إعداد المرحلة"><button type="button" className={!isMonster?"is-active":""} aria-pressed={!isMonster} onClick={()=>{setEntryDraft(null);setActiveKind("plant");setSelectedId("");}}>النباتات ({stageSettings.plants?.length||0})</button><button type="button" className={isMonster?"is-active":""} aria-pressed={isMonster} onClick={()=>{setEntryDraft(null);setActiveKind("monster");setSelectedId("");}}>الوحوش والهجمات ({stageSettings.monsters?.length||0})</button></nav>}
   <section className="stage-roster-toolbar">
-   {kind!=="both"&&<label>رقم المرحلة<input type="number" min="1" max="100" value={stage} onChange={e=>{const nextStage=normalizeStageNumber(e.target.value);setStage(nextStage);setWave(current=>normalizeWaveNumber(current,nextStage));}}/></label>}
+   {kind!=="both"&&<label>رقم المرحلة<input type="number" min="1" max="100" value={stage} onChange={e=>{const nextStage=normalizeStageNumber(e.target.value);setEntryDraft(null);setStage(nextStage);}}/></label>}
    {!isMonster&&<label>مزارع المرحلة<select value={stageSettings.farmerId||""} onChange={e=>updateStageSettings({farmerId:e.target.value||null})}><option value="">{t("Choose a farmer for this stage")}</option>{farmerChoices.map(asset=><option key={asset.id} value={asset.id}>{asset.name||asset.id} · {asset.id}</option>)}</select><small>{selectedFarmer?t("Selected farmer")+": "+(selectedFarmer.name||selectedFarmer.id):t("Assign a farmer before publishing this stage.")} · <Link href="/studio/atlas-import">{t("Import a new farmer")}</Link> · <Link href="/studio">{t("Manage farmers and their files")}</Link></small>{selectedFarmer&&<span className="stage-roster-background-preview"><AssetImage asset={selectedFarmer} kind="farmer"/><b>{selectedFarmer.name||selectedFarmer.id}</b></span>}</label>}
    <label>اختر {isMonster?"الوحش":"النبتة"}<select value={selectedId} onChange={e=>setSelectedId(e.target.value)}><option value="">اختر من المكتبة</option>{selectable.map(a=><option key={a.id} value={a.id} disabled={!isMonster&&hasStagePlant(entries,a.id)}>{a.name||a.id} · {a.id}{!isMonster&&hasStagePlant(entries,a.id)?" · مضافة بالفعل":""}</option>)}</select></label>
    <details className="stage-roster-advanced">
@@ -231,6 +245,7 @@ export default function StageRosterManager({kind,initialStage=1,embedded=false,r
     <p><b>الوحوش:</b> {stageRecipe.monster.count} لكل مجموعة · الموجة {stageRecipe.monster.wave} · فاصل الظهور {stageRecipe.monster.spawnIntervalMs/1000} ثانية · تأخير البداية {stageRecipe.monster.firstSpawnDelayMs/1000} ثانية.</p>
     <p><b>الموازنة:</b> صحة ×{stageRecipe.monster.hpMultiplier} · سرعة ×{stageRecipe.monster.speedMultiplier} · ضرر ×{stageRecipe.monster.damageMultiplier} · فاصل الهجوم ×{stageRecipe.monster.attackIntervalMultiplier}.</p>
     <p><b>النباتات:</b> العدد الافتراضي {stageRecipe.plant.count} · مرئية ومفتوحة ومفعّلة.</p>
+    <p><b>الموجات المستهدفة:</b> {stageRecipe.targetWaveCount??"غير محدد"}.</p>
     <p className="stage-roster-recipe-note">{stageRecipe.description}</p>
    </div>
   </details>
