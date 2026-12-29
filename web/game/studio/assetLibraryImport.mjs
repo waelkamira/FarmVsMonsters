@@ -138,9 +138,14 @@ export function importManifestFarmers(registry, manifest, now = new Date().toISO
     return { registry: next, imported: 0, skippedDeleted: deleted.has(identity) ? [id] : [] };
   }
   const idle = sheets.idle;
+  const idleFrameWidth = Number(idle.frameConfig.frameWidth);
+  const idleFrameHeight = Number(idle.frameConfig.frameHeight);
+  const columns = Math.max(1, Math.floor(Number(idle.width) / idleFrameWidth));
+  const rows = Math.max(1, Math.floor(Number(idle.height) / idleFrameHeight));
   next.assets.push({
     id, type: "farmer", name: "المزارع الأساسي", filename: path.basename(idle.path), path: idle.path,
     status: "published", builtin: true, atlasFormat: "split-spritesheet-manifest",
+    rows, columns, frameCount: rows * columns, spriteSheet: true, atlasFrameConfig: idle.frameConfig,
     farmerAnimationSheets: sheets, farmerProfile: { sizePercent: 100 }, createdAt: now, updatedAt: now
   });
   return { registry: next, imported: 1, skippedDeleted: [] };
