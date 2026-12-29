@@ -79,34 +79,49 @@ export default function StageRosterManager({kind,initialStage=1,embedded=false,r
  },[assets,currentKind,storage]);
  const assetById=useMemo(()=>new Map(selectable.map(asset=>[asset.id,asset])),[selectable]);
 
- const farmerChoices=assets.filter(asset=>asset.type==="farmer"&&asset.atlasFormat==="sprite-sheet-json"&&Number(asset.atlasFrameConfig?.frameWidth)>0&&Number(asset.atlasFrameConfig?.frameHeight)>0&&asset.status!=="archived"&&(asset.status==="published"||asset.status==="testing"||(storage==="local"&&asset.status==="draft")));
+ const farmerChoices=assets.filter(asset=>asset.type==="farmer"&&asset.status!=="archived"&&(asset.builtin===true&&asset.farmerAnimationSheets?.idle?.path||asset.atlasFormat==="sprite-sheet-json"&&Number(asset.atlasFrameConfig?.frameWidth)>0&&Number(asset.atlasFrameConfig?.frameHeight)>0)&&(asset.status==="published"||asset.status==="testing"||(storage==="local"&&asset.status==="draft")));
  const selectedFarmer=farmerChoices.find(asset=>asset.id===stageSettings.farmerId)||null;
  const load=useCallback(async()=>{
+  const errors=[];
+  const hadUnverifiedDraft=Boolean(unverifiedDraft.current);
   try{
-   const [a,c]=await Promise.all([
+   const [assetResult,stageResult]=await Promise.allSettled([
     fetch("/api/studio/assets",{cache:"no-store",credentials:"same-origin"}),
     fetch("/api/studio/stage-encounters",{cache:"no-store",credentials:"same-origin"})
    ]);
-   const ad=await a.json(),cd=await c.json();
-   if(!a.ok)throw Error(ad.error||"تعذر تحميل مكتبة الأصول");
-   if(!c.ok)throw Error(cd.error||"تعذر تحميل إعدادات المراحل");
-   const nextAssets=Array.isArray(ad.assets)?ad.assets:[];
-   setAssets(nextAssets);
-   setSelectedId(current=>current&&nextAssets.some(asset=>asset.type===activeKindRef.current&&asset.id===current)?current:(nextAssets.find(asset=>asset.type===activeKindRef.current&&asset.status!=="archived")?.id||""));
-   const draft=unverifiedDraft.current;
-   if(draft){
-    const reconciled=reconcileUnverifiedStageSave(cd,draft);
-    setConfig(reconciled.config);setSha(reconciled.sha);setStorage(cd.storage||ad.storage||"local");
-    unverifiedDraft.current=null;setNeedsRemoteVerification(false);
-    if(reconciled.matches){
-     setSaveState("saved");setMessage("تم التحقق من حفظ المسودة المحلية.");
-    }else{
-     setSaveState("pending");setMessage("Remote settings were reloaded and differ from your draft. Your draft is preserved and any retry will use the refreshed remote version.");
-    }
-   }else{
-    setConfig(cd);setSha(cd.sha||null);setStorage(cd.storage||ad.storage||"local");setSaveState("saved");setMessage("");
-   }
-  }catch(error){setMessage(error.message);}finally{setLoading(false);}
+   let ad=null,cd=null;
+   if(assetResult.status==="fulfilled"){
+    try{
+     ad=await assetResult.value.json();
+     if(!assetResult.value.ok)throw Error(ad.error||"تعذر تحميل مكتبة الأصول");
+     const nextAssets=Array.isArray(ad.assets)?ad.assets:[];
+     setAssets(nextAssets);
+     setSelectedId(current=>current&&nextAssets.some(asset=>asset.type===activeKindRef.current&&asset.id===current)?current:(nextAssets.find(asset=>asset.type===activeKindRef.current&&asset.status!=="archived")?.id||""));
+    }catch(error){errors.push(error.message||"تعذر تحميل مكتبة الأصول");}
+   }else errors.push(assetResult.reason?.message||"تعذر الاتصال بمكتبة الأصول");
+   if(stageResult.status==="fulfilled"){
+    try{
+     cd=await stageResult.value.json();
+     if(!stageResult.value.ok)throw Error(cd.error||"تعذر تحميل إعدادات المراحل");
+     const draft=unverifiedDraft.current;
+     if(draft){
+      const reconciled=reconcileUnverifiedStageSave(cd,draft);
+      setConfig(reconciled.config);setSha(reconciled.sha);setStorage(cd.storage||ad?.storage||"local");
+      unverifiedDraft.current=null;setNeedsRemoteVerification(false);
+      if(reconciled.matches){
+       setSaveState("saved");setMessage("تم التحقق من حفظ المسودة المحلية.");
+      }else{
+       setSaveState("pending");setMessage("Remote settings were reloaded and differ from your draft. Your draft is preserved and any retry will use the refreshed remote version.");
+      }
+     }else{
+      setConfig(cd);setSha(cd.sha||null);setStorage(cd.storage||ad?.storage||"local");setSaveState("saved");
+     }
+    }catch(error){errors.push(error.message||"تعذر تحميل إعدادات المراحل");}
+   }else errors.push(stageResult.reason?.message||"تعذر الاتصال بإعدادات المراحل");
+   if(ad?.storage||cd?.storage)setStorage(cd?.storage||ad?.storage||"local");
+   if(errors.length)setMessage(errors.join(" · "));
+   else if(!hadUnverifiedDraft)setMessage("");
+  }finally{setLoading(false);}
  },[kind]);
  useEffect(()=>{let active=true;Promise.resolve().then(()=>{if(active)load();});return()=>{active=false;};},[load]);
  function markPending(){
