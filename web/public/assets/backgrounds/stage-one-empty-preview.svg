@@ -30,8 +30,8 @@
 <ellipse cx="894" cy="255" rx="85" ry="15" fill="#294e2a" opacity=".22" filter="url(#shadow)"/>
 <path d="M855 159L930 159 915 258H872Z" fill="#b47b3f" stroke="#744725" stroke-width="5"/>
 <path d="M869 178h47M866 203h54M863 228h58" stroke="#e8bd78" stroke-width="5" opacity=".75"/>
-<path d="M891 160V114" stroke="#5d442c" stroke-width="8"/>
-<g transform="translate(891 111)" fill="#f2dca6" stroke="#78512c" stroke-width="5"><path d="M-5-7L-18-105Q0-116 18-105L6-7Z"/><path d="M7-5L105-18Q116 0 105 18L7 6Z"/><path d="M5 7L18 105Q0 116-18 105L-6 7Z"/><path d="M-7 5L-105 18Q-116 0-105-18L-7-6Z"/></g>
+<path d="M891 160V130" stroke="#5d442c" stroke-width="8"/>
+<g transform="translate(891 130)" fill="#f2dca6" stroke="#78512c" stroke-width="5"><path d="M-5-7L-18-105Q0-116 18-105L6-7Z"/><path d="M7-5L105-18Q116 0 105 18L7 6Z"/><path d="M5 7L18 105Q0 116-18 105L-6 7Z"/><path d="M-7 5L-105 18Q-116 0-105-18L-7-6Z"/></g>
 <circle cx="891" cy="111" r="14" fill="#9d4c32" stroke="#f1d08b" stroke-width="5"/>
 <!-- distant fence -->
 <path d="M0 278H1080" stroke="#80512c" stroke-width="15"/>
