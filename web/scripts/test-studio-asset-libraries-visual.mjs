@@ -26,12 +26,12 @@ try {
     await page.route("**/api/studio/session*", route => route.fulfill({
       status: 200, contentType: "application/json", body: JSON.stringify({ authenticated: true, storage: "local" })
     }));
-    await page.route("**/api/studio/assets*", route => route.fulfill({
-      status: 200, contentType: "application/json", body: JSON.stringify({ assets, storage: "local", syncStates: [], gitStatus: null })
-    }));
-    await page.route(url => url.pathname === "/api/studio/assets" && url.searchParams.has("preview"), route => route.fulfill({
-      status: 502, contentType: "application/json", body: JSON.stringify({ error: "Preview proxy unavailable for fallback regression." })
-    }));
+    await page.route("**/api/studio/assets*", async route => {
+      if (new URL(route.request().url()).searchParams.has("preview")) {
+        return route.fulfill({ status: 502, contentType: "application/json", body: JSON.stringify({ error: "Preview proxy unavailable for fallback regression." }) });
+      }
+      return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ assets, storage: "local", syncStates: [], gitStatus: null }) });
+    });
     await page.route("**/assets/**", route => route.fulfill({
       status: 200, contentType: "image/svg+xml", body: svg
     }));
@@ -84,12 +84,12 @@ try {
   await rosterPage.route("**/api/studio/session*", route => route.fulfill({
     status: 200, contentType: "application/json", body: JSON.stringify({ authenticated: true, storage: "local" })
   }));
-  await rosterPage.route("**/api/studio/assets*", route => route.fulfill({
-    status: 200, contentType: "application/json", body: JSON.stringify({ assets, storage: "local", syncStates: [], gitStatus: null })
-  }));
-  await rosterPage.route(url => url.pathname === "/api/studio/assets" && url.searchParams.has("preview"), route => route.fulfill({
-    status: 502, contentType: "application/json", body: JSON.stringify({ error: "Preview proxy unavailable for fallback regression." })
-  }));
+  await rosterPage.route("**/api/studio/assets*", async route => {
+    if (new URL(route.request().url()).searchParams.has("preview")) {
+      return route.fulfill({ status: 502, contentType: "application/json", body: JSON.stringify({ error: "Preview proxy unavailable for fallback regression." }) });
+    }
+    return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ assets, storage: "local", syncStates: [], gitStatus: null }) });
+  });
   await rosterPage.route("**/api/studio/stage-encounters*", route => route.fulfill({
     status: 502, contentType: "application/json", body: JSON.stringify({ error: "تعذر تحميل إعدادات المراحل." })
   }));
