@@ -101,7 +101,7 @@ try {
   await rosterPage.getByText("نبتة الاختبار", { exact: true }).first().waitFor({ state: "visible", timeout: 10000 });
   await rosterPage.getByText("المزارع التجريبي", { exact: true }).first().waitFor({ state: "visible", timeout: 10000 });
   await rosterPage.waitForFunction(() => {
-    const plant = document.querySelector(".stage-roster-picker .stage-roster-asset-card .is-sprite-sheet");
+    const plant = document.querySelector(".stage-roster-picker:not(.stage-roster-farmer-library) .stage-roster-asset-card .is-sprite-sheet");
     const farmer = document.querySelector(".stage-roster-farmer-library .stage-roster-asset-card .is-sprite-sheet");
     return plant && farmer &&
       getComputedStyle(plant).backgroundImage.includes("/assets/plants/p001.png") &&
