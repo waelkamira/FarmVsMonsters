@@ -33,6 +33,22 @@ export default function StudioAssetThumbnail({ asset, src, fallbackSrc = "", alt
     image.src = displaySrc;
     return () => { active = false; image.onload = null; image.onerror = null; };
   }, [displaySrc, firstFrame, failed, src, fallbackSrc, viewportWidth, viewportHeight, thumbnailPadding]);
+  useEffect(() => {
+    let active = true;
+    if (!displaySrc || firstFrame || failed) return () => { active = false; };
+    const image = new window.Image();
+    image.onload = () => {};
+    image.onerror = () => {
+      if (!active) return;
+      if (displaySrc === src && fallbackSrc && fallbackSrc !== src) {
+        setImageState({ source: src, currentSrc: fallbackSrc, failed: false });
+      } else {
+        setImageState({ source: src, currentSrc: displaySrc, failed: true });
+      }
+    };
+    image.src = displaySrc;
+    return () => { active = false; image.onload = null; image.onerror = null; };
+  }, [displaySrc, firstFrame, failed, src, fallbackSrc]);
   const handleSpriteImageError = () => {
     if (displaySrc === src && fallbackSrc && fallbackSrc !== src) {
       setImageState({ source: src, currentSrc: fallbackSrc, failed: false });
