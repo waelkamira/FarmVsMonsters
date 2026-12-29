@@ -155,13 +155,13 @@ try {
     await page.locator("#stage-panel-1").waitFor({ state: "visible" });
 
     const rosterSections = page.locator(".sc-roster-placeholder-grid section");
-    assert.equal(await rosterSections.count(), 3, "Stage 1 mockup must reserve separate plant, monster, and farmer areas");
-    await page.getByText("مجموعات النباتات مخفية", { exact: true }).waitFor({ state: "visible" });
-    await page.getByText("مجموعات الوحوش مخفية", { exact: true }).waitFor({ state: "visible" });
-    await page.getByText("تم تعيين المزارع", { exact: true }).waitFor({ state: "visible" });
+    assert.equal(await rosterSections.count(), 3, "Stage 1 must keep separate plant, monster, and farmer panels");
+    assert.equal(await page.locator(".sc-stage-roster-preview--plants .sc-asset-chip").count(), 1, "the assigned plant must appear in the Stage 1 roster");
+    assert.equal(await page.locator(".sc-stage-roster-preview--monsters .sc-asset-chip").count(), 1, "the assigned monster group must appear in the Stage 1 roster");
+    assert.equal(await page.locator(".sc-stage-farmer-card").count(), 1, "the assigned farmer must appear in the Stage 1 roster");
     assert.equal(await page.locator(".sc-battlefield-preview img").count(), 0, "empty battlefield preview must not render character sprites");
-    assert.equal(await page.locator(".sc-roster-placeholder-grid img").count(), 0, "Stage 1 roster mockup must not render plant, monster, or farmer artwork");
-    assert.equal(await page.locator(".sc-editor-details[open]").count(), 0, "actual character libraries remain collapsed in the visual mockup");
+    assert.equal(await page.locator(".sc-roster-placeholder-grid img").count(), 3, "the roster must show the existing plant, monster, and farmer library artwork");
+    assert.equal(await page.locator(".sc-editor-details[open]").count(), 0, "the full character editor remains collapsed until explicitly opened");
     assert.equal(await page.locator(".sc-editor-details .stage-roster-embedded").count(), 0, "the actual roster editor must not mount until the user opens it");
     assert.match(await page.locator(".sc-battlefield-preview").evaluate(element => getComputedStyle(element).backgroundImage), /stage-one-empty-farm\.webp/, "preview must use the empty farm battlefield art");
     assert.equal(await page.locator(".studio-global-nav").evaluate(element => getComputedStyle(element).display), "none", "the page-specific reference navigation replaces the generic Studio navigation");
@@ -238,8 +238,8 @@ try {
     assert.equal(disabledRosterButton.opacity, "1", "disabled embedded controls must not fade the Studio palette into grey");
     assert.equal(disabledRosterButton.background, "rgb(40, 35, 23)", "disabled embedded controls must use the dark Studio surface");
     assert.equal(disabledRosterButton.color, "rgb(185, 169, 129)", "disabled embedded controls must retain readable muted parchment text");
-    const farmerPlaceholderBackground = await page.locator(".sc-farmer-placeholder").evaluate(element => getComputedStyle(element).backgroundImage);
-    assert.notEqual(farmerPlaceholderBackground, "none", "farmer placeholder must remain a designed panel in the Stage 1 mockup");
+    const farmerPanelBackground = await page.locator(".sc-farmer-placeholder").evaluate(element => getComputedStyle(element).backgroundImage);
+    assert.notEqual(farmerPanelBackground, "none", "farmer roster panel must retain its designed wood-and-farm surface");
     assert.deepEqual(pageErrors, [], "stage editor must not produce runtime errors");
     await page.locator(".sc-editor-details > summary").click();
     await page.locator(".sc-editor-details[open]").waitFor({ state: "hidden" });
