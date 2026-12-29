@@ -118,6 +118,11 @@ try {
     assert.equal(await page.locator(".sc-editor-details .stage-roster-embedded").count(), 0, "the actual roster editor must not mount until the user opens it");
     assert.match(await page.locator(".sc-battlefield-preview").evaluate(element => getComputedStyle(element).backgroundImage), /stage-one-empty-preview\.svg/, "preview must use the empty farm battlefield art");
     assert.equal(await page.locator(".studio-global-nav").evaluate(element => getComputedStyle(element).display), "none", "the page-specific reference navigation replaces the generic Studio navigation");
+    if (viewport.width <= 620) {
+      assert.equal(await page.locator(".sc-main-nav a").count(), 5, "all five mobile navigation links must render");
+      const mobileNavigation = await page.locator(".sc-main-nav").evaluate(element => ({ clientWidth: element.clientWidth, scrollWidth: element.scrollWidth }));
+      assert.ok(mobileNavigation.scrollWidth <= mobileNavigation.clientWidth + 1, "mobile navigation links must fit on their own row");
+    }
     const overflowDiagnostics = await page.evaluate(() => {
       const width = window.innerWidth;
       const offenders = [...document.querySelectorAll("body *")].map(element => {
