@@ -97,8 +97,9 @@ export default function StageRosterManager({kind,initialStage=1,embedded=false,r
      const nextAssets=Array.isArray(ad.assets)?ad.assets:[];
      // The campaign page already loaded this same library. Keep its verified records
      // available if the editor's duplicate request returns an empty payload.
-     setAssets(nextAssets.length?nextAssets:(Array.isArray(initialAssets)?initialAssets:[]));
-     setSelectedId(current=>current&&nextAssets.some(asset=>asset.type===activeKindRef.current&&asset.id===current)?current:(nextAssets.find(asset=>asset.type===activeKindRef.current&&asset.status!=="archived")?.id||""));
+     const resolvedAssets=nextAssets.length?nextAssets:(Array.isArray(initialAssets)?initialAssets:[]);
+     setAssets(resolvedAssets);
+     setSelectedId(current=>current&&resolvedAssets.some(asset=>asset.type===activeKindRef.current&&asset.id===current)?current:(resolvedAssets.find(asset=>asset.type===activeKindRef.current&&asset.status!=="archived")?.id||""));
     }catch(error){errors.push(error.message||"تعذر تحميل مكتبة الأصول");}
    }else errors.push(assetResult.reason?.message||"تعذر الاتصال بمكتبة الأصول");
    if(stageResult.status==="fulfilled"){
