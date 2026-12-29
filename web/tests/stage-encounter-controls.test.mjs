@@ -778,4 +778,22 @@ test("stage one applies its own inherited recipe to newly added roster entries w
  assert.match(manager, /quantity:isMonster\?stageRecipe\.monster\.count:stageRecipe\.plant\.count/);
  assert.match(manager, /الموجات المستهدفة:/);
  assert.match(manager, /وصفة المرحلة \{stage\} · إعدادات موروثة تلقائياً عند الإضافة/);
+ assert.match(manager, /const visibleWaveCount=Math.max\(stageRecipe.targetWaveCount\|\|maxWaveForStage\(stage\),configuredWaveCount,wave\)/);
+ assert.match(manager, /Array.from\(\{length:visibleWaveCount\}/);
+});
+
+
+test("stage one recipe leaves the existing monster and plant roster unchanged", () => {
+ const config = JSON.parse(read("game/data/stageEncounterConfig.json"));
+ const stageOne = config.stages["1"];
+ assert.deepEqual(stageOne.monsters.map(({id,wave,count,spawnIntervalMs}) => ({id,wave,count,spawnIntervalMs})), [
+  {id:"m007",wave:1,count:3,spawnIntervalMs:5000},
+  {id:"m007",wave:2,count:3,spawnIntervalMs:5000}
+ ]);
+ assert.deepEqual(stageOne.plants.map(({id,count}) => ({id,count})), [
+  {id:"fire-pepper",count:22},
+  {id:"p002",count:6},
+  {id:"p008",count:5},
+  {id:"p009",count:7}
+ ]);
 });
