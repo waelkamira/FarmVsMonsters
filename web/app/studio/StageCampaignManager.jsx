@@ -40,6 +40,7 @@ export default function StageCampaignManager(){
  const [error,setError]=useState("");
  const [statusUnavailable,setStatusUnavailable]=useState(false);
  const [releaseInProgress,setReleaseInProgress]=useState(false);
+ const [editorExpanded,setEditorExpanded]=useState(false);
  const editorDetailsRef=useRef(null);
 
  const load=useCallback(async({silent=false,initial=false}={})=>{
@@ -91,11 +92,13 @@ export default function StageCampaignManager(){
  function toggleStage(stageId){
   if(openStage===stageId){
    if(isDirty(stageId)){setError(t("Save the stage draft before collapsing it so edits are not lost."));return;}
+   setEditorExpanded(false);
    setOpenStage(null);
    return;
   }
   if(openStage!==null&&isDirty(openStage)){setError(t("Save the open stage draft before switching to another stage."));return;}
   setError("");
+  setEditorExpanded(false);
   setOpenStage(stageId);
  }
 
@@ -264,10 +267,10 @@ export default function StageCampaignManager(){
        </button>
       </div>
 
-      <details className="sc-editor-details" ref={editorDetailsRef}>
+      <details className="sc-editor-details" ref={editorDetailsRef} onToggle={event=>setEditorExpanded(event.currentTarget.open)}>
        <summary><span>{t("Open the actual stage content editor")}</span><small>{t("Plant and monster libraries, farmer assignment, roster settings, and save controls")}</small></summary>
        {releaseInProgress&&<div className="sc-warning">{t("Editing is paused while a Studio release is running.")}</div>}
-       <StageRosterManager key={selectedStageId} kind="both" initialStage={selectedStageId} embedded readOnly={releaseInProgress} onDirtyChange={dirty=>setStageDirty(selectedStageId,dirty)} onDraftSaved={()=>load({silent:true})}/>
+       {editorExpanded&&<StageRosterManager key={selectedStageId} kind="both" initialStage={selectedStageId} embedded readOnly={releaseInProgress} onDirtyChange={dirty=>setStageDirty(selectedStageId,dirty)} onDraftSaved={()=>load({silent:true})}/>}
       </details>
      </div>:<div className="sc-stage-panel sc-legacy-stage" id={"stage-panel-"+selectedStageId}>
       <header className="sc-stage-hero sc-stage-hero--compact"><div className="sc-stage-seal"><span>{String(selectedStageId).padStart(2,"0")}</span><small>STAGE</small></div><div className="sc-stage-hero-copy"><small>CAMPAIGN · STAGE {String(selectedStageId).padStart(2,"0")}</small><h1>{t("Stage")} {selectedStageId}</h1><p>{t("Manage the published roster and stage settings.")}</p></div><div className="sc-stage-hero-side"><strong>{String(selectedStageId).padStart(2,"0")} <i>/</i> 24</strong><small>{selectedPublished?t("Published for players"):t("Draft not published")}</small></div></header>
