@@ -8,6 +8,7 @@ import "./stage-roster.css";
 import { resolveThumbnailSources } from "../../game/studio/spriteSheetGrid.mjs";
 import { maxWaveForStage, normalizeStageNumber, normalizeWaveNumber } from "../../game/studio/stageRosterInput.mjs";
 import { getStageDifficultyRecipe } from "../../game/studio/stageDifficultyRecipes.mjs";
+import { findStageRosterAsset } from "../../game/studio/stageRosterAssetLookup.mjs";
 import { mergePlantLibraryEntries } from "../../game/studio/plantIdentity.mjs";
 import { addStagePlantOnce, hasStagePlant } from "../../game/studio/stagePlantRoster.mjs";
 import { getStageDraftAssetsToPrepare } from "../../game/studio/stageDraftAssets.mjs";
@@ -77,10 +78,10 @@ export default function StageRosterManager({kind,initialStage=1,embedded=false,r
   if(currentKind==="plant")return mergePlantLibraryEntries([],available);
   return available;
  },[assets,currentKind,storage]);
- const assetById=useMemo(()=>new Map(selectable.map(asset=>[asset.id,asset])),[selectable]);
+ const assetById=useMemo(()=>new Map(assets.filter(asset=>asset?.id).map(asset=>[String(asset.id).trim().toLowerCase(),asset])),[assets]);
 
  const farmerChoices=assets.filter(asset=>asset.type==="farmer"&&asset.status!=="archived"&&(asset.atlasFormat==="split-spritesheet-manifest"&&asset.farmerAnimationSheets?.idle?.path||asset.atlasFormat==="sprite-sheet-json"&&Number(asset.atlasFrameConfig?.frameWidth)>0&&Number(asset.atlasFrameConfig?.frameHeight)>0)&&(asset.status==="published"||asset.status==="testing"||(storage==="local"&&asset.status==="draft")));
- const selectedFarmer=farmerChoices.find(asset=>asset.id===stageSettings.farmerId)||null;
+ const selectedFarmer=findStageRosterAsset(assets,"farmer",stageSettings.farmerId);
  const load=useCallback(async()=>{
   const errors=[];
   const hadUnverifiedDraft=Boolean(unverifiedDraft.current);
@@ -276,7 +277,7 @@ export default function StageRosterManager({kind,initialStage=1,embedded=false,r
   <section className="stage-roster-list">
    <div className="stage-roster-list-head"><h2>{isMonster?"مجموعات وحوش الموجة "+wave:"نباتات المرحلة "+stage}</h2><span>{isMonster?waveEntries.length+" مجموعة · "+waveMonsterCount+" وحش مفعّل":entries.length+" نوع · "+entries.reduce((sum,x)=>sum+x.count,0)+" إجمالي"}</span></div>
    {isMonster&&<div className="stage-roster-wave-tabs" role="group" aria-label="اختيار الموجة">{Array.from({length:visibleWaveCount},(_,i)=>i+1).map(number=><button type="button" key={number} className={wave===number?"is-active":""} onClick={()=>setWave(number)}>الموجة {number}<small>{entries.filter(entry=>Number(entry.wave||1)===number).length} مجموعة</small></button>)}</div>}
-   {displayedEntries.length===0?<p className="stage-roster-empty">لا توجد {isMonster?"مجموعات في هذه الموجة":"نباتات"} بعد. اختر أصلاً من المكتبة وأضفه.</p>:displayedEntries.map(({entry,index})=>{const asset=assetById.get(entry.id);return <article className={!entry.enabled?"is-hidden":""} key={entry.key||entry.id+"-"+index}>
+   {displayedEntries.length===0?<p className="stage-roster-empty">لا توجد {isMonster?"مجموعات في هذه الموجة":"نباتات"} بعد. اختر أصلاً من المكتبة وأضفه.</p>:displayedEntries.map(({entry,index})=>{const asset=findStageRosterAsset(assets,currentKind,entry.id);return <article className={!entry.enabled?"is-hidden":""} key={entry.key||entry.id+"-"+index}>
     <div className="stage-roster-asset"><AssetImage asset={asset} kind={currentKind}/><div><b>{asset?.name||entry.id}</b><small>{isMonster?"مجموعة مستقلة · ":""}{entry.id} · {entry.enabled===false?"معطّل":entry.visible===false?"مخفي عن اللاعب":entry.unlocked===false?"ظاهر لكنه مقفول":"مفعّل"}</small></div></div>
     <label>
      عدد الوحوش
