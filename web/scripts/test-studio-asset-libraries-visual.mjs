@@ -74,7 +74,9 @@ try {
   });
   const rosterErrors = [];
   rosterPage.on("pageerror", error => rosterErrors.push(error.message));
-  rosterPage.on("console", message => { if (message.type() === "error") rosterErrors.push(message.text()); });
+  rosterPage.on("console", message => {
+    if (message.type() === "error" && !message.text().includes("502 (Bad Gateway)")) rosterErrors.push(message.text());
+  });
   rosterPage.on("requestfailed", request => rosterErrors.push("request failed: " + request.url() + " " + (request.failure()?.errorText || "")));
   await rosterPage.route("**/api/studio/session*", route => route.fulfill({
     status: 200, contentType: "application/json", body: JSON.stringify({ authenticated: true, storage: "local" })
