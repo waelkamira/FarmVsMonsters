@@ -26,6 +26,13 @@ const translations = {
   "Monster spawn interval": "الفاصل بين ظهور الوحوش",
   "First spawn delay": "تأخير الظهور الأول",
   "Default plants per entry": "العدد الافتراضي للنباتات عند الإضافة",
+  "Default monster wave": "موجة الإضافة الافتراضية",
+  "wave": "موجة",
+  "New plant defaults": "إعدادات النباتات الجديدة",
+  "Visible, unlocked, and enabled": "مرئية ومفتوحة ومفعّلة",
+  "Custom plant settings": "إعدادات نباتات مخصصة",
+  "Preview stage": "معاينة المرحلة",
+
   "waves": "موجات",
   "monsters": "وحوش",
   "seconds": "ثوانٍ",
