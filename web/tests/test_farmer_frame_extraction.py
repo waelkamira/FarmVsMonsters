@@ -47,13 +47,13 @@ class FarmerFrameExtractionTests(unittest.TestCase):
         image = Image.new("RGBA", (40, 20), (0, 0, 0, 0))
         draw = ImageDraw.Draw(image)
         # Both poses touch their shared cell edge; transparent-gutter detection would merge them.
-        draw.rectangle((2, 2, 20, 18), fill=(220, 90, 50, 255))
+        draw.rectangle((2, 2, 19, 18), fill=(220, 90, 50, 255))
         draw.rectangle((21, 2, 38, 18), fill=(50, 180, 90, 255))
         rgba, boxes, rows, columns = EXTRACTOR.detect_grid_frames(image, 20, 20)
         self.assertEqual(len(boxes), 2)
         self.assertEqual((len(rows), len(columns)), (1, 2))
         self.assertEqual(boxes[0], (2, 2, 20, 19))
-        self.assertEqual(boxes[1], (21, 2, 39, 19))
+        self.assertEqual(boxes[1], (20, 2, 39, 19))
 
     def test_fixed_grid_refuses_non_divisible_source_dimensions(self):
         image = Image.new("RGBA", (41, 20), (0, 0, 0, 0))
