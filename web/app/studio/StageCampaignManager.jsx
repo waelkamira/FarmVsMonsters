@@ -18,7 +18,7 @@ const activeMonsters=stage=>(stage?.monsters||[]).filter(entry=>entry.enabled!==
 function RosterPreview({entries,assets,type,emptyLabel}){
  if(!entries.length)return <p className="sc-empty">{emptyLabel}</p>;
  return <div className="sc-roster-preview">{entries.map((entry,index)=>{
-  const asset=assets.find(item=>item.type===type&&(type==="plant"?item.id.replace(/-level-\\d+$/,"")===entry.id.replace(/-level-\\d+$/,""):item.id===entry.id));
+  const asset=assets.find(item=>item.type===type&&(type==="plant"?item.id.replace(/-level-\d+$/,"")===entry.id.replace(/-level-\d+$/,""):item.id===entry.id));
   const sources=asset?resolveThumbnailSources({...asset,path:asset.previewUrl||asset.path}):{primarySrc:"",fallbackSrc:""};
   return <div className="sc-asset-chip" key={(entry.key||entry.id)+"-"+index}>
    <div className="sc-asset-art">{sources.primarySrc?<StudioAssetThumbnail asset={asset} src={sources.primarySrc} fallbackSrc={sources.fallbackSrc} alt={asset.name||entry.id}/>:<span>{type==="plant"?"🌱":"👾"}</span>}</div>
@@ -83,7 +83,7 @@ export default function StageCampaignManager(){
  }
  function stageHasRequiredRoster(stage){
   const plants=activePlants(stage),monsters=activeMonsters(stage);
-  const publishedPlant=id=>assets.some(asset=>asset.type==="plant"&&asset.status==="published"&&String(asset.id).replace(/-level-\\d+$/,"")===String(id).replace(/-level-\\d+$/,""));
+  const publishedPlant=id=>assets.some(asset=>asset.type==="plant"&&asset.status==="published"&&String(asset.id).replace(/-level-\d+$/,"")===String(id).replace(/-level-\d+$/,""));
   const publishedMonster=id=>assets.some(asset=>asset.type==="monster"&&asset.status==="published"&&asset.id===id);
   const publishedFarmer=assets.some(asset=>asset.type==="farmer"&&asset.status==="published"&&asset.id===stage?.farmerId);
   return plants.length>0&&monsters.length>0&&plants.every(entry=>publishedPlant(entry.id))&&monsters.every(entry=>publishedMonster(entry.id))&&publishedFarmer;
