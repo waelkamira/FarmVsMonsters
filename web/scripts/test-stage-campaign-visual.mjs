@@ -88,8 +88,8 @@ try {
         return route.fulfill({ status: 502, contentType: "application/json", body: JSON.stringify({ error: "Preview proxy unavailable for stage campaign fallback regression." }) });
       }
       assetLibraryRequests += 1;
-      // The campaign's parent request succeeds; the embedded editor's duplicate request
-      // deliberately returns an empty list to verify it inherits the already-loaded records.
+      // The campaign parent supplies the library; any accidental duplicate request
+      // returns an empty list so this test catches the stale-empty-response regression.
       const responseAssets = assetLibraryRequests === 1 ? assets : [];
       return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ assets: responseAssets, storage: "github" }) });
     });
