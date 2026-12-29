@@ -70,7 +70,7 @@ export default function StudioAssetThumbnail({ asset, src, fallbackSrc = "", alt
   const isSpriteSheet = asset?.spriteSheet === true ||
     Number(asset?.frameCount) > 1 || rows * columns > 1;
   const frameCount = isSpriteSheet ? Math.max(1, Number(asset?.frameCount) || rows * columns) : 1;
-  return <SpriteThumbnail src={src} rows={isSpriteSheet ? rows : 1}
+  return <SpriteThumbnail src={displaySrc} rows={isSpriteSheet ? rows : 1}
     columns={isSpriteSheet ? columns : 1} frameCount={frameCount}
     alt={alt || asset?.name || asset?.id} decorative={decorative} className={className} fit={thumbnailFit} viewportWidth={viewportWidth} viewportHeight={viewportHeight} fitPadding={thumbnailPadding} onError={handleSpriteImageError} />;
 }
