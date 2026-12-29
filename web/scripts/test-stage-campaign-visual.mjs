@@ -1,12 +1,19 @@
 import assert from "node:assert/strict";
-import { mkdir } from "node:fs/promises";
+import { mkdir, readFile } from "node:fs/promises";
 import { chromium } from "playwright";
 
 const outputDirectory = new URL("../artifacts/stage-campaign/", import.meta.url);
 await mkdir(outputDirectory, { recursive: true });
 const svg = "data:image/svg+xml;charset=utf-8," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96"><rect width="96" height="96" rx="18" fill="#dcebd4"/><circle cx="48" cy="36" r="20" fill="#5b9b52"/><path d="M48 54V84" stroke="#315b36" stroke-width="8" stroke-linecap="round"/></svg>');
+const registry = JSON.parse(await readFile(new URL("../game/data/studioAssetRegistry.json", import.meta.url), "utf8"));
+const actualPlants = ["p002", "p008", "p009"].map(id => {
+  const asset = registry.assets.find(entry => entry.id === id && entry.type === "plant");
+  assert.ok(asset?.path && Array.isArray(asset.atlasFrames) && asset.atlasFrames.length, "real Stage 1 plant atlas must exist in the Studio registry: " + id);
+  return { ...asset, previewUrl: "/api/studio/assets?preview=" + encodeURIComponent(asset.path) };
+});
+const actualPlantPaths = new Set(actualPlants.map(asset => new URL(asset.path, "http://127.0.0.1").pathname));
 const assets = [
-  { id: "p001", name: "نبتة الاختبار", type: "plant", status: "published", path: "/assets/plants/p001.png", previewUrl: "/api/studio/assets?preview=%2Fassets%2Fplants%2Fp001.png", rows: 2, columns: 2, frameCount: 4, spriteSheet: true },
+  ...actualPlants,
   { id: "m001", name: "وحش الاختبار", type: "monster", status: "published", path: "/assets/monsters/m001.png", previewUrl: "/api/studio/assets?preview=%2Fassets%2Fmonsters%2Fm001.png", rows: 2, columns: 2, frameCount: 4, spriteSheet: true },
   { id: "farmer-001", name: "المزارع التجريبي", type: "farmer", status: "published", path: "/assets/farmers/farmer-001.png", previewUrl: "/api/studio/assets?preview=%2Fassets%2Ffarmers%2Ffarmer-001.png", rows: 2, columns: 2, frameCount: 4, spriteSheet: true, atlasFormat: "sprite-sheet-json", atlasFrameConfig: { frameWidth: 96, frameHeight: 96 } }
 ];
@@ -16,7 +23,7 @@ const stageConfig = {
   sha: "visual-stage-campaign-fixture",
   stages: {
     "1": {
-      plants: [{ id: "p001", count: 2, visible: true, enabled: true, unlocked: true }],
+      plants: actualPlants.map((asset, index) => ({ id: asset.id, count: [6, 5, 7][index], visible: true, enabled: true, unlocked: true })),
       monsters: [{ key: "monster-group-1", id: "m001", count: 3, wave: 1, enabled: true }],
       farmerId: "farmer-001",
       plantsConfigured: true,
@@ -43,7 +50,7 @@ const stageConfig = {
 };
 const publishedStages = Object.fromEntries(Array.from({ length: 24 }, (_, index) => {
   const id = String(index + 1);
-  return [id, { published: id === "1", plants: id === "1" ? 1 : 0, monsters: id === "1" ? 1 : 0, farmerId: id === "1" ? "farmer-001" : null, stage: stageConfig.stages[id] || null }];
+  return [id, { published: id === "1", plants: id === "1" ? actualPlants.length : 0, monsters: id === "1" ? 1 : 0, farmerId: id === "1" ? "farmer-001" : null, stage: stageConfig.stages[id] || null }];
 }));
 
 const browser = await chromium.launch({ headless: true, args: ["--no-sandbox"] });
@@ -79,7 +86,7 @@ try {
     }));
     await page.route("**/assets/**", route => {
       const url = new URL(route.request().url());
-      if (url.pathname === "/assets/backgrounds/stage-one-empty-farm.webp") return route.continue();
+      if (url.pathname === "/assets/backgrounds/stage-one-empty-farm.webp" || actualPlantPaths.has(url.pathname)) return route.continue();
       return route.fulfill({
         status: 200, contentType: "image/svg+xml", body: decodeURIComponent(svg.split(",")[1])
       });
@@ -104,20 +111,20 @@ try {
     const stageListScrolls = await page.locator(".sc-stage-list").evaluate(element => element.scrollHeight > element.clientHeight);
     assert.equal(stageListScrolls, true, "the 24-stage list must scroll rather than compressing every row");
     assert.equal(await page.locator(".sc-stage-panel").count(), 1, "Stage 1 is selected by default and its detail panel is visible");
-    assert.equal(await page.locator(".sc-stage-roster-preview--plants .sc-asset-chip").count(), 1, "Stage 1 plant library artwork must be visible in its roster preview");
+    assert.equal(await page.locator(".sc-stage-roster-preview--plants .sc-asset-chip").count(), 3, "all three real Stage 1 plant library artworks must be visible in the roster preview");
     assert.equal(await page.locator(".sc-stage-roster-preview--monsters .sc-asset-chip").count(), 1, "Stage 1 monster library artwork must be visible in its roster preview");
     assert.equal(await page.locator(".sc-stage-farmer-card").count(), 1, "the assigned farmer library artwork must be visible in its roster preview");
-    assert.equal(await page.locator(".sc-stage-roster-preview--plants .is-sprite-sheet").count(), 1, "plant preview must render its sprite-sheet thumbnail");
+    assert.equal(await page.locator(".sc-stage-roster-preview--plants .studio-atlas-first-frame").count(), 3, "all three real plant atlases must render their first-frame canvases");
     assert.equal(await page.locator(".sc-stage-roster-preview--monsters .is-sprite-sheet").count(), 1, "monster preview must render its sprite-sheet thumbnail");
     assert.equal(await page.locator(".sc-stage-farmer-art .is-sprite-sheet").count(), 1, "farmer preview must render its sprite-sheet thumbnail");
     await page.waitForFunction(() => {
       const selectors = [
-        ".sc-stage-roster-preview--plants .is-sprite-sheet",
+        ".sc-stage-roster-preview--plants .studio-atlas-first-frame",
         ".sc-stage-roster-preview--monsters .is-sprite-sheet",
         ".sc-stage-farmer-art .is-sprite-sheet"
       ];
-      const paths = ["/assets/plants/p001.png", "/assets/monsters/m001.png", "/assets/farmers/farmer-001.png"];
-      return selectors.every((selector, index) => {
+      const paths = ["/assets/monsters/m001.png", "/assets/farmers/farmer-001.png"];
+      return selectors.slice(1).every((selector, index) => {
         const element = document.querySelector(selector);
         if (!element) return false;
         const rect = element.getBoundingClientRect();
@@ -125,12 +132,12 @@ try {
         return style.display === "block" && rect.width > 0 && rect.height > 0 && style.backgroundImage.includes(paths[index]);
       });
     }, null, { timeout: 10000 });
-    assert.deepEqual(await page.locator(".sc-stage-roster-preview--plants .is-sprite-sheet, .sc-stage-roster-preview--monsters .is-sprite-sheet, .sc-stage-farmer-art .is-sprite-sheet").evaluateAll(elements => elements.map(element => {
+    assert.deepEqual(await page.locator(".sc-stage-roster-preview--monsters .is-sprite-sheet, .sc-stage-farmer-art .is-sprite-sheet").evaluateAll(elements => elements.map(element => {
       const background = getComputedStyle(element).backgroundImage;
       const urlStart = background.indexOf('url("');
       const urlEnd = background.lastIndexOf('")');
       return urlStart >= 0 && urlEnd > urlStart ? new URL(background.slice(urlStart + 5, urlEnd), location.href).pathname : "";
-    })), ["/assets/plants/p001.png", "/assets/monsters/m001.png", "/assets/farmers/farmer-001.png"], "all three stage thumbnails must fall back to their original asset paths when GitHub preview requests fail");
+    })), ["/assets/monsters/m001.png", "/assets/farmers/farmer-001.png"], "monster and farmer thumbnails must fall back to their original asset paths when GitHub preview requests fail");
 
     const actionPalette = await page.evaluate(() => ({
       preview: getComputedStyle(document.querySelector(".sc-preview-button")).backgroundImage,
@@ -185,11 +192,12 @@ try {
 
     const rosterSections = page.locator(".sc-roster-placeholder-grid section");
     assert.equal(await rosterSections.count(), 3, "Stage 1 must keep separate plant, monster, and farmer panels");
-    assert.equal(await page.locator(".sc-stage-roster-preview--plants .sc-asset-chip").count(), 1, "the assigned plant must appear in the Stage 1 roster");
+    assert.equal(await page.locator(".sc-stage-roster-preview--plants .sc-asset-chip").count(), 3, "all assigned plants must appear in the Stage 1 roster");
     assert.equal(await page.locator(".sc-stage-roster-preview--monsters .sc-asset-chip").count(), 1, "the assigned monster group must appear in the Stage 1 roster");
     assert.equal(await page.locator(".sc-stage-farmer-card").count(), 1, "the assigned farmer must appear in the Stage 1 roster");
     assert.equal(await page.locator(".sc-battlefield-preview img").count(), 0, "empty battlefield preview must not render character sprites");
-    assert.equal(await page.locator(".sc-roster-placeholder-grid .is-sprite-sheet").count(), 3, "the roster must show the existing plant, monster, and farmer sprite-sheet artwork");
+    assert.equal(await page.locator(".sc-roster-placeholder-grid .studio-atlas-first-frame").count(), 3, "the roster must show the three real plant atlas frames");
+    assert.equal(await page.locator(".sc-roster-placeholder-grid .is-sprite-sheet").count(), 2, "the roster must show the monster and farmer sprite-sheet artwork");
     assert.equal(await page.locator(".sc-editor-details[open]").count(), 0, "the full character editor remains collapsed until explicitly opened");
     assert.equal(await page.locator(".sc-editor-details .stage-roster-embedded").count(), 0, "the actual roster editor must not mount until the user opens it");
     assert.match(await page.locator(".sc-battlefield-preview").evaluate(element => getComputedStyle(element).backgroundImage), /stage-one-empty-farm\.webp/, "preview must use the empty farm battlefield art");
@@ -232,11 +240,17 @@ try {
     const rosterEditor = page.locator(".stage-roster-embedded");
     await rosterEditor.waitFor({ state: "visible" });
     await page.getByText("نبتة الاختبار", { exact: true }).first().waitFor({ state: "visible" });
-    assert.equal(await rosterEditor.locator(".stage-roster-list .stage-roster-asset .is-sprite-sheet").count(), 1,
-      "stage roster rows must keep the parent's plant artwork when the editor's duplicate library request is empty");
+    assert.equal(await rosterEditor.locator(".stage-roster-list .stage-roster-asset .studio-atlas-first-frame").count(), 3,
+      "stage roster rows must keep all three real parent plant atlases when the editor's duplicate library request is empty");
     await page.waitForFunction(() => {
-      const thumbnail = document.querySelector(".stage-roster-list .stage-roster-asset .is-sprite-sheet");
-      return Boolean(thumbnail && getComputedStyle(thumbnail).backgroundImage.includes("/assets/plants/p001.png"));
+      const thumbnails = [...document.querySelectorAll(".stage-roster-list .stage-roster-asset .studio-atlas-first-frame")];
+      return thumbnails.length === 3 && thumbnails.every(canvas => {
+        if (canvas.width < 1 || canvas.height < 1) return false;
+        const pixels = canvas.getContext("2d")?.getImageData(0, 0, canvas.width, canvas.height).data;
+        if (!pixels) return false;
+        for (let index = 3; index < pixels.length; index += 4) if (pixels[index] > 0) return true;
+        return false;
+      });
     }, null, { timeout: 10000 });
     await page.locator(".stage-roster-kind-tabs button").nth(1).click();
     await page.getByText("وحش الاختبار", { exact: true }).first().waitFor({ state: "visible" });
