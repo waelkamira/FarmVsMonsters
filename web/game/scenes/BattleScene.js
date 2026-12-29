@@ -958,42 +958,36 @@ export default class BattleScene extends Scene {
         const splitFarmerReady = Boolean(selectedFarmer?.atlasFormat === "split-spritesheet-manifest" && selectedFarmer.farmerAnimationSheets?.idle?.path);
         this.stageFarmerAtlasAnimations = null;
         this.stageFarmerAtlasFrames = [];
-        this.stageFarmerAssetId = splitFarmerReady ? selectedFarmer.id : null;
-        this.stageFarmerScaleMultiplier = splitFarmerReady ? Math.max(0.25, Math.min(10, Number(selectedFarmer.farmerProfile?.sizePercent || 100) / 100)) : 1;
-        this.stageFarmerFlipX = splitFarmerReady && selectedFarmer.flipX === true;
-        const defaultFarmerSheets = {
-          run: { path: "/assets/characters/farmer/farmer-run.png", frameWidth: 360, frameHeight: 430 },
-          walk: { path: "/assets/characters/farmer/farmer-walk.png", frameWidth: 360, frameHeight: 430 },
-          jump: { path: "/assets/characters/farmer/farmer-jump.png", frameWidth: 216, frameHeight: 720 },
-          idle: { path: "/assets/characters/farmer/farmer-idle.png", frameWidth: 540, frameHeight: 360 },
-          plant: { path: "/assets/characters/farmer/farmer-plant.png", frameWidth: 360, frameHeight: 430 },
-          collect: { path: "/assets/characters/farmer/farmer-collect.png", frameWidth: 180, frameHeight: 360 },
-          uproot: { path: "/assets/characters/farmer/farmer-uproot.png", frameWidth: 360, frameHeight: 430 },
-          attack: { path: "/assets/characters/farmer/farmer-attack.png", frameWidth: 180, frameHeight: 360 },
-          hit: { path: "/assets/characters/farmer/farmer-hit.png", frameWidth: 152, frameHeight: 430 },
-          death: { path: "/assets/characters/farmer/farmer-death.png", frameWidth: 152, frameHeight: 430 }
-        };
-        for (const [state, fallback] of Object.entries(defaultFarmerSheets)) {
-          const authored = splitFarmerReady ? selectedFarmer.farmerAnimationSheets?.[state] : null;
-          this.load.spritesheet("farmer-" + state, authored?.previewUrl || authored?.path || fallback.path, {
-            frameWidth: Number(authored?.frameConfig?.frameWidth) || fallback.frameWidth,
-            frameHeight: Number(authored?.frameConfig?.frameHeight) || fallback.frameHeight,
-            margin: 0,
-            spacing: 0
-          });
+        if (splitFarmerReady) {
+          this.stageFarmerAssetId = selectedFarmer.id;
+          this.stageFarmerScaleMultiplier = Math.max(0.25, Math.min(10, Number(selectedFarmer.farmerProfile?.sizePercent || 100) / 100));
+          this.stageFarmerFlipX = selectedFarmer.flipX === true;
+          const splitSheets = selectedFarmer.farmerAnimationSheets;
+          for (const state of ["run", "walk", "jump", "idle", "plant", "collect", "uproot", "attack", "hit", "death"]) {
+            const sheet = splitSheets[state];
+            this.load.spritesheet("farmer-" + state, sheet.path, {
+              frameWidth: Number(sheet.frameConfig.frameWidth),
+              frameHeight: Number(sheet.frameConfig.frameHeight),
+              margin: 0,
+              spacing: 0
+            });
+          }
+        } else {
+          // Keep the shipped default farmer loader unchanged unless a split-sheet farmer is explicitly selected.
+          this.stageFarmerAssetId = null;
+          this.stageFarmerScaleMultiplier = 1;
+          this.stageFarmerFlipX = false;
+          this.load.spritesheet("farmer-run", "/assets/characters/farmer/farmer-run.png", { frameWidth: 360, frameHeight: 430 });
+          this.load.spritesheet("farmer-walk", "/assets/characters/farmer/farmer-walk.png", { frameWidth: 360, frameHeight: 430 });
+          this.load.spritesheet("farmer-jump", "/assets/characters/farmer/farmer-jump.png", { frameWidth: 216, frameHeight: 720 });
+          this.load.spritesheet("farmer-idle", "/assets/characters/farmer/farmer-idle.png", { frameWidth: 540, frameHeight: 360 });
+          this.load.spritesheet("farmer-plant", "/assets/characters/farmer/farmer-plant.png", { frameWidth: 360, frameHeight: 430, margin: 0, spacing: 0 });
+          this.load.spritesheet("farmer-collect", "/assets/characters/farmer/farmer-collect.png", { frameWidth: 180, frameHeight: 360 });
+          this.load.spritesheet("farmer-uproot", "/assets/characters/farmer/farmer-uproot.png", { frameWidth: 360, frameHeight: 430 });
+          this.load.spritesheet("farmer-attack", "/assets/characters/farmer/farmer-attack.png", { frameWidth: 180, frameHeight: 360 });
+          this.load.spritesheet("farmer-hit", "/assets/characters/farmer/farmer-hit.png", { frameWidth: 152, frameHeight: 430 });
+          this.load.spritesheet("farmer-death", "/assets/characters/farmer/farmer-death.png", { frameWidth: 152, frameHeight: 430 });
         }
-      }
-      // Battle HUD owns the per-stage battlefield background. Do not preload
-      // stageEncounterConfig.background here: it is not a competing source.
-    });
-    this.load.json("stage-encounter-config", "/api/studio/stage-encounters");
-    this.load.on("loaderror", (file) => {
-      if (file.key === "farm-battlefield") this.backgroundAssetFailed = true;
-      if (file.key.startsWith("farmer-")) this.farmerAssetFailed = true;
-      
-      if (file.key.startsWith("sfx-")) {
-        this.failedSoundAssets = this.failedSoundAssets || [];
-        this.failedSoundAssets.push(file.key);
       }
     });
   }
