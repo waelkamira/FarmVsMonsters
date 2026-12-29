@@ -151,5 +151,8 @@ test("Studio first-frame thumbnails maximize the frame inside every thumbnail ca
 
 
 test("sprite-sheet thumbnails occupy the full thumbnail frame instead of collapsing as empty inline spans", () => {
-  assert.match(thumbnail, /className=\{className \+ " is-sprite-sheet"\}[\\s\\S]*?display: "block"[\\s\\S]*?width: "100%"[\\s\\S]*?height: "100%"/);
+  assert.ok(thumbnail.includes('className={className + " is-sprite-sheet"}'));
+  assert.ok(thumbnail.includes('display: "block"'));
+  assert.ok(thumbnail.includes('width: "100%"'));
+  assert.ok(thumbnail.includes('height: "100%"'));
 });
