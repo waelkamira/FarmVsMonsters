@@ -1,6 +1,6 @@
 function normalizeId(value){return String(value??"").trim().toLowerCase();}
 
-function plantBaseId(value){return normalizeId(value).replace(/-level-\\d+$/,"");}
+function plantBaseId(value){return normalizeId(value).replace(/-level-\d+$/,"");}
 
 /**
  * Resolve the source Studio record for an existing stage roster entry.
