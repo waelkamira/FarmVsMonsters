@@ -955,7 +955,7 @@ export default class BattleScene extends Scene {
           this.load.spritesheet(key, farmerTextureUrl, { frameWidth, frameHeight, margin: 0, spacing: 0 });
         }
       } else {
-        const splitFarmerReady = Boolean(selectedFarmer?.builtin === true && selectedFarmer.farmerAnimationSheets?.idle?.path);
+        const splitFarmerReady = Boolean(selectedFarmer?.atlasFormat === "split-spritesheet-manifest" && selectedFarmer.farmerAnimationSheets?.idle?.path);
         this.stageFarmerAtlasAnimations = null;
         this.stageFarmerAtlasFrames = [];
         this.stageFarmerAssetId = splitFarmerReady ? selectedFarmer.id : null;
