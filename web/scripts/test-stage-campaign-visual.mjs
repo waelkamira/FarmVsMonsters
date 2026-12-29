@@ -108,6 +108,7 @@ try {
     assert.equal(await page.locator(".sc-battlefield-preview img").count(), 0, "empty battlefield preview must not render character sprites");
     assert.equal(await page.locator(".sc-roster-placeholder-grid img").count(), 0, "Stage 1 roster mockup must not render plant, monster, or farmer artwork");
     assert.equal(await page.locator(".sc-editor-details[open]").count(), 0, "actual character libraries remain collapsed in the visual mockup");
+    assert.equal(await page.locator(".sc-editor-details .stage-roster-embedded").count(), 0, "the actual roster editor must not mount until the user opens it");
     assert.match(await page.locator(".sc-battlefield-preview").evaluate(element => getComputedStyle(element).backgroundImage), /stage-one-empty-preview\.svg/, "preview must use the empty farm battlefield art");
     assert.equal(await page.locator(".studio-global-nav").evaluate(element => getComputedStyle(element).display), "none", "the page-specific reference navigation replaces the generic Studio navigation");
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), "stage editor must not overflow horizontally");
