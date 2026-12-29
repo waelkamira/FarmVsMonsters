@@ -35,7 +35,7 @@ test("monster and farmer previews resolve by normalized IDs from the complete as
 test("both stage roster editors use the shared source-record lookup for artwork", () => {
   const roster = read("../app/studio/StageRosterManager.jsx");
   const campaign = read("../app/studio/StageCampaignManager.jsx");
-  assert.match(roster, /findStageRosterAsset\(assets,currentKind,entry\.id\)/);
+  assert.match(roster, /findStageRosterAsset\(availableAssets,currentKind,entry\.id\)/);
   assert.match(roster, /findStageRosterAsset\(assets,"farmer",stageSettings\.farmerId\)/);
   assert.match(campaign, /findStageRosterAsset\(assets,type,entry\.id\)/);
   assert.match(campaign, /findStageRosterAsset\(assets,"farmer",selectedStage\?\.farmerId\)/);
