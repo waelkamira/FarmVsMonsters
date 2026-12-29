@@ -46,6 +46,13 @@ const translations = {
   "Selection slot": "مساحة اختيار",
   "Open the library to choose plants": "افتح المكتبة لاختيار النباتات",
   "No character artwork in this preview": "لا تظهر صور الشخصيات في هذه المعاينة",
+  "Plant groups are hidden": "مجموعات النباتات مخفية",
+  "Plant artwork is hidden in this preview": "صور النباتات مخفية في هذه المعاينة",
+  "Monster groups are hidden": "مجموعات الوحوش مخفية",
+  "Monster artwork is hidden in this preview": "صور الوحوش مخفية في هذه المعاينة",
+  "Farmer assigned": "تم تعيين المزارع",
+  "Farmer artwork is hidden in this preview": "صورة المزارع مخفية في هذه المعاينة",
+
   "Open the library to choose monsters": "افتح المكتبة لاختيار الوحوش",
   "Assign a farmer": "تعيين المزارع",
   "Choose one farmer from the library when editing stage content": "اختر مزارعاً واحداً من المكتبة عند تحرير محتوى المرحلة",
