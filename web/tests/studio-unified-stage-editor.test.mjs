@@ -137,6 +137,11 @@ test("Playwright verifies the 24-stage editor at desktop and mobile sizes and up
   assert.match(visual, /stage-roster-farmer-library/);
   assert.match(visual, /farmerCard\.background/);
   assert.match(visual, /farmer library must retain the dark Studio editor surface/);
+  const libraryVisual = read("../scripts/test-studio-asset-libraries-visual.mjs");
+  assert.match(libraryVisual, /studio-library-tabs/);
+  assert.match(libraryVisual, /farmerTestButton\.isEnabled\(\)/);
+  assert.match(workflow, /node scripts\/test-studio-asset-libraries-visual\.mjs/);
+  assert.match(workflow, /studio-character-libraries-visual-regression/);
   assert.match(visual, /stage one is selected by default/);
   assert.match(visual, /stage 3 cannot publish/);
   assert.match(visual, /overflowDiagnostics\.scrollWidth <= overflowDiagnostics\.innerWidth \+ 1/);
