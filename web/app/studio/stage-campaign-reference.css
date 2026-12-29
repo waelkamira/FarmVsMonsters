@@ -39,10 +39,10 @@
 .stage-campaign .sc-stage.is-locked:not(.is-open){opacity:.9}
 .stage-campaign .sc-stage-toggle{grid-template-columns:65px 34px minmax(0,1fr) 62px 22px;gap:7px;min-height:82px;padding:6px}
 .stage-campaign .sc-stage-toggle::before{
- content:"";display:block;width:64px;height:66px;grid-column:1;grid-row:1;
+ content:"";display:block;width:64px;height:39px;grid-column:1;grid-row:1;
  border:2px solid #d6a65b;border-radius:8px;
  background-image:var(--sc-stage-background,url("/assets/backgrounds/stage-one-empty-farm.webp"));
- background-size:cover;background-position:center;
+ background-size:100% 100%;background-position:center;
  box-shadow:inset 0 0 0 2px #51331e,0 2px 5px #0a080a
 }
 .stage-campaign .sc-stage-number{grid-column:2;grid-row:1;width:32px;height:34px;border:0;border-radius:0;background:transparent;box-shadow:none;color:#ffe17a;font-size:22px;text-shadow:0 2px #5b2b12}
@@ -145,7 +145,7 @@
  .stage-campaign .sc-sidebar{position:static;height:auto;min-height:0;max-height:none}
  .stage-campaign .sc-stage-list{grid-template-columns:repeat(3,minmax(0,1fr));max-height:270px}
  .stage-campaign .sc-stage-toggle{grid-template-columns:48px 27px minmax(0,1fr) 48px 20px;min-height:65px}
- .stage-campaign .sc-stage-toggle::before{width:46px;height:51px}
+ .stage-campaign .sc-stage-toggle::before{width:46px;height:28px}
  .stage-campaign .sc-stage-number{font-size:17px}
  .stage-campaign .sc-difficulty{font-size:8px}
  .stage-campaign .sc-roster-placeholder-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
@@ -157,7 +157,7 @@
  .stage-campaign .sc-shell{gap:8px}
  .stage-campaign .sc-stage-list{grid-template-columns:minmax(0,1fr);max-height:280px}
  .stage-campaign .sc-stage-toggle{grid-template-columns:53px 29px minmax(0,1fr) 48px 20px;min-height:66px}
- .stage-campaign .sc-stage-toggle::before{width:51px;height:53px}
+ .stage-campaign .sc-stage-toggle::before{width:51px;height:31px}
  .stage-campaign .sc-stage-number{font-size:18px}
  .stage-campaign .sc-stage-hero{align-items:center;flex-wrap:wrap}
  .stage-campaign .sc-stage-hero-side{margin-inline-start:auto;padding:5px 8px}
