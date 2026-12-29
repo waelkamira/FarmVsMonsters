@@ -49,6 +49,7 @@ const translations = {
   "Damage multiplier": "مضاعف الضرر",
   "This panel describes the configured recipe. A final difficulty score is not claimed until the selected roster and its mechanics are evaluated.": "تعرض هذه اللوحة وصفة المرحلة المضبوطة. لا يُعتمد تقييم نهائي للصعوبة قبل تحليل التشكيلة المختارة وآلياتها.",
   "Open character libraries and editor": "فتح مكتبات الشخصيات والمحرر",
+  "Open editor to manage and save": "فتح المحرر لإدارة المحتوى وحفظه",
   "Open the actual stage content editor": "فتح محرر محتوى المرحلة الفعلي",
   "Plant and monster libraries, farmer assignment, roster settings, and save controls": "مكتبتا النباتات والوحوش وتعيين المزارع وإعدادات التشكيلة وأدوات الحفظ",
   "Manage the published roster and stage settings.": "إدارة التشكيلة المنشورة وإعدادات المرحلة.",
