@@ -9,6 +9,8 @@ const apiRoute = readFileSync(new URL("../app/api/studio/assets/route.js", impor
 const monsterEditorPage = readFileSync(new URL("../app/studio/single-image/page.jsx", import.meta.url), "utf8");
 const projectileLibrary = readFileSync(new URL("../app/fx-studio/FxProjectileLibrary.jsx", import.meta.url), "utf8");
 const syncScript = readFileSync(new URL("../scripts/sync-studio-source-assets.mjs", import.meta.url), "utf8");
+const studioPage = readFileSync(new URL("../app/studio/page.js", import.meta.url), "utf8");
+const stageRosterManager = readFileSync(new URL("../app/studio/StageRosterManager.jsx", import.meta.url), "utf8");
 import {
   ensureStudioLibrarySortOrders,
   getStudioAssetLibraryKey,
@@ -16,16 +18,29 @@ import {
   sortStudioAssetsByLibraryOrder
 } from "../game/studio/studioAssetOrdering.mjs";
 
-test("legacy plant and monster records receive independent ascending order values", () => {
+test("legacy plant, monster, and farmer records receive independent ascending order values", () => {
   const assets = [
     { id: "m-old", type: "monster" },
     { id: "p-old", type: "plant" },
+    { id: "f-old", type: "farmer" },
     { id: "m-next", type: "monster" },
-    { id: "p-next", type: "plant" }
+    { id: "p-next", type: "plant" },
+    { id: "f-next", type: "farmer" }
   ];
   const ordered = ensureStudioLibrarySortOrders(assets);
-  assert.deepEqual(ordered.map((asset) => asset.sortOrder), [1, 1, 2, 2]);
-  assert.deepEqual(assets.map((asset) => asset.sortOrder), [undefined, undefined, undefined, undefined]);
+  assert.deepEqual(ordered.map((asset) => asset.sortOrder), [1, 1, 1, 2, 2, 2]);
+  assert.deepEqual(assets.map((asset) => asset.sortOrder), [undefined, undefined, undefined, undefined, undefined, undefined]);
+});
+
+test("farmers have an independent ordered library alongside plants, monsters, and projectiles", () => {
+  assert.equal(getStudioAssetLibraryKey("farmer"), "farmers");
+  const ordered = ensureStudioLibrarySortOrders([
+    { id: "f-a", type: "farmer" },
+    { id: "f-b", type: "farmer", sortOrder: 4 },
+    { id: "m-a", type: "monster", sortOrder: 7 }
+  ]);
+  assert.deepEqual(ordered.map((asset) => asset.sortOrder), [5, 4, 7]);
+  assert.equal(nextStudioAssetSortOrder("farmer", ordered), 6);
 });
 
 test("shared, plant, and monster projectiles belong to one ordered projectile library", () => {
@@ -74,15 +89,17 @@ test("library sorting is numeric, grouped by library, and stable for unrelated a
   const sorted = sortStudioAssetsByLibraryOrder([
     { id: "other-a", type: "background" },
     { id: "m-2", type: "monster", sortOrder: 2 },
+    { id: "f-2", type: "farmer", sortOrder: 2 },
     { id: "p-2", type: "plant", sortOrder: 2 },
     { id: "fx-2", type: "plantProjectile", sortOrder: 2 },
     { id: "p-1", type: "plant", sortOrder: 1 },
     { id: "m-1", type: "monster", sortOrder: 1 },
+    { id: "f-1", type: "farmer", sortOrder: 1 },
     { id: "fx-1", type: "monsterProjectile", sortOrder: 1 },
     { id: "other-b", type: "effect" }
   ]);
   assert.deepEqual(sorted.map((asset) => asset.id), [
-    "p-1", "p-2", "m-1", "m-2", "fx-1", "fx-2", "other-a", "other-b"
+    "p-1", "p-2", "m-1", "m-2", "f-1", "f-2", "fx-1", "fx-2", "other-a", "other-b"
   ]);
 });
 
@@ -98,7 +115,7 @@ test("unknown asset types are left unchanged and do not consume a library order"
 });
 
 
-test("Studio registry writes and reads persist ascending order for all three libraries", () => {
+test("Studio registry writes and reads persist ascending order for all four libraries", () => {
   assert.match(apiRoute, /ensureStudioLibrarySortOrders/);
   assert.match(apiRoute, /sortStudioAssetsByLibraryOrder/);
   assert.match(apiRoute, /nextStudioAssetSortOrder\(type,registry\.assets\)/);
@@ -106,6 +123,10 @@ test("Studio registry writes and reads persist ascending order for all three lib
   assert.match(apiRoute, /cloneSortOrder=nextStudioAssetSortOrder/);
   assert.match(monsterEditorPage, /sortStudioAssetsByLibraryOrder/);
   assert.match(projectileLibrary, /sortStudioAssetsByLibraryOrder/);
+  assert.match(studioPage, /studio-library-tabs/);
+  assert.match(studioPage, /a.type==="farmer"/);
+  assert.match(stageRosterManager, /stage-roster-farmer-library/);
+  assert.match(stageRosterManager, /farmerChoices.map\(asset=>/);
 });
 
 test("source sync compares raw asset content before repairing duplicate library order", () => {
