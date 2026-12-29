@@ -101,8 +101,8 @@ export default function StageRosterManager({kind,initialStage=1,embedded=false,r
      ad=await assetResult.value.json();
      if(!assetResult.value.ok)throw Error(ad.error||"تعذر تحميل مكتبة الأصول");
      const nextAssets=Array.isArray(ad.assets)?ad.assets:[];
-     // The campaign page already loaded this same library. Keep its verified records
-     // available if the editor's duplicate request returns an empty payload.
+     // The campaign page already loaded this library. Reuse those records instead of
+     // issuing a second request that could race and replace them with an empty response.
      const resolvedAssets=nextAssets.length?nextAssets:(Array.isArray(initialAssets)?initialAssets:[]);
      setAssets(resolvedAssets);
      setSelectedId(current=>current&&resolvedAssets.some(asset=>asset.type===activeKindRef.current&&asset.id===current)?current:(resolvedAssets.find(asset=>asset.type===activeKindRef.current&&asset.status!=="archived")?.id||""));
