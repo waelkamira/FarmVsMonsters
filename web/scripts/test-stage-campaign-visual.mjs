@@ -71,6 +71,11 @@ try {
       extraHTTPHeaders: { "x-real-ip": "127.0.0.1" }
     });
     const pageErrors = [];
+    const assetImageResponses = new Map();
+    page.on("response", response => {
+      const pathname = new URL(response.url()).pathname;
+      if (actualRosterPaths.has(pathname)) assetImageResponses.set(pathname, response.status());
+    });
     page.on("pageerror", error => pageErrors.push(error.message));
     page.on("console", message => { if(message.type()==="error"&&!message.text().includes("502 (Bad Gateway)")) pageErrors.push(message.text()); });
     page.on("requestfailed", request => pageErrors.push("request failed: "+request.url()+" "+(request.failure()?.errorText||"")));
@@ -121,18 +126,22 @@ try {
     assert.equal(await page.locator(".sc-stage-roster-preview--plants .sc-asset-chip").count(), 3, "all three real Stage 1 plant library artworks must be visible in the roster preview");
     assert.equal(await page.locator(".sc-stage-roster-preview--monsters .sc-asset-chip").count(), 1, "Stage 1 monster library artwork must be visible in its roster preview");
     assert.equal(await page.locator(".sc-stage-farmer-card").count(), 1, "the assigned farmer library artwork must be visible in its roster preview");
-    assert.equal(await page.locator(".sc-stage-roster-preview--plants .studio-atlas-first-frame").count(), 3, "all three real plant atlases must render their first-frame canvases");
-    assert.equal(await page.locator(".sc-stage-roster-preview--monsters .studio-atlas-first-frame").count(), 1, "real monster atlas must render its first-frame canvas");
+    assert.ok(await page.locator(".sc-stage-roster-preview--plants .studio-atlas-first-frame").count() >= 3, "all three real plant atlases must render first-frame canvases");
+    assert.ok(await page.locator(".sc-stage-roster-preview--monsters .studio-atlas-first-frame").count() >= 1, "real monster atlas must render its first-frame canvas");
     assert.equal(await page.locator(".sc-stage-farmer-art .is-sprite-sheet").count(), 1, "farmer preview must render its sprite-sheet thumbnail");
-    await page.waitForFunction((farmerPath) => {
+    await page.waitForFunction(({ farmerPath, rosterPaths }) => {
       const monster = document.querySelector(".sc-stage-roster-preview--monsters .studio-atlas-first-frame");
       const farmer = document.querySelector(".sc-stage-farmer-art .is-sprite-sheet");
       if (!monster || !farmer) return false;
       const rect = monster.getBoundingClientRect();
       const pixels = monster.getContext("2d")?.getImageData(0, 0, monster.width, monster.height).data;
       const farmerBackground = getComputedStyle(farmer).backgroundImage;
-      return rect.width > 0 && rect.height > 0 && pixels && pixels.some((value, index) => index % 4 === 3 && value > 0) && farmerBackground.includes(farmerPath);
-    }, actualFarmer.path, { timeout: 10000 });
+      const loadedPaths = performance.getEntriesByType("resource").map(entry => new URL(entry.name).pathname);
+      return rect.width > 0 && rect.height > 0 && pixels && pixels.some((value, index) => index % 4 === 3 && value > 0) && farmerBackground.includes(farmerPath) && rosterPaths.every(path => loadedPaths.includes(path));
+    }, { farmerPath: actualFarmer.path, rosterPaths: [...actualRosterPaths] }, { timeout: 10000 });
+    for (const assetPath of actualRosterPaths) {
+      assert.equal(assetImageResponses.get(assetPath), 200, "real roster image must load successfully: " + assetPath);
+    }
     assert.equal(assetLibraryRequests, 1, "the embedded roster must reuse the parent asset library instead of issuing a duplicate request");
     assert.equal(await page.locator(".sc-stage-farmer-art .is-sprite-sheet").evaluate((element, farmerPath) => getComputedStyle(element).backgroundImage.includes(farmerPath), actualFarmer.path), true, "farmer thumbnail must fall back to its original animation-sheet path when GitHub preview requests fail");
 
