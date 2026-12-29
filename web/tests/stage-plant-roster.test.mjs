@@ -44,6 +44,7 @@ test("Studio plant manager guards the latest state and disables already-added pl
   assert.match(manager, /selectedPlantAlreadyAdded/);
   assert.match(manager, /disabled=\{alreadyAdded\}/);
   assert.match(manager, /const alreadyAdded=!isMonster&&hasStagePlant\(entries,asset\.id\)/);
+  assert.match(manager, /onClick=\{\(\)=>\{setSelectedId\(asset\.id\);add\(asset\.id\);\}\}/);
   assert.match(manager, /disabled=\{alreadyAdded\}/);
   assert.doesNotMatch(manager, /اختر \{isMonster\?"الوحش":"النبتة"\}<select/);
   assert.doesNotMatch(manager, /BUILT_INS|BUILTIN_IMAGES|BUILTIN_SHEETS|BUILTIN_MONSTER_SHEETS/);
