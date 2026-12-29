@@ -95,7 +95,7 @@ test("Stage 1 visual mockup omits character artwork but keeps the real roster ed
   assert.match(campaign, /sc-roster-placeholder-grid/);
   assert.match(campaign, /selectedPlants\.length/);
   assert.match(campaign, /selectedMonsters\.length/);
-  assert.match(campaign, /selectedFarmer=selectedStage\?\.farmerId\?assetById\.get\(selectedStage\.farmerId\)/);
+  assert.match(campaign, /selectedFarmer=findStageRosterAsset\(assets,"farmer",selectedStage\?\.farmerId\)/);
   assert.match(campaign, /RosterPreview entries=\{selectedPlants\}/);
   assert.match(campaign, /RosterPreview entries=\{selectedMonsters\}/);
   assert.match(campaign, /className="sc-editor-details"/);
