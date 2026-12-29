@@ -69,13 +69,18 @@ try {
     await page.route("**/api/studio/stage-release*", route => route.fulfill({
       status: 200, contentType: "application/json", body: JSON.stringify({ stages: publishedStages, releaseSha: "visual-release-sha", latestRun: null })
     }));
-    await page.route("**/assets/**", route => route.fulfill({
-      status: 200, contentType: "image/svg+xml", body: decodeURIComponent(svg.split(",")[1])
-    }));
+    await page.route("**/assets/**", route => {
+      const url = new URL(route.request().url());
+      if (url.pathname === "/assets/backgrounds/stage-one-empty-preview.svg") return route.continue();
+      return route.fulfill({
+        status: 200, contentType: "image/svg+xml", body: decodeURIComponent(svg.split(",")[1])
+      });
+    });
 
     await page.goto("http://127.0.0.1:3000/studio/stages", { waitUntil: "networkidle" });
     try {
       await page.locator(".sc-stage").first().waitFor({ state: "visible", timeout: 10000 });
+      await page.locator(".sc-stage-one").waitFor({ state: "visible", timeout: 10000 });
     } catch (error) {
       console.error("Stage campaign page diagnostic", {
         url: page.url(),
@@ -86,24 +91,40 @@ try {
       throw error;
     }
     assert.equal(await page.locator(".sc-stage").count(), 24, "exactly 24 stage rows must render");
-    assert.equal(await page.locator(".sc-stage-panel").count(), 0, "all stages must start collapsed");
-    assert.match(await page.locator(".sc-stage").nth(23).locator(".sc-difficulty").innerText(), /24\s*\/\s*24/, "difficulty must reach 24/24 at stage 24");
+    assert.equal(await page.locator(".sc-stage-panel").count(), 1, "Stage 1 is selected by default and its detail panel is visible");
+    assert.equal(await page.locator(".sc-stage.is-open").count(), 1, "stage one is selected by default");
+    assert.match(await page.locator(".sc-stage").nth(23).locator(".sc-difficulty").innerText(), /24\\s*\\/\\s*24/, "difficulty must reach 24/24 at stage 24");
     assert.equal(await page.locator(".sc-stage").first().locator(".sc-published-mark.is-published").count(), 1, "production-published stage must show a green check");
     assert.equal(await page.locator(".sc-stage").nth(1).locator(".sc-published-mark.is-published").count(), 0, "unpublished stage must not show a green check");
-    assert.equal(await page.locator(".sc-stage").nth(2).locator(".sc-publish-button").isDisabled(), true, "stage 3 cannot publish while stage 2 is not published, even with a complete roster");
 
+    await page.locator(".sc-stage").nth(2).locator(".sc-stage-toggle").click();
+    await page.locator("#stage-panel-3").waitFor({ state: "visible" });
+    assert.equal(await page.locator(".sc-main .sc-publish-button").isDisabled(), true, "stage 3 cannot publish while stage 2 is not published");
     await page.locator(".sc-stage").first().locator(".sc-stage-toggle").click();
-    await page.locator(".sc-stage-panel").first().waitFor({ state: "visible" });
-    const rosterSections = page.locator(".sc-roster-summary section");
-    assert.equal(await rosterSections.count(), 3, "expanded stage must show separate plant, monster, and farmer roster sections");
-    assert.equal(await rosterSections.nth(0).locator("h3").count(), 1, "plant roster section must have a heading");
-    assert.equal(await rosterSections.nth(1).locator("h3").count(), 1, "monster roster section must have a heading");
-    assert.equal(await rosterSections.nth(2).locator("h3").count(), 1, "farmer roster section must have a heading");
+    await page.locator("#stage-panel-1").waitFor({ state: "visible" });
+
+    const rosterSections = page.locator(".sc-roster-placeholder-grid section");
+    assert.equal(await rosterSections.count(), 3, "Stage 1 mockup must reserve separate plant, monster, and farmer areas");
+    assert.equal(await page.locator(".sc-battlefield-preview img").count(), 0, "empty battlefield preview must not render character sprites");
+    assert.equal(await page.locator(".sc-roster-placeholder-grid img").count(), 0, "Stage 1 roster mockup must not render plant, monster, or farmer artwork");
+    assert.equal(await page.locator(".sc-editor-details[open]").count(), 0, "actual character libraries remain collapsed in the visual mockup");
+    assert.match(await page.locator(".sc-battlefield-preview").evaluate(element => getComputedStyle(element).backgroundImage), /stage-one-empty-preview\\.svg/, "preview must use the empty farm battlefield art");
+    assert.equal(await page.locator(".studio-global-nav").evaluate(element => getComputedStyle(element).display), "none", "the page-specific reference navigation replaces the generic Studio navigation");
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), "stage editor must not overflow horizontally");
+    await page.screenshot({
+      path: new URL("stage-campaign-" + viewport.width + "x" + viewport.height + ".png", outputDirectory).pathname,
+      fullPage: true
+    });
+
+    await page.locator(".sc-editor-details summary").click();
+    await page.locator(".sc-editor-details[open]").waitFor({ state: "visible" });
+    const rosterEditor = page.locator(".stage-roster-embedded");
+    await rosterEditor.waitFor({ state: "visible" });
     await page.getByText("نبتة الاختبار", { exact: true }).first().waitFor({ state: "visible" });
     await page.getByText("وحش الاختبار", { exact: true }).first().waitFor({ state: "visible" });
     await page.getByText("المزارع التجريبي", { exact: true }).first().waitFor({ state: "visible" });
     await page.locator(".stage-roster-asset-grid").waitFor({ state: "visible" });
-    const embeddedPalette = await page.locator(".stage-roster-embedded").evaluate(shell => {
+    const embeddedPalette = await rosterEditor.evaluate(shell => {
       const read = selector => {
         const element = shell.querySelector(selector);
         if (!element) throw new Error("Missing embedded palette surface: " + selector);
@@ -120,26 +141,22 @@ try {
       };
     });
     for (const surface of ["toolbar", "picker", "list", "tabs"]) {
-      assert.match(embeddedPalette[surface].image, /rgb\(43, 36, 24\)/, surface + " must use the dark bronze Studio gradient");
+      assert.match(embeddedPalette[surface].image, /rgb\\(43, 36, 24\\)/, surface + " must retain the dark bronze Studio editor surface");
     }
-    assert.equal(embeddedPalette.toolbar.color, "rgb(245, 232, 201)", "embedded editor text must use the Studio parchment color");
-    assert.match(embeddedPalette.farmerPreview.image, /rgb\(43, 36, 24\)/, "farmer preview must use the dark Studio gradient");
+    assert.equal(embeddedPalette.toolbar.color, "rgb(245, 232, 201)", "embedded editor text must retain the Studio parchment color");
+    assert.match(embeddedPalette.farmerPreview.image, /rgb\\(43, 36, 24\\)/, "farmer preview must retain the dark Studio editor surface");
     assert.equal(embeddedPalette.farmerPreviewImage.background, "rgb(23, 22, 15)", "farmer preview artwork must sit on a dark background");
-    const disabledRosterButton = await page.locator(".stage-roster-embedded button:disabled").first().evaluate(element => { const style = getComputedStyle(element); return { opacity: style.opacity, background: style.backgroundColor, color: style.color }; });
+    const disabledRosterButton = await rosterEditor.locator("button:disabled").first().evaluate(element => { const style = getComputedStyle(element); return { opacity: style.opacity, background: style.backgroundColor, color: style.color }; });
     assert.equal(disabledRosterButton.opacity, "1", "disabled embedded controls must not fade the Studio palette into grey");
     assert.equal(disabledRosterButton.background, "rgb(40, 35, 23)", "disabled embedded controls must use the dark Studio surface");
     assert.equal(disabledRosterButton.color, "rgb(185, 169, 129)", "disabled embedded controls must retain readable muted parchment text");
-    const farmerSummaryBackground = await page.locator(".sc-farmer-summary").evaluate(element => getComputedStyle(element).backgroundColor);
-    assert.equal(farmerSummaryBackground, "rgb(33, 30, 21)", "farmer summary must use the dark Studio panel");
-    assert.equal(await page.locator(".sc-stage-panel").count(), 1, "only the selected stage expands");
-    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), "stage list must not overflow horizontally");
+    const farmerPlaceholderBackground = await page.locator(".sc-farmer-placeholder").evaluate(element => getComputedStyle(element).backgroundImage);
+    assert.notEqual(farmerPlaceholderBackground, "none", "farmer placeholder must remain a designed panel in the Stage 1 mockup");
     assert.deepEqual(pageErrors, [], "stage editor must not produce runtime errors");
-    await page.screenshot({
-      path: new URL("stage-campaign-" + viewport.width + "x" + viewport.height + ".png", outputDirectory).pathname,
-      fullPage: true
-    });
+    await page.locator(".sc-editor-details summary").click();
+    await page.locator(".sc-editor-details[open]").waitFor({ state: "hidden" });
     await page.locator(".sc-stage").first().locator(".sc-stage-toggle").click();
-    assert.equal(await page.locator(".sc-stage-panel").count(), 0, "saved accordion view can collapse cleanly");
+    assert.equal(await page.locator(".sc-stage-panel").count(), 0, "selected stage can collapse cleanly");
     await page.close();
   }
 } finally {
