@@ -132,7 +132,7 @@ try {
       const pixels = monster.getContext("2d")?.getImageData(0, 0, monster.width, monster.height).data;
       const farmerBackground = getComputedStyle(farmer).backgroundImage;
       return rect.width > 0 && rect.height > 0 && pixels && pixels.some((value, index) => index % 4 === 3 && value > 0) && farmerBackground.includes(farmerPath);
-    }, { farmerPath: actualFarmer.path }, { timeout: 10000 });
+    }, actualFarmer.path, { timeout: 10000 });
     assert.equal(assetLibraryRequests, 1, "the embedded roster must reuse the parent asset library instead of issuing a duplicate request");
     assert.equal(await page.locator(".sc-stage-farmer-art .is-sprite-sheet").evaluate((element, farmerPath) => getComputedStyle(element).backgroundImage.includes(farmerPath), actualFarmer.path), true, "farmer thumbnail must fall back to its original animation-sheet path when GitHub preview requests fail");
 
