@@ -41,7 +41,7 @@
 .stage-campaign .sc-stage-toggle::before{
  content:"";display:block;width:64px;height:66px;grid-column:1;grid-row:1;
  border:2px solid #d6a65b;border-radius:8px;
- background-image:url("/assets/backgrounds/stage-one-empty-preview.svg");
+ background-image:url("/assets/backgrounds/stage-one-empty-farm.webp");
  background-size:cover;background-position:center;
  box-shadow:inset 0 0 0 2px #51331e,0 2px 5px #0a080a
 }
@@ -86,7 +86,7 @@
 .stage-campaign .sc-section-heading>span{border-color:#80604b;background:#302433;color:#f5e3c8}
 .stage-campaign .sc-battlefield-preview{
  min-height:260px;aspect-ratio:16/9;border:3px solid #b77a3c;border-radius:10px;
- background-image:linear-gradient(180deg,#201a1400 62%,#21170b45),url("/assets/backgrounds/stage-one-empty-preview.svg");
+ background-image:linear-gradient(180deg,#201a1400 62%,#21170b45),url("/assets/backgrounds/stage-one-empty-farm.webp");
  box-shadow:inset 0 0 0 2px #55321c,0 4px 9px #08060a
 }
 .stage-campaign .sc-preview-corner,.stage-campaign .sc-preview-caption{display:none}
@@ -197,4 +197,17 @@
  .stage-campaign .sc-stage-list{grid-auto-rows:66px!important}
  .stage-campaign .sc-stage{min-height:66px!important}
  .stage-campaign .sc-stage-toggle{height:66px!important;min-height:66px!important}
+}
+
+/* At phone widths the five navigation links share a dedicated, non-scrolling row. */
+@media(max-width:620px){
+ .stage-campaign .sc-topbar{align-items:flex-start;flex-wrap:wrap}
+ .stage-campaign .sc-main-nav{
+  order:3;flex:0 0 100%;width:100%;min-width:0;
+  justify-content:space-between;gap:0;overflow:hidden;padding:3px;
+ }
+ .stage-campaign .sc-main-nav a{
+  flex:1 1 0;min-width:0;min-height:36px;
+  padding:7px 3px;font-size:clamp(8px,2.1vw,10px);
+ }
 }

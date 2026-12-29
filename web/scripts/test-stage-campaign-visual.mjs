@@ -71,7 +71,7 @@ try {
     }));
     await page.route("**/assets/**", route => {
       const url = new URL(route.request().url());
-      if (url.pathname === "/assets/backgrounds/stage-one-empty-preview.svg") return route.continue();
+      if (url.pathname === "/assets/backgrounds/stage-one-empty-farm.webp") return route.continue();
       return route.fulfill({
         status: 200, contentType: "image/svg+xml", body: decodeURIComponent(svg.split(",")[1])
       });
@@ -116,7 +116,7 @@ try {
     assert.equal(await page.locator(".sc-roster-placeholder-grid img").count(), 0, "Stage 1 roster mockup must not render plant, monster, or farmer artwork");
     assert.equal(await page.locator(".sc-editor-details[open]").count(), 0, "actual character libraries remain collapsed in the visual mockup");
     assert.equal(await page.locator(".sc-editor-details .stage-roster-embedded").count(), 0, "the actual roster editor must not mount until the user opens it");
-    assert.match(await page.locator(".sc-battlefield-preview").evaluate(element => getComputedStyle(element).backgroundImage), /stage-one-empty-preview\.svg/, "preview must use the empty farm battlefield art");
+    assert.match(await page.locator(".sc-battlefield-preview").evaluate(element => getComputedStyle(element).backgroundImage), /stage-one-empty-farm\.webp/, "preview must use the empty farm battlefield art");
     assert.equal(await page.locator(".studio-global-nav").evaluate(element => getComputedStyle(element).display), "none", "the page-specific reference navigation replaces the generic Studio navigation");
     if (viewport.width <= 620) {
       assert.equal(await page.locator(".sc-main-nav a").count(), 5, "all five mobile navigation links must render");
