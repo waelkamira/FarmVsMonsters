@@ -254,7 +254,8 @@ test("configured first-spawn delays are measured from the beginning of each wave
 test("stage roster management shows real plant and monster artwork for library and configured entries",()=>{
  const manager=read("app/studio/StageRosterManager.jsx");
  assert.doesNotMatch(manager,/BUILTIN_IMAGES|BUILT_INS|BUILTIN_SHEETS|BUILTIN_MONSTER_SHEETS/);
- assert.match(manager,/previewUrl\|\|asset\?\.path/);
+ assert.match(manager,/resolveThumbnailSources\(asset\)/);
+ assert.doesNotMatch(manager,/resolveThumbnailSources\(\{\.\.\.asset,path:/);
  assert.match(manager,/stage-roster-asset-grid/);
  assert.match(manager,/setSelectedId\(asset\.id\);add\(asset\.id\)/);
  assert.match(manager,/className="stage-roster-picker"[\s\S]*onClick=\{add\}/);
