@@ -28,6 +28,7 @@ try {
     }));
     await page.route("**/api/studio/assets*", async route => {
       if (new URL(route.request().url()).searchParams.has("preview")) {
+        console.log("Intercepted preview request", route.request().url());
         return route.fulfill({ status: 502, contentType: "application/json", body: JSON.stringify({ error: "Preview proxy unavailable for fallback regression." }) });
       }
       return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ assets, storage: "local", syncStates: [], gitStatus: null }) });
@@ -86,6 +87,7 @@ try {
   }));
   await rosterPage.route("**/api/studio/assets*", async route => {
     if (new URL(route.request().url()).searchParams.has("preview")) {
+      console.log("Intercepted roster preview request", route.request().url());
       return route.fulfill({ status: 502, contentType: "application/json", body: JSON.stringify({ error: "Preview proxy unavailable for fallback regression." }) });
     }
     return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ assets, storage: "local", syncStates: [], gitStatus: null }) });
