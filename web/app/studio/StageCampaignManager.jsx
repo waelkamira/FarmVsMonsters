@@ -77,7 +77,7 @@ export default function StageCampaignManager(){
   let active=true;
   fetch("/api/studio/battle-hud?stage=1&preview=1",{cache:"no-store",credentials:"same-origin"})
    .then(response=>{if(!response.ok)throw new Error("Unable to load Battle HUD backgrounds.");return response.json();})
-   .then(payload=>{if(active)setBattleHudLayouts(payload.layouts&&typeof payload.layouts==="object"?payload.layouts:{});})
+   .then(payload=>{if(active)setBattleHudLayouts(payload.backgrounds&&typeof payload.backgrounds==="object"?payload.backgrounds:{});})
    .catch(()=>{if(active)setBattleHudLayouts({});});
   return()=>{active=false;};
  },[]);
@@ -161,7 +161,7 @@ export default function StageCampaignManager(){
  const selectedPreviousPublished=selectedStageId===1||(publishedStages[String(selectedStageId-1)]?.published===true&&config.stages[String(selectedStageId-1)]?.published===true);
  const selectedCanPublish=Boolean(selectedStage&&stageHasRequiredRoster(selectedStage)&&selectedPreviousPublished&&!isDirty(selectedStageId)&&!statusUnavailable&&!releaseInProgress&&(selectedStatus!=="published"||selectedHasUnreleasedChanges));
  const selectedRecipe=getStageDifficultyRecipe(selectedStageId||1);
- const selectedBattlefieldBackground=battleHudLayouts[selectedKey]?.background||"";
+ const selectedBattlefieldBackground=battleHudLayouts[selectedKey]||"";
 
  return <main className="stage-campaign" dir={locale==="ar"?"rtl":"ltr"}>
   <header className="sc-topbar">
@@ -193,7 +193,7 @@ export default function StageCampaignManager(){
       const previousPublished=stageId===1||(publishedStages[String(stageId-1)]?.published===true&&config.stages[String(stageId-1)]?.published===true);
       const isOpen=openStage===stageId;
       const locked=stageId>1&&!previousPublished;
-      const stageBackground=battleHudLayouts[key]?.background||"";
+      const stageBackground=battleHudLayouts[key]||"";
       return <article className={"sc-stage"+(isOpen?" is-open":"")+(published?" is-published":"")+(locked?" is-locked":"")} key={stageId}>
        <button type="button" className="sc-stage-toggle" style={stageBackground?{"--sc-stage-background":`url("${stageBackground}")`}:undefined} aria-expanded={isOpen} aria-controls={isOpen?"stage-panel-"+stageId:undefined} onClick={()=>toggleStage(stageId)}>
         <span className="sc-stage-number">{String(stageId).padStart(2,"0")}</span>
