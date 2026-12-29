@@ -6,9 +6,9 @@ const outputDirectory = new URL("../artifacts/stage-campaign/", import.meta.url)
 await mkdir(outputDirectory, { recursive: true });
 const svg = "data:image/svg+xml;charset=utf-8," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96"><rect width="96" height="96" rx="18" fill="#dcebd4"/><circle cx="48" cy="36" r="20" fill="#5b9b52"/><path d="M48 54V84" stroke="#315b36" stroke-width="8" stroke-linecap="round"/></svg>');
 const assets = [
-  { id: "p001", name: "نبتة الاختبار", type: "plant", status: "published", path: "/assets/plants/p001.png", previewUrl: "/api/studio/assets?preview=%2Fassets%2Fplants%2Fp001.png", rows: 1, columns: 1, spriteSheet: true },
-  { id: "m001", name: "وحش الاختبار", type: "monster", status: "published", path: "/assets/monsters/m001.png", previewUrl: "/api/studio/assets?preview=%2Fassets%2Fmonsters%2Fm001.png", rows: 1, columns: 1, spriteSheet: true },
-  { id: "farmer-001", name: "المزارع التجريبي", type: "farmer", status: "published", path: "/assets/farmers/farmer-001.png", previewUrl: "/api/studio/assets?preview=%2Fassets%2Ffarmers%2Ffarmer-001.png", rows: 1, columns: 1, spriteSheet: true, atlasFormat: "sprite-sheet-json", atlasFrameConfig: { frameWidth: 96, frameHeight: 96 } }
+  { id: "p001", name: "نبتة الاختبار", type: "plant", status: "published", path: "/assets/plants/p001.png", previewUrl: "/api/studio/assets?preview=%2Fassets%2Fplants%2Fp001.png", rows: 2, columns: 2, frameCount: 4, spriteSheet: true },
+  { id: "m001", name: "وحش الاختبار", type: "monster", status: "published", path: "/assets/monsters/m001.png", previewUrl: "/api/studio/assets?preview=%2Fassets%2Fmonsters%2Fm001.png", rows: 2, columns: 2, frameCount: 4, spriteSheet: true },
+  { id: "farmer-001", name: "المزارع التجريبي", type: "farmer", status: "published", path: "/assets/farmers/farmer-001.png", previewUrl: "/api/studio/assets?preview=%2Fassets%2Ffarmers%2Ffarmer-001.png", rows: 2, columns: 2, frameCount: 4, spriteSheet: true, atlasFormat: "sprite-sheet-json", atlasFrameConfig: { frameWidth: 96, frameHeight: 96 } }
 ];
 const stageConfig = {
   version: 1,
@@ -102,18 +102,28 @@ try {
     assert.equal(await page.locator(".sc-stage-roster-preview--plants .sc-asset-chip").count(), 1, "Stage 1 plant library artwork must be visible in its roster preview");
     assert.equal(await page.locator(".sc-stage-roster-preview--monsters .sc-asset-chip").count(), 1, "Stage 1 monster library artwork must be visible in its roster preview");
     assert.equal(await page.locator(".sc-stage-farmer-card").count(), 1, "the assigned farmer library artwork must be visible in its roster preview");
-    assert.equal(await page.locator(".sc-stage-roster-preview--plants img").count(), 1, "plant preview must use the existing library image, not generated character artwork");
-    assert.equal(await page.locator(".sc-stage-roster-preview--monsters img").count(), 1, "monster preview must use the existing library image, not generated character artwork");
-    assert.equal(await page.locator(".sc-stage-farmer-art img").count(), 1, "farmer preview must use the existing library image, not generated character artwork");
+    assert.equal(await page.locator(".sc-stage-roster-preview--plants .is-sprite-sheet").count(), 1, "plant preview must render its sprite-sheet thumbnail");
+    assert.equal(await page.locator(".sc-stage-roster-preview--monsters .is-sprite-sheet").count(), 1, "monster preview must render its sprite-sheet thumbnail");
+    assert.equal(await page.locator(".sc-stage-farmer-art .is-sprite-sheet").count(), 1, "farmer preview must render its sprite-sheet thumbnail");
     await page.waitForFunction(() => {
-      const sources = [
-        document.querySelector(".sc-stage-roster-preview--plants img")?.getAttribute("src"),
-        document.querySelector(".sc-stage-roster-preview--monsters img")?.getAttribute("src"),
-        document.querySelector(".sc-stage-farmer-art img")?.getAttribute("src")
+      const selectors = [
+        ".sc-stage-roster-preview--plants .is-sprite-sheet",
+        ".sc-stage-roster-preview--monsters .is-sprite-sheet",
+        ".sc-stage-farmer-art .is-sprite-sheet"
       ];
-      return sources.every((source, index) => source === ["/assets/plants/p001.png", "/assets/monsters/m001.png", "/assets/farmers/farmer-001.png"][index]);
+      const paths = ["/assets/plants/p001.png", "/assets/monsters/m001.png", "/assets/farmers/farmer-001.png"];
+      return selectors.every((selector, index) => {
+        const element = document.querySelector(selector);
+        if (!element) return false;
+        const rect = element.getBoundingClientRect();
+        const style = getComputedStyle(element);
+        return style.display === "block" && rect.width > 0 && rect.height > 0 && style.backgroundImage.includes(paths[index]);
+      });
     }, null, { timeout: 10000 });
-    assert.deepEqual(await page.locator(".sc-stage-roster-preview img, .sc-stage-farmer-art img").evaluateAll(images => images.map(image => new URL(image.src).pathname)), ["/assets/plants/p001.png", "/assets/monsters/m001.png", "/assets/farmers/farmer-001.png"], "all three stage thumbnails must fall back to their original asset paths when GitHub preview requests fail");
+    assert.deepEqual(await page.locator(".sc-stage-roster-preview--plants .is-sprite-sheet, .sc-stage-roster-preview--monsters .is-sprite-sheet, .sc-stage-farmer-art .is-sprite-sheet").evaluateAll(elements => elements.map(element => {
+      const match = getComputedStyle(element).backgroundImage.match(/url\\(["']?(.*?)["']?\\)/);
+      return match ? new URL(match[1], location.href).pathname : "";
+    })), ["/assets/plants/p001.png", "/assets/monsters/m001.png", "/assets/farmers/farmer-001.png"], "all three stage thumbnails must fall back to their original asset paths when GitHub preview requests fail");
 
     const actionPalette = await page.evaluate(() => ({
       preview: getComputedStyle(document.querySelector(".sc-preview-button")).backgroundImage,
@@ -172,7 +182,7 @@ try {
     assert.equal(await page.locator(".sc-stage-roster-preview--monsters .sc-asset-chip").count(), 1, "the assigned monster group must appear in the Stage 1 roster");
     assert.equal(await page.locator(".sc-stage-farmer-card").count(), 1, "the assigned farmer must appear in the Stage 1 roster");
     assert.equal(await page.locator(".sc-battlefield-preview img").count(), 0, "empty battlefield preview must not render character sprites");
-    assert.equal(await page.locator(".sc-roster-placeholder-grid img").count(), 3, "the roster must show the existing plant, monster, and farmer library artwork");
+    assert.equal(await page.locator(".sc-roster-placeholder-grid .is-sprite-sheet").count(), 3, "the roster must show the existing plant, monster, and farmer sprite-sheet artwork");
     assert.equal(await page.locator(".sc-editor-details[open]").count(), 0, "the full character editor remains collapsed until explicitly opened");
     assert.equal(await page.locator(".sc-editor-details .stage-roster-embedded").count(), 0, "the actual roster editor must not mount until the user opens it");
     assert.match(await page.locator(".sc-battlefield-preview").evaluate(element => getComputedStyle(element).backgroundImage), /stage-one-empty-farm\.webp/, "preview must use the empty farm battlefield art");
