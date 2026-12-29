@@ -144,9 +144,9 @@ export function importManifestFarmers(registry, manifest, now = new Date().toISO
   const rows = Math.max(1, Math.floor(Number(idle.height) / idleFrameHeight));
   next.assets.push({
     id, type: "farmer", name: "المزارع الأساسي", filename: path.basename(idle.path), path: idle.path,
-    status: "published", builtin: true, atlasFormat: "split-spritesheet-manifest",
+    schemaVersion: 1, status: "published", builtin: true, atlasFormat: "split-spritesheet-manifest",
     rows, columns, frameCount: rows * columns, spriteSheet: true, atlasFrameConfig: idle.frameConfig,
-    farmerAnimationSheets: sheets, farmerProfile: { sizePercent: 100 }, createdAt: now, updatedAt: now
+    farmerAnimationSheets: sheets, farmerProfile: { schemaVersion: 1, sizePercent: 100 }, createdAt: now, updatedAt: now
   });
   return { registry: next, imported: 1, skippedDeleted: [] };
 }
