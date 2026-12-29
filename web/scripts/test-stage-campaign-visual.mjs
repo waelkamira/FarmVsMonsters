@@ -137,6 +137,7 @@ try {
     assert.equal(await page.locator(".sc-battlefield-preview").evaluate(element => getComputedStyle(element).backgroundSize), "100% 100%", "battlefield preview must preserve the complete Battle HUD image without cropping");
     assert.equal(await page.locator(".sc-battlefield-preview").evaluate(element => getComputedStyle(element).aspectRatio), "1120 / 680", "battlefield preview must use the exact Battle HUD canvas ratio");
     assert.match(await page.locator(".sc-stage").nth(1).locator(".sc-stage-toggle").evaluate(element => getComputedStyle(element, "::before").backgroundImage), /stage-2\/background-2\.webp/, "each stage list thumbnail must use its own Battle HUD background");
+    assert.equal(await page.locator(".sc-stage-toggle").first().evaluate(element => getComputedStyle(element, "::before").backgroundSize), "100% 100%", "stage thumbnails must show the complete uploaded image without cropping");
     assert.equal(await page.locator(".sc-stage-roster-preview--plants .sc-asset-chip").count(), 3, "all three real Stage 1 plant library artworks must be visible in the roster preview");
     assert.equal(await page.locator(".sc-stage-roster-preview--monsters .sc-asset-chip").count(), 1, "Stage 1 monster library artwork must be visible in its roster preview");
     assert.equal(await page.locator(".sc-stage-farmer-card").count(), 1, "the assigned farmer library artwork must be visible in its roster preview");
