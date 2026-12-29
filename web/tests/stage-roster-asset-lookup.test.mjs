@@ -1,0 +1,41 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { findStageRosterAsset } from "../game/studio/stageRosterAssetLookup.mjs";
+
+const read = (relative) => readFileSync(new URL(relative, import.meta.url), "utf8");
+
+test("stage thumbnails resolve their original asset record independently of picker eligibility", () => {
+  const archivedPlant = {
+    id: "p002",
+    type: "plant",
+    status: "archived",
+    path: "/assets/plants/p002.webp",
+    previewUrl: "/api/studio/assets?preview=%2Fassets%2Fplants%2Fp002.webp"
+  };
+  const assets = [archivedPlant];
+  assert.equal(findStageRosterAsset(assets, "plant", "p002"), archivedPlant);
+  assert.equal(findStageRosterAsset(assets, "plant", " P002 "), archivedPlant);
+  assert.equal(findStageRosterAsset(assets, "monster", "p002"), null);
+});
+
+test("plant level aliases resolve to the original Studio plant artwork without losing its image URLs", () => {
+  const plant = { id: "p002", type: "plant", path: "/assets/plants/p002.webp", previewUrl: "/preview/p002" };
+  assert.deepEqual(findStageRosterAsset([plant], "plant", "p002-level-3"), plant);
+});
+
+test("monster and farmer previews resolve by normalized IDs from the complete asset list", () => {
+  const monster = { id: "M007", type: "monster", path: "/assets/monsters/m007.webp" };
+  const farmer = { id: "Farmer-Default", type: "farmer", path: "/assets/characters/farmer/idle.png" };
+  assert.equal(findStageRosterAsset([monster], "monster", "m007"), monster);
+  assert.equal(findStageRosterAsset([farmer], "farmer", "farmer-default"), farmer);
+});
+
+test("both stage roster editors use the shared source-record lookup for artwork", () => {
+  const roster = read("../app/studio/StageRosterManager.jsx");
+  const campaign = read("../app/studio/StageCampaignManager.jsx");
+  assert.match(roster, /findStageRosterAsset\(assets,currentKind,entry\.id\)/);
+  assert.match(roster, /findStageRosterAsset\(assets,"farmer",stageSettings\.farmerId\)/);
+  assert.match(campaign, /findStageRosterAsset\(assets,type,entry\.id\)/);
+  assert.match(campaign, /findStageRosterAsset\(assets,"farmer",selectedStage\?\.farmerId\)/);
+});
