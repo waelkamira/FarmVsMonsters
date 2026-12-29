@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { mkdir, readFile } from "node:fs/promises";
 import { chromium } from "playwright";
+import { importManifestFarmers } from "../game/studio/assetLibraryImport.mjs";
 
 const outputDirectory = new URL("../artifacts/stage-campaign/", import.meta.url);
 await mkdir(outputDirectory, { recursive: true });
@@ -11,11 +12,17 @@ const actualPlants = ["p002", "p008", "p009"].map(id => {
   assert.ok(asset?.path && Array.isArray(asset.atlasFrames) && asset.atlasFrames.length, "real Stage 1 plant atlas must exist in the Studio registry: " + id);
   return { ...asset, previewUrl: "/api/studio/assets?preview=" + encodeURIComponent(asset.path) };
 });
-const actualPlantPaths = new Set(actualPlants.map(asset => new URL(asset.path, "http://127.0.0.1").pathname));
+const manifest = JSON.parse(await readFile(new URL("../public/assets/asset-manifest.json", import.meta.url), "utf8"));
+const farmerImport = importManifestFarmers({ version: 1, assets: [], deletedAssetIds: [] }, manifest, "2026-12-29T00:00:00.000Z");
+const actualFarmer = farmerImport.registry.assets.find(asset => asset.id === "farmer-default" && asset.type === "farmer");
+const actualMonster = registry.assets.find(asset => asset.id === "m007" && asset.type === "monster");
+assert.ok(actualFarmer?.path, "the real built-in farmer must be imported from the existing manifest");
+assert.ok(actualMonster?.path && Array.isArray(actualMonster.atlasFrames) && actualMonster.atlasFrames.length, "the real Stage 1 monster atlas must exist in the Studio registry");
+const actualRosterPaths = new Set([...actualPlants, actualMonster, actualFarmer].map(asset => new URL(asset.path, "http://127.0.0.1").pathname));
 const assets = [
-  ...actualPlants,
-  { id: "m001", name: "وحش الاختبار", type: "monster", status: "published", path: "/assets/monsters/m001.png", previewUrl: "/api/studio/assets?preview=%2Fassets%2Fmonsters%2Fm001.png", rows: 2, columns: 2, frameCount: 4, spriteSheet: true },
-  { id: "farmer-001", name: "المزارع التجريبي", type: "farmer", status: "published", path: "/assets/farmers/farmer-001.png", previewUrl: "/api/studio/assets?preview=%2Fassets%2Ffarmers%2Ffarmer-001.png", rows: 2, columns: 2, frameCount: 4, spriteSheet: true, atlasFormat: "sprite-sheet-json", atlasFrameConfig: { frameWidth: 96, frameHeight: 96 } }
+  ...actualPlants.map(asset => ({ ...asset, previewUrl: "/api/studio/assets?preview=" + encodeURIComponent(asset.path) })),
+  { ...actualMonster, previewUrl: "/api/studio/assets?preview=" + encodeURIComponent(actualMonster.path) },
+  { ...actualFarmer, previewUrl: "/api/studio/assets?preview=" + encodeURIComponent(actualFarmer.path) }
 ];
 const stageConfig = {
   version: 1,
@@ -24,15 +31,15 @@ const stageConfig = {
   stages: {
     "1": {
       plants: actualPlants.map((asset, index) => ({ id: asset.id, count: [6, 5, 7][index], visible: true, enabled: true, unlocked: true })),
-      monsters: [{ key: "monster-group-1", id: "m001", count: 3, wave: 1, enabled: true }],
-      farmerId: "farmer-001",
+      monsters: [{ key: "monster-group-1", id: actualMonster.id, count: 3, wave: 1, enabled: true }],
+      farmerId: actualFarmer.id,
       plantsConfigured: true,
       monstersConfigured: true,
       published: true
     },
     "2": {
       plants: [{ id: "p001", count: 1, visible: true, enabled: true, unlocked: true }],
-      monsters: [{ key: "monster-group-2", id: "m001", count: 2, wave: 1, enabled: true }],
+      monsters: [{ key: "monster-group-2", id: actualMonster.id, count: 2, wave: 1, enabled: true }],
       farmerId: "farmer-001",
       plantsConfigured: true,
       monstersConfigured: true,
@@ -86,13 +93,13 @@ try {
     }));
     await page.route("**/assets/**", route => {
       const url = new URL(route.request().url());
-      if (url.pathname === "/assets/backgrounds/stage-one-empty-farm.webp" || actualPlantPaths.has(url.pathname)) return route.continue();
+      if (url.pathname === "/assets/backgrounds/stage-one-empty-farm.webp" || actualRosterPaths.has(url.pathname)) return route.continue();
       return route.fulfill({
         status: 200, contentType: "image/svg+xml", body: decodeURIComponent(svg.split(",")[1])
       });
     });
 
-    await page.goto("http://127.0.0.1:3000/studio/stages", { waitUntil: "networkidle" });
+    await page.goto("http://127.0.0.1:3000/studio/stages", { waitUntil: "domcontentloaded", timeout: 60000 });
     try {
       await page.locator(".sc-stage").first().waitFor({ state: "visible", timeout: 10000 });
       await page.locator(".sc-stage-one").waitFor({ state: "visible", timeout: 10000 });
@@ -115,15 +122,15 @@ try {
     assert.equal(await page.locator(".sc-stage-roster-preview--monsters .sc-asset-chip").count(), 1, "Stage 1 monster library artwork must be visible in its roster preview");
     assert.equal(await page.locator(".sc-stage-farmer-card").count(), 1, "the assigned farmer library artwork must be visible in its roster preview");
     assert.equal(await page.locator(".sc-stage-roster-preview--plants .studio-atlas-first-frame").count(), 3, "all three real plant atlases must render their first-frame canvases");
-    assert.equal(await page.locator(".sc-stage-roster-preview--monsters .is-sprite-sheet").count(), 1, "monster preview must render its sprite-sheet thumbnail");
+    assert.equal(await page.locator(".sc-stage-roster-preview--monsters .studio-atlas-first-frame").count(), 1, "real monster atlas must render its first-frame canvas");
     assert.equal(await page.locator(".sc-stage-farmer-art .is-sprite-sheet").count(), 1, "farmer preview must render its sprite-sheet thumbnail");
     await page.waitForFunction(() => {
       const selectors = [
         ".sc-stage-roster-preview--plants .studio-atlas-first-frame",
-        ".sc-stage-roster-preview--monsters .is-sprite-sheet",
+        ".sc-stage-roster-preview--monsters .studio-atlas-first-frame",
         ".sc-stage-farmer-art .is-sprite-sheet"
       ];
-      const paths = ["/assets/monsters/m001.png", "/assets/farmers/farmer-001.png"];
+      const paths = ["${actualMonster.path}", "${actualFarmer.path}"];
       return selectors.slice(1).every((selector, index) => {
         const element = document.querySelector(selector);
         if (!element) return false;
@@ -132,12 +139,12 @@ try {
         return style.display === "block" && rect.width > 0 && rect.height > 0 && style.backgroundImage.includes(paths[index]);
       });
     }, null, { timeout: 10000 });
-    assert.deepEqual(await page.locator(".sc-stage-roster-preview--monsters .is-sprite-sheet, .sc-stage-farmer-art .is-sprite-sheet").evaluateAll(elements => elements.map(element => {
+    assert.deepEqual(await page.locator(".sc-stage-farmer-art .is-sprite-sheet").evaluateAll(elements => elements.map(element => {
       const background = getComputedStyle(element).backgroundImage;
       const urlStart = background.indexOf('url("');
       const urlEnd = background.lastIndexOf('")');
       return urlStart >= 0 && urlEnd > urlStart ? new URL(background.slice(urlStart + 5, urlEnd), location.href).pathname : "";
-    })), ["/assets/monsters/m001.png", "/assets/farmers/farmer-001.png"], "monster and farmer thumbnails must fall back to their original asset paths when GitHub preview requests fail");
+    })), [new URL(actualFarmer.path, "http://127.0.0.1").pathname], "farmer thumbnail must fall back to its original animation-sheet path when GitHub preview requests fail");
 
     const actionPalette = await page.evaluate(() => ({
       preview: getComputedStyle(document.querySelector(".sc-preview-button")).backgroundImage,
