@@ -4,7 +4,9 @@
     "1": {
       "monsters": [
         {
-          "key": "entry-mxswggc7-evqjl",
+          "key": "stage-1-monster-01-wave-1",
+          "id": "01",
+          "count": 3,
           "wave": 1,
           "spawnIntervalMs": 5000,
           "firstSpawnDelayMs": 0,
@@ -12,12 +14,12 @@
           "speedMultiplier": 1,
           "damageMultiplier": 1,
           "attackIntervalMultiplier": 1,
-          "id": "m007",
-          "count": 3,
           "enabled": true
         },
         {
-          "key": "entry-mxswgz8f-kuxqh",
+          "key": "stage-1-monster-01-wave-2",
+          "id": "01",
+          "count": 5,
           "wave": 2,
           "spawnIntervalMs": 5000,
           "firstSpawnDelayMs": 0,
@@ -25,8 +27,45 @@
           "speedMultiplier": 1,
           "damageMultiplier": 1,
           "attackIntervalMultiplier": 1,
-          "id": "m007",
-          "count": 3,
+          "enabled": true
+        },
+        {
+          "key": "stage-1-monster-01-wave-3",
+          "id": "01",
+          "count": 6,
+          "wave": 3,
+          "spawnIntervalMs": 5000,
+          "firstSpawnDelayMs": 0,
+          "hpMultiplier": 1,
+          "speedMultiplier": 1,
+          "damageMultiplier": 1,
+          "attackIntervalMultiplier": 1,
+          "enabled": true
+        },
+        {
+          "key": "stage-1-monster-01-wave-4",
+          "id": "01",
+          "count": 7,
+          "wave": 4,
+          "spawnIntervalMs": 5000,
+          "firstSpawnDelayMs": 0,
+          "hpMultiplier": 1,
+          "speedMultiplier": 1,
+          "damageMultiplier": 1,
+          "attackIntervalMultiplier": 1,
+          "enabled": true
+        },
+        {
+          "key": "stage-1-monster-01-wave-5",
+          "id": "01",
+          "count": 9,
+          "wave": 5,
+          "spawnIntervalMs": 5000,
+          "firstSpawnDelayMs": 0,
+          "hpMultiplier": 1,
+          "speedMultiplier": 1,
+          "damageMultiplier": 1,
+          "attackIntervalMultiplier": 1,
           "enabled": true
         }
       ],

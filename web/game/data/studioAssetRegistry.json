@@ -74099,6 +74099,53 @@
       "archivedAt": null,
       "revision": 1,
       "versions": []
+    },
+    {
+      "id": "01",
+      "type": "monster",
+      "name": "Monster 01",
+      "filename": "01.png",
+      "path": "/assets/characters/monsters/01/01.png",
+      "rows": 3,
+      "columns": 4,
+      "frameCount": 12,
+      "spriteSheet": true,
+      "status": "testing",
+      "createdAt": "2026-11-25T20:16:45.839Z",
+      "updatedAt": "2026-12-29T00:00:00.000Z",
+      "animationProfile": {
+        "idle": {
+          "startFrame": 0,
+          "endFrame": 11,
+          "fps": 6,
+          "loop": true
+        },
+        "move": {
+          "startFrame": 0,
+          "endFrame": 11,
+          "fps": 10,
+          "loop": true
+        },
+        "attack": {
+          "startFrame": 0,
+          "endFrame": 11,
+          "fps": 12,
+          "loop": false
+        }
+      },
+      "monsterProfile": {
+        "baseArchetype": "standard",
+        "hpMultiplier": 1,
+        "speedMultiplier": 1,
+        "damageMultiplier": 1,
+        "attackIntervalMultiplier": 1,
+        "widthScale": 1,
+        "heightScale": 1.5,
+        "spawnWeight": 0,
+        "firstWave": 1
+      },
+      "flipX": false,
+      "revision": 1
     }
   ],
   "deletedAssetIds": [
