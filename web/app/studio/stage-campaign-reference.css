@@ -174,3 +174,27 @@
  .stage-campaign .sc-stage-actions{flex-direction:column}
  .stage-campaign .sc-stage-actions button{width:100%}
 }
+
+/* Keep the thumbnail, stage number, title and difficulty on separate grid tracks. */
+.stage-campaign .sc-stage-list{grid-auto-rows:82px!important}
+.stage-campaign .sc-stage{min-height:82px!important}
+.stage-campaign .sc-stage-toggle{
+ height:82px!important;min-height:82px!important;
+ grid-template-columns:65px 34px minmax(0,1fr) 22px;
+ grid-template-rows:minmax(0,1fr) auto;
+}
+.stage-campaign .sc-stage-toggle::before{grid-column:1;grid-row:1/3;align-self:center}
+.stage-campaign .sc-stage-number{grid-column:2;grid-row:1/3;align-self:center}
+.stage-campaign .sc-stage-main{grid-column:3;grid-row:1;align-self:end}
+.stage-campaign .sc-difficulty{grid-column:3;grid-row:2;align-self:start;margin:0 0 4px}
+.stage-campaign .sc-published-mark{grid-column:4;grid-row:1/3;align-self:center}
+@media(max-width:900px){
+ .stage-campaign .sc-stage-list{grid-auto-rows:65px!important}
+ .stage-campaign .sc-stage{min-height:65px!important}
+ .stage-campaign .sc-stage-toggle{height:65px!important;min-height:65px!important;grid-template-rows:minmax(0,1fr) auto}
+}
+@media(max-width:620px){
+ .stage-campaign .sc-stage-list{grid-auto-rows:66px!important}
+ .stage-campaign .sc-stage{min-height:66px!important}
+ .stage-campaign .sc-stage-toggle{height:66px!important;min-height:66px!important}
+}
