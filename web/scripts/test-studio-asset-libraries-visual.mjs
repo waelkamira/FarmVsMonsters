@@ -37,6 +37,7 @@ try {
     await page.locator(".studio-library-tabs").waitFor({ state: "visible", timeout: 10000 });
     assert.equal(await page.locator(".studio-library-tab").count(), 4, "all-assets plus the three character libraries must be visible");
     assert.equal(await page.locator(".studio-library-tab[aria-pressed=true]").count(), 1, "exactly one library tab must be active");
+    await page.locator(".studio-asset-row").nth(2).waitFor({ state: "visible", timeout: 10000 });
     assert.equal(await page.locator(".studio-asset-row").count(), 3, "the shared registry fixture must render all three character assets");
 
     const libraryTabs = [
