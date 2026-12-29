@@ -8,7 +8,6 @@ on:
       - "web/tests/test_farmer_frame_extraction.py"
       - "شخصيات/farmer/**"
       - "web/public/assets/characters/farmer/**"
-      - "web/public/assets/characters/farmer/**"
   workflow_dispatch:
 
 permissions:
@@ -53,6 +52,29 @@ jobs:
               (Path("web/public/assets/characters/farmer/farmer-plant.png"), 360, 430, 0, "plant-uproot"),
               (Path("web/public/assets/characters/farmer/farmer-collect.png"), 180, 360, 0, "collect"),
           ]
+          maximum = 0
+          measurements = {}
+          for path, frame_width, frame_height, trailing_right, state in sources:
+              with Image.open(path) as source:
+                  _, boxes, rows, columns = extractor.detect_grid_frames(
+                      source, frame_width, frame_height, trailing_right=trailing_right
+                  )
+              largest = max(max(x2 - x1, y2 - y1) for x1, y1, x2, y2 in boxes)
+              measurements[state] = {
+                  "source": str(path),
+                  "frame_count": len(boxes),
+                  "grid": {"rows": len(rows), "columns": len(columns)},
+                  "largest_pose_dimension": largest,
+              }
+              maximum = max(maximum, largest)
+          scale = (extractor.CANVAS - 2 * extractor.PADDING) / maximum
+          print({"shared_scale": round(scale, 8), "largest_source_pose": maximum, "sheets": measurements})
+          with open("/tmp/farmer-shared-scale", "w", encoding="utf-8") as output:
+              output.write(f"{scale:.8f}")
+          PY
+          SCALE="$(cat /tmp/farmer-shared-scale)"
+          test -n "$SCALE"
+          echo "value=$SCALE" >> "$GITHUB_OUTPUT"
       - name: Extract every distinct action sheet using the saved frame grid
         shell: bash
         env:
@@ -68,4 +90,21 @@ jobs:
           python web/scripts/extract-farmer-frames.py "web/public/assets/characters/farmer/farmer-jump.png" --frame-width 216 --frame-height 720 --scale "$SHARED_SCALE" --output-dir /tmp/farmer-review/jump
           python web/scripts/extract-farmer-frames.py "web/public/assets/characters/farmer/farmer-plant.png" --frame-width 360 --frame-height 430 --scale "$SHARED_SCALE" --output-dir /tmp/farmer-review/plant-uproot
           python web/scripts/extract-farmer-frames.py "web/public/assets/characters/farmer/farmer-collect.png" --frame-width 180 --frame-height 360 --scale "$SHARED_SCALE" --output-dir /tmp/farmer-review/collect
+      - name: Record source identity and review requirements
+        run: |
+          cat > /tmp/farmer-review/REVIEW-NOTES.md <<'EOF'
+          # Farmer animation review package
 
+          The live runtime sprite sheets use the exact fixed Phaser grids declared by the current asset-manifest overrides. Review extraction reads those live runtime files directly, not similarly named unlinked source candidates. All actions use one shared scale calculated from the largest visible pose across the complete action set.
+
+          The plant and uproot runtime files currently share identical source bytes; they are represented once as plant-uproot and must not be treated as two independently authored animations.
+
+          Review every contact sheet for frame order, pose continuity, clipping, foot baseline, duplicate frames, and consistency of apparent character size. This artifact is review output only. It does not replace runtime assets, change the Studio registry, or assign a farmer to any stage.
+          EOF
+      - name: Upload complete farmer animation review package
+        uses: actions/upload-artifact@v4
+        with:
+          name: farmer-all-animation-sheets-review
+          path: /tmp/farmer-review/
+          if-no-files-found: error
+          retention-days: 14
