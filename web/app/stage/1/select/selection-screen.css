@@ -401,3 +401,16 @@ body:not(:has(.studio-shell,.studio-workspace,.studio-page,.studio-frame,.fx-stu
   color:#fff0c4;font-size:1rem;font-weight:1000;
   text-shadow:0 2px 3px #42240e;
 }
+
+
+/* Outrank the shell's direct-child positioning rule so the navigation floats
+   above the artwork instead of consuming one of the composition's rows. */
+.stage-loadout-shell.stage-loadout-reference>.stage-loadout-topbar{
+  position:absolute!important;
+}
+@media(max-width:1050px){
+  .stage-loadout-shell.stage-loadout-reference>.stage-loadout-topbar{
+    position:relative!important;top:auto;left:auto;transform:none;
+    width:100%;margin-bottom:4px;
+  }
+}
