@@ -228,3 +228,5 @@ body:not(:has(.studio-shell,.studio-workspace,.studio-page,.studio-frame,.fx-stu
 @media(prefers-reduced-motion:reduce){
   .stage-loadout-secondary,.stage-loadout-start{transition:none}
 }
+
+@media(max-width:1150px){.stage-loadout-grid,.stage-loadout-enemy-grid{grid-template-columns:repeat(auto-fill,94px)}}
