@@ -41,7 +41,7 @@ export default function StageOneSeedSelectionPage() {
   }), [plantCatalog, unlockedIds, selected]);
   const selectedPlants = selectionState.selectedPlants;
   const selectedPlantIds = selectionState.selectedIds;
-  const selectablePlantCount = selectionState.availablePlants.length;
+  const selectablePlantCount = selectionState.unlockedCount;
   const selectionLimit = selectionState.selectionLimit;
   const remainingPlants = selectionState.remainingPlants;
 
@@ -269,7 +269,6 @@ export default function StageOneSeedSelectionPage() {
                   </span>
                   <span className="stage-loadout-card-name">{ar ? plant.ar : plant.name}</span>
                   <span className="stage-loadout-card-cost stage-loadout-currency-counter" aria-label={ar ? `تكلفة النبات ${plant.cost} فطراً` : `Plant cost ${plant.cost} mushrooms`}><strong>{plant.cost}</strong></span>
-                  <button type="button" className="stage-loadout-tray-remove" onClick={() => removePlant(plant)} aria-label={ar ? "إزالة النبتة من التشكيلة" : "Remove plant from loadout"}>×</button>
                 </article>
               ) : (
                 <div className="stage-loadout-tray-card is-empty" key={"empty-" + index} aria-label={ar ? "خانة فارغة — أضف نبتة من المجموعة" : "Empty slot — add a plant from the collection"}>
@@ -288,20 +287,21 @@ export default function StageOneSeedSelectionPage() {
           <span>{selectablePlantCount} {ar ? "متاحة للاختيار" : "AVAILABLE TO ADD"}</span>
         </div>
         <div className="stage-loadout-grid stage-loadout-grid-reference stage-loadout-catalog-scroll">
-          {remainingPlants.length === 0 && <p className="stage-loadout-empty">{!stageSettingsReady ? (ar ? "جارٍ تحميل النباتات…" : "Loading plants…") : plantCatalog.length === 0 ? (ar ? "لا توجد نباتات لهذه المرحلة." : "No plants are configured for this stage.") : (ar ? "أضفت جميع النباتات المتاحة إلى تشكيلتك." : "All available plants are already in your loadout.")}</p>}
-          {remainingPlants.map((plant) => {
+          {plantCatalog.length === 0 && <p className="stage-loadout-empty">{!stageSettingsReady ? (ar ? "جارٍ تحميل النباتات…" : "Loading plants…") : plantCatalog.length === 0 ? (ar ? "لا توجد نباتات لهذه المرحلة." : "No plants are configured for this stage.") : (ar ? "أضفت جميع النباتات المتاحة إلى تشكيلتك." : "All available plants are already in your loadout.")}</p>}
+          {plantCatalog.map((plant) => {
             const unlocked = unlockedIds.includes(plant.id);
+            const isSelected = selectedPlantIds.includes(plant.id);
             return (
               <button
                 type="button"
                 key={plant.id}
-                className={"stage-loadout-card" + (plant.required && !studioPlaytest ? " is-required" : "") + (!unlocked ? " is-locked" : "") + (selectedPlants.length >= selectionLimit && unlocked ? " is-at-limit" : "")}
-                onClick={() => addPlant(plant)}
-                disabled={!unlocked || selectedPlants.length >= selectionLimit}
-                aria-label={ar ? "إضافة " + plant.ar + " إلى التشكيلة" : "Add " + plant.name + " to loadout"}
-                title={!unlocked ? (ar ? "مقفولة في هذه المرحلة" : "Locked in this stage") : selectedPlants.length >= selectionLimit ? (ar ? "اكتمل عدد الخانات المتاحة" : "All available slots are filled") : (ar ? "إضافة إلى التشكيلة" : "Add to loadout")}
+                className={"stage-loadout-card" + (plant.required && !studioPlaytest ? " is-required" : "") + (!unlocked ? " is-locked" : "") + (isSelected ? " is-selected" : "") + (selectedPlants.length >= selectionLimit && unlocked && !isSelected ? " is-at-limit" : "")}
+                onClick={() => isSelected ? removePlant(plant) : addPlant(plant)}
+                disabled={!unlocked || (!isSelected && selectedPlants.length >= selectionLimit)}
+                aria-label={ar ? (isSelected ? "إزالة " + plant.ar + " من التشكيلة" : "إضافة " + plant.ar + " إلى التشكيلة") : (isSelected ? "Remove " + plant.name + " from loadout" : "Add " + plant.name + " to loadout")}
+                title={!unlocked ? (ar ? "مقفولة في هذه المرحلة" : "Locked in this stage") : isSelected ? (ar ? "إزالة من التشكيلة" : "Remove from loadout") : selectedPlants.length >= selectionLimit ? (ar ? "اكتمل عدد الخانات المتاحة" : "All available slots are filled") : (ar ? "إضافة إلى التشكيلة" : "Add to loadout")}
               >
-                <span className="stage-loadout-check">{!unlocked ? "🔒" : "+"}</span>
+                <span className="stage-loadout-check">{!unlocked ? "🔒" : isSelected ? "✓" : "+"}</span>
                 <span
                   className={"stage-loadout-art stage-loadout-compact-art" + ((plant.spriteSheet) ? " is-sprite-sheet" : "")}
                   style={(plant.spriteSheet)
