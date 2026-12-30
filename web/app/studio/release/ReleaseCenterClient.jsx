@@ -3,6 +3,7 @@ import {useCallback,useEffect,useRef,useState} from "react";
 import Link from "next/link";
 import "./release.css";
 import { loadBattleHudDraft, clearBattleHudDraft } from "../../../game/studio/battleHudDraftStore.mjs";
+import { loadPlantSelectionDraft, savePlantSelectionDraft, clearPlantSelectionDraft } from "../../../game/studio/plantSelectionDraftStore.mjs";
 
 const statusText={queued:"في الانتظار",in_progress:"جارٍ التنفيذ",completed:"اكتمل",success:"نجح",failure:"فشل",cancelled:"أُلغي",timed_out:"انتهت المهلة"};
 const categoryOrder=["محتوى Studio","المراحل","الواجهة","ملفات وأصول","الكود والإعدادات"];
@@ -17,7 +18,7 @@ export default function ReleaseCenterClient(){
  const start=useCallback(async(operation,targetSha="",options={})=>{
   if(busy)return;
   if(operation==="publish"&&releaseInProgress){setError("هناك إصدار قيد التنفيذ. انتظر اكتماله ثم حدّث الصفحة لمتابعة النشر.");return;}
-  const message=operation==="publish"?"سيزامن النظام أولاً مسودة HUD وصورها إلى مساحة Studio، ثم ملفات Studio المحلية وإعدادات المراحل والشبكة، وبعدها يراجع نسخة المصدر ويشغّل الاختبارات والبناء. لن تصل التغييرات للاعبين إذا فشلت أي بوابة. هل تريد المتابعة؟":"سيتم استعادة الإصدار المختار بعد التحقق والبناء. هل تريد المتابعة؟";
+  const message=operation==="publish"?"سيزامن النظام مسودات شاشة المعركة واختيار النباتات وصورهما إلى مساحة Studio، ثم ملفات Studio المحلية وإعدادات المراحل والشبكة، وبعدها يراجع نسخة المصدر ويشغّل الاختبارات والبناء. لن تصل التغييرات للاعبين إذا فشلت أي بوابة. هل تريد المتابعة؟":"سيتم استعادة الإصدار المختار بعد التحقق والبناء. هل تريد المتابعة؟";
   if(!options.skipConfirm&&!window.confirm(message))return;
   setBusy(true);setError("");setNotice(options.stageId?"جارٍ تجهيز نشر المرحلة "+options.stageId+" عبر مركز الإصدار…":"");
   try{
@@ -26,6 +27,7 @@ export default function ReleaseCenterClient(){
     // Sync the HUD draft before source-sync: the HUD writer validates its
     // captured studio/assets headSha, while source-sync advances that branch.
     const draft=await loadBattleHudDraft();
+    let studioHeadSha=null;
     const savedStageKeys=Array.isArray(draft?.changedStages)?[...new Set(draft.changedStages.map(String))]:[];
     const changedStages=savedStageKeys.length?savedStageKeys:Object.keys(draft?.layouts||{});
     if(changedStages.length){
@@ -34,11 +36,20 @@ export default function ReleaseCenterClient(){
      const hudSync=await fetch("/api/studio/battle-hud",{method:"POST",headers:{"Content-Type":"application/json"},credentials:"same-origin",body:JSON.stringify({operation:"sync-local-draft",layouts,baseLayouts:draft.baseLayouts,headSha:draft.headSha})});
      const hudResult=await hudSync.json().catch(()=>({}));
      if(!hudSync.ok)throw Error(hudResult.error||"تعذرت مزامنة مسودة شاشة المعركة. بقيت المسودة المحلية محفوظة.");
+     studioHeadSha=hudResult.headSha||null;
      await clearBattleHudDraft();
+    }
+    const plantSelectionDraft=await loadPlantSelectionDraft();
+    if(plantSelectionDraft){
+     const selectionSync=await fetch("/api/studio/plant-selection",{method:"POST",headers:{"Content-Type":"application/json"},credentials:"same-origin",body:JSON.stringify({...plantSelectionDraft,headSha:studioHeadSha||plantSelectionDraft.headSha})});
+     const selectionResult=await selectionSync.json().catch(()=>({}));
+     if(!selectionSync.ok)throw Error(selectionResult.error||"تعذرت مزامنة مسودة «اختر نباتاتك!». بقيت المسودة المحلية محفوظة.");
+     await savePlantSelectionDraft({...plantSelectionDraft,headSha:selectionResult.headSha||plantSelectionDraft.headSha,baseLayout:selectionResult.layout||plantSelectionDraft.baseLayout});
     }
     const sourceSync=await fetch("/api/studio/source-sync",{method:"POST",credentials:"same-origin"});
     const sourceResult=await sourceSync.json().catch(()=>({}));
-    if(!sourceSync.ok)throw Error(sourceResult.error||"تعذرت مزامنة ملفات مساحة العمل المحلية. بقيت المسودات المحلية محفوظة؛ مسودة HUD التي تمت مزامنتها محفوظة على فرع Studio.");
+    if(!sourceSync.ok)throw Error(sourceResult.error||"تعذرت مزامنة ملفات مساحة العمل المحلية. بقيت المسودات المحلية محفوظة؛ المسودات التي تمت مزامنتها محفوظة على فرع Studio.");
+    if(plantSelectionDraft)await clearPlantSelectionDraft();
    }
    const response=await fetch("/api/studio/release-center",{method:"POST",headers:{"Content-Type":"application/json"},credentials:"same-origin",body:JSON.stringify({operation,targetSha})});
    const result=await response.json();
