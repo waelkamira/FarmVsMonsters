@@ -18,6 +18,8 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: feature/choose-plants-fantasy-ui
+      - name: Install PNG validation dependency
+        run: python -m pip install --disable-pip-version-check Pillow
       - name: Extract and validate supplied artwork
         run: |
           python - <<'PY'
