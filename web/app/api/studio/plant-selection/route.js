@@ -44,7 +44,14 @@ export async function GET(request){
   const file=await github("/contents/web/public/assets/ui/choose-plants/layout.json?ref="+encodeURIComponent(headSha),{},true);
   let layout=null;
   if(file?.content){const decoded=Buffer.from(String(file.content).replace(/\s/g,""),"base64").toString("utf8");layout=JSON.parse(decoded);}
-  return NextResponse.json({headSha,layout},{headers:{"Cache-Control":"no-store"}});
+  let previewBackground=null;
+  if(typeof layout?.background==="string"&&/^\/assets\/ui\/choose-plants\/template(?:-[a-f0-9]{12})?\.(png|jpg|webp)$/.test(layout.background)){
+   const extension=layout.background.split(".").pop();
+   const assetPath="web/public"+layout.background;
+   const asset=await github("/contents/"+assetPath.split("/").map(encodeURIComponent).join("/")+"?ref="+encodeURIComponent(headSha),{},true);
+   if(asset?.content)previewBackground="data:image/"+(extension==="jpg"?"jpeg":extension)+";base64,"+String(asset.content).replace(/\s/g,"");
+  }
+  return NextResponse.json({headSha,layout,previewBackground},{headers:{"Cache-Control":"no-store"}});
  }catch(error){return NextResponse.json({error:error?.message||"تعذر قراءة قالب اختيار النباتات."},{status:502});}
 }
 export async function POST(request){
