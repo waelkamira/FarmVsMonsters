@@ -44,7 +44,7 @@ export default function ReleaseCenterClient(){
      const selectionSync=await fetch("/api/studio/plant-selection",{method:"POST",headers:{"Content-Type":"application/json"},credentials:"same-origin",body:JSON.stringify({...plantSelectionDraft,headSha:studioHeadSha||plantSelectionDraft.headSha})});
      const selectionResult=await selectionSync.json().catch(()=>({}));
      if(!selectionSync.ok)throw Error(selectionResult.error||"تعذرت مزامنة مسودة «اختر نباتاتك!». بقيت المسودة المحلية محفوظة.");
-     await savePlantSelectionDraft({...plantSelectionDraft,headSha:selectionResult.headSha||plantSelectionDraft.headSha});
+     await savePlantSelectionDraft({...plantSelectionDraft,headSha:selectionResult.headSha||plantSelectionDraft.headSha,baseLayout:selectionResult.layout||plantSelectionDraft.baseLayout});
     }
     const sourceSync=await fetch("/api/studio/source-sync",{method:"POST",credentials:"same-origin"});
     const sourceResult=await sourceSync.json().catch(()=>({}));
