@@ -225,6 +225,55 @@ try {
     assert.equal(await page.locator(".stage-loadout-card").count(), 4, "all four selected plants remain visible in the collection");
     assert.equal(await page.locator(".stage-loadout-card.is-selected").count(), 4, "all four selected plants are marked in the collection");
     await page.close();
+  // The new Studio editor must manipulate the real selection screen while keeping its gameplay controls live.
+  {
+    const editorPage = await browser.newPage({ viewport: { width: 1600, height: 1000 }, deviceScaleFactor: 1 });
+    await editorPage.route("**/api/studio/session", (route) =>
+      route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ authenticated: true }) }));
+    await editorPage.route("**/api/studio/plant-selection", (route) =>
+      route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ headSha: "visual-base-sha", layout: null, previewBackground: null }) }));
+    await editorPage.route("**/assets/ui/choose-plants/layout.json", (route) =>
+      route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ version: 1, regions: {}, background: "" }) }));
+    await editorPage.route("**/assets/studio-plant-catalog.json", (route) =>
+      route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ plants }) }));
+    await editorPage.route("**/assets/studio-monster-catalog.json", (route) =>
+      route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ monsters }) }));
+    await editorPage.route(/\\/api\\/studio\\/assets\\?catalog=testing(?:&|$)/, (route) =>
+      route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ assets: [] }) }));
+    await editorPage.route("**/api/studio/stage-encounters", (route) =>
+      route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(stageSettings) }));
+    await editorPage.goto("http://127.0.0.1:3000/studio/plant-selection", { waitUntil: "domcontentloaded" });
+    await editorPage.locator(".ps-editor").waitFor({ state: "visible" });
+    const liveSelection = editorPage.frameLocator(".ps-frame-wrap iframe");
+    await liveSelection.locator(".stage-loadout-card").first().waitFor({ state: "visible" });
+    await editorPage.locator(".ps-region").first().waitFor({ state: "visible" });
+    assert.equal(await editorPage.locator(".ps-region").count(), 5, "the editor exposes the five real selection screen layout regions");
+    const titleRegion = editorPage.locator(".ps-region").filter({ hasText: "العنوان" });
+    const titleBox = await titleRegion.boundingBox();
+    assert.ok(titleBox, "the title region must be positioned over the real screen title");
+    await editorPage.mouse.move(titleBox.x + titleBox.width / 2, titleBox.y + titleBox.height / 2);
+    await editorPage.mouse.down();
+    await editorPage.mouse.move(titleBox.x + titleBox.width / 2 + 35, titleBox.y + titleBox.height / 2 + 20, { steps: 5 });
+    await editorPage.mouse.up();
+    const titleTransform = await liveSelection.locator('h1[data-studio-layout-region="title"]').evaluate((node) => node.style.transform);
+    assert.match(titleTransform, /translate\\(/, "dragging the title region updates the actual selection screen preview");
+    await editorPage.getByRole("button", { name: "حفظ المسودة محلياً" }).click();
+    const savedDraft = await editorPage.evaluate(() => new Promise((resolve, reject) => {
+      const request = indexedDB.open("farm-vs-monsters-studio", 1);
+      request.onerror = () => reject(request.error);
+      request.onsuccess = () => {
+        const db = request.result;
+        const read = db.transaction("drafts", "readonly").objectStore("drafts").get("plant-selection");
+        read.onsuccess = () => { resolve(read.result?.payload || null); db.close(); };
+        read.onerror = () => { reject(read.error); db.close(); };
+      };
+    }));
+    assert.ok(savedDraft?.regions?.title?.x, "the moved title position is stored in the dedicated local plant-selection draft");
+    await liveSelection.locator(".stage-loadout-card").first().click();
+    assert.match(await liveSelection.locator(".stage-loadout-status strong").innerText(), /1\\s*\\/\\s*6/, "the live iframe keeps plant selection interactive while its layout is edited");
+    await editorPage.screenshot({ path: new URL("plant-selection-studio-editor.png", outputDirectory).pathname, fullPage: false });
+    await editorPage.close();
+  }
   }
 } finally {
   await browser.close();
