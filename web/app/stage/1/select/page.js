@@ -33,6 +33,35 @@ export default function StageOneSeedSelectionPage() {
   const [stageSettingsError, setStageSettingsError] = useState("");
   const [studioPlaytest, setStudioPlaytest] = useState(false);
   const [notice, setNotice] = useState("");
+  useEffect(() => {
+    let active = true;
+    const applyLayout = (layout) => {
+      if (!layout || typeof layout !== "object") return;
+      for (const [id, values] of Object.entries(layout.regions || {})) {
+        const node = document.querySelector('[data-studio-layout-region="' + id + '"]');
+        if (!node || !values || typeof values !== "object") continue;
+        const x = Number(values.x) || 0;
+        const y = Number(values.y) || 0;
+        const scaleX = Number(values.scaleX) > 0 ? Number(values.scaleX) : 1;
+        const scaleY = Number(values.scaleY) > 0 ? Number(values.scaleY) : 1;
+        node.style.transform = "translate(" + x + "vw," + y + "vh) scale(" + scaleX + "," + scaleY + ")";
+        node.style.transformOrigin = "top left";
+      }
+      const backdrop = document.querySelector(".stage-loadout-backdrop-image");
+      if (backdrop && typeof layout.background === "string" && layout.background) backdrop.src = layout.background;
+    };
+    const onLayoutMessage = (event) => {
+      if (event.origin !== window.location.origin || event.data?.type !== "fvm-plant-selection-layout") return;
+      applyLayout(event.data.layout);
+    };
+    window.addEventListener("message", onLayoutMessage);
+    fetch("/assets/ui/choose-plants/layout.json", { cache: "no-store" })
+      .then(response => response.ok ? response.json() : null)
+      .then(layout => { if (active && layout) applyLayout(layout); })
+      .catch(() => {});
+    if (window.parent !== window) window.parent.postMessage({ type: "fvm-plant-selection-layout-ready" }, window.location.origin);
+    return () => { active = false; window.removeEventListener("message", onLayoutMessage); };
+  }, []);
   const selectionState = useMemo(() => deriveStagePlantSelection({
     plants: plantCatalog,
     unlockedIds,
@@ -242,7 +271,7 @@ export default function StageOneSeedSelectionPage() {
       </header>
       <section className="stage-loadout-panel stage-loadout-panel-reference">
         <div className="stage-loadout-kicker">{ar ? `المرحلة ${stageNumber} · تجهيز الفريق` : `STAGE ${stageNumber} · BATTLE PREPARATION`}</div>
-        <h1><span>{ar ? "اختر نباتاتك!" : "Choose Your Plants!"}</span><small>{ar ? "CHOOSE YOUR PLANTS!" : "اختر نباتاتك!"}</small></h1>
+        <h1 data-studio-layout-region="title"><span>{ar ? "اختر نباتاتك!" : "Choose Your Plants!"}</span><small>{ar ? "CHOOSE YOUR PLANTS!" : "اختر نباتاتك!"}</small></h1>
         <p className="stage-loadout-intro">{ar
           ? "اختر النباتات التي تريد اصطحابها إلى ساحة المعركة."
           : "Choose the plants you want to take into battle."}</p>
@@ -252,7 +281,7 @@ export default function StageOneSeedSelectionPage() {
           <span dir="ltr">{selectedPlants.length} / {selectionLimit}</span>
         </div>
 
-        <section className="stage-loadout-tray" aria-label={ar ? "النباتات المختارة" : "Selected plants"}>
+        <section className="stage-loadout-tray" data-studio-layout-region="selected" aria-label={ar ? "النباتات المختارة" : "Selected plants"}>
           <div className="stage-loadout-tray-heading">
             <strong>{ar ? "النباتات المختارة" : "SELECTED PLANTS"}</strong>
             <strong dir="ltr">{selectedPlants.length} / {selectionLimit}</strong>
@@ -281,7 +310,7 @@ export default function StageOneSeedSelectionPage() {
         </section>
 
         <div className="stage-loadout-workspace">
-        <section className="stage-loadout-plant-panel stage-loadout-compact-panel" dir={ar ? "rtl" : "ltr"}>
+        <section className="stage-loadout-plant-panel stage-loadout-compact-panel" data-studio-layout-region="plants" dir={ar ? "rtl" : "ltr"}>
         <div className="stage-loadout-catalog-heading">
           <div><strong>{ar ? "مخزن النباتات" : "PLANT STORAGE"}</strong><span>{ar ? "اضغط على بطاقة النبات لإضافته إلى التشكيلة" : "Select a plant card to add it to your loadout"}</span><span className="stage-loadout-cost-legend"><b aria-hidden="true">🍄</b> {ar ? "تكلفة النبات بالفطر" : "Plant cost in mushrooms"}</span></div>
           <span>{selectablePlantCount} {ar ? "متاحة للاختيار" : "AVAILABLE TO ADD"}</span>
@@ -321,7 +350,7 @@ export default function StageOneSeedSelectionPage() {
         </section>
 
 
-        <section className="stage-loadout-enemy-panel stage-loadout-compact-panel" dir={ar ? "rtl" : "ltr"} aria-label={ar ? "وحوش المرحلة" : "Stage monsters"}>
+        <section className="stage-loadout-enemy-panel stage-loadout-compact-panel" data-studio-layout-region="monsters" dir={ar ? "rtl" : "ltr"} aria-label={ar ? "وحوش المرحلة" : "Stage monsters"}>
           <div className="stage-loadout-enemy-heading">
             <div>
               <strong>{ar ? "الوحوش في هذه المرحلة" : "STAGE ENEMIES"}</strong>
@@ -356,7 +385,7 @@ export default function StageOneSeedSelectionPage() {
 
         {stageSettingsError && <p className="stage-loadout-notice" role="alert">{ar ? "تعذر تحميل إعدادات المرحلة من المصدر المعتمد: " : "Could not load the authoritative stage settings: "}{stageSettingsError}</p>}
         {notice && <p className="stage-loadout-notice" role="alert">{notice}</p>}
-        <footer className="stage-loadout-actions stage-loadout-actions-reference">
+        <footer className="stage-loadout-actions stage-loadout-actions-reference" data-studio-layout-region="actions">
           <Link href="/stage/1" className="stage-loadout-secondary"><span aria-hidden="true">←</span>{ar ? "عودة" : "Back"}</Link>
           <button type="button" className="stage-loadout-start" onClick={beginBattle} disabled={!stageSettingsReady || Boolean(stageSettingsError) || plantCatalog.length === 0 || selectedPlants.length === 0}><span>{ar ? "ابدأ المعركة!" : "Start Battle!"}</span><span aria-hidden="true">⚔</span></button>
         </footer>
