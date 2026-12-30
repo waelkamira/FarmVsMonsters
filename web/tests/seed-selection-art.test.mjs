@@ -164,7 +164,7 @@ test("Stage 1 game loadout screen uses a balanced two-panel layout and portrait 
   assert.match(theme, /@media\(max-width:1150px\)[\s\S]*\.stage-loadout-grid,.stage-loadout-enemy-grid\{grid-template-columns:repeat\(auto-fill,94px\)/s);
 });
 
-test("Stage 1 plant and monster thumbnails use a true 3:5 portrait canvas", () => {
+test("Stage 1 plant and monster thumbnails use a portrait frame canvas", () => {
   const page = readFileSync(new URL("../app/stage/1/select/page.js", import.meta.url), "utf8");
   const sprite = readFileSync(new URL("../app/components/SpriteThumbnail.jsx", import.meta.url), "utf8");
   const studio = readFileSync(new URL("../app/components/StudioAssetThumbnail.jsx", import.meta.url), "utf8");
