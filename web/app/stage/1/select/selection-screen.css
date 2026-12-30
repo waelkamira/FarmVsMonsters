@@ -120,7 +120,7 @@ body:not(:has(.studio-shell,.studio-workspace,.studio-page,.studio-frame,.fx-stu
 .stage-loadout-tray-slots{grid-template-columns:repeat(var(--stage-loadout-slots,6),94px);justify-content:center;gap:12px;overflow:visible}
 .stage-loadout-workspace{
   display:grid;grid-template-columns:minmax(0,1.65fr) minmax(350px,.95fr);
-  align-items:stretch;gap:14px;min-width:0;overflow:visible;
+  direction:ltr;align-items:stretch;gap:14px;min-width:0;overflow:visible;
 }
 .stage-loadout-plant-panel{
   width:100%;min-width:0;align-self:stretch;padding:20px 24px 24px;
