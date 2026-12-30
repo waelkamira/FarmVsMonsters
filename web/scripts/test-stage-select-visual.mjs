@@ -213,7 +213,7 @@ try {
       route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(limitedSettings) }));
     await page.route("**/api/studio/session", (route) =>
       route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ authenticated: true }) }));
-    await page.goto("http://127.0.0.1:3000/stage/1/select?stage=1&studioPlaytest=1", { waitUntil: "networkidle" });
+    await page.goto("http://127.0.0.1:3000/stage/1/select?stage=1&studioPlaytest=1", { waitUntil: "domcontentloaded" });
     await page.locator(".stage-loadout-card").first().waitFor({ state: "visible" });
     assert.match(await page.locator(".stage-loadout-status strong").innerText(), /0\s*\/\s*4/, "four unlocked plants must produce a four-slot counter");
     assert.equal(await page.locator(".stage-loadout-tray-card").count(), 4, "only four half-size placeholders should be rendered");
