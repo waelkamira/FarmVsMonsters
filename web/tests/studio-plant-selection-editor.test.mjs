@@ -38,6 +38,9 @@ test("Release Center alone synchronizes and clears the plant selection draft aft
  assert.match(route,/canWriteStudioStorage\(\)/);
  assert.match(route,/STUDIO_GITHUB_BRANCH/);
  assert.match(route,/layout\.json/);
+ assert.match(route,/baseLayout/);
+ assert.match(route,/PLANT_SELECTION_LAYOUT_CONFLICT/);
+ assert.match(route,/template-\+digest/);
 });
 test("published selection layout changes only decorative transforms and optional background",()=>{
  assert.match(page,/node\.style\.transform = "translate\("/);
