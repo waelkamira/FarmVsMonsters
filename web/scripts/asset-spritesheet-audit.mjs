@@ -3,6 +3,8 @@ export function inspectSpritesheetFrameGrid(asset) {
 
   const frameWidth = asset.frameConfig?.frameWidth;
   const frameHeight = asset.frameConfig?.frameHeight;
+  const margin = asset.frameConfig?.margin ?? 0;
+  const spacing = asset.frameConfig?.spacing ?? 0;
   const width = asset.width;
   const height = asset.height;
   const issues = [];
@@ -15,21 +17,28 @@ export function inspectSpritesheetFrameGrid(asset) {
       !Number.isInteger(height) || height <= 0) {
     issues.push("missing-image-dimensions");
   }
-
-  if (issues.length === 0) {
-    if (width < frameWidth || height < frameHeight) {
-      issues.push("frame-exceeds-image");
-    } else if (width % frameWidth !== 0 || height % frameHeight !== 0) {
-      issues.push("partial-frame-grid");
-    }
+  if (!Number.isInteger(margin) || margin < 0 ||
+      !Number.isInteger(spacing) || spacing < 0) {
+    issues.push("invalid-frame-layout");
   }
 
-  const columns = Number.isInteger(frameWidth) && frameWidth > 0 && Number.isInteger(width) && width > 0
-    ? Math.floor(width / frameWidth)
-    : 0;
-  const rows = Number.isInteger(frameHeight) && frameHeight > 0 && Number.isInteger(height) && height > 0
-    ? Math.floor(height / frameHeight)
-    : 0;
+  let columns = 0;
+  let rows = 0;
+  if (issues.length === 0) {
+    const usableWidth = width - (margin * 2);
+    const usableHeight = height - (margin * 2);
+    if (usableWidth < frameWidth || usableHeight < frameHeight) {
+      issues.push("frame-exceeds-image");
+    } else {
+      const columnPitch = frameWidth + spacing;
+      const rowPitch = frameHeight + spacing;
+      columns = Math.floor((usableWidth + spacing) / columnPitch);
+      rows = Math.floor((usableHeight + spacing) / rowPitch);
+      const hasPartialColumns = (usableWidth - frameWidth) % columnPitch !== 0;
+      const hasPartialRows = (usableHeight - frameHeight) % rowPitch !== 0;
+      if (hasPartialColumns || hasPartialRows) issues.push("partial-frame-grid");
+    }
+  }
 
   return {
     key: asset.key,
@@ -38,6 +47,8 @@ export function inspectSpritesheetFrameGrid(asset) {
     height,
     frameWidth,
     frameHeight,
+    margin,
+    spacing,
     columns,
     rows,
     frameCount: columns * rows,
