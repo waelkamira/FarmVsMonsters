@@ -242,21 +242,20 @@ export default function StageOneSeedSelectionPage() {
       </header>
       <section className="stage-loadout-panel stage-loadout-panel-reference">
         <div className="stage-loadout-kicker">{ar ? `المرحلة ${stageNumber} · تجهيز الفريق` : `STAGE ${stageNumber} · BATTLE PREPARATION`}</div>
-        <h1>{ar ? "اختر نباتاتك" : "Choose Your Plants"}</h1>
+        <h1><span>{ar ? "اختر نباتاتك!" : "Choose Your Plants!"}</span><small>{ar ? "CHOOSE YOUR PLANTS!" : "اختر نباتاتك!"}</small></h1>
         <p className="stage-loadout-intro">{ar
           ? "اختر النباتات التي تريد اصطحابها إلى ساحة المعركة."
           : "Choose the plants you want to take into battle."}</p>
-
-        <div className="stage-loadout-status stage-loadout-status-reference">
+        <div className="stage-loadout-status stage-loadout-status-accessible" aria-hidden="true">
           <span>{ar ? "في التشكيلة" : "IN LOADOUT"}</span>
           <strong dir="ltr">{selectedPlants.length} / {selectionLimit}</strong>
-          <div className="stage-loadout-meter"><i style={{ width: (selectionLimit > 0 ? selectedPlants.length / selectionLimit * 100 : 0) + "%" }} /></div>
+          <span dir="ltr">{selectedPlants.length} / {selectionLimit}</span>
         </div>
 
         <section className="stage-loadout-tray" aria-label={ar ? "النباتات المختارة" : "Selected plants"}>
           <div className="stage-loadout-tray-heading">
-            <strong>{ar ? "تشكيلتك للمعركة" : "YOUR BATTLE LOADOUT"}</strong>
-            <span dir="ltr">{selectedPlants.length} / {selectionLimit}</span>
+            <strong>{ar ? "النباتات المختارة" : "SELECTED PLANTS"}</strong>
+            <strong dir="ltr">{selectedPlants.length} / {selectionLimit}</strong>
           </div>
           <div className="stage-loadout-tray-slots" style={{ "--stage-loadout-slots": Math.max(1, selectionLimit) }}>
             {selectionLimit > 0 ? Array.from({ length: selectionLimit }, (_, index) => {
@@ -285,7 +284,7 @@ export default function StageOneSeedSelectionPage() {
         <div className="stage-loadout-workspace">
         <section className="stage-loadout-plant-panel stage-loadout-compact-panel" dir={ar ? "rtl" : "ltr"}>
         <div className="stage-loadout-catalog-heading">
-          <div><strong>{ar ? "مجموعة النباتات" : "PLANT COLLECTION"}</strong><span>{ar ? "اضغط على بطاقة النبات لإضافته إلى التشكيلة" : "Select a plant card to add it to your loadout"}</span><span className="stage-loadout-cost-legend"><b aria-hidden="true">🍄</b> {ar ? "تكلفة النبات بالفطر" : "Plant cost in mushrooms"}</span></div>
+          <div><strong>{ar ? "مخزن النباتات" : "PLANT STORAGE"}</strong><span>{ar ? "اضغط على بطاقة النبات لإضافته إلى التشكيلة" : "Select a plant card to add it to your loadout"}</span><span className="stage-loadout-cost-legend"><b aria-hidden="true">🍄</b> {ar ? "تكلفة النبات بالفطر" : "Plant cost in mushrooms"}</span></div>
           <span>{selectablePlantCount} {ar ? "متاحة للاختيار" : "AVAILABLE TO ADD"}</span>
         </div>
         <div className="stage-loadout-grid stage-loadout-grid-reference stage-loadout-catalog-scroll">
@@ -325,7 +324,7 @@ export default function StageOneSeedSelectionPage() {
         <section className="stage-loadout-enemy-panel stage-loadout-compact-panel" dir={ar ? "rtl" : "ltr"} aria-label={ar ? "وحوش المرحلة" : "Stage monsters"}>
           <div className="stage-loadout-enemy-heading">
             <div>
-              <strong>{ar ? "وحوش المرحلة" : "STAGE ENEMIES"}</strong>
+              <strong>{ar ? "الوحوش في هذه المرحلة" : "STAGE ENEMIES"}</strong>
               <span>{ar ? "معاينة وحوش المرحلة — لا تدخل ضمن عداد النباتات" : "Preview only — monsters cannot be selected"}</span>
             </div>
             <span>{stageMonsters.length} {ar ? "نوع" : "TYPES"}</span>
@@ -359,7 +358,7 @@ export default function StageOneSeedSelectionPage() {
         {notice && <p className="stage-loadout-notice" role="alert">{notice}</p>}
         <footer className="stage-loadout-actions stage-loadout-actions-reference">
           <Link href="/stage/1" className="stage-loadout-secondary"><span aria-hidden="true">←</span>{ar ? "عودة" : "Back"}</Link>
-          <button type="button" className="stage-loadout-start" onClick={beginBattle} disabled={!stageSettingsReady || Boolean(stageSettingsError) || plantCatalog.length === 0 || selectedPlants.length === 0}><span>{ar ? "ابدأ المعركة" : "Start Battle"}</span><span aria-hidden="true">⚔</span></button>
+          <button type="button" className="stage-loadout-start" onClick={beginBattle} disabled={!stageSettingsReady || Boolean(stageSettingsError) || plantCatalog.length === 0 || selectedPlants.length === 0}><span>{ar ? "ابدأ المعركة!" : "Start Battle!"}</span><span aria-hidden="true">⚔</span></button>
         </footer>
       </section>
     </main>

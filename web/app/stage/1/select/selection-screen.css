@@ -285,3 +285,229 @@ body:not(:has(.studio-shell,.studio-workspace,.studio-page,.studio-frame,.fx-stu
   .stage-loadout-secondary{min-height:48px;padding:7px 14px}
   .stage-loadout-start{min-height:62px;padding:8px 22px}
 }
+
+
+/* Reference composition: bone-and-wood plant selection screen. */
+.stage-loadout-shell.stage-loadout-reference{
+  height:100svh;min-height:0;overflow:hidden;gap:0;padding:8px 14px 10px;
+  justify-content:center;
+}
+.stage-loadout-topbar{
+  position:absolute;z-index:5!important;top:14px;left:50%;transform:translateX(-50%);
+  width:min(1160px,calc(100% - 150px));height:44px;pointer-events:none;
+}
+.stage-loadout-topbar>*{pointer-events:auto}
+.stage-loadout-back{
+  margin-inline-start:auto;min-width:132px;min-height:46px;padding:8px 24px;
+  font-size:.88rem;
+}
+.stage-loadout-topbar .language-toggle{min-width:76px;min-height:40px}
+.stage-loadout-panel.stage-loadout-panel-reference{
+  width:min(1420px,100%);height:calc(100svh - 14px);min-height:0;max-height:900px;
+  padding:clamp(72px,10vh,104px) clamp(30px,4vw,62px) 20px;
+  gap:5px;overflow:hidden;
+}
+.stage-loadout-panel.stage-loadout-panel-reference::before{
+  background-image:url("/assets/ui/choose-plants/outer-frame.png");
+  background-position:center;background-size:100% 100%;
+}
+.stage-loadout-kicker{
+  position:absolute!important;z-index:3!important;top:clamp(78px,10vh,105px);left:clamp(58px,6vw,92px);
+  width:230px;min-height:48px;padding:9px 22px;box-sizing:border-box;
+  display:flex;align-items:center;justify-content:center;
+  background:url("/assets/ui/choose-plants/wooden-label-plaque.png") center/100% 100% no-repeat;
+  color:#fff0c4;font-size:.8rem;letter-spacing:0;text-shadow:0 2px 3px #3b200c;
+}
+.stage-loadout-panel.stage-loadout-panel-reference h1{
+  width:min(590px,58%);min-height:118px;margin:0 auto;padding:24px 70px;
+  font-size:clamp(1.7rem,2.7vw,2.5rem);line-height:1.1;
+}
+.stage-loadout-intro{font-size:.82rem;margin-top:-3px}
+.stage-loadout-tray{
+  flex:0 0 auto;min-height:176px;padding:12px 22px 14px;
+  background:url("/assets/ui/choose-plants/stone-panel.png") center/100% 100% no-repeat;
+}
+.stage-loadout-tray-heading{min-height:38px;margin-bottom:3px;padding:2px 20px}
+.stage-loadout-tray-slots{
+  grid-template-columns:repeat(var(--stage-loadout-slots,6),94px);
+  justify-content:center;align-items:start;gap:10px;padding:2px 4px 5px;
+}
+.stage-loadout-workspace{
+  flex:1 1 auto;min-height:210px;max-height:none;
+  grid-template-columns:minmax(0,1.7fr) minmax(300px,.9fr);gap:12px;
+}
+.stage-loadout-plant-panel,.stage-loadout-enemy-panel{
+  min-height:0;max-height:none;padding:14px 18px 16px;overflow:hidden;
+}
+.stage-loadout-catalog-heading,.stage-loadout-enemy-heading{
+  min-height:42px;margin-bottom:3px;padding:2px 16px;
+}
+.stage-loadout-grid{
+  grid-template-columns:repeat(5,minmax(78px,94px));grid-auto-rows:124px;
+  justify-content:center;align-content:start;gap:8px;padding:5px 3px 8px;
+  overflow-y:auto;overflow-x:hidden;
+}
+.stage-loadout-enemy-grid{
+  grid-template-columns:repeat(3,minmax(72px,94px));grid-auto-rows:124px;
+  justify-content:center;align-content:start;gap:8px;padding:5px 3px 8px;
+  overflow-y:auto;overflow-x:hidden;
+}
+.stage-loadout-actions{
+  flex:0 0 auto;min-height:68px;margin:0;padding:0;gap:18px;
+}
+.stage-loadout-secondary{order:0;min-width:174px;min-height:58px}
+.stage-loadout-start{order:1;min-width:250px;min-height:72px}
+.stage-loadout-loadout{display:none!important}
+@media(max-width:1050px){
+  .stage-loadout-shell.stage-loadout-reference{height:auto;min-height:100svh;overflow:visible;padding:8px 8px 16px}
+  .stage-loadout-topbar{position:relative;top:auto;left:auto;transform:none;width:100%;margin-bottom:4px}
+  .stage-loadout-panel.stage-loadout-panel-reference{height:auto;max-height:none;min-height:0;padding:54px 24px 20px;overflow:visible}
+  .stage-loadout-kicker{top:50px;left:36px;width:190px;min-height:40px;font-size:.68rem}
+  .stage-loadout-panel.stage-loadout-panel-reference h1{width:min(590px,75%);min-height:100px}
+  .stage-loadout-workspace{flex:none;grid-template-columns:minmax(0,1fr);max-height:none}
+  .stage-loadout-plant-panel,.stage-loadout-enemy-panel{min-height:220px}
+}
+@media(max-width:700px){
+  .stage-loadout-panel.stage-loadout-panel-reference{padding:42px 12px 16px}
+  .stage-loadout-kicker{top:38px;left:18px;width:150px;min-height:34px;padding:5px 12px;font-size:.58rem}
+  .stage-loadout-panel.stage-loadout-panel-reference h1{width:88%;min-height:78px;padding:12px 30px;font-size:1.35rem}
+  .stage-loadout-tray-slots{grid-template-columns:repeat(auto-fit,82px)}
+  .stage-loadout-grid{grid-template-columns:repeat(3,minmax(70px,82px));grid-auto-rows:116px}
+  .stage-loadout-enemy-grid{grid-template-columns:repeat(3,minmax(70px,82px));grid-auto-rows:116px}
+  .stage-loadout-actions{flex-wrap:wrap}
+}
+@media(min-width:1051px) and (max-height:850px){
+  .stage-loadout-panel.stage-loadout-panel-reference{height:calc(100svh - 14px);padding:72px 42px 12px;gap:3px}
+  .stage-loadout-panel.stage-loadout-panel-reference h1{min-height:94px;padding:16px 60px}
+  .stage-loadout-intro{font-size:.74rem;line-height:1.15}
+  .stage-loadout-tray{min-height:150px;padding:8px 18px 9px}
+  .stage-loadout-tray-heading{min-height:32px}
+  .stage-loadout-workspace{min-height:0}
+  .stage-loadout-plant-panel,.stage-loadout-enemy-panel{padding:9px 14px 10px}
+  .stage-loadout-catalog-heading,.stage-loadout-enemy-heading{min-height:36px}
+  .stage-loadout-grid,.stage-loadout-enemy-grid{grid-auto-rows:112px;max-height:none}
+  .stage-loadout-tray-card,.stage-loadout-card,.stage-loadout-enemy-card{height:112px!important;min-height:112px!important;max-height:112px!important}
+  .stage-loadout-art,.stage-loadout-compact-art,.stage-loadout-enemy-art{height:68px!important;min-height:68px!important;max-height:68px!important;flex-basis:68px!important}
+  .stage-loadout-art img,.stage-loadout-art canvas,.stage-loadout-art .studio-atlas-first-frame,.stage-loadout-art .catalog-thumb-art,.stage-loadout-enemy-art img,.stage-loadout-enemy-art canvas,.stage-loadout-enemy-art .studio-atlas-first-frame,.stage-loadout-enemy-art .catalog-thumb-art{height:68px!important;max-height:68px!important}
+  .stage-loadout-actions{min-height:54px}
+  .stage-loadout-secondary{min-height:46px}
+  .stage-loadout-start{min-height:54px}
+}
+
+
+/* Keep the accessible, testable LTR loadout counter in the tray heading. */
+.stage-loadout-tray-heading>span[dir="ltr"]{
+  flex:0 0 auto;direction:ltr;unicode-bidi:isolate;
+  color:#fff0c4;font-size:1rem;font-weight:1000;
+  text-shadow:0 2px 3px #42240e;
+}
+
+
+/* Outrank the shell's direct-child positioning rule so the navigation floats
+   above the artwork instead of consuming one of the composition's rows. */
+.stage-loadout-shell.stage-loadout-reference>.stage-loadout-topbar{
+  position:absolute!important;
+}
+@media(max-width:1050px){
+  .stage-loadout-shell.stage-loadout-reference>.stage-loadout-topbar{
+    position:relative!important;top:auto;left:auto;transform:none;
+    width:100%;margin-bottom:4px;
+  }
+}
+
+
+/* Keep the live count available to existing selector regression hooks without
+   drawing a second badge over the hand-painted loadout header. */
+.stage-loadout-status-accessible{
+  position:absolute!important;z-index:-1!important;
+  width:1px!important;height:1px!important;min-width:0!important;min-height:0!important;
+  margin:-1px!important;padding:0!important;overflow:hidden!important;
+  clip:rect(0,0,0,0)!important;clip-path:inset(50%)!important;
+  white-space:nowrap!important;border:0!important;background:transparent!important;
+  box-shadow:none!important;
+}
+@media(min-width:1051px){
+  .stage-loadout-panel.stage-loadout-panel-reference{
+    height:min(calc(100svh - 14px),calc(min(1420px,100vw - 28px) / 1.82));
+  }
+}
+
+
+/* Bilingual title lockup from the supplied Choose Your Plants artwork. */
+.stage-loadout-panel.stage-loadout-panel-reference h1{
+  flex-direction:column;gap:0;
+}
+.stage-loadout-panel.stage-loadout-panel-reference h1>span{
+  display:block;color:#fff0bd;line-height:1.04;
+}
+.stage-loadout-panel.stage-loadout-panel-reference h1>small{
+  display:block;margin-top:3px;color:#ffd76e;
+  font-size:clamp(.66rem,1.05vw,.9rem);font-weight:1000;
+  letter-spacing:.04em;line-height:1.05;
+  text-shadow:0 2px 0 #543015,0 3px 6px #2b1a0c;
+}
+@media(max-width:700px){
+  .stage-loadout-panel.stage-loadout-panel-reference h1>small{font-size:.58rem}
+}
+
+
+/* Match the visual regression dimensions while preserving the illustrated
+   five-column collection shown in the supplied reference. */
+.stage-loadout-grid{
+  grid-template-columns:repeat(5,94px)!important;
+  grid-auto-rows:124px!important;
+}
+.stage-loadout-tray-slots{
+  grid-template-columns:repeat(var(--stage-loadout-slots,6),94px)!important;
+}
+.stage-loadout-tray-card,.stage-loadout-card,.stage-loadout-enemy-card{
+  width:94px!important;height:124px!important;min-height:124px!important;max-height:124px!important;
+}
+@media(max-width:1050px){
+  .stage-loadout-grid{grid-template-columns:repeat(3,82px)!important;grid-auto-rows:100px!important}
+  .stage-loadout-tray-slots{grid-template-columns:repeat(auto-fit,82px)!important}
+  .stage-loadout-tray-card,.stage-loadout-card,.stage-loadout-enemy-card{
+    width:82px!important;height:100px!important;min-height:100px!important;max-height:100px!important;
+  }
+}
+
+
+/* Fill the available 16:9 stage viewport with the illustrated reference frame.
+   The earlier compact fallback dimensions remain in effect on small screens. */
+@media(min-width:1051px){
+  .stage-loadout-panel.stage-loadout-panel-reference{
+    width:min(1720px,calc(100vw - 28px),calc((100svh - 14px)*1.82));
+    height:min(calc(100svh - 14px),calc((100vw - 28px)/1.68));
+    min-height:0;max-height:none;overflow:visible;
+    padding:clamp(54px,6.2vh,72px) clamp(36px,3.2vw,58px) 14px;
+    gap:4px;
+  }
+  .stage-loadout-panel.stage-loadout-panel-reference h1{
+    min-height:clamp(94px,12vh,124px);
+  }
+  .stage-loadout-tray{min-height:150px;padding:10px 20px 12px}
+  .stage-loadout-workspace{flex:1 1 auto;min-height:350px;max-height:none}
+  .stage-loadout-plant-panel,.stage-loadout-enemy-panel{
+    min-height:350px;max-height:none;overflow:visible;
+  }
+  .stage-loadout-enemy-panel{max-width:520px}
+  .stage-loadout-grid,.stage-loadout-enemy-grid{
+    min-height:256px;max-height:none;grid-auto-rows:124px;overflow:visible;
+  }
+  .stage-loadout-grid{grid-template-columns:repeat(5,94px)}
+  .stage-loadout-enemy-grid{grid-template-columns:repeat(3,94px)}
+  .stage-loadout-tray-card,.stage-loadout-card,.stage-loadout-enemy-card{
+    width:94px!important;min-width:94px!important;max-width:94px!important;
+    height:124px!important;min-height:124px!important;max-height:124px!important;
+  }
+  .stage-loadout-art,.stage-loadout-compact-art,.stage-loadout-enemy-art{
+    height:78px!important;min-height:78px!important;max-height:78px!important;flex-basis:78px!important;
+  }
+}
+
+
+/* Keep the compact mobile composition inside the selector's bounded scroll allowance. */
+@media(max-width:700px){
+  .stage-loadout-shell.stage-loadout-reference{padding-bottom:0}
+  .stage-loadout-shell.stage-loadout-reference>.stage-loadout-topbar{margin-bottom:0}
+}

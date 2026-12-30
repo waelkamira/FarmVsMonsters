@@ -55,7 +55,7 @@ function expandPlantContainerToFit(container,cards){
 }
 async function readJsonResponse(response,fallback){const raw=await response.text();let value;try{value=raw?JSON.parse(raw):null;}catch{throw new Error(fallback+" (HTTP "+response.status+"): "+raw.slice(0,180));}if(!response.ok)throw new Error(value?.error||fallback+" (HTTP "+response.status+")");if(!value)throw new Error(fallback+" (HTTP "+response.status+"): استجابة فارغة");return value;}
 function initial(){return {version:1,stage:1,canvas:{width:W,height:H},background:"",elements:CATALOG.filter(x=>!["custom-button"].includes(x.id)).map(x=>({...x}))};}
-const LAYER_GROUPS=[{id:"plant-cards",label:"بطاقات النباتات"},{id:"indicators",label:"مؤشرات الحالة والموجة"},{id:"controls",label:"الأزرار والتحكم"},{id:"characters",label:"الشخصيات"},{id:"messages",label:"النصوص والرسائل"},{id:"backgrounds",label:"صور الخلفية · فوق خلفية المعركة وتحت العناصر"},{id:"other",label:"عناصر أخرى"}];
+const LAYER_GROUPS=[{id:"plant-cards",label:"بطاقات النباتات"},{id:"indicators",label:"مؤشرات الحالة والموجة"},{id:"controls",label:"الأزرار والتحكم"},{id:"characters",label:"الشخصيات"},{id:"messages",label:"النصوص والرسائل"},{id:"backgrounds",label:"الصور الزخرفية · خلف عناصر اللعب"},{id:"other",label:"عناصر أخرى"}];
 function layerGroupFor(item){if(item.id==="custom-image"||item.id.startsWith("custom-image-"))return "backgrounds";if(item.id===PLANT_CONTAINER_ID||item.id.startsWith("plant-card-"))return "plant-cards";if(["energy","score","health","stage-progress","defeated","wave","monster-count"].includes(item.id))return "indicators";if(item.id==="menu"||item.id.startsWith("custom-button"))return "controls";if(item.id==="farmer")return "characters";if(["message","instruction"].includes(item.id))return "messages";return "other";}
 export default function BattleHudEditor(){
  const [stage,setStage]=useState(1),[stageConfigured,setStageConfigured]=useState(false),[stageAvailabilityKnown,setStageAvailabilityKnown]=useState(false),[doc,setDoc]=useState(initial),[plantCards,setPlantCards]=useState([]),[availablePlantCards,setAvailablePlantCards]=useState([]),[newPlantId,setNewPlantId]=useState(""),[selected,setSelected]=useState(""),[zoom,setZoom]=useState(0.7),[busy,setBusy]=useState(false),[notice,setNotice]=useState(""),[tab,setTab]=useState("properties"),[headSha,setHeadSha]=useState(null),[allLayouts,setAllLayouts]=useState({}),[baseLayouts,setBaseLayouts]=useState({}),[ready,setReady]=useState(false),[previewMode,setPreviewMode]=useState(false),[battleFrameReady,setBattleFrameReady]=useState(false),[battleFrameError,setBattleFrameError]=useState(""),[battleFrameAttempt,setBattleFrameAttempt]=useState(0),[battleFrameBindings,setBattleFrameBindings]=useState([]),[battleFrameMissing,setBattleFrameMissing]=useState([]),[battleTestMode,setBattleTestMode]=useState(false);
@@ -102,10 +102,11 @@ export default function BattleHudEditor(){
   const container=doc.elements.find(item=>item.id===PLANT_CONTAINER_ID)||buildPlantContainerElement(cards,doc.elements)||{id:PLANT_CONTAINER_ID,x:560,y:144,width:520,height:150,z:8};
   const nextIds=[...(doc.plantCardIds||cards.map(item=>item.plantId)),plant.id];
   const nextCards=buildPlantCardElements(availablePlantCards,[...doc.elements,{...container}],nextIds);
+   const lowerThanHud=Math.min(0,...doc.elements.map(other=>Number(other.z)||0))-10;
   const width=Math.max(container.width,(nextCards.length*92)+36);
   const nextContainer={...container,type:"group",childIds:[],width};
   const gap=Math.min(92,(width-36)/Math.max(1,nextCards.length-1));
-  const nextElements=nextCards.map((item,index)=>({...item,parentId:PLANT_CONTAINER_ID,groupId:PLANT_CONTAINER_ID,x:container.x+(index-(nextCards.length-1)/2)*gap,y:container.y}));
+  const nextElements=nextCards.map((item,index)=>({...item,parentId:PLANT_CONTAINER_ID,groupId:PLANT_CONTAINER_ID,x:container.x+(index-(nextCards.length-1)/2)*gap,y:container.y,z:lowerThanHud}));
   const left=nextElements.length?Math.min(...nextElements.map(item=>item.x-item.width/2))-18:container.x-container.width/2;
   const right=nextElements.length?Math.max(...nextElements.map(item=>item.x+item.width/2))+18:container.x+container.width/2;
   nextContainer.width=Math.max(nextContainer.width,right-left);nextContainer.childIds=nextElements.map(item=>item.id);

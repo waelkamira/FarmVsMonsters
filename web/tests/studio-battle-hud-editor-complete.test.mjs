@@ -98,7 +98,7 @@ test("HUD elements can be individually locked and unlocked without losing their 
 
 test("uploaded HUD artwork stays below the functional plant-card layer in live Phaser",()=>{
  assert.match(battle,/const hasDecorativeImages = elements\.some/);
- assert.match(battle,/scene\.add\.layer\(\)\.setDepth\(-4\.9\)/);
+ assert.match(battle,/scene\.add\.layer\(\)\.setDepth\(0\.5\)/);
  assert.match(battle,/decorativeLayer\.add\(imageElement\)/);
  assert.match(battle,/imageElement\.displayList !== decorativeLayer/);
  assert.match(battle,/scene\.add\.layer\(\)\.setDepth\(20\)/);
