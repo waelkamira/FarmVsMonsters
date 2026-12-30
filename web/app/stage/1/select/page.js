@@ -52,7 +52,7 @@ export default function StageOneSeedSelectionPage() {
       if (backdrop) backdrop.src = typeof layout.background === "string" && layout.background ? layout.background : (backdrop.dataset.defaultSrc || "/assets/items/ui/background.jpeg");
     };
     const onLayoutMessage = (event) => {
-      if (event.origin !== window.location.origin || event.data?.type !== "fvm-plant-selection-layout") return;
+      if (window.parent === window || new URLSearchParams(window.location.search).get("studioLayoutPreview") !== "1" || event.source !== window.parent || event.origin !== window.location.origin || event.data?.type !== "fvm-plant-selection-layout") return;
       applyLayout(event.data.layout);
     };
     window.addEventListener("message", onLayoutMessage);
