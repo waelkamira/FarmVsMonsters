@@ -37,6 +37,7 @@ export default function StageOneSeedSelectionPage() {
     let active = true;
     const applyLayout = (layout) => {
       if (!layout || typeof layout !== "object") return;
+      document.querySelectorAll("[data-studio-layout-region]").forEach(node => { node.style.transform = ""; node.style.transformOrigin = ""; });
       for (const [id, values] of Object.entries(layout.regions || {})) {
         const node = document.querySelector('[data-studio-layout-region="' + id + '"]');
         if (!node || !values || typeof values !== "object") continue;
