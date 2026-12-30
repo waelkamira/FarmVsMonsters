@@ -207,7 +207,16 @@ test("Choose Your Plants uses the extracted transparent fantasy UI assets", () =
   for (const name of names) {
     const png = readFileSync(new URL(name, assetRoot));
     assert.deepEqual([...png.subarray(0, 8)], [137, 80, 78, 71, 13, 10, 26, 10], name + " must be a valid PNG");
-    assert.equal(png[25], 6, name + " must retain an RGBA transparency channel");
+    let offset = 8;
+    let hasTransparency = png[25] === 4 || png[25] === 6;
+    while (offset + 12 <= png.length) {
+      const chunkLength = png.readUInt32BE(offset);
+      const chunkType = png.toString("ascii", offset + 4, offset + 8);
+      if (chunkType === "tRNS") hasTransparency = true;
+      offset += chunkLength + 12;
+      if (chunkType === "IEND") break;
+    }
+    assert.ok(hasTransparency, name + " must retain PNG alpha transparency (RGBA or indexed tRNS)");
   }
   const theme = readFileSync(new URL("../app/stage/1/select/selection-screen.css", import.meta.url), "utf8");
   for (const name of ["outer-frame.png", "title-plaque.png", "monster-panel.png", "stone-panel.png", "portrait-card-frame-b.png", "start-battle-button.png", "wooden-label-plaque.png", "wooden-divider.png", "selection-checkmark.png"]) {
