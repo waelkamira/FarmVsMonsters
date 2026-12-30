@@ -48,4 +48,5 @@ test("published selection layout changes only decorative transforms and optional
  assert.match(route,/body\.regions/);
  assert.match(route,/scaleX/);
  assert.match(route,/background/);
+ assert.match(route,/previewBackground/);
 });
