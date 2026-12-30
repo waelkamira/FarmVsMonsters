@@ -230,6 +230,7 @@ try {
     const editorPage = await browser.newPage({ viewport: { width: 1600, height: 1000 }, deviceScaleFactor: 1 });
     await editorPage.route("**/api/studio/session", (route) =>
       route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ authenticated: true }) }));
+    await editorPage.setExtraHTTPHeaders({ "x-real-ip": "127.0.0.1" });
     await editorPage.route("**/api/studio/plant-selection", (route) =>
       route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ headSha: "visual-base-sha", layout: null, previewBackground: null }) }));
     await editorPage.route("**/assets/ui/choose-plants/layout.json", (route) =>
