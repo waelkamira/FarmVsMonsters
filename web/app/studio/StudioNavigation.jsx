@@ -72,7 +72,6 @@ export default function StudioNavigation() {
                       className={[
                         "studio-global-nav-link",
                         active ? "is-active" : "",
-                        link.featured ? "is-featured" : "",
                       ].filter(Boolean).join(" ")}
                       aria-current={active ? "page" : undefined}
                     >
