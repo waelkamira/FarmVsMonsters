@@ -48,7 +48,7 @@ export default function StageOneSeedSelectionPage() {
         node.style.transformOrigin = "top left";
       }
       const backdrop = document.querySelector(".stage-loadout-backdrop-image");
-      if (backdrop && typeof layout.background === "string" && layout.background) backdrop.src = layout.background;
+      if (backdrop) backdrop.src = typeof layout.background === "string" && layout.background ? layout.background : (backdrop.dataset.defaultSrc || "/assets/items/ui/background.jpeg");
     };
     const onLayoutMessage = (event) => {
       if (event.origin !== window.location.origin || event.data?.type !== "fvm-plant-selection-layout") return;
@@ -261,7 +261,7 @@ export default function StageOneSeedSelectionPage() {
       dir={ar ? "rtl" : "ltr"}
     >
       <div className="stage-loadout-backdrop" aria-hidden="true">
-        <img className="stage-loadout-backdrop-image" src="/assets/items/ui/background.jpeg" alt="" />
+        <img className="stage-loadout-backdrop-image" src="/assets/items/ui/background.jpeg" data-default-src="/assets/items/ui/background.jpeg" alt="" />
         <div className="stage-loadout-backdrop-atmosphere" />
         <div className="battlefield-ground-glow" />
       </div>
