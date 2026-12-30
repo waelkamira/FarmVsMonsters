@@ -242,7 +242,7 @@ export default function StageOneSeedSelectionPage() {
       </header>
       <section className="stage-loadout-panel stage-loadout-panel-reference">
         <div className="stage-loadout-kicker">{ar ? `المرحلة ${stageNumber} · تجهيز الفريق` : `STAGE ${stageNumber} · BATTLE PREPARATION`}</div>
-        <h1>{ar ? "اختر جيشك النباتي" : "Choose Your Plant Army"}</h1>
+        <h1>{ar ? "اختر نباتاتك" : "Choose Your Plants"}</h1>
         <p className="stage-loadout-intro">{ar
           ? "اختر النباتات التي تريد اصطحابها إلى ساحة المعركة."
           : "Choose the plants you want to take into battle."}</p>
@@ -283,7 +283,7 @@ export default function StageOneSeedSelectionPage() {
         </section>
 
         <div className="stage-loadout-workspace">
-        <section className="stage-loadout-plant-panel stage-loadout-compact-panel">
+        <section className="stage-loadout-plant-panel stage-loadout-compact-panel" dir={ar ? "rtl" : "ltr"}>
         <div className="stage-loadout-catalog-heading">
           <div><strong>{ar ? "مجموعة النباتات" : "PLANT COLLECTION"}</strong><span>{ar ? "اضغط على بطاقة النبات لإضافته إلى التشكيلة" : "Select a plant card to add it to your loadout"}</span><span className="stage-loadout-cost-legend"><b aria-hidden="true">🍄</b> {ar ? "تكلفة النبات بالفطر" : "Plant cost in mushrooms"}</span></div>
           <span>{selectablePlantCount} {ar ? "متاحة للاختيار" : "AVAILABLE TO ADD"}</span>
@@ -322,7 +322,7 @@ export default function StageOneSeedSelectionPage() {
         </section>
 
 
-        <section className="stage-loadout-enemy-panel stage-loadout-compact-panel" aria-label={ar ? "وحوش المرحلة" : "Stage monsters"}>
+        <section className="stage-loadout-enemy-panel stage-loadout-compact-panel" dir={ar ? "rtl" : "ltr"} aria-label={ar ? "وحوش المرحلة" : "Stage monsters"}>
           <div className="stage-loadout-enemy-heading">
             <div>
               <strong>{ar ? "وحوش المرحلة" : "STAGE ENEMIES"}</strong>
