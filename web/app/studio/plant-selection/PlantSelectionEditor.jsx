@@ -13,7 +13,7 @@ const REGIONS=[
 ];
 const emptyLayout=()=>({version:1,regions:{},background:"",backgroundName:""});
 export default function PlantSelectionEditor(){
- const frame=useRef(null),drag=useRef(null),[layout,setLayout]=useState(emptyLayout),[active,setActive]=useState("title"),[rects,setRects]=useState({}),[busy,setBusy]=useState(true),[notice,setNotice]=useState(""),[zoom,setZoom]=useState(1),[headSha,setHeadSha]=useState(null),[baseLayout,setBaseLayout]=useState(null);
+ const frame=useRef(null),drag=useRef(null),[layout,setLayout]=useState(emptyLayout),[active,setActive]=useState("title"),[rects,setRects]=useState({}),[busy,setBusy]=useState(true),[uploadBusy,setUploadBusy]=useState(false),[notice,setNotice]=useState(""),[zoom,setZoom]=useState(1),[headSha,setHeadSha]=useState(null),[baseLayout,setBaseLayout]=useState(null);
  const refreshRects=useCallback(()=>{
   const doc=frame.current?.contentWindow?.document;if(!doc)return;
   const next={};
