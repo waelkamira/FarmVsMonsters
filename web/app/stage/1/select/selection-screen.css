@@ -470,3 +470,37 @@ body:not(:has(.studio-shell,.studio-workspace,.studio-page,.studio-frame,.fx-stu
     width:82px!important;height:100px!important;min-height:100px!important;max-height:100px!important;
   }
 }
+
+
+/* Fill the available 16:9 stage viewport with the illustrated reference frame.
+   The earlier compact fallback dimensions remain in effect on small screens. */
+@media(min-width:1051px){
+  .stage-loadout-panel.stage-loadout-panel-reference{
+    width:min(1720px,calc(100vw - 28px),calc((100svh - 14px)*1.68));
+    height:min(calc(100svh - 14px),calc((100vw - 28px)/1.68));
+    min-height:0;max-height:none;overflow:visible;
+    padding:clamp(54px,6.2vh,72px) clamp(36px,3.2vw,58px) 14px;
+    gap:4px;
+  }
+  .stage-loadout-panel.stage-loadout-panel-reference h1{
+    min-height:clamp(94px,12vh,124px);
+  }
+  .stage-loadout-tray{min-height:150px;padding:10px 20px 12px}
+  .stage-loadout-workspace{flex:1 1 auto;min-height:350px;max-height:none}
+  .stage-loadout-plant-panel,.stage-loadout-enemy-panel{
+    min-height:350px;max-height:none;overflow:visible;
+  }
+  .stage-loadout-enemy-panel{max-width:520px}
+  .stage-loadout-grid,.stage-loadout-enemy-grid{
+    min-height:256px;max-height:none;grid-auto-rows:124px;overflow:visible;
+  }
+  .stage-loadout-grid{grid-template-columns:repeat(5,94px)}
+  .stage-loadout-enemy-grid{grid-template-columns:repeat(3,94px)}
+  .stage-loadout-tray-card,.stage-loadout-card,.stage-loadout-enemy-card{
+    width:94px!important;min-width:94px!important;max-width:94px!important;
+    height:124px!important;min-height:124px!important;max-height:124px!important;
+  }
+  .stage-loadout-art,.stage-loadout-compact-art,.stage-loadout-enemy-art{
+    height:78px!important;min-height:78px!important;max-height:78px!important;flex-basis:78px!important;
+  }
+}
