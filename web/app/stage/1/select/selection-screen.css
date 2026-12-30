@@ -179,7 +179,7 @@ body:not(:has(.studio-shell,.studio-workspace,.studio-page,.studio-frame,.fx-stu
   pointer-events:none;
 }
 .stage-loadout-tray-remove{
-  z-index:4;inset-block-start:4px;inset-inline-end:4px;width:25px;height:25px;min-width:25px;min-height:25px;
+  z-index:4;inset-block-start:4px;inset-inline-end:4px;width:34px;height:34px;min-width:34px;min-height:34px;
   border:1px solid #fff4d8;background:#a63a2b;color:#fff;font-size:15px;
 }
 .stage-loadout-check{background:#b98639;color:#fff4d8;border-color:#fff1c7}
