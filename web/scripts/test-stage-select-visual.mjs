@@ -250,8 +250,8 @@ try {
     await editorPage.locator(".ps-region").first().waitFor({ state: "visible" });
     assert.equal(await editorPage.locator(".ps-region").count(), 5, "the editor exposes the five real selection screen layout regions");
     const titleRegion = editorPage.locator(".ps-region").filter({ hasText: "العنوان" });
-    const titleBox = await titleRegion.boundingBox();
-    assert.ok(titleBox, "the title region must be positioned over the real screen title");
+    const titleBox = await titleRegion.locator(".ps-region-label").boundingBox();
+    assert.ok(titleBox, "the title drag handle must be visible beside the real screen title");
     await editorPage.mouse.move(titleBox.x + titleBox.width / 2, titleBox.y + titleBox.height / 2);
     await editorPage.mouse.down();
     await editorPage.mouse.move(titleBox.x + titleBox.width / 2 + 35, titleBox.y + titleBox.height / 2 + 20, { steps: 5 });
