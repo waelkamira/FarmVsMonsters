@@ -242,7 +242,7 @@ export default function StageOneSeedSelectionPage() {
       </header>
       <section className="stage-loadout-panel stage-loadout-panel-reference">
         <div className="stage-loadout-kicker">{ar ? `المرحلة ${stageNumber} · تجهيز الفريق` : `STAGE ${stageNumber} · BATTLE PREPARATION`}</div>
-        <h1>{ar ? "اختر جيشك النباتي" : "Choose Your Plant Army"}</h1>
+        <h1>{ar ? "اختر نباتاتك" : "Choose Your Plants"}</h1>
         <p className="stage-loadout-intro">{ar
           ? "اختر النباتات التي تريد اصطحابها إلى ساحة المعركة."
           : "Choose the plants you want to take into battle."}</p>
@@ -265,9 +265,10 @@ export default function StageOneSeedSelectionPage() {
                 <article className="stage-loadout-tray-card has-plant" key={plant.id}>
                   <span className="stage-loadout-art stage-loadout-compact-art">
                     {plant.atlasFormat && Array.isArray(plant.atlasFrames) && plant.atlasFrames.length > 0
-                      ? <StudioAssetThumbnail asset={plant} src={plant.image} alt="" decorative thumbnailFit="contain" viewportWidth={45} viewportHeight={75} thumbnailPadding={2} />
-                      : <SpriteThumbnail src={plant.image} rows={plant.rows || 1} columns={plant.columns || 1} frameCount={plant.frameCount} alt="" decorative fit="contain" viewportWidth={45} viewportHeight={75} fitPadding={2} />}
+                      ? <StudioAssetThumbnail asset={plant} src={plant.image} alt="" decorative thumbnailFit="contain" viewportWidth={66} viewportHeight={78} thumbnailPadding={2} />
+                      : <SpriteThumbnail src={plant.image} rows={plant.rows || 1} columns={plant.columns || 1} frameCount={plant.frameCount} alt="" decorative fit="contain" viewportWidth={66} viewportHeight={78} fitPadding={2} />}
                   </span>
+                  <span className="stage-loadout-card-name">{ar ? plant.ar : plant.name}</span>
                   <span className="stage-loadout-card-cost stage-loadout-currency-counter" aria-label={ar ? `تكلفة النبات ${plant.cost} فطراً` : `Plant cost ${plant.cost} mushrooms`}><strong>{plant.cost}</strong></span>
                   <button type="button" className="stage-loadout-tray-remove" onClick={() => removePlant(plant)} aria-label={ar ? "إزالة النبتة من التشكيلة" : "Remove plant from loadout"}>×</button>
                 </article>
@@ -282,7 +283,7 @@ export default function StageOneSeedSelectionPage() {
         </section>
 
         <div className="stage-loadout-workspace">
-        <section className="stage-loadout-plant-panel stage-loadout-compact-panel">
+        <section className="stage-loadout-plant-panel stage-loadout-compact-panel" dir={ar ? "rtl" : "ltr"}>
         <div className="stage-loadout-catalog-heading">
           <div><strong>{ar ? "مجموعة النباتات" : "PLANT COLLECTION"}</strong><span>{ar ? "اضغط على بطاقة النبات لإضافته إلى التشكيلة" : "Select a plant card to add it to your loadout"}</span><span className="stage-loadout-cost-legend"><b aria-hidden="true">🍄</b> {ar ? "تكلفة النبات بالفطر" : "Plant cost in mushrooms"}</span></div>
           <span>{selectablePlantCount} {ar ? "متاحة للاختيار" : "AVAILABLE TO ADD"}</span>
@@ -309,9 +310,10 @@ export default function StageOneSeedSelectionPage() {
                     : undefined}
                 >
                   {plant.atlasFormat && Array.isArray(plant.atlasFrames) && plant.atlasFrames.length > 0
-                    ? <StudioAssetThumbnail asset={plant} src={plant.image} alt="" className="stage-loadout-atlas-first-frame" decorative thumbnailFit="contain" viewportWidth={45} viewportHeight={75} thumbnailPadding={2} />
-                    : <SpriteThumbnail src={plant.image} rows={plant.rows || 1} columns={plant.columns || 1} frameCount={plant.frameCount} alt="" className="stage-loadout-atlas-first-frame" decorative fit="contain" viewportWidth={45} viewportHeight={75} fitPadding={2} />}
+                    ? <StudioAssetThumbnail asset={plant} src={plant.image} alt="" className="stage-loadout-atlas-first-frame" decorative thumbnailFit="contain" viewportWidth={66} viewportHeight={78} thumbnailPadding={2} />
+                    : <SpriteThumbnail src={plant.image} rows={plant.rows || 1} columns={plant.columns || 1} frameCount={plant.frameCount} alt="" className="stage-loadout-atlas-first-frame" decorative fit="contain" viewportWidth={66} viewportHeight={78} fitPadding={2} />}
                 </span>
+                <span className="stage-loadout-card-name">{ar ? plant.ar : plant.name}</span>
                 <span className="stage-loadout-card-cost" aria-label={ar ? `تكلفة النبات ${plant.cost} فطراً` : `Plant cost ${plant.cost} mushrooms`}><strong>{plant.cost}</strong></span>
               </button>
             );
@@ -320,7 +322,7 @@ export default function StageOneSeedSelectionPage() {
         </section>
 
 
-        <section className="stage-loadout-enemy-panel stage-loadout-compact-panel" aria-label={ar ? "وحوش المرحلة" : "Stage monsters"}>
+        <section className="stage-loadout-enemy-panel stage-loadout-compact-panel" dir={ar ? "rtl" : "ltr"} aria-label={ar ? "وحوش المرحلة" : "Stage monsters"}>
           <div className="stage-loadout-enemy-heading">
             <div>
               <strong>{ar ? "وحوش المرحلة" : "STAGE ENEMIES"}</strong>
@@ -336,10 +338,11 @@ export default function StageOneSeedSelectionPage() {
                   <span className="stage-loadout-enemy-art stage-loadout-compact-art">
                     {monster.image
                       ? monster.atlasFormat && Array.isArray(monster.atlasFrames) && monster.atlasFrames.length > 0
-                        ? <StudioAssetThumbnail asset={monster} src={monster.image} alt={ar ? monster.nameAr : monster.name} decorative thumbnailFit="contain" viewportWidth={45} viewportHeight={75} thumbnailPadding={2} />
-                        : <SpriteThumbnail src={monster.image} rows={monster.rows || 1} columns={monster.columns || 1} frameCount={monster.frameCount} alt={ar ? monster.nameAr : monster.name} decorative fit="contain" viewportWidth={45} viewportHeight={75} fitPadding={2} />
+                        ? <StudioAssetThumbnail asset={monster} src={monster.image} alt={ar ? monster.nameAr : monster.name} decorative thumbnailFit="contain" viewportWidth={66} viewportHeight={78} thumbnailPadding={2} />
+                        : <SpriteThumbnail src={monster.image} rows={monster.rows || 1} columns={monster.columns || 1} frameCount={monster.frameCount} alt={ar ? monster.nameAr : monster.name} decorative fit="contain" viewportWidth={66} viewportHeight={78} fitPadding={2} />
                       : <span className="stage-loadout-enemy-missing" aria-hidden="true">?</span>}
                   </span>
+                  <span className="stage-loadout-enemy-name">{ar ? monster.nameAr : monster.name}</span>
                   <span className="stage-loadout-enemy-waves-label">{ar ? `الموجات: ${monster.waves.join("، ")}` : `Waves: ${monster.waves.join(", ")}`}</span>
                 </article>
               ))}
