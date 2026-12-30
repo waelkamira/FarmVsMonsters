@@ -567,7 +567,7 @@ async function applyStudioBattleHudLayout(scene, overrideLayout = null) {
         target.setRotation((Number(element.rotation) || 0) * Math.PI / 180);
         const isCustomImage = element.id === "custom-image" || element.id.startsWith("custom-image-");
         target.setDepth(isCustomImage
-          // Per-image ordering is local to the background-art layer only.
+          // Depth is local to studioHudDecorativeLayer; uploaded artwork stays in its own background-art stack.
           // Uploaded art cannot cover any real gameplay or HUD element.
           ? (Number(element.z) || 0)
           : /^plant-card-/.test(element.id)
