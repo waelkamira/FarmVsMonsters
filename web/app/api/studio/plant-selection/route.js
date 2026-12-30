@@ -49,6 +49,8 @@ export async function POST(request){
   if(!body||body.version!==1||!body.regions||typeof body.regions!=="object"||Array.isArray(body.regions))return NextResponse.json({error:"بنية مسودة اختيار النباتات غير صالحة."},{status:400});
   let background="";
   if(typeof body.background==="string"&&body.background){
+   if(/^\/assets\/ui\/choose-plants\/template\.(png|jpg|webp)$/.test(body.background)){background=body.background;}
+   else {
    const match=body.background.match(/^data:image\/(png|jpeg|webp);base64,([A-Za-z0-9+/=]+)$/);
    if(!match)return NextResponse.json({error:"صورة القالب يجب أن تكون PNG أو JPEG أو WebP صالحة."},{status:400});
    const bytes=Buffer.from(match[2],"base64");
@@ -60,6 +62,7 @@ export async function POST(request){
    if(existing?.sha)imageBody.sha=existing.sha;
    await github("/contents/"+imagePath.split("/").map(encodeURIComponent).join("/"),{method:"PUT",body:JSON.stringify(imageBody)});
    background="/assets/ui/choose-plants/template."+extension;
+   }
   }
   const regions={};
   for(const id of ["title","selected","plants","monsters","actions"]){
