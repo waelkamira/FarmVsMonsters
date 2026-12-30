@@ -168,7 +168,7 @@ test("Stage 1 plant and monster thumbnails use a portrait frame canvas", () => {
   const page = readFileSync(new URL("../app/stage/1/select/page.js", import.meta.url), "utf8");
   const sprite = readFileSync(new URL("../app/components/SpriteThumbnail.jsx", import.meta.url), "utf8");
   const studio = readFileSync(new URL("../app/components/StudioAssetThumbnail.jsx", import.meta.url), "utf8");
-  assert.equal((page.match(/viewportWidth=\x7b66\x7d viewportHeight=\x7b75\x7d/g) || []).length, 6, "collection, selected and monster cards all use the same larger portrait art viewport");
+  assert.equal((page.match(/viewportWidth=\x7b66\x7d viewportHeight=\x7b78\x7d/g) || []).length, 6, "collection, selected and monster cards all use the same larger portrait art viewport");
   assert.equal((page.match(/fitPadding=\x7b2\x7d/g) || []).length, 3);
   assert.equal((page.match(/thumbnailPadding=\x7b2\x7d/g) || []).length, 3);
   assert.match(sprite, /sizeWidth \* fitPadding \/ visibleWidth/);
