@@ -449,3 +449,24 @@ body:not(:has(.studio-shell,.studio-workspace,.studio-page,.studio-frame,.fx-stu
 @media(max-width:700px){
   .stage-loadout-panel.stage-loadout-panel-reference h1>small{font-size:.58rem}
 }
+
+
+/* Match the visual regression dimensions while preserving the illustrated
+   five-column collection shown in the supplied reference. */
+.stage-loadout-grid{
+  grid-template-columns:repeat(5,94px)!important;
+  grid-auto-rows:124px!important;
+}
+.stage-loadout-tray-slots{
+  grid-template-columns:repeat(var(--stage-loadout-slots,6),94px)!important;
+}
+.stage-loadout-tray-card,.stage-loadout-card,.stage-loadout-enemy-card{
+  width:94px!important;height:124px!important;min-height:124px!important;max-height:124px!important;
+}
+@media(max-width:1050px){
+  .stage-loadout-grid{grid-template-columns:repeat(3,82px)!important;grid-auto-rows:100px!important}
+  .stage-loadout-tray-slots{grid-template-columns:repeat(auto-fit,82px)!important}
+  .stage-loadout-tray-card,.stage-loadout-card,.stage-loadout-enemy-card{
+    width:82px!important;height:100px!important;min-height:100px!important;max-height:100px!important;
+  }
+}
