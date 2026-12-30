@@ -50,7 +50,7 @@ const stageSettings = {
 
 const browser = await chromium.launch({ headless: true, args: ["--no-sandbox"] });
 try {
-  for (const viewport of [{ width: 1920, height: 1080 }, { width: 1366, height: 768 }]) {
+  for (const viewport of [{ width: 1920, height: 1080 }, { width: 1366, height: 768 }, { width: 390, height: 844 }]) {
     for (const locale of ["ar", "en"]) {
       const page = await browser.newPage({ viewport, deviceScaleFactor: 1 });
       await page.addInitScript((language) => {
@@ -91,7 +91,9 @@ try {
         return { width: Math.round(rect.width), height: Math.round(rect.height), counterImage: counter ? getComputedStyle(counter).backgroundImage : "", kind: node.className };
       }));
       assert.equal(canonicalCards.length, 20, "six loadout slots, ten collection plants and four monsters must be checked");
-      assert.ok(canonicalCards.every((card) => card.width === 94 && card.height === 124), "all plant and monster cards and empty slots must be exactly 94x124: " + JSON.stringify(canonicalCards));
+      const expectedCardSize = viewport.width <= 700 ? { width: 82, height: 116 } : { width: 94, height: 124 };
+      assert.ok(canonicalCards.every((card) => card.width === expectedCardSize.width && card.height === expectedCardSize.height), "all plant and monster cards and empty slots must use the responsive framed dimensions: " + JSON.stringify(canonicalCards));
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), true, "the selector must not introduce horizontal page scrolling");
       const pricedCards = await page.locator(".stage-loadout-tray-card.has-plant .stage-loadout-currency-counter, .stage-loadout-card .stage-loadout-card-cost, .stage-loadout-enemy-card .stage-loadout-currency-counter").evaluateAll((nodes) => nodes.map((node) => getComputedStyle(node).backgroundImage));
       assert.equal(pricedCards.length, 10, "only plant cards show the mushroom cost frame; monsters have no planting cost");
       assert.ok(pricedCards.every((background) => background.includes("wooden-label-plaque.png")), "all cards must use the hand-painted wooden cost plaque: " + JSON.stringify(pricedCards));
