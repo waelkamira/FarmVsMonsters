@@ -195,3 +195,22 @@ test("Stage 1 selector stacks selectable plants above a read-only monster previe
   assert.match(theme, /\.stage-loadout-plant-panel\{[^}]*width:min\(1280px,100%\)/);
   assert.match(theme, /\.stage-loadout-enemy-panel\{[^}]*width:min\(520px,100%\)/);
 });
+
+
+test("Choose Your Plants uses the extracted transparent fantasy UI assets", () => {
+  const assetRoot = new URL("../public/assets/ui/choose-plants/", import.meta.url);
+  const names = [
+    "outer-frame.png", "title-plaque.png", "monster-panel.png", "stone-panel.png",
+    "portrait-card-frame-a.png", "portrait-card-frame-b.png", "start-battle-button.png",
+    "wooden-label-plaque.png", "wooden-divider.png", "round-frame.png", "selection-checkmark.png",
+  ];
+  for (const name of names) {
+    const png = readFileSync(new URL(name, assetRoot));
+    assert.deepEqual([...png.subarray(0, 8)], [137, 80, 78, 71, 13, 10, 26, 10], name + " must be a valid PNG");
+    assert.equal(png[25], 6, name + " must retain an RGBA transparency channel");
+  }
+  const theme = readFileSync(new URL("../app/stage/1/select/selection-screen.css", import.meta.url), "utf8");
+  for (const name of ["outer-frame.png", "title-plaque.png", "monster-panel.png", "stone-panel.png", "portrait-card-frame-b.png", "start-battle-button.png", "wooden-label-plaque.png", "wooden-divider.png", "selection-checkmark.png"]) {
+    assert.ok(theme.includes("/assets/ui/choose-plants/" + name), "screen must use " + name);
+  }
+});
