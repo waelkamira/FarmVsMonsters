@@ -1175,3 +1175,13 @@ Final anti-tunneling check: replay now compares the claimed travelled distance w
 - Added columns, rows, and frameCount to every generated `asset-audit.json` spritesheet entry so art/config reviews can identify the usable frame total without recomputing it.
 - Added regression assertions for complete grids, partial grids, missing dimensions, oversized frames, and generated audit consistency.
 - This does not change source images, Phaser frame configuration, or runtime animation behavior. GitHub Actions validation is required; no local Node.js, lint, production build, or Chrome playback result is claimed.
+
+
+## 2026-12-30 — Account for Phaser spritesheet margins and spacing
+
+- Extended the read-only spritesheet grid audit to include optional Phaser `margin` and `spacing` values, defaulting omitted values to zero.
+- Frame columns/rows now use the usable image area and frame pitch, preventing the audit from over-counting sheets whose frames have gutters or outer margins.
+- Invalid negative or non-integer margin/spacing values are reported as `invalid-frame-layout` instead of producing a misleading frame count.
+- Added unit coverage for a complete 3×3 sheet with margins/spacing and invalid layout values; extended manifest integration assertions to verify the normalized values.
+- No artwork, runtime Phaser frame configuration, or gameplay behavior is changed. GitHub Actions validation is pending; no local full-project test, lint, production build, or Chrome playback result is claimed.
+- Detailed note: `PHASE1_SPRITESHEET_MARGIN_SPACING_AUDIT_2026-12-30.md`.
