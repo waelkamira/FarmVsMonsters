@@ -112,26 +112,28 @@ try {
 
       await page.locator(".stage-loadout-card").first().click();
       assert.match(await page.locator(".stage-loadout-status strong").innerText(), /1\s*\/\s*6/, "adding from the collection fills one loadout slot");
-      assert.equal(await page.locator(".stage-loadout-card").count(), 9, "a selected plant is removed from the collection to avoid duplicate display");
+      assert.equal(await page.locator(".stage-loadout-card").count(), 10, "selected plants remain visible in the collection");
+      assert.equal(await page.locator(".stage-loadout-card.is-selected").count(), 1, "the selected collection card shows its selected state");
       assert.equal(await page.locator(".stage-loadout-tray-card.has-plant").count(), 1, "selected plant appears in the loadout as a half-size card");
       const selectedCounterBackground = await page.locator(".stage-loadout-tray-card.has-plant .stage-loadout-currency-counter").evaluate((node) => getComputedStyle(node).backgroundImage);
       assert.ok(selectedCounterBackground.includes("wooden-label-plaque.png"), "selected loadout card retains the hand-painted wooden cost plaque");
-      assert.match(await page.locator(".stage-loadout-catalog-heading > span").innerText(), /9/, "remaining collection count decreases with the selected roster");
+      assert.match(await page.locator(".stage-loadout-catalog-heading > span").innerText(), /10/, "collection count remains the full unlocked roster");
       const selectedSlot = await page.locator(".stage-loadout-tray-card.has-plant").first().boundingBox();
       const emptySlot = await page.locator(".stage-loadout-tray-card.is-empty").first().boundingBox();
       assert.ok(selectedSlot.x < emptySlot.x, "the first selected plant occupies the first slot from the left in RTL and LTR");
-      assert.ok(await page.locator(".stage-loadout-tray-remove").first().evaluate((node) => node.getBoundingClientRect().width >= 34 && node.getBoundingClientRect().height >= 34), "remove control has a 34px minimum hit target");
-      await page.locator(".stage-loadout-tray-remove").first().click();
+      await page.locator(".stage-loadout-card.is-selected").first().click();
       assert.match(await page.locator(".stage-loadout-status strong").innerText(), /0\s*\/\s*6/, "removing from the loadout returns the plant to the collection");
       assert.equal(await page.locator(".stage-loadout-card").count(), 10, "removed plant returns to the collection");
 
       for (let index = 0; index < 6; index += 1) {
-        await page.locator(".stage-loadout-card").first().click();
+        await page.locator(".stage-loadout-card:not(.is-selected):not(:disabled)").first().click();
       }
       assert.match(await page.locator(".stage-loadout-status strong").innerText(), /6\s*\/\s*6/, "loadout cannot exceed six plants");
-      assert.equal(await page.locator(".stage-loadout-card").count(), 4, "only unselected plants remain in the collection");
-      assert.equal(await page.locator(".stage-loadout-card").first().isDisabled(), true, "remaining plants are disabled when the six-slot limit is reached");
-      await page.locator(".stage-loadout-tray-remove").first().click();
+      assert.equal(await page.locator(".stage-loadout-card").count(), 10, "all collection plants remain visible when the six-slot limit is reached");
+      assert.equal(await page.locator(".stage-loadout-card.is-selected").count(), 6, "six selected collection cards show their selected state");
+      assert.equal(await page.locator(".stage-loadout-card:not(.is-selected)").first().isDisabled(), true, "unselected plants are disabled when the six-slot limit is reached");
+      assert.equal(await page.locator(".stage-loadout-card.is-selected").first().isDisabled(), false, "selected plants remain clickable so they can be deselected");
+      await page.locator(".stage-loadout-card.is-selected").first().click();
       assert.match(await page.locator(".stage-loadout-status strong").innerText(), /5\s*\/\s*6/, "removing a plant frees one slot");
       await page.mouse.move(5, 5);
 
@@ -175,7 +177,7 @@ try {
       assert.equal(geometry.clippedMonsters.length, 0, "monster cards clipped by enemy panel: " + JSON.stringify(geometry));
       assert.ok(geometry.plantPanel.right - geometry.plantPanel.left <= 1280, "plant panel retains excessive empty width: " + JSON.stringify(geometry));
       assert.ok(geometry.enemyPanel.right - geometry.enemyPanel.left <= 520, "monster panel retains excessive empty width: " + JSON.stringify(geometry));
-      assert.equal(geometry.plantRows, viewport.width <= 700 ? 2 : 1, "desktop plant cards stay in one compact row and mobile cards use two reachable rows: " + JSON.stringify(geometry));
+      assert.equal(geometry.plantRows, viewport.width <= 700 ? 4 : 2, "all ten collection cards remain visible in two desktop rows or four mobile rows: " + JSON.stringify(geometry));
       assert.ok(geometry.shell.top >= 0 && geometry.shell.bottom <= geometry.document.height + 1, "screen shell exceeds the document bounds: " + JSON.stringify(geometry));
       if (viewport.height >= 1000) assert.ok(geometry.enemyPanel.bottom <= viewport.height + 1, "half-size monster preview should fit in the 1080px desktop viewport: " + JSON.stringify(geometry));
       await page.close();
@@ -210,10 +212,11 @@ try {
     assert.equal(await page.locator(".stage-loadout-tray-card").count(), 4, "only four half-size placeholders should be rendered");
     await page.screenshot({ path: new URL("stage-select-four-plants-1920x1080-ar.png", outputDirectory).pathname, fullPage: false });
     for (let index = 0; index < 4; index += 1) {
-      await page.locator(".stage-loadout-card").first().click();
+      await page.locator(".stage-loadout-card:not(.is-selected):not(:disabled)").first().click();
     }
     assert.match(await page.locator(".stage-loadout-status strong").innerText(), /4\s*\/\s*4/, "four available plants fill the complete stage loadout");
-    assert.equal(await page.locator(".stage-loadout-card").count(), 0, "all four selected plants leave the collection");
+    assert.equal(await page.locator(".stage-loadout-card").count(), 4, "all four selected plants remain visible in the collection");
+    assert.equal(await page.locator(".stage-loadout-card.is-selected").count(), 4, "all four selected plants are marked in the collection");
     await page.close();
   }
 } finally {
