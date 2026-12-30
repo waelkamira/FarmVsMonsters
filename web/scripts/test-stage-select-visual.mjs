@@ -133,6 +133,7 @@ try {
       assert.equal(await page.locator(".stage-loadout-card.is-selected").count(), 6, "six selected collection cards show their selected state");
       assert.equal(await page.locator(".stage-loadout-card:not(.is-selected)").first().isDisabled(), true, "unselected plants are disabled when the six-slot limit is reached");
       assert.equal(await page.locator(".stage-loadout-card.is-selected").first().isDisabled(), false, "selected plants remain clickable so they can be deselected");
+      await page.screenshot({ path: new URL("stage-select-full-loadout-" + viewport.width + "x" + viewport.height + "-" + locale + ".png", outputDirectory).pathname, fullPage: false });
       await page.locator(".stage-loadout-card.is-selected").first().click();
       assert.match(await page.locator(".stage-loadout-status strong").innerText(), /5\s*\/\s*6/, "removing a plant frees one slot");
       await page.mouse.move(5, 5);
