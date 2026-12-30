@@ -214,7 +214,7 @@ body:not(:has(.studio-shell,.studio-workspace,.studio-page,.studio-frame,.fx-stu
   .stage-loadout-panel{padding:28px 14px 18px}
   .stage-loadout-panel h1{min-height:92px;padding:22px 44px;font-size:1.25rem}
   .stage-loadout-tray{padding:12px 10px 16px}
-  .stage-loadout-tray-slots{grid-template-columns:repeat(var(--stage-loadout-slots,6),76px);gap:7px}
+  .stage-loadout-tray-slots{grid-template-columns:repeat(auto-fit,82px);justify-content:center;gap:7px}
   .stage-loadout-workspace{gap:10px}
   .stage-loadout-plant-panel,.stage-loadout-enemy-panel{padding:22px 12px 18px}
   .stage-loadout-grid,.stage-loadout-enemy-grid{grid-template-columns:repeat(auto-fill,82px);grid-auto-rows:116px;gap:7px}
