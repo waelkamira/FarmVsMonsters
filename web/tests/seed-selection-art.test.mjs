@@ -120,7 +120,7 @@ test("stage plant selection renders stable LTR counts and the configured stage m
   assert.match(selectionPage, /monster-1-f6a634ee5961ae00bead443aea7ba9e6a4e0e16a5a929e89d24c304d38c32ecf\.png/);
   const theme = readFileSync(new URL("../app/stage/1/select/selection-screen.css", import.meta.url), "utf8");
   assert.match(theme, /\.stage-loadout-grid,.stage-loadout-enemy-grid\{[^}]*grid-template-columns:repeat\(auto-fill,56px\)/s);
-  assert.match(theme, /@media\\s*\\(min-width:1051px\\) and \\(max-height:850px\\)/);
+  assert.match(theme, /@media\s*\(min-width:1051px\) and \(max-height:850px\)/);
   assert.match(theme, /\.stage-loadout-grid,.stage-loadout-enemy-grid\{max-height:146px;overflow-y:auto/);
   assert.match(readFileSync(new URL("../app/stage/1/select/selection-screen.css", import.meta.url), "utf8"), /\.stage-loadout-enemy-art img[^}]*object-fit:contain/s);
   assert.match(readFileSync(new URL("../app/stage/1/select/selection-screen.css", import.meta.url), "utf8"), /\.stage-loadout-status strong[^}]*unicode-bidi:isolate/);
@@ -165,7 +165,7 @@ test("Stage 1 game loadout screen uses a balanced two-panel layout and portrait 
   assert.match(theme, /width:66px!important;height:78px!important/);
   assert.match(theme, /object-fit:contain!important/);
   assert.match(theme, /\.stage-loadout-grid,.stage-loadout-enemy-grid\{[^}]*grid-template-columns:repeat\(auto-fill,94px\)/s);
-  assert.match(theme, /@media\\s*\\(min-width:1051px\\) and \\(max-height:850px\\)/);
+  assert.match(theme, /@media\s*\(min-width:1051px\) and \(max-height:850px\)/);
   assert.match(theme, /\.stage-loadout-grid,.stage-loadout-enemy-grid\{max-height:146px;overflow-y:auto/);
 });
 
