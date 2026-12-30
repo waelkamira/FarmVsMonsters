@@ -91,10 +91,10 @@ try {
         return { width: Math.round(rect.width), height: Math.round(rect.height), counterImage: counter ? getComputedStyle(counter).backgroundImage : "", kind: node.className };
       }));
       assert.equal(canonicalCards.length, 20, "six loadout slots, ten collection plants and four monsters must be checked");
-      assert.ok(canonicalCards.every((card) => card.width === 56 && card.height === 110), "all plant and monster cards and empty slots must be exactly 56x110: " + JSON.stringify(canonicalCards));
+      assert.ok(canonicalCards.every((card) => card.width === 94 && card.height === 124), "all plant and monster cards and empty slots must be exactly 94x124: " + JSON.stringify(canonicalCards));
       const pricedCards = await page.locator(".stage-loadout-tray-card.has-plant .stage-loadout-currency-counter, .stage-loadout-card .stage-loadout-card-cost, .stage-loadout-enemy-card .stage-loadout-currency-counter").evaluateAll((nodes) => nodes.map((node) => getComputedStyle(node).backgroundImage));
       assert.equal(pricedCards.length, 10, "only plant cards show the mushroom cost frame; monsters have no planting cost");
-      assert.ok(pricedCards.every((background) => background.includes("Mushroom") && background.includes("currency")), "all cards must use the mushroom currency frame: " + JSON.stringify(pricedCards));
+      assert.ok(pricedCards.every((background) => background.includes("wooden-label-plaque.png")), "all cards must use the hand-painted wooden cost plaque: " + JSON.stringify(pricedCards));
       assert.equal(await page.locator(".stage-loadout-enemy-panel").evaluate((node) => Boolean(node.closest(".stage-loadout-panel"))), true, "stage monsters must be grouped inside the main selection panel");
 
       assert.equal(await page.locator("html").getAttribute("dir"), locale === "ar" ? "rtl" : "ltr");
@@ -113,7 +113,7 @@ try {
       assert.equal(await page.locator(".stage-loadout-card").count(), 9, "a selected plant is removed from the collection to avoid duplicate display");
       assert.equal(await page.locator(".stage-loadout-tray-card.has-plant").count(), 1, "selected plant appears in the loadout as a half-size card");
       const selectedCounterBackground = await page.locator(".stage-loadout-tray-card.has-plant .stage-loadout-currency-counter").evaluate((node) => getComputedStyle(node).backgroundImage);
-      assert.ok(selectedCounterBackground.includes("Mushroom") && selectedCounterBackground.includes("currency"), "selected loadout card retains the mushroom currency frame");
+      assert.ok(selectedCounterBackground.includes("Mushroom") && selectedCounterBackground.includes("currency"), "selected loadout card retains the hand-painted wooden cost plaque");
       assert.match(await page.locator(".stage-loadout-catalog-heading > span").innerText(), /9/, "remaining collection count decreases with the selected roster");
       const selectedSlot = await page.locator(".stage-loadout-tray-card.has-plant").first().boundingBox();
       const emptySlot = await page.locator(".stage-loadout-tray-card.is-empty").first().boundingBox();
