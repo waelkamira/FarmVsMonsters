@@ -393,3 +393,11 @@ body:not(:has(.studio-shell,.studio-workspace,.studio-page,.studio-frame,.fx-stu
   .stage-loadout-secondary{min-height:46px}
   .stage-loadout-start{min-height:54px}
 }
+
+
+/* Keep the accessible, testable LTR loadout counter in the tray heading. */
+.stage-loadout-tray-heading>strong[dir="ltr"]{
+  flex:0 0 auto;direction:ltr;unicode-bidi:isolate;
+  color:#fff0c4;font-size:1rem;font-weight:1000;
+  text-shadow:0 2px 3px #42240e;
+}
