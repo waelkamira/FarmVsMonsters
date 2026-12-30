@@ -1,4 +1,5 @@
 import {NextResponse} from "next/server";
+import {createHash} from "node:crypto";
 import {canWriteStudioStorage} from "../../../../game/studio/storageDriver.mjs";
 import {isReleaseCenterRequest} from "../../../../game/studio/releaseCenterRequest.mjs";
 import {verifyStudioSession} from "../../../../game/studio/signedSession.mjs";
@@ -56,7 +57,12 @@ export async function POST(request){
   const body=await request.json();
   const currentRef=await github("/git/ref/heads/"+encodeURIComponent(branch()));
   const currentHeadSha=currentRef?.object?.sha;
-  if(!currentHeadSha||!body?.headSha||body.headSha!==currentHeadSha)return NextResponse.json({error:"تغير فرع Studio منذ تحميل المسودة. أعد تحميل المحرر قبل المزامنة لتجنب الكتابة فوق تعديلات أحدث.",code:"PLANT_SELECTION_SOURCE_CONFLICT",headSha:currentHeadSha},{status:409});
+  if(!currentHeadSha)return NextResponse.json({error:"تعذر تحديد آخر نسخة من فرع Studio."},{status:503});
+  const currentFile=await github("/contents/web/public/assets/ui/choose-plants/layout.json?ref="+encodeURIComponent(currentHeadSha),{},true);
+  let currentLayout=null;
+  if(currentFile?.content)currentLayout=JSON.parse(Buffer.from(String(currentFile.content).replace(/\\s/g,""),"base64").toString("utf8"));
+  const stable=value=>value&&typeof value==="object"?Array.isArray(value)?value.map(stable):Object.fromEntries(Object.keys(value).sort().map(key=>[key,stable(value[key])])):value;
+  if(!Object.prototype.hasOwnProperty.call(body||{},"baseLayout")||JSON.stringify(stable(currentLayout))!==JSON.stringify(stable(body.baseLayout)))return NextResponse.json({error:"تغير تخطيط اختيار النباتات في فرع Studio منذ فتح هذه المسودة. أعد تحميل القالب قبل المزامنة لتجنب فقدان تعديل أحدث.",code:"PLANT_SELECTION_LAYOUT_CONFLICT",headSha:currentHeadSha},{status:409});
   if(!body||body.version!==1||!body.regions||typeof body.regions!=="object"||Array.isArray(body.regions))return NextResponse.json({error:"بنية مسودة اختيار النباتات غير صالحة."},{status:400});
   let background="",imageBase64="",imagePath="";
   if(typeof body.background==="string"&&body.background){
@@ -67,9 +73,10 @@ export async function POST(request){
    const bytes=Buffer.from(match[2],"base64");
    if(!bytes.length||bytes.length>900*1024)return NextResponse.json({error:"حجم صورة القالب يتجاوز الحد المسموح."},{status:413});
    const extension=match[1]==="jpeg"?"jpg":match[1];
-   imagePath="web/public/assets/ui/choose-plants/template."+extension;
    imageBase64=match[2];
-   background="/assets/ui/choose-plants/template."+extension;
+   const digest=createHash("sha256").update(bytes).digest("hex").slice(0,12);
+   imagePath="web/public/assets/ui/choose-plants/template-"+digest+"."+extension;
+   background="/assets/ui/choose-plants/template-"+digest+"."+extension;
    }
   }
   const regions={};
