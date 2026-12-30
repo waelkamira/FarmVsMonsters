@@ -431,3 +431,21 @@ body:not(:has(.studio-shell,.studio-workspace,.studio-page,.studio-frame,.fx-stu
     height:min(calc(100svh - 14px),calc(min(1420px,100vw - 28px) / 1.82));
   }
 }
+
+
+/* Bilingual title lockup from the supplied Choose Your Plants artwork. */
+.stage-loadout-panel.stage-loadout-panel-reference h1{
+  flex-direction:column;gap:0;
+}
+.stage-loadout-panel.stage-loadout-panel-reference h1>span{
+  display:block;color:#fff0bd;line-height:1.04;
+}
+.stage-loadout-panel.stage-loadout-panel-reference h1>small{
+  display:block;margin-top:3px;color:#ffd76e;
+  font-size:clamp(.66rem,1.05vw,.9rem);font-weight:1000;
+  letter-spacing:.04em;line-height:1.05;
+  text-shadow:0 2px 0 #543015,0 3px 6px #2b1a0c;
+}
+@media(max-width:700px){
+  .stage-loadout-panel.stage-loadout-panel-reference h1>small{font-size:.58rem}
+}
