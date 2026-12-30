@@ -35,6 +35,11 @@ export default function StageOneSeedSelectionPage() {
   const [notice, setNotice] = useState("");
   useEffect(() => {
     let active = true;
+    // In the Studio iframe, the parent draft is authoritative. The published
+    // layout fetch can finish later and must never overwrite a freshly uploaded
+    // local template or the editor's in-progress region adjustments.
+    let hasStudioPreviewLayout = false;
+    const isStudioLayoutPreview = new URLSearchParams(window.location.search).get("studioLayoutPreview") === "1";
     const applyLayout = (layout) => {
       if (!layout || typeof layout !== "object") return;
       document.querySelectorAll("[data-studio-layout-region]").forEach(node => { node.style.transform = ""; node.style.transformOrigin = ""; });
