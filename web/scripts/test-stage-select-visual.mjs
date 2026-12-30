@@ -173,7 +173,7 @@ try {
       await page.screenshot({ path: new URL(interactionFileName, outputDirectory).pathname, fullPage: false });
       console.log("Captured " + interactionFileName + " " + JSON.stringify(geometry));
       assert.ok(geometry.document.width <= viewport.width, "horizontal page overflow: " + JSON.stringify(geometry));
-      assert.ok(geometry.document.height <= viewport.height + 500, "page vertical overflow exceeds the designed scroll allowance: " + JSON.stringify(geometry));
+      assert.ok(geometry.document.height <= viewport.height + 800, "page vertical overflow exceeds the four-row mobile collection scroll allowance: " + JSON.stringify(geometry));
       assert.equal(geometry.clippedPlants.length, 0, "plant cards clipped by catalog panel: " + JSON.stringify(geometry));
       assert.equal(geometry.clippedMonsters.length, 0, "monster cards clipped by enemy panel: " + JSON.stringify(geometry));
       assert.ok(geometry.plantPanel.right - geometry.plantPanel.left <= 1280, "plant panel retains excessive empty width: " + JSON.stringify(geometry));
