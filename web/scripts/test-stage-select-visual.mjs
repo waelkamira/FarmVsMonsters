@@ -256,7 +256,7 @@ try {
     await editorPage.mouse.move(titleBox.x + titleBox.width / 2 + 35, titleBox.y + titleBox.height / 2 + 20, { steps: 5 });
     await editorPage.mouse.up();
     const titleTransform = await liveSelection.locator('h1[data-studio-layout-region="title"]').evaluate((node) => node.style.transform);
-    assert.match(titleTransform, /translate\\(/, "dragging the title region updates the actual selection screen preview");
+    assert.ok(titleTransform.includes("translate("), "dragging the title region updates the actual selection screen preview");
     await editorPage.getByRole("button", { name: "حفظ المسودة محلياً" }).click();
     const savedDraft = await editorPage.evaluate(() => new Promise((resolve, reject) => {
       const request = indexedDB.open("farm-vs-monsters-studio", 1);
@@ -270,7 +270,7 @@ try {
     }));
     assert.ok(savedDraft?.regions?.title?.x, "the moved title position is stored in the dedicated local plant-selection draft");
     await liveSelection.locator(".stage-loadout-card").first().click();
-    assert.match(await liveSelection.locator(".stage-loadout-status strong").innerText(), /1\\s*\\/\\s*6/, "the live iframe keeps plant selection interactive while its layout is edited");
+    assert.ok((await liveSelection.locator(".stage-loadout-status strong").innerText()).split(" ").join("").includes("1/6"), "the live iframe keeps plant selection interactive while its layout is edited");
     await editorPage.screenshot({ path: new URL("plant-selection-studio-editor.png", outputDirectory).pathname, fullPage: false });
     await editorPage.close();
   }
