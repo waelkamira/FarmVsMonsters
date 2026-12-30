@@ -133,6 +133,8 @@ try {
       assert.equal(await page.locator(".stage-loadout-card.is-selected").count(), 6, "six selected collection cards show their selected state");
       assert.equal(await page.locator(".stage-loadout-card:not(.is-selected)").first().isDisabled(), true, "unselected plants are disabled when the six-slot limit is reached");
       assert.equal(await page.locator(".stage-loadout-card.is-selected").first().isDisabled(), false, "selected plants remain clickable so they can be deselected");
+      const fullLoadoutUnselectedStyle = await page.locator(".stage-loadout-card:not(.is-selected)").first().evaluate((node) => ({ opacity: getComputedStyle(node).opacity, filter: getComputedStyle(node).filter }));
+      assert.deepEqual(fullLoadoutUnselectedStyle, { opacity: "1", filter: "none" }, "unselected cards stay fully visible when the loadout is full");
       await page.screenshot({ path: new URL("stage-select-full-loadout-" + viewport.width + "x" + viewport.height + "-" + locale + ".png", outputDirectory).pathname, fullPage: false });
       await page.locator(".stage-loadout-card.is-selected").first().click();
       assert.match(await page.locator(".stage-loadout-status strong").innerText(), /5\s*\/\s*6/, "removing a plant frees one slot");
