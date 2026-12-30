@@ -1,6 +1,3 @@
-  assert.match(theme, /@media\\(min-width:1051px\\) and \\(max-height:850px\\)/);
-  assert.match(theme, /\\.stage-loadout-grid,.stage-loadout-enemy-grid\\{max-height:146px;overflow-y:auto/);
-  assert.match(theme, /@media\\(max-width:700px\\)/);
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
