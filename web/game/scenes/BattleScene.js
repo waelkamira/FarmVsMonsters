@@ -387,7 +387,7 @@ async function applyStudioBattleHudLayout(scene, overrideLayout = null) {
     // This dedicated layer stays below every functional HUD/gameplay object.
     const hasDecorativeImages = elements.some(element => element.id === "custom-image" || element.id.startsWith("custom-image-"));
     const decorativeLayer = hasDecorativeImages
-      ? (scene.studioHudDecorativeLayer?.active ? scene.studioHudDecorativeLayer.setDepth(-4.9) : scene.add.layer().setDepth(-4.9))
+      ? (scene.studioHudDecorativeLayer?.active ? scene.studioHudDecorativeLayer.setDepth(0.5) : scene.add.layer().setDepth(0.5))
       : scene.studioHudDecorativeLayer;
     if (hasDecorativeImages) scene.studioHudDecorativeLayer = decorativeLayer;
     const invoke = {
@@ -569,7 +569,7 @@ async function applyStudioBattleHudLayout(scene, overrideLayout = null) {
         target.setDepth(isCustomImage
           // Per-image ordering is local to the background-art layer only.
           // Uploaded art cannot cover any real gameplay or HUD element.
-          ? 0
+          ? (Number(element.z) || 0)
           : /^plant-card-/.test(element.id)
             ? 9.8 + PhaserMath.Clamp(Number(element.z) || 0, -100, 100) / 10000
             : 50 + (Number(element.z) || 0));
