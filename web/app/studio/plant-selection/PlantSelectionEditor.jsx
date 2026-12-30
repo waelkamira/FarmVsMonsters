@@ -17,9 +17,9 @@ export default function PlantSelectionEditor(){
  const refreshRects=useCallback(()=>{
   const doc=frame.current?.contentWindow?.document;if(!doc)return;
   const next={};
-  for(const item of REGIONS){const el=doc.querySelector('[data-studio-layout-region="'+item.id+'"]');if(!el)continue;const r=el.getBoundingClientRect();const host=frame.current.getBoundingClientRect();next[item.id]={left:(r.left-host.left)/zoom,top:(r.top-host.top)/zoom,width:r.width/zoom,height:r.height/zoom};}
+  for(const item of REGIONS){const el=doc.querySelector('[data-studio-layout-region="'+item.id+'"]');if(!el)continue;const r=el.getBoundingClientRect();next[item.id]={left:r.left,top:r.top,width:r.width,height:r.height};}
   setRects(next);
- },[zoom]);
+ },[]);
  const send=useCallback((value)=>frame.current?.contentWindow?.postMessage({type:"fvm-plant-selection-layout",layout:value},window.location.origin),[]);
  useEffect(()=>{let activeEffect=true;(async()=>{try{const [draft,response]=await Promise.all([loadPlantSelectionDraft(),fetch("/api/studio/plant-selection",{cache:"no-store",credentials:"same-origin"})]);const remote=await response.json().catch(()=>({}));if(!response.ok)throw Error(remote.error||"تعذر قراءة نسخة قالب اختيار النباتات من فرع Studio.");if(!activeEffect)return;const baseSha=draft?.headSha||remote.headSha||null;const originalLayout=draft?.baseLayout??remote.layout??null;setHeadSha(baseSha);setBaseLayout(originalLayout);if(draft)setLayout({...emptyLayout(),...draft,headSha:baseSha,baseLayout:originalLayout});else setLayout({...emptyLayout(),headSha:baseSha,baseLayout:originalLayout,regions:remote.layout?.regions||{},background:remote.previewBackground||remote.layout?.background||""});}catch(e){if(activeEffect)setNotice(e.message);}finally{if(activeEffect)setBusy(false);}})();return()=>{activeEffect=false;};},[]);
  useEffect(()=>{if(!busy){send(layout);const id=window.setTimeout(refreshRects,500);return()=>window.clearTimeout(id);}},[busy,layout,send,refreshRects]);
