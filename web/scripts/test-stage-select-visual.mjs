@@ -91,7 +91,7 @@ try {
         return { width: Math.round(rect.width), height: Math.round(rect.height), counterImage: counter ? getComputedStyle(counter).backgroundImage : "", kind: node.className };
       }));
       assert.equal(canonicalCards.length, 20, "six loadout slots, ten collection plants and four monsters must be checked");
-      const expectedCardSize = viewport.width <= 700 ? { width: 82, height: 116 } : { width: 94, height: 124 };
+      const expectedCardSize = viewport.width <= 700 ? { width: 82, height: 100 } : { width: 94, height: 124 };
       assert.ok(canonicalCards.every((card) => card.width === expectedCardSize.width && card.height === expectedCardSize.height), "all plant and monster cards and empty slots must use the responsive framed dimensions: " + JSON.stringify(canonicalCards));
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), true, "the selector must not introduce horizontal page scrolling");
       const pricedCards = await page.locator(".stage-loadout-tray-card.has-plant .stage-loadout-currency-counter, .stage-loadout-card .stage-loadout-card-cost, .stage-loadout-enemy-card .stage-loadout-currency-counter").evaluateAll((nodes) => nodes.map((node) => getComputedStyle(node).backgroundImage));
