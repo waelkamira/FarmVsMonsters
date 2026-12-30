@@ -48,7 +48,7 @@ test("real stage plant cards render independently without a shared tray dock", (
   assert.doesNotMatch(battle, /trayWidth|seedPacketTray|battle-hud-loadout/);
   assert.match(battle, /this\.plantCardsByType\[plant\.type\] = this\.createPlantCard/);
   assert.match(editor, /buildPlantCardElements\(allPlants,rawLayout\.elements\|\|\[\],savedPlantIds\)/);
-  assert.match(editor, /setSelected\(\(groupCards\[0\]\?\.id\)\|\|\(plants\.length\?plantElementId\(plants\[0\]\.id\):""\)\)/);
+  assert.match(editor, /setSelected\(\(groupCards\[0\]\?\.id\)\|\|PLANT_CONTAINER_ID\)/);
   assert.match(editor, /item\.id!=="plant-tray"/);
 });
 
