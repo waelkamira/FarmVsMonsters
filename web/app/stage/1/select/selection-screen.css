@@ -511,3 +511,12 @@ body:not(:has(.studio-shell,.studio-workspace,.studio-page,.studio-frame,.fx-stu
   .stage-loadout-shell.stage-loadout-reference{padding-bottom:0}
   .stage-loadout-shell.stage-loadout-reference>.stage-loadout-topbar{margin-bottom:0}
 }
+
+
+/* Keep chosen plants in the collection and mark them in-place, matching the reference loadout. */
+.stage-loadout-card.is-selected .stage-loadout-check{
+  width:26px;height:26px;border:0;border-radius:0;
+  background:url("/assets/ui/choose-plants/selection-checkmark.png") center/contain no-repeat;
+  color:transparent;font-size:0;box-shadow:none;
+}
+.stage-loadout-card.is-selected{filter:brightness(1.04)}
