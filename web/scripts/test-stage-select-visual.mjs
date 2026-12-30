@@ -175,7 +175,7 @@ try {
       assert.equal(geometry.clippedMonsters.length, 0, "monster cards clipped by enemy panel: " + JSON.stringify(geometry));
       assert.ok(geometry.plantPanel.right - geometry.plantPanel.left <= 1280, "plant panel retains excessive empty width: " + JSON.stringify(geometry));
       assert.ok(geometry.enemyPanel.right - geometry.enemyPanel.left <= 520, "monster panel retains excessive empty width: " + JSON.stringify(geometry));
-      assert.equal(geometry.plantRows, 1, "desktop plant cards should stay in one compact row: " + JSON.stringify(geometry));
+      assert.equal(geometry.plantRows, viewport.width <= 700 ? 2 : 1, "desktop plant cards stay in one compact row and mobile cards use two reachable rows: " + JSON.stringify(geometry));
       assert.ok(geometry.shell.top >= 0 && geometry.shell.bottom <= geometry.document.height + 1, "screen shell exceeds the document bounds: " + JSON.stringify(geometry));
       if (viewport.height >= 1000) assert.ok(geometry.enemyPanel.bottom <= viewport.height + 1, "half-size monster preview should fit in the 1080px desktop viewport: " + JSON.stringify(geometry));
       await page.close();
