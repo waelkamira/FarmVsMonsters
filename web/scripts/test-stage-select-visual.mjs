@@ -113,7 +113,7 @@ try {
       assert.equal(await page.locator(".stage-loadout-card").count(), 9, "a selected plant is removed from the collection to avoid duplicate display");
       assert.equal(await page.locator(".stage-loadout-tray-card.has-plant").count(), 1, "selected plant appears in the loadout as a half-size card");
       const selectedCounterBackground = await page.locator(".stage-loadout-tray-card.has-plant .stage-loadout-currency-counter").evaluate((node) => getComputedStyle(node).backgroundImage);
-      assert.ok(selectedCounterBackground.includes("Mushroom") && selectedCounterBackground.includes("currency"), "selected loadout card retains the hand-painted wooden cost plaque");
+      assert.ok(selectedCounterBackground.includes("wooden-label-plaque.png"), "selected loadout card retains the hand-painted wooden cost plaque");
       assert.match(await page.locator(".stage-loadout-catalog-heading > span").innerText(), /9/, "remaining collection count decreases with the selected roster");
       const selectedSlot = await page.locator(".stage-loadout-tray-card.has-plant").first().boundingBox();
       const emptySlot = await page.locator(".stage-loadout-tray-card.is-empty").first().boundingBox();
