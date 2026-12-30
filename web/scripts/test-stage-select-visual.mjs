@@ -238,7 +238,7 @@ try {
       route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ plants }) }));
     await editorPage.route("**/assets/studio-monster-catalog.json", (route) =>
       route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ monsters }) }));
-    await editorPage.route(/\\/api\\/studio\\/assets\\?catalog=testing(?:&|$)/, (route) =>
+    await editorPage.route((url) => url.pathname === "/api/studio/assets" && url.searchParams.get("catalog") === "testing", (route) =>
       route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ assets: [] }) }));
     await editorPage.route("**/api/studio/stage-encounters", (route) =>
       route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(stageSettings) }));
