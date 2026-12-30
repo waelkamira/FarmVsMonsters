@@ -30,7 +30,6 @@ const GROUPS = [
       { href: "/studio/stages", label: "محرر المراحل", icon: "🗺️", featured: true },
       { href: "/studio/stages/plants", label: "نباتات المراحل", icon: "🌿" },
       { href: "/studio/battle-hud", label: "محرر شاشة المعركة", icon: "🎛️", featured: true },
-      { href: "/studio/plant-selection", label: "محرر اختر نباتاتك!", icon: "🌱", featured: true },
       { href: "/studio/battle-grid", label: "محرر هندسة الشبكة", icon: "⌗", featured: true },
       { href: "/studio/stages/monsters", label: "وحوش المراحل", icon: "👹" },
       { href: "/studio/stages/review", label: "مراجعة المراحل", icon: "✓" },

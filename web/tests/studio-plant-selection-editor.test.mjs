@@ -25,9 +25,15 @@ test("plant selection editor controls only named layout regions and leaves game 
  assert.match(page,/function beginBattle/);
  assert.match(page,/fvm-plant-selection-layout/);
 });
-test("Battle HUD and Studio navigation link to the independent plant selection editor",()=>{
- assert.match(hud,/href="\/studio\/plant-selection">اختر نباتاتك!/);
- assert.match(read("app/studio/StudioNavigation.jsx"),/href: "\/studio\/plant-selection"/);
+test("screen editors are switched from inside the page editor, not the global Studio navigation",()=>{
+ const navigation=read("app/studio/StudioNavigation.jsx");
+ assert.doesNotMatch(navigation,/href: "\/studio\/plant-selection"/);
+ assert.match(hud,/className="studio-page-editor-tabs"/);
+ assert.match(hud,/href="\/studio\/battle-hud" className="studio-page-editor-tab is-active" aria-current="page"/);
+ assert.match(hud,/href="\/studio\/plant-selection" className="studio-page-editor-tab"/);
+ assert.match(editor,/className="studio-page-editor-tabs"/);
+ assert.match(editor,/href="\/studio\/plant-selection" className="studio-page-editor-tab is-active" aria-current="page"/);
+ assert.match(editor,/href="\/studio\/battle-hud" className="studio-page-editor-tab"/);
 });
 test("Release Center alone synchronizes and clears the plant selection draft after source sync",()=>{
  assert.match(release,/loadPlantSelectionDraft/);
