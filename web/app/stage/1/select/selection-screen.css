@@ -520,3 +520,6 @@ body:not(:has(.studio-shell,.studio-workspace,.studio-page,.studio-frame,.fx-stu
   color:transparent;font-size:0;box-shadow:none;
 }
 .stage-loadout-card.is-selected{filter:brightness(1.04)}
+
+/* Full loadout capacity blocks extra clicks without visually hiding unselected plants. */
+.stage-loadout-card:disabled:not(.is-locked){opacity:1;filter:none!important}
