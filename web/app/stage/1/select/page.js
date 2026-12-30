@@ -250,7 +250,7 @@ export default function StageOneSeedSelectionPage() {
         <section className="stage-loadout-tray" aria-label={ar ? "النباتات المختارة" : "Selected plants"}>
           <div className="stage-loadout-tray-heading">
             <strong>{ar ? "تشكيلتك للمعركة" : "YOUR BATTLE LOADOUT"}</strong>
-            <span dir="ltr">{selectedPlants.length} / {selectionLimit}</span>
+            <strong dir="ltr">{selectedPlants.length} / {selectionLimit}</strong>
           </div>
           <div className="stage-loadout-tray-slots" style={{ "--stage-loadout-slots": Math.max(1, selectionLimit) }}>
             {selectionLimit > 0 ? Array.from({ length: selectionLimit }, (_, index) => {
