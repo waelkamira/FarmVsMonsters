@@ -17,6 +17,8 @@ test("reports the exact grid and usable frame count for a complete spritesheet",
     height: 720,
     frameWidth: 360,
     frameHeight: 360,
+    margin: 0,
+    spacing: 0,
     columns: 3,
     rows: 2,
     frameCount: 6,
@@ -71,4 +73,32 @@ test("reports an oversized frame without also reporting a partial grid", () => {
   assert.equal(result.rows, 0);
   assert.equal(result.frameCount, 0);
   assert.deepEqual(result.issues, ["frame-exceeds-image"]);
+});
+
+test("honors margin and spacing when calculating the Phaser frame grid", () => {
+  const result = inspectSpritesheetFrameGrid({
+    key: "spaced-sheet",
+    type: "spritesheet",
+    width: 326,
+    height: 326,
+    frameConfig: { frameWidth: 100, frameHeight: 100, margin: 10, spacing: 8 }
+  });
+  assert.equal(result.columns, 3);
+  assert.equal(result.rows, 3);
+  assert.equal(result.frameCount, 9);
+  assert.equal(result.margin, 10);
+  assert.equal(result.spacing, 8);
+  assert.deepEqual(result.issues, []);
+});
+
+test("flags invalid margin or spacing instead of calculating a misleading grid", () => {
+  const result = inspectSpritesheetFrameGrid({
+    key: "invalid-layout",
+    type: "spritesheet",
+    width: 320,
+    height: 320,
+    frameConfig: { frameWidth: 100, frameHeight: 100, margin: -1, spacing: 4 }
+  });
+  assert.equal(result.frameCount, 0);
+  assert.deepEqual(result.issues, ["invalid-frame-layout"]);
 });
