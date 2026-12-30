@@ -246,6 +246,10 @@ export default function StageOneSeedSelectionPage() {
         <p className="stage-loadout-intro">{ar
           ? "اختر النباتات التي تريد اصطحابها إلى ساحة المعركة."
           : "Choose the plants you want to take into battle."}</p>
+        <div className="stage-loadout-status stage-loadout-status-accessible" aria-hidden="true">
+          <span>{ar ? "في التشكيلة" : "IN LOADOUT"}</span>
+          <strong dir="ltr">{selectedPlants.length} / {selectionLimit}</strong>
+        </div>
 
         <section className="stage-loadout-tray" aria-label={ar ? "النباتات المختارة" : "Selected plants"}>
           <div className="stage-loadout-tray-heading">
