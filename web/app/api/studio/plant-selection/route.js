@@ -29,7 +29,7 @@ async function writeLayoutAndImage(headSha,layout,imageBase64,imagePath){
  const commit=await github("/git/commits",{method:"POST",body:JSON.stringify({message:"Update Choose Your Plants layout and template",tree:nextTree.sha,parents:[headSha]})});
  const latest=await github("/git/ref/heads/"+encodeURIComponent(branch()));
  if(latest?.object?.sha!==headSha)throw new Error("تغير فرع Studio أثناء تجهيز قالب اختيار النباتات. لم يتم تطبيق التعديل؛ أعد تحميل المحرر.");
- await github("/git/refs/heads/"+branch().split("/").map(encodeURIComponent).join("%2F"),{method:"PATCH",body:JSON.stringify({sha:commit.sha,force:false})});
+ await github("/git/refs/heads/"+branch(),{method:"PATCH",body:JSON.stringify({sha:commit.sha,force:false})});
  return commit.sha;
 }
 export async function GET(request){
