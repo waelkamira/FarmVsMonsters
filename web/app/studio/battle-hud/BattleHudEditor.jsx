@@ -102,10 +102,11 @@ export default function BattleHudEditor(){
   const container=doc.elements.find(item=>item.id===PLANT_CONTAINER_ID)||buildPlantContainerElement(cards,doc.elements)||{id:PLANT_CONTAINER_ID,x:560,y:144,width:520,height:150,z:8};
   const nextIds=[...(doc.plantCardIds||cards.map(item=>item.plantId)),plant.id];
   const nextCards=buildPlantCardElements(availablePlantCards,[...doc.elements,{...container}],nextIds);
+   const lowerThanHud=Math.min(0,...doc.elements.map(other=>Number(other.z)||0))-10;
   const width=Math.max(container.width,(nextCards.length*92)+36);
   const nextContainer={...container,type:"group",childIds:[],width};
   const gap=Math.min(92,(width-36)/Math.max(1,nextCards.length-1));
-  const nextElements=nextCards.map((item,index)=>({...item,parentId:PLANT_CONTAINER_ID,groupId:PLANT_CONTAINER_ID,x:container.x+(index-(nextCards.length-1)/2)*gap,y:container.y}));
+  const nextElements=nextCards.map((item,index)=>({...item,parentId:PLANT_CONTAINER_ID,groupId:PLANT_CONTAINER_ID,x:container.x+(index-(nextCards.length-1)/2)*gap,y:container.y,z:lowerThanHud}));
   const left=nextElements.length?Math.min(...nextElements.map(item=>item.x-item.width/2))-18:container.x-container.width/2;
   const right=nextElements.length?Math.max(...nextElements.map(item=>item.x+item.width/2))+18:container.x+container.width/2;
   nextContainer.width=Math.max(nextContainer.width,right-left);nextContainer.childIds=nextElements.map(item=>item.id);
@@ -189,7 +190,7 @@ export default function BattleHudEditor(){
    const mergedLayoutsRaw=layoutPayload?.layouts&&typeof layoutPayload.layouts==="object"?{...layoutPayload.layouts,...Object.fromEntries(draftChangedStages.filter(key=>draft?.layouts?.[key]).map(key=>[key,draft.layouts[key]]))}:(draft?.layouts||{[String(n)]:layout});
    const mergedLayouts=Object.fromEntries(Object.entries(mergedLayoutsRaw).map(([key,value])=>[key,{...value,elements:(value.elements||[]).filter(item=>item.id!=="plant-tray"&&!isLegacyStandaloneAudio(item.id))}]));setAllLayouts(mergedLayouts);
    if(assetWarning)setNotice(assetWarning);
-   setReady(true);setSelected((groupCards[0]?.id)||(plants.length?plantElementId(plants[0].id):""));
+   setReady(true);setSelected((groupCards[0]?.id)||PLANT_CONTAINER_ID);
   }catch(error){
    setStageConfigured(false);setStageAvailabilityKnown(false);
    setNotice(error.message||"تعذر تحميل معاينة المرحلة");setHeadSha(null);setAllLayouts({});
