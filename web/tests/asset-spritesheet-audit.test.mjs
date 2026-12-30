@@ -79,8 +79,8 @@ test("honors margin and spacing when calculating the Phaser frame grid", () => {
   const result = inspectSpritesheetFrameGrid({
     key: "spaced-sheet",
     type: "spritesheet",
-    width: 326,
-    height: 326,
+    width: 336,
+    height: 336,
     frameConfig: { frameWidth: 100, frameHeight: 100, margin: 10, spacing: 8 }
   });
   assert.equal(result.columns, 3);
