@@ -104,7 +104,6 @@ for (const asset of assets) (groups[asset.group] ||= []).push({
   ...(asset.frameConfig ? { frameConfig: asset.frameConfig } : {})
 });
 
-
 const largeFiles = assets.filter((asset) => {
   const limit = asset.type === "audio" ? 3 * 1024 * 1024 : 1.5 * 1024 * 1024;
   return asset.bytes > limit;
@@ -124,6 +123,8 @@ const spritesheets = assets.filter((asset) => asset.type === "spritesheet").map(
     url: asset.url,
     bytes: asset.bytes,
     frameConfig: asset.frameConfig,
+    margin: frameAudit.margin,
+    spacing: frameAudit.spacing,
     columns: frameAudit.columns,
     rows: frameAudit.rows,
     frameCount: frameAudit.frameCount
