@@ -27,6 +27,7 @@ export default function ReleaseCenterClient(){
     // Sync the HUD draft before source-sync: the HUD writer validates its
     // captured studio/assets headSha, while source-sync advances that branch.
     const draft=await loadBattleHudDraft();
+    let studioHeadSha=null;
     const savedStageKeys=Array.isArray(draft?.changedStages)?[...new Set(draft.changedStages.map(String))]:[];
     const changedStages=savedStageKeys.length?savedStageKeys:Object.keys(draft?.layouts||{});
     if(changedStages.length){
@@ -35,11 +36,12 @@ export default function ReleaseCenterClient(){
      const hudSync=await fetch("/api/studio/battle-hud",{method:"POST",headers:{"Content-Type":"application/json"},credentials:"same-origin",body:JSON.stringify({operation:"sync-local-draft",layouts,baseLayouts:draft.baseLayouts,headSha:draft.headSha})});
      const hudResult=await hudSync.json().catch(()=>({}));
      if(!hudSync.ok)throw Error(hudResult.error||"تعذرت مزامنة مسودة شاشة المعركة. بقيت المسودة المحلية محفوظة.");
+     studioHeadSha=hudResult.headSha||null;
      await clearBattleHudDraft();
     }
     const plantSelectionDraft=await loadPlantSelectionDraft();
     if(plantSelectionDraft){
-     const selectionSync=await fetch("/api/studio/plant-selection",{method:"POST",headers:{"Content-Type":"application/json"},credentials:"same-origin",body:JSON.stringify(plantSelectionDraft)});
+     const selectionSync=await fetch("/api/studio/plant-selection",{method:"POST",headers:{"Content-Type":"application/json"},credentials:"same-origin",body:JSON.stringify({...plantSelectionDraft,headSha:studioHeadSha||plantSelectionDraft.headSha})});
      const selectionResult=await selectionSync.json().catch(()=>({}));
      if(!selectionSync.ok)throw Error(selectionResult.error||"تعذرت مزامنة مسودة «اختر نباتاتك!». بقيت المسودة المحلية محفوظة.");
      await savePlantSelectionDraft({...plantSelectionDraft,headSha:selectionResult.headSha||plantSelectionDraft.headSha});
