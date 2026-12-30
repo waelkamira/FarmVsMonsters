@@ -230,3 +230,14 @@ body:not(:has(.studio-shell,.studio-workspace,.studio-page,.studio-frame,.fx-stu
 }
 
 @media(max-width:1150px){.stage-loadout-grid,.stage-loadout-enemy-grid{grid-template-columns:repeat(auto-fill,94px)}}
+
+.stage-loadout-back{
+  border:0;border-radius:0;padding:9px 24px;
+  background:url("/assets/ui/choose-plants/wooden-label-plaque.png") center/100% 100% no-repeat;
+  color:#fff0c4;box-shadow:none;text-shadow:0 2px 3px #3b200c;
+}
+.stage-loadout-topbar .language-toggle{
+  border:0;border-radius:0;background:url("/assets/ui/choose-plants/wooden-label-plaque.png") center/100% 100% no-repeat;
+  color:#fff0c4;box-shadow:none;
+}
+.stage-loadout-enemy-heading{min-height:42px;padding:0 24px;background:none}
