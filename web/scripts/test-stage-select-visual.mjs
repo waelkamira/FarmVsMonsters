@@ -59,7 +59,11 @@ try {
         }
       }, locale);
 
-      await page.route("**/assets/studio-plant-catalog.json", (route) =>
+      await page.route("**/assets/ui/choose-plants/layout.json", (route) =>
+        route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ version: 1, regions: {}, background: "" }) }));
+      await page.route("**/assets/ui/choose-plants/layout.json", (route) =>
+      route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ version: 1, regions: {}, background: "" }) }));
+    await page.route("**/assets/studio-plant-catalog.json", (route) =>
         route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ plants }) }));
       await page.route("**/assets/studio-monster-catalog.json", (route) =>
         route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ monsters }) }));
@@ -70,7 +74,7 @@ try {
       await page.route("**/api/studio/session", (route) =>
         route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ authenticated: true }) }));
 
-      await page.goto("http://127.0.0.1:3000/stage/1/select?stage=1&studioPlaytest=1", { waitUntil: "networkidle" });
+      await page.goto("http://127.0.0.1:3000/stage/1/select?stage=1&studioPlaytest=1", { waitUntil: "domcontentloaded" });
       await page.locator(".stage-loadout-card").first().waitFor({ state: "visible" });
       await page.locator(".stage-loadout-enemy-card").first().waitFor({ state: "visible" });
       await page.locator(".stage-loadout-backdrop-image").waitFor({ state: "visible" });
