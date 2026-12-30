@@ -356,7 +356,7 @@ test("stage publication controls player-visible plants, per-stage unlocks and ba
  assert.doesNotMatch(manager,/خلفية المرحلة/);
  assert.match(selection,/const stageRosterConfigured = true/);
  assert.match(selection,/visibleStageEntries\.filter\(entry => entry\.unlocked !== false\)/);
- assert.match(selection,/disabled=\{!unlocked \|\| selectedPlants\.length >= selectionLimit\}/);
+ assert.match(selection,/disabled=\{!unlocked \|\| \(!isSelected && selectedPlants\.length >= selectionLimit\)\}/);
  assert.match(selection,/Locked in this stage/);
  assert.match(battle,/this\.stageMonsterRosterConfigured = true;/);
  assert.match(battle,/this\.stagePlantRosterConfigured = true;/);

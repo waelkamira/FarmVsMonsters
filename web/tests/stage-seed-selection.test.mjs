@@ -18,6 +18,14 @@ test("stage seed selection reads both GitHub plants catalogs and the local Studi
   assert.match(selection, /const testing = isStudioPlaytest \? testingCatalog : testingCatalog\.filter\(plant => plant\.status === "testing"\)/);
 });
 
+test("selected plants stay visible in the collection and toggle in place", () => {
+  assert.match(selection, /\{plantCatalog\.map\(\(plant\) => \{/);
+  assert.match(selection, /const isSelected = selectedPlantIds\.includes\(plant\.id\)/);
+  assert.match(selection, /onClick=\{\(\) => isSelected \? removePlant\(plant\) : addPlant\(plant\)\}/);
+  assert.match(selection, /disabled=\{!unlocked \|\| \(!isSelected && selectedPlants\.length >= selectionLimit\)\}/);
+  assert.doesNotMatch(selection, /remainingPlants\.map/);
+});
+
 test("draft plants are restricted to authenticated Studio playtests", () => {
   assert.match(selection, /studioSession\?\.authenticated === true/);
   assert.match(selection, /const testing = isStudioPlaytest \? testingCatalog/);

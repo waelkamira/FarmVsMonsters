@@ -109,7 +109,14 @@ test("stage plant selection renders stable LTR counts and the configured stage m
   assert.match(selectionPage, /stage-loadout-enemy-card/);
   assert.match(selectionPage, /deriveStagePlantSelection/);
   assert.match(selectionPage, /const selectionLimit = selectionState\.selectionLimit/);
-  assert.match(selectionPage, /const remainingPlants = selectionState\.remainingPlants/);
+  assert.match(selectionPage, /const selectablePlantCount = selectionState\.unlockedCount/);
+  assert.match(selectionPage, /\{plantCatalog\.map\(\(plant\) => \{/);
+  assert.match(selectionPage, /const isSelected = selectedPlantIds\.includes\(plant\.id\)/);
+  assert.match(selectionPage, /onClick=\{\(\) => isSelected \? removePlant\(plant\) : addPlant\(plant\)\}/);
+  assert.match(selectionPage, /isSelected \? " is-selected" : ""/);
+  assert.match(selectionPage, /!isSelected \? " is-at-limit" : ""/);
+  assert.match(selectionPage, /isSelected \? "✓" : "\+"/);
+  assert.match(readFileSync(new URL("../app/stage/1/select/selection-screen.css", import.meta.url), "utf8"), /\.stage-loadout-card\.is-selected \.stage-loadout-check[\s\S]*?selection-checkmark\.png/);
   assert.match(selectionPage, /const selectedPlants = selectionState\.selectedPlants/);
   assert.match(selectionPage, /function addPlant\(plant\)/);
   assert.match(selectionPage, /function removePlant\(plant\)/);
