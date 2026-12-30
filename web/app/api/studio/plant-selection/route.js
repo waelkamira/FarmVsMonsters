@@ -15,11 +15,22 @@ async function github(path,options={},allow404=false){
  if(!response.ok)throw new Error(data?.message||"GitHub request failed ("+response.status+").");
  return data;
 }
-async function writeFile(path,content,message){
- const current=await github("/contents/"+path.split("/").map(encodeURIComponent).join("/")+"?ref="+encodeURIComponent(branch())).catch(error=>{if(String(error.message).includes("Not Found"))return null;throw error;});
- const body={message,content:Buffer.from(content,"utf8").toString("base64"),branch:branch()};
- if(current?.sha)body.sha=current.sha;
- return github("/contents/"+path.split("/").map(encodeURIComponent).join("/"),{method:"PUT",body:JSON.stringify(body)});
+async function writeLayoutAndImage(headSha,layout,imageBase64,imagePath){
+ const parent=await github("/git/commits/"+headSha);
+ const layoutBlob=await github("/git/blobs",{method:"POST",body:JSON.stringify({content:JSON.stringify(layout,null,2)+"\n",encoding:"utf-8"})});
+ const tree=[
+  {path:"web/public/assets/ui/choose-plants/layout.json",mode:"100644",type:"blob",sha:layoutBlob.sha}
+ ];
+ if(imageBase64&&imagePath){
+  const imageBlob=await github("/git/blobs",{method:"POST",body:JSON.stringify({content:imageBase64,encoding:"base64"})});
+  tree.push({path:imagePath,mode:"100644",type:"blob",sha:imageBlob.sha});
+ }
+ const nextTree=await github("/git/trees",{method:"POST",body:JSON.stringify({base_tree:parent.tree.sha,tree})});
+ const commit=await github("/git/commits",{method:"POST",body:JSON.stringify({message:"Update Choose Your Plants layout and template",tree:nextTree.sha,parents:[headSha]})});
+ const latest=await github("/git/ref/heads/"+encodeURIComponent(branch()));
+ if(latest?.object?.sha!==headSha)throw new Error("تغير فرع Studio أثناء تجهيز قالب اختيار النباتات. لم يتم تطبيق التعديل؛ أعد تحميل المحرر.");
+ await github("/git/refs/heads/"+branch().split("/").map(encodeURIComponent).join("%2F"),{method:"PATCH",body:JSON.stringify({sha:commit.sha,force:false})});
+ return commit.sha;
 }
 export async function GET(request){
  const token=request.cookies.get(COOKIE)?.value||"";
@@ -47,7 +58,7 @@ export async function POST(request){
   const currentHeadSha=currentRef?.object?.sha;
   if(!currentHeadSha||!body?.headSha||body.headSha!==currentHeadSha)return NextResponse.json({error:"تغير فرع Studio منذ تحميل المسودة. أعد تحميل المحرر قبل المزامنة لتجنب الكتابة فوق تعديلات أحدث.",code:"PLANT_SELECTION_SOURCE_CONFLICT",headSha:currentHeadSha},{status:409});
   if(!body||body.version!==1||!body.regions||typeof body.regions!=="object"||Array.isArray(body.regions))return NextResponse.json({error:"بنية مسودة اختيار النباتات غير صالحة."},{status:400});
-  let background="";
+  let background="",imageBase64="",imagePath="";
   if(typeof body.background==="string"&&body.background){
    if(/^\/assets\/ui\/choose-plants\/template\.(png|jpg|webp)$/.test(body.background)){background=body.background;}
    else {
@@ -56,11 +67,8 @@ export async function POST(request){
    const bytes=Buffer.from(match[2],"base64");
    if(!bytes.length||bytes.length>900*1024)return NextResponse.json({error:"حجم صورة القالب يتجاوز الحد المسموح."},{status:413});
    const extension=match[1]==="jpeg"?"jpg":match[1];
-   const imagePath="web/public/assets/ui/choose-plants/template."+extension;
-   const existing=await github("/contents/"+imagePath.split("/").map(encodeURIComponent).join("/")+"?ref="+encodeURIComponent(branch())).catch(error=>{if(String(error.message).includes("Not Found"))return null;throw error;});
-   const imageBody={message:"Update Choose Your Plants template image",content:match[2],branch:branch()};
-   if(existing?.sha)imageBody.sha=existing.sha;
-   await github("/contents/"+imagePath.split("/").map(encodeURIComponent).join("/"),{method:"PUT",body:JSON.stringify(imageBody)});
+   imagePath="web/public/assets/ui/choose-plants/template."+extension;
+   imageBase64=match[2];
    background="/assets/ui/choose-plants/template."+extension;
    }
   }
@@ -72,9 +80,8 @@ export async function POST(request){
    regions[id]={x,y,scaleX,scaleY};
   }
   const layout={version:1,regions,background,designWidth:Number(body.designWidth)||1600,designHeight:Number(body.designHeight)||900};
-  await writeFile("web/public/assets/ui/choose-plants/layout.json",JSON.stringify(layout,null,2)+"\n","Save Choose Your Plants layout");
-  const updatedRef=await github("/git/ref/heads/"+encodeURIComponent(branch()));
-  return NextResponse.json({success:true,branch:branch(),headSha:updatedRef?.object?.sha||null,layout},{headers:{"Cache-Control":"no-store"}});
+  const newHeadSha=await writeLayoutAndImage(currentHeadSha,layout,imageBase64,imagePath);
+  return NextResponse.json({success:true,branch:branch(),headSha:newHeadSha,layout},{headers:{"Cache-Control":"no-store"}});
  }catch(error){
   console.error("[plant-selection-sync] Failed to synchronize the local draft.",error);
   return NextResponse.json({error:"تعذرت مزامنة مسودة «اختر نباتاتك!» إلى فرع Studio: "+(error?.message||"خطأ غير معروف")},{status:502});
