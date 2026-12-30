@@ -16,7 +16,7 @@ test("stage seed cards are generated only from Studio catalogs", () => {
   assert.match(selectionPage, /thumbnailFit="contain"/);
   assert.match(selectionPage, /image: plant\.path/);
   assert.doesNotMatch(selectionPage, /const PLANTS\s*=|STARTER_LOADOUT\s*=\s*\[/);
-  assert.doesNotMatch(selectionPage, /id:\\s*["\x27](?:pineapple|hazelnut|mango|snow-thrower|mushroom|pumpkin)["\x27]/i, "plant identities must come from the Studio catalog rather than hardcoded IDs");
+  assert.doesNotMatch(selectionPage, /id:\s*["\x27](?:pineapple|hazelnut|mango|snow-thrower|mushroom|pumpkin)["\x27]/i, "plant identities must come from the Studio catalog rather than hardcoded IDs");
 });
 
 test("sprite-sheet card viewport crops the first frame from Studio artwork", () => {
@@ -28,16 +28,16 @@ test("plant and monster cards use the supplied hand-painted card frame and cost 
   const stageStyles = readFileSync(new URL("../app/stage/1/select/selection-screen.css", import.meta.url), "utf8");
   const gamePageSource = readFileSync(new URL("../app/game/page.js", import.meta.url), "utf8");
   assert.match(stageStyles, /width:94px!important;[^}]*height:124px!important/);
-  assert.match(stageStyles, /portrait-card-frame-b\\.png/);
-  assert.match(stageStyles, /wooden-label-plaque\\.png/);
-  assert.match(stageStyles, /selection-checkmark\\.png/);
+  assert.match(stageStyles, /portrait-card-frame-b\.png/);
+  assert.match(stageStyles, /wooden-label-plaque\.png/);
+  assert.match(stageStyles, /selection-checkmark\.png/);
   assert.ok(stageStyles.includes(".stage-loadout-enemy-card{cursor:default}"), "monster cards remain read-only");
   assert.match(selectionPage, /className="stage-loadout-card-cost stage-loadout-currency-counter"/);
-  assert.match(selectionPage, /viewportWidth=\\{66\\} viewportHeight=\\{78\\}/);
+  assert.match(selectionPage, /viewportWidth=\{66\} viewportHeight=\{78\}/);
   assert.match(selectionPage, /className="stage-loadout-card-name"/);
-  assert.match(gamePageSource, /\\.seed-packet-grid-reference \\.seed-choice-card-reference\\s*\\{[^}]*width:100px!important;[^}]*height:200px!important/s);
-  assert.match(gamePageSource, /Mushroom currency counter frame\\.png/);
-  assert.match(gamePageSource, /<span className="seed-choice-cost"><strong>\\{plant\\.cost\\}<\\/strong><\\/span>/);
+  assert.match(gamePageSource, /\.seed-packet-grid-reference \.seed-choice-card-reference\s*\{[^}]*width:100px!important;[^}]*height:200px!important/s);
+  assert.match(gamePageSource, /Mushroom currency counter frame\.png/);
+  assert.match(gamePageSource, /<span className="seed-choice-cost"><strong>\{plant\.cost\}<\/strong><\/span>/);
 });
 
 test("one-frame Studio assets render as complete images without sprite-sheet cropping", () => {
@@ -155,7 +155,7 @@ test("Stage 1 game loadout screen uses a balanced two-panel layout and portrait 
   const theme = readFileSync(new URL("../app/stage/1/select/selection-screen.css", import.meta.url), "utf8");
   assert.match(page, /stage-loadout-enemy-panel/);
   assert.match(page, /stage-loadout-plant-panel/);
-  assert.match(theme, /\\.stage-loadout-workspace\\{[^}]*display:grid;grid-template-columns:minmax\\(0,1\\.65fr\\) minmax\\(350px,\\.95fr\\)/);
+  assert.match(theme, /\.stage-loadout-workspace\{[^}]*display:grid;grid-template-columns:minmax\(0,1\.65fr\) minmax\(350px,\.95fr\)/);
   assert.match(page, /Preview only — monsters cannot be selected|للمعاينة فقط — لا يمكن اختيار الوحوش/);
   assert.doesNotMatch(page, /onClick=\{[^}]*toggleMonster|onClick=\{[^}]*selectMonster/);
   assert.match(theme, /width:66px!important;height:78px!important/);
@@ -191,7 +191,7 @@ test("Stage 1 selector stacks selectable plants above a read-only monster previe
   assert.ok(workspaceStart < plantPanel && plantPanel < enemyPanel && enemyPanel < workspaceEnd, "both panels remain grouped in the main selection workspace");
   assert.match(page, /<article className="stage-loadout-enemy-card"/);
   assert.doesNotMatch(page, /stage-loadout-enemy-card[^>]*onClick|onClick=\{[^}]*toggleMonster/);
-  assert.match(theme, /\\.stage-loadout-workspace\\{[^}]*display:grid;grid-template-columns:minmax\\(0,1\\.65fr\\) minmax\\(350px,\\.95fr\\)/);
+  assert.match(theme, /\.stage-loadout-workspace\{[^}]*display:grid;grid-template-columns:minmax\(0,1\.65fr\) minmax\(350px,\.95fr\)/);
   assert.match(theme, /\.stage-loadout-plant-panel\{[^}]*width:min\(1280px,100%\)/);
   assert.match(theme, /\.stage-loadout-enemy-panel\{[^}]*width:min\(520px,100%\)/);
 });
