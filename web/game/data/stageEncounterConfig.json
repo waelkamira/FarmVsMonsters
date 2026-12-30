@@ -67,6 +67,45 @@
           "damageMultiplier": 1,
           "attackIntervalMultiplier": 1,
           "enabled": true
+        },
+        {
+          "key": "entry-my970l8e-fce82",
+          "wave": 1,
+          "spawnIntervalMs": 5000,
+          "firstSpawnDelayMs": 0,
+          "hpMultiplier": 1,
+          "speedMultiplier": 1,
+          "damageMultiplier": 1,
+          "attackIntervalMultiplier": 1,
+          "id": "m007",
+          "count": 3,
+          "enabled": true
+        },
+        {
+          "key": "entry-my970m6m-jj6r2",
+          "wave": 1,
+          "spawnIntervalMs": 5000,
+          "firstSpawnDelayMs": 0,
+          "hpMultiplier": 1,
+          "speedMultiplier": 1,
+          "damageMultiplier": 1,
+          "attackIntervalMultiplier": 1,
+          "id": "m007",
+          "count": 3,
+          "enabled": true
+        },
+        {
+          "key": "entry-my970tue-ym317",
+          "wave": 1,
+          "spawnIntervalMs": 5000,
+          "firstSpawnDelayMs": 0,
+          "hpMultiplier": 1,
+          "speedMultiplier": 1,
+          "damageMultiplier": 1,
+          "attackIntervalMultiplier": 1,
+          "id": "m007",
+          "count": 3,
+          "enabled": true
         }
       ],
       "plants": [
