@@ -142,6 +142,9 @@ test("Stage 1 selector is rebuilt as an isolated game loadout screen without scr
   assert.match(page, /stage-loadout-workspace/);
   assert.match(page, /stage-loadout-enemy-panel/);
   assert.match(page, /stage-loadout-plant-panel/);
+  assert.match(page, /اختر نباتاتك/);
+  assert.match(page, /dir=\{ar \? "rtl" : "ltr"\}/);
+  assert.match(theme, /direction:ltr;align-items:stretch/);
   assert.doesNotMatch(page, /seed-select-/);
   assert.match(theme, /\.stage-loadout-shell\s*\{[^}]*min-height:100svh;[^}]*height:auto;[^}]*overflow:visible/s);
   assert.match(theme, /\.stage-loadout-workspace\{[^}]*overflow:visible/);
