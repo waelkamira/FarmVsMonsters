@@ -1,0 +1,48 @@
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+import test from "node:test";
+const read=path=>readFileSync(new URL("../"+path,import.meta.url),"utf8");
+const editor=read("app/studio/plant-selection/PlantSelectionEditor.jsx");
+const gate=read("app/studio/plant-selection/PlantSelectionStudioGate.jsx");
+const page=read("app/stage/1/select/page.js");
+const release=read("app/studio/release/ReleaseCenterClient.jsx");
+const route=read("app/api/studio/plant-selection/route.js");
+const store=read("game/studio/plantSelectionDraftStore.mjs");
+const hud=read("app/studio/battle-hud/BattleHudEditor.jsx");
+test("plant selection editor is a separate authenticated Studio page with its own local draft store",()=>{
+ assert.match(gate,/fetch\("\/api\/studio\/session"/);
+ assert.match(editor,/loadPlantSelectionDraft/);
+ assert.match(editor,/savePlantSelectionDraft/);
+ assert.match(store,/indexedDB\.open/);
+ assert.match(store,/const KEY="plant-selection"/);
+ assert.match(editor,/src="\/stage\/1\/select\?studioLayoutPreview=1"/);
+});
+test("plant selection editor controls only named layout regions and leaves game selection data in the live page",()=>{
+ for(const id of ["title","selected","plants","monsters","actions"])assert.ok(page.includes('data-studio-layout-region="'+id+'"'),"missing region "+id);
+ assert.match(page,/deriveStagePlantSelection/);
+ assert.match(page,/MAX_SEED_PACKETS/);
+ assert.match(page,/function addPlant/);
+ assert.match(page,/function beginBattle/);
+ assert.match(page,/fvm-plant-selection-layout/);
+});
+test("Battle HUD and Studio navigation link to the independent plant selection editor",()=>{
+ assert.match(hud,/href="\/studio\/plant-selection">اختر نباتاتك!/);
+ assert.match(read("app/studio/StudioNavigation.jsx"),/href: "\/studio\/plant-selection"/);
+});
+test("Release Center alone synchronizes and clears the plant selection draft after source sync",()=>{
+ assert.match(release,/loadPlantSelectionDraft/);
+ assert.match(release,/fetch\("\/api\/studio\/plant-selection"/);
+ assert.match(release,/if\(!sourceSync\.ok\)/);
+ assert.match(release,/clearPlantSelectionDraft\(\)/);
+ assert.match(route,/isReleaseCenterRequest\(request\)/);
+ assert.match(route,/canWriteStudioStorage\(\)/);
+ assert.match(route,/STUDIO_GITHUB_BRANCH/);
+ assert.match(route,/layout\.json/);
+});
+test("published selection layout changes only decorative transforms and optional background",()=>{
+ assert.match(page,/node\.style\.transform = "translate\("/);
+ assert.match(page,/stage-loadout-backdrop-image/);
+ assert.match(route,/body\.regions/);
+ assert.match(route,/scaleX/);
+ assert.match(route,/background/);
+});
