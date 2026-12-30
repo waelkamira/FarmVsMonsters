@@ -261,3 +261,27 @@ body:not(:has(.studio-shell,.studio-workspace,.studio-page,.studio-frame,.fx-stu
   .stage-loadout-start{min-height:58px;padding:8px 30px}
   .stage-loadout-loadout{display:none}
 }
+
+/* Mobile composition: retain both complete plant rows while reducing decorative vertical padding. */
+@media(max-width:700px){
+  .stage-loadout-shell{gap:4px;padding:5px 5px 10px}
+  .stage-loadout-topbar{height:30px}
+  .stage-loadout-panel{padding:14px 10px 12px;gap:4px}
+  .stage-loadout-panel h1{min-height:72px;padding:14px 34px}
+  .stage-loadout-intro{font-size:.76rem;line-height:1.25}
+  .stage-loadout-status{min-height:30px;padding:4px 12px;gap:8px}
+  .stage-loadout-tray{padding:8px 8px 10px;gap:4px}
+  .stage-loadout-tray-heading{min-height:36px;margin-bottom:3px}
+  .stage-loadout-workspace{gap:8px}
+  .stage-loadout-plant-panel,.stage-loadout-enemy-panel{min-height:0;padding:10px 8px 12px}
+  .stage-loadout-catalog-heading,.stage-loadout-enemy-heading{min-height:40px;margin-bottom:3px;gap:6px}
+  .stage-loadout-grid,.stage-loadout-enemy-grid{grid-auto-rows:100px;gap:6px;padding:3px 2px 6px}
+  .stage-loadout-tray-card,.stage-loadout-card,.stage-loadout-enemy-card{height:100px!important;min-height:100px!important;max-height:100px!important}
+  .stage-loadout-art,.stage-loadout-compact-art,.stage-loadout-enemy-art{flex-basis:60px!important;width:54px!important;height:60px!important;min-width:54px!important;min-height:60px!important;max-width:54px!important;max-height:60px!important;margin:3px auto 0}
+  .stage-loadout-art img,.stage-loadout-art canvas,.stage-loadout-art .studio-atlas-first-frame,.stage-loadout-art .catalog-thumb-art,.stage-loadout-enemy-art img,.stage-loadout-enemy-art canvas,.stage-loadout-enemy-art .studio-atlas-first-frame,.stage-loadout-enemy-art .catalog-thumb-art{width:54px!important;height:60px!important;max-width:54px!important;max-height:60px!important}
+  .stage-loadout-card-name,.stage-loadout-enemy-name{font-size:.53rem;line-height:1.05}
+  .stage-loadout-card-cost,.stage-loadout-currency-counter{height:20px;font-size:.58rem}
+  .stage-loadout-actions{gap:8px;margin-top:2px;padding-top:4px}
+  .stage-loadout-secondary{min-height:48px;padding:7px 14px}
+  .stage-loadout-start{min-height:62px;padding:8px 22px}
+}
