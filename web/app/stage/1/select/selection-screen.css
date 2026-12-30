@@ -504,3 +504,10 @@ body:not(:has(.studio-shell,.studio-workspace,.studio-page,.studio-frame,.fx-stu
     height:78px!important;min-height:78px!important;max-height:78px!important;flex-basis:78px!important;
   }
 }
+
+
+/* Keep the compact mobile composition inside the selector's bounded scroll allowance. */
+@media(max-width:700px){
+  .stage-loadout-shell.stage-loadout-reference{padding-bottom:0}
+  .stage-loadout-shell.stage-loadout-reference>.stage-loadout-topbar{margin-bottom:0}
+}
