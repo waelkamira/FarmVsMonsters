@@ -210,3 +210,11 @@
 .sc-analysis-warnings>strong{color:#ffe4a0;font-size:11px}
 .sc-analysis-warnings ul{display:grid;gap:4px;margin:0;padding-inline-start:18px;color:#ffe2a0}
 .sc-analysis-warnings p{margin:0;color:#b9d5a6;line-height:1.5}
+
+
+/* Start a real stage playtest directly from the battlefield preview. */
+.stage-campaign .sc-battlefield-heading{flex-wrap:wrap}
+.stage-campaign .sc-battle-test-button{min-height:34px;padding:7px 13px;border:2px solid #a6ed55;border-radius:10px;background:linear-gradient(180deg,#80df23,#279b12);box-shadow:0 3px 9px #071a0f70;color:#17380d;font-size:11px;font-weight:1000;cursor:pointer;white-space:nowrap}
+.stage-campaign .sc-battle-test-button:hover:not(:disabled){filter:brightness(1.08);transform:translateY(-1px)}
+.stage-campaign .sc-battle-test-button:disabled{opacity:.55;cursor:not-allowed}
+.stage-campaign .sc-battle-test-message{margin:8px 2px 0;padding:8px 10px;border:1px solid #d5bd79;border-radius:9px;background:#102e20;color:#fff0c8;font-size:11px;line-height:1.5}
