@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { getAllStageDifficultyRecipes, getStageDifficultyRecipe } from "../game/studio/stageDifficultyRecipes.mjs";
 import { resolveStagePlantCombatProfile } from "../game/studio/stagePlantScaling.mjs";
 import { validateStageEncounterConfig } from "../game/studio/stageEncounterConfig.mjs";
+import { resolvePlantProjectileRangeStage } from "../game/studio/attackRangeCells.mjs";
 
 test("all 24 stages have complete, monotonic monster and plant recipes", () => {
   const recipes = getAllStageDifficultyRecipes();
@@ -51,6 +52,24 @@ test("plant stage scaling changes combat strength without mutating the library p
   assert.ok(stageTwentyFour.energyIntervalMs < base.energyIntervalMs);
   assert.equal(base.hp, 150);
   assert.equal(base.damage, 30);
+});
+
+test("plant stage scaling materializes and scales every attack cooldown independently", () => {
+  const scaled = resolveStagePlantCombatProfile({ mode: "projectile", attackCount: 3, cooldownMs: 1800 }, {
+    attackCountMultiplier: 1, attackIntervalMultiplier: 0.5, cooldownMultiplier: 2
+  });
+  assert.equal(scaled.cooldownMs, 3600, "card recharge remains independent");
+  assert.deepEqual(scaled.attackCooldownsMs, [900, 900, 900], "every missing attack slot inherits the unscaled base cooldown before interval scaling");
+});
+
+test("scaled projectile range is not widened by the legacy runtime normalizer", () => {
+  for (const [multiplier, expected] of [[0.5, 4], [0.625, 5]]) {
+    const scaled = resolveStagePlantCombatProfile({ mode: "projectile", rangeStage: 8, rangeStageUserEdited: false }, {
+      rangeMultiplier: multiplier, rangeStageBonus: 0
+    });
+    assert.equal(scaled.rangeStage, expected);
+    assert.equal(resolvePlantProjectileRangeStage(scaled), expected);
+  }
 });
 
 test("plant range multiplier affects the grid range consumed by battle runtime", () => {
