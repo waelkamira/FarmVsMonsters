@@ -55,8 +55,6 @@ class FarmerRuntimeFrameAssetTests(unittest.TestCase):
                     {
                         "frameWidth": frame_width,
                         "frameHeight": frame_height,
-                        "margin": 0,
-                        "spacing": 0,
                     },
                 )
                 audit_asset = self.audit_assets[key]
