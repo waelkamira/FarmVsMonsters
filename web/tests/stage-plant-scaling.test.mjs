@@ -41,6 +41,7 @@ test("plant stage scaling changes combat strength without mutating the library p
   assert.deepEqual(stageOne, base);
   assert.ok(stageTwentyFour.hp > base.hp);
   assert.ok(stageTwentyFour.damage > base.damage);
+  assert.equal(stageTwentyFour.attackCount, 2);
   assert.ok(stageTwentyFour.energyCost > base.energyCost);
   assert.ok(stageTwentyFour.cooldownMs < base.cooldownMs);
   assert.ok(stageTwentyFour.attackCooldownsMs[0] < base.attackCooldownsMs[0]);
