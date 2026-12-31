@@ -12,6 +12,7 @@ import { MAX_SEED_PACKETS } from "../../../../game/rules/seedLoadout.mjs";
 import { deriveStagePlantSelection } from "../../../../game/rules/stagePlantSelection.mjs";
 import { getStageDifficultyRecipe } from "../../../../game/studio/stageDifficultyRecipes.mjs";
 import { resolveStagePlantCombatProfile } from "../../../../game/studio/stagePlantScaling.mjs";
+import { canonicalPlantId } from "../../../../game/studio/plantIdentity.mjs";
 
 const BUILTIN_MONSTER_ART = {
   "monster-1": {
@@ -164,9 +165,9 @@ export default function StageOneSeedSelectionPage() {
       const testing = isStudioPlaytest ? testingCatalog : testingCatalog.filter(plant => plant.status === "testing");
       const configuredStage = stageSettings?.stages?.[String(activeStage)];
       const plantRecipe = getStageDifficultyRecipe(activeStage).plant;
-      const stagePlantSettings = new Map((configuredStage?.plants || []).map(entry => [String(entry.id).toLowerCase(), entry]));
+      const stagePlantSettings = new Map((configuredStage?.plants || []).map(entry => [canonicalPlantId(entry.id), entry]));
       const studioPlants = [...published, ...testing].map((plant) => {
-        const settings = { ...plantRecipe, ...(stagePlantSettings.get(String(plant.id).toLowerCase()) || {}) };
+        const settings = { ...plantRecipe, ...(stagePlantSettings.get(canonicalPlantId(plant.id)) || {}) };
         const combat = resolveStagePlantCombatProfile(plant.combat, settings);
         return ({
         id: plant.id,
