@@ -3,6 +3,7 @@ import {createHash} from "node:crypto";
 import {canWriteStudioStorage} from "../../../../game/studio/storageDriver.mjs";
 import {isReleaseCenterRequest} from "../../../../game/studio/releaseCenterRequest.mjs";
 import {verifyStudioSession} from "../../../../game/studio/signedSession.mjs";
+import {mergeBattleHudLayout} from "../../../../game/studio/battleHudLayoutMerge.mjs";
 export const runtime="nodejs";
 export const dynamic="force-dynamic";
 const COOKIE="fvm_studio_session";
@@ -227,11 +228,19 @@ export async function POST(req){
   if(body.headSha&&!/^[a-f0-9]{40}$/i.test(String(body.headSha)))return NextResponse.json({error:"نسخة المصدر المحلية غير صالحة."},{status:400});
   const current=await readAll();
   const hasBaseLayouts=body.baseLayouts&&typeof body.baseLayouts==="object"&&!Array.isArray(body.baseLayouts)&&Object.keys(body.layouts).every(key=>Object.prototype.hasOwnProperty.call(body.baseLayouts,key));
+  const mergedStages=[];
   if(hasBaseLayouts){
    for(const key of Object.keys(body.layouts)){
     const stage=stageOf(key);
+    if(!stage)return NextResponse.json({error:"رقم مرحلة غير صالح في المسودة المحلية: "+key},{status:400});
     if(!Object.prototype.hasOwnProperty.call(body.baseLayouts,key))return NextResponse.json({error:"لا توجد نسخة أساس محفوظة للمرحلة "+stage+". احتفظ بالمسودة ثم أعد تحميل هذه المرحلة وحل التعارض قبل المزامنة."},{status:409});
-    if(!sameLayout(current.layouts[key]??null,body.baseLayouts[key]??null))return NextResponse.json({error:"تعارض في المرحلة "+stage+": تغير تصميم هذه المرحلة على فرع Studio بعد بدء تعديلاتك. بقيت مسودتك المحلية محفوظة؛ راجع النسختين قبل المتابعة."},{status:409});
+    const merged=mergeBattleHudLayout(body.baseLayouts[key],body.layouts[key],current.layouts[key]??null);
+    if(merged.conflicts.length){
+     const fields=merged.conflicts.slice(0,6).join("، ");
+     return NextResponse.json({error:"تعارض فعلي في المرحلة "+stage+" ضمن: "+fields+". بقيت المسودة المحلية محفوظة؛ لا يمكن دمج هذه الحقول تلقائياً.",conflicts:merged.conflicts,stage},{status:409});
+    }
+    if(!sameLayout(merged.value,body.layouts[key]))mergedStages.push(stage);
+    body.layouts[key]=merged.value;
    }
   }else{
    if(!body.headSha)return NextResponse.json({error:"لا تحتوي المسودة القديمة على نسخة مصدر يمكن استعادتها. بقيت المسودة محفوظة؛ افتح المرحلة واحفظها من جديد بعد مراجعة التصميم الحالي."},{status:409});
@@ -276,6 +285,6 @@ export async function POST(req){
   }
   if(!Object.keys(body.layouts).length)return NextResponse.json({error:"المسودة المحلية فارغة."},{status:400});
   const result=await writeGitTree(current.headSha,layouts,files);
-  return NextResponse.json({ok:true,storage:"studio-source",published:false,headSha:result.commitSha,layouts,syncedStages:Object.keys(body.layouts).length,syncedFiles:files.length});
+  return NextResponse.json({ok:true,storage:"studio-source",published:false,headSha:result.commitSha,layouts,syncedStages:Object.keys(body.layouts).length,syncedFiles:files.length,mergedStages});
  }catch(error){return NextResponse.json({error:error.message||"تعذرت مزامنة المسودة المحلية."},{status:error.code==="STUDIO_WRITE_CONFLICT"?409:503});}
 }
