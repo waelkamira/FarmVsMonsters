@@ -51,7 +51,7 @@ const translations = {
   "Plant range": "مدى النباتات",
   "Projectile speed": "سرعة المقذوف",
   "Energy output": "إنتاج الطاقة",
-  "Stage defaults are inherited by new roster entries. Existing entries keep their saved overrides; the original library asset is never modified.": "ترث العناصر الجديدة وصفة المرحلة. تحتفظ العناصر الموجودة بإعداداتها المحفوظة، ولا يتغير أصل المكتبة أبداً.",
+  "Stage defaults are inherited by new roster entries. Existing entries keep their saved overrides; the original library asset is never modified.": "ترث العناصر الجديدة وصفة المرحلة. تحتفظ العناصر ذات التعديلات الصريحة بقيمها، وتستخدم العناصر غير المعدلة قيم الوصفة، ولا يتغير أصل المكتبة أبداً.",
   "These defaults apply to newly added characters only. Existing stage entries and original library assets are not rewritten.": "تُطبّق هذه الإعدادات الافتراضية على الشخصيات الجديدة فقط، ولا تغيّر العناصر الموجودة في المرحلة أو أصول المكتبة الأصلية.",
   "saved groups": "مجموعات محفوظة",
   "Selection slot": "مساحة اختيار",
