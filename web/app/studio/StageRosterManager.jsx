@@ -280,7 +280,7 @@ export default function StageRosterManager({kind,initialStage=1,embedded=false,r
      <label>فاصل الهجوم ×<input type="number" min=".1" max="10" step=".05" value={plantAttack} onChange={e=>setEntryDraftField("plantAttack",Math.max(.1,Number(e.target.value)||1))}/></label>
      <label>تكلفة الطاقة ×<input type="number" min=".1" max="10" step=".05" value={plantCost} onChange={e=>setEntryDraftField("plantCost",Math.max(.1,Number(e.target.value)||1))}/></label>
      <label>إعادة شحن البطاقة ×<input type="number" min=".1" max="10" step=".05" value={plantCooldown} onChange={e=>setEntryDraftField("plantCooldown",Math.max(.1,Number(e.target.value)||1))}/></label>
-     <label>مدى الخلايا الإضافي<input type="number" min="0" max="7" step="1" value={plantRangeStageBonus} onChange={e=>setEntryDraftField("plantRangeStageBonus",Math.max(0,Math.min(7,Math.round(Number(e.target.value)||0)))}/></label>
+     <label>مدى الخلايا الإضافي<input type="number" min="0" max="7" step="1" value={plantRangeStageBonus} onChange={e=>setEntryDraftField("plantRangeStageBonus",Math.max(0,Math.min(7,Math.round(Number(e.target.value)||0))))}/></label>
      <label>مدى الهجوم ×<input type="number" min=".1" max="10" step=".05" value={plantRange} onChange={e=>setEntryDraftField("plantRange",Math.max(.1,Number(e.target.value)||1))}/></label>
      <label>سرعة المقذوف ×<input type="number" min=".1" max="10" step=".05" value={plantProjectileSpeed} onChange={e=>setEntryDraftField("plantProjectileSpeed",Math.max(.1,Number(e.target.value)||1))}/></label>
      <label>كمية الطاقة ×<input type="number" min=".1" max="10" step=".05" value={plantEnergyAmount} onChange={e=>setEntryDraftField("plantEnergyAmount",Math.max(.1,Number(e.target.value)||1))}/></label>
