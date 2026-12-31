@@ -41,6 +41,14 @@ EXPECTED_MAJOR_COMPONENTS = {
     "jump": 6,
     "collect": 6,
 }
+EXPECTED_SOURCE_SHA256 = {
+    "attack_base": "b1d80b9b176c0a3c9f31c9f9a85726e80e09b2887f5f9957e61dc445b8a08cc8",
+    "attack_followthrough": "c616d0d8600d1129ad85c2de5a0d28cbbe1fda561c8f51f1b999ae7cd9acdf8a",
+    "hit": "a6647eb6f551925e3eb124c0b05d7692d6c6c717ef77c3c719aebfb3b634e558",
+    "death": "9e34a0636dffe7fa156bd259df5a4e8cdf6353b97e36e9edf51125714ca9aa39",
+    "jump": "cb782d549e1f08e24005a0922e1acac8c60965e3f7fc6db1101a043338159f36",
+    "collect": "765f23dc9b38ac4188a1cbfc6d2ecd9f4b0cde34c45d4b0d02fa339d3acd7762",
+}
 
 
 def connected_components(image: Image.Image, alpha_threshold: int = ALPHA_THRESHOLD):
@@ -211,6 +219,13 @@ def build_candidates(output_dir: Path):
     loaded = {}
     component_counts = {}
     for key, path in SOURCES.items():
+        actual_sha256 = source_sha256(path)
+        expected_sha256 = EXPECTED_SOURCE_SHA256[key]
+        if actual_sha256 != expected_sha256:
+            raise ValueError(
+                f"{key} source artwork changed: expected SHA-256 {expected_sha256}, "
+                f"found {actual_sha256}. Review the new artwork before extraction."
+            )
         image, components = load_major_components(path)
         loaded[key] = (path, image, components)
         component_counts[key] = len(components)
