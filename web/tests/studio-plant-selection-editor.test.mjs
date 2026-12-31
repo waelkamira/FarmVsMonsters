@@ -97,3 +97,13 @@ test("plant selection template image can be moved, resized, deleted, previewed, 
  assert.match(route,/body\.template/);
  assert.match(route,/template=\{x,y,width\}/);
 });
+
+
+test("transparent plant-selection templates render as an overlay above the original stage background",()=>{
+ assert.match(page,/const templateImage = document\.querySelector\("\.stage-loadout-template-image"\)/);
+ assert.match(page,/backdrop\.src = backdrop\.dataset\.defaultSrc/);
+ assert.match(page,/templateImage\.src = hasTemplate \? layout\.background : ""/);
+ assert.match(page,/className="stage-loadout-template-image"/);
+ assert.match(editor,/doc\.querySelector\("\.stage-loadout-template-image"\)/);
+ assert.match(css,/\.stage-loadout-template-image\{[^}]*z-index:3[^}]*filter:none/s);
+});
