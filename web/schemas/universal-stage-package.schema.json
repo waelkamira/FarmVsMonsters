@@ -403,10 +403,14 @@
             }
           },
           "additionalProperties": false
+        },
+        "schemaVersion": {
+          "const": "1.0"
         }
       },
       "required": [
         "version",
+        "schemaVersion",
         "stages"
       ],
       "additionalProperties": false
