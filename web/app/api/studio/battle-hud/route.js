@@ -187,7 +187,8 @@ export async function GET(req){
     const branchPath=sourceBranch.split("/").map(encodeURIComponent).join("/");
     const filePath=("web/public"+assetPath).split("/").map(encodeURIComponent).join("/");
     const rawUrl="https://raw.githubusercontent.com/"+repo()+"/"+branchPath+"/"+filePath;
-    const rawResponse=await fetch(rawUrl,{cache:"no-store",signal:AbortSignal.timeout(12_000)});
+    const rawHeaders=process.env.STUDIO_GITHUB_TOKEN?{Authorization:"Bearer "+process.env.STUDIO_GITHUB_TOKEN}:undefined;
+    const rawResponse=await fetch(rawUrl,{headers:rawHeaders,cache:"no-store",signal:AbortSignal.timeout(12_000)});
     if(!rawResponse.ok)throw new Error("تعذر تحميل صورة شاشة المعركة من GitHub (API: "+(apiError?.message||"غير متاح")+"؛ Raw HTTP: "+rawResponse.status+").");
     const rawType=(rawResponse.headers.get("content-type")||"").split(";")[0].toLowerCase();
     if(!rawType.startsWith("image/")&&rawType!=="application/octet-stream")throw new Error("أعاد مصدر صورة شاشة المعركة نوع محتوى غير صالح: "+(rawType||"missing")+".");
