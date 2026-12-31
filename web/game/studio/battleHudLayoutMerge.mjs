@@ -1,0 +1,80 @@
+const MISSING = Symbol("missing");
+const isObject = value => value !== null && typeof value === "object" && !Array.isArray(value);
+const clone = value => value === MISSING ? MISSING : value;
+function stable(value) {
+  if (Array.isArray(value)) return value.map(stable);
+  if (isObject(value)) return Object.fromEntries(Object.keys(value).sort().map(key => [key, stable(value[key])]));
+  return value;
+}
+const equal = (left, right) => left === MISSING || right === MISSING
+  ? left === right
+  : JSON.stringify(stable(left)) === JSON.stringify(stable(right));
+const keyedArray = value => Array.isArray(value)
+  && value.every(item => isObject(item) && typeof item.id === "string")
+  && new Set(value.map(item => item.id)).size === value.length;
+const ids = value => value.map(item => item.id);
+function mergeNode(base, local, remote, path, conflicts) {
+  if (equal(local, base)) return clone(remote);
+  if (equal(remote, base)) return clone(local);
+  if (equal(local, remote)) return clone(local);
+
+  if (isObject(base) && isObject(local) && isObject(remote)) {
+    const result = {};
+    const keys = new Set([...Object.keys(base), ...Object.keys(local), ...Object.keys(remote)]);
+    for (const key of keys) {
+      const value = mergeNode(
+        Object.prototype.hasOwnProperty.call(base, key) ? base[key] : MISSING,
+        Object.prototype.hasOwnProperty.call(local, key) ? local[key] : MISSING,
+        Object.prototype.hasOwnProperty.call(remote, key) ? remote[key] : MISSING,
+        path ? path + "." + key : key,
+        conflicts
+      );
+      if (value !== MISSING) result[key] = value;
+    }
+    return result;
+  }
+
+  if (keyedArray(base) && keyedArray(local) && keyedArray(remote)) {
+    const baseIds = ids(base), localIds = ids(local), remoteIds = ids(remote);
+    const common = baseIds.filter(id => localIds.includes(id) && remoteIds.includes(id));
+    const baseCommon = baseIds.filter(id => common.includes(id));
+    const localCommon = localIds.filter(id => common.includes(id));
+    const remoteCommon = remoteIds.filter(id => common.includes(id));
+    const localReordered = !equal(localCommon, baseCommon);
+    const remoteReordered = !equal(remoteCommon, baseCommon);
+    if (localReordered && remoteReordered && !equal(localCommon, remoteCommon)) {
+      conflicts.push(path + ".[order]");
+    }
+    const preferred = localReordered && !remoteReordered ? localIds : remoteIds;
+    const order = [...preferred, ...localIds, ...remoteIds, ...baseIds];
+    const baseMap = new Map(base.map(item => [item.id, item]));
+    const localMap = new Map(local.map(item => [item.id, item]));
+    const remoteMap = new Map(remote.map(item => [item.id, item]));
+    const result = [];
+    for (const id of order) {
+      if (result.some(item => item.id === id)) continue;
+      const value = mergeNode(
+        baseMap.has(id) ? baseMap.get(id) : MISSING,
+        localMap.has(id) ? localMap.get(id) : MISSING,
+        remoteMap.has(id) ? remoteMap.get(id) : MISSING,
+        path + "[id=" + id + "]",
+        conflicts
+      );
+      if (value !== MISSING) result.push(value);
+    }
+    return result;
+  }
+
+  conflicts.push(path || "$");
+  return clone(local);
+}
+
+/**
+ * Three-way merge a locally edited stage layout with the latest saved layout.
+ * Independent field/element changes are combined; same-field edits are reported.
+ */
+export function mergeBattleHudLayout(base, local, remote) {
+  const conflicts = [];
+  const value = mergeNode(base ?? null, local ?? null, remote ?? null, "", conflicts);
+  return { value, conflicts: [...new Set(conflicts)] };
+}
