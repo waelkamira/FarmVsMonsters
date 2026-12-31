@@ -34,7 +34,7 @@ test("stage roster controls inherit recipe defaults and keep hiding separate fro
  assert.match(manager,/التحكم هنا خاص بالمرحلة المحددة/);
  assert.match(manager,/spawnIntervalMs/);
  assert.match(manager,/async function testStage\(\)/);
- assert.match(manager,/await persistConfig\(\);\s*await prepareStageDraftAssets\(\);\s*router\.push\("\/stage\/1\/select\?stage="\+stage\+"&studioPlaytest=1"\)/);
+ assert.match(manager,/await persistConfig\(\);\s*await prepareStageDraftAssets\(\);\s*previewWindow\.navigate\(\)/);
  assert.match(manager,/disabled=\{busy\|\|loading\}/);
  assert.match(manager,/hpMultiplier/);
 });
@@ -305,7 +305,7 @@ test("configured stage rosters override campaign locks and control plant presenc
  const battle=read("game/scenes/BattleScene.js");
  const selection=read("app/stage/1/select/page.js");
  const manager=read("app/studio/StageRosterManager.jsx");
- assert.match(manager,/studioPlaytest=1/);
+ assert.match(read("game/studio/stagePlaytestWindow.mjs"),/studioPlaytest=1/);
  assert.match(selection,/get\("studioPlaytest"\) === "1" && studioSession\?\.authenticated === true/);
  assert.match(selection,/fetch\("\/api\/studio\/session"/);
  assert.match(read("app/game/page.js"),/fetch\("\/api\/studio\/session"/);

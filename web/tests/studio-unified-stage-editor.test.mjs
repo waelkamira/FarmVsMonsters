@@ -43,7 +43,7 @@ test("unified stage editor exposes the existing test, review, and draft-save lif
   assert.match(manager, /function testStage\(\)/);
   assert.match(manager, /function save\(\)/);
   assert.match(manager, /studio\/stages\/review\?stage=/);
-  assert.match(manager, /stage\/1\/select\?stage=/);
+  assert.match(read("../game/studio/stagePlaytestWindow.mjs"), /stage\/1\/select\?stage=/);
   assert.match(manager, /stage-roster-note/);
 });
 

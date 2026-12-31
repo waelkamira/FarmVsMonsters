@@ -85,3 +85,33 @@ test("global locale and pause-menu audio preferences remain session-only in Stud
   assert.match(pause, /studioParams\.get\("studioHudEditor"\) === "1"/);
   assert.match(pause, /if \(this\.isStudioPlaytest\) this\.temporaryAudioOverrides\[channel\.key\] = next;\s*else window\.localStorage\.setItem/);
 });
+
+test("stage preview opens a separate window immediately and navigates after preparation", async () => {
+  const manager = await read("../app/studio/StageRosterManager.jsx");
+  const { openStagePlaytestWindow } = await import("../game/studio/stagePlaytestWindow.mjs");
+  const calls = [];
+  const previewWindow = {
+    location: { href: "about:blank" },
+    focus() { calls.push("focus"); },
+    close() { calls.push("close"); }
+  };
+  const preview = openStagePlaytestWindow({
+    stage: 7,
+    openWindow(...args) {
+      calls.push(args);
+      return previewWindow;
+    }
+  });
+  assert.deepEqual(calls, [["about:blank", "_blank"]]);
+  assert.equal(previewWindow.opener, null);
+  preview.navigate();
+  assert.equal(previewWindow.location.href, "/stage/1/select?stage=7&studioPlaytest=1");
+  assert.deepEqual(calls, [["about:blank", "_blank"], "focus"]);
+  preview.close();
+  assert.deepEqual(calls, [["about:blank", "_blank"], "focus", "close"]);
+  assert.match(manager, /previewWindow=openStagePlaytestWindow/);
+  assert.ok(manager.indexOf("previewWindow=openStagePlaytestWindow") < manager.indexOf("await persistConfig();", manager.indexOf("async function testStage")));
+  assert.doesNotMatch(manager, /router\.push\("\/stage\/1\/select/);
+  assert.match(manager, /previewWindow\.close\(\)/);
+  assert.throws(() => openStagePlaytestWindow({ stage: 1, openWindow: () => null }), /blocked/);
+});

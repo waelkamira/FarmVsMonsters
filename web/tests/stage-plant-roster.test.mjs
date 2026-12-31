@@ -64,7 +64,7 @@ test("testing a stage prepares its staged local draft plants and monsters before
   assert.match(helper, /entry\?\.enabled\s*!==\s*false\s*&&\s*entry\?\.visible\s*!==\s*false/);
   assert.match(helper, /canonicalPlantId\(item\.id\)\s*===\s*canonicalPlantId\(entry\.id\)/);
   assert.match(manager, /await prepareStageDraftAssets\(\)/);
-  assert.ok(manager.indexOf("await prepareStageDraftAssets()") < manager.indexOf('router.push("/stage/1/select?stage="+stage'));
+  assert.ok(manager.indexOf("await prepareStageDraftAssets()") < manager.indexOf("previewWindow.navigate()"));
 });
 
 import { getStageDraftAssetsToPrepare } from "../game/studio/stageDraftAssets.mjs";
