@@ -16,7 +16,7 @@ async function github(path,options={},allow404=false){
  if(!response.ok)throw new Error(data?.message||"GitHub request failed ("+response.status+").");
  return data;
 }
-async function writeLayoutAndImage(headSha,layout,imageBase64,imagePath){
+async function writeLayoutAndImage(headSha,layout,imageBase64,imagePath,removeImagePath=""){
  const parent=await github("/git/commits/"+headSha);
  const layoutBlob=await github("/git/blobs",{method:"POST",body:JSON.stringify({content:JSON.stringify(layout,null,2)+"\n",encoding:"utf-8"})});
  const tree=[
@@ -91,10 +91,10 @@ export async function POST(request){
    const value=body.regions[id];if(!value)continue;
    const x=Number(value.x)||0,y=Number(value.y)||0,scaleX=Number(value.scaleX)||1,scaleY=Number(value.scaleY)||1;
    if(![x,y,scaleX,scaleY].every(Number.isFinite)||Math.abs(x)>100||Math.abs(y)>100||scaleX<0.35||scaleX>3||scaleY<0.35||scaleY>3)return NextResponse.json({error:"قيم تخطيط غير صالحة للمنطقة "+id},{status:400});
-   regions[id]={x,y,scaleX,scaleY};
+   const visible=value.visible!==false,locked=value.locked===true;\n   regions[id]={x,y,scaleX,scaleY,visible,locked};
   }
   const layout={version:1,regions,background,designWidth:Number(body.designWidth)||1600,designHeight:Number(body.designHeight)||900};
-  const newHeadSha=await writeLayoutAndImage(currentHeadSha,layout,imageBase64,imagePath);
+  const previousBackground=typeof currentLayout?.background==="string"?currentLayout.background:"";\n  const managedImage=/^\\/assets\\/ui\\/choose-plants\\/template(?:-[a-f0-9]{12})?\\.(png|jpg|webp)$/.test(previousBackground)?"web/public"+previousBackground:"";\n  const nextBackground=background;\n  const removeImagePath=managedImage&&previousBackground!==nextBackground?managedImage:"";\n  const newHeadSha=await writeLayoutAndImage(currentHeadSha,layout,imageBase64,imagePath,removeImagePath);
   return NextResponse.json({success:true,branch:branch(),headSha:newHeadSha,layout},{headers:{"Cache-Control":"no-store"}});
  }catch(error){
   console.error("[plant-selection-sync] Failed to synchronize the local draft.",error);
