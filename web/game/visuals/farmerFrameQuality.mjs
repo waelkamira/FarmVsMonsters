@@ -12,3 +12,26 @@ export function resolveFarmerSheetScale(targetDisplayHeight, frameHeights = []) 
   const referenceHeight = getFarmerSheetReferenceHeight(frameHeights);
   return referenceHeight ? targetDisplayHeight / referenceHeight : null;
 }
+
+
+export function resolveFarmerFrameOrigin(bounds, frame, options = {}) {
+  if (!bounds || !frame) return null;
+  if (!Number.isFinite(frame.width) || frame.width <= 0) return null;
+  if (!Number.isFinite(frame.height) || frame.height <= 0) return null;
+  if (!Number.isFinite(bounds.minX) || !Number.isFinite(bounds.maxX)) return null;
+  if (!Number.isFinite(bounds.maxY)) return null;
+
+  const x = (bounds.minX + bounds.maxX + 1) / (2 * frame.width);
+  const preserveVerticalOffset = options.preserveVerticalOffset === true;
+  const groundPadding = Number.isFinite(options.groundPadding) && options.groundPadding >= 0
+    ? options.groundPadding
+    : 16;
+  const y = preserveVerticalOffset
+    ? (frame.height - groundPadding) / frame.height
+    : (bounds.maxY + 1) / frame.height;
+
+  return {
+    x: Math.max(0, Math.min(1, x)),
+    y: Math.max(0, Math.min(1, y)),
+  };
+}
