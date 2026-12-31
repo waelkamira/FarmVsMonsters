@@ -32,7 +32,7 @@ test("all 24 stages have complete, monotonic monster and plant recipes", () => {
 
 test("plant stage scaling changes combat strength without mutating the library profile", () => {
   const base = Object.freeze({
-    mode: "projectile", hp: 150, damage: 30, energyCost: 60, cooldownMs: 1800,
+    mode: "projectile", hp: 150, damage: 30, attackCount: 1, energyCost: 60, cooldownMs: 1800,
     attackCooldownsMs: [1800, 2400], range: 500, rangeStage: 8, rangeStageUserEdited: false, projectileSpeed: 280,
     energyAmount: 15, energyIntervalMs: 12000
   });
