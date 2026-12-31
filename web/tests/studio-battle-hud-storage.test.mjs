@@ -171,3 +171,12 @@ test("Studio sync merges non-conflicting stages and blocks only a stage changed 
  assert.match(route,/!\["ahead","identical"\]\.includes\(comparison\.status\)/);
  assert.match(route,/تغير تصميم هذه المرحلة بعد حفظ المسودة القديمة/);
 });
+
+test("Studio sync three-way merges independent Battle HUD edits and reports exact overlapping fields",()=>{
+ assert.match(route,/import \{mergeBattleHudLayout\} from/);
+ assert.match(route,/const merged=mergeBattleHudLayout\(body\.baseLayouts\[key\],body\.layouts\[key\],current\.layouts\[key\]\?\?null\)/);
+ assert.match(route,/merged\.conflicts\.length/);
+ assert.match(route,/conflicts:merged\.conflicts,stage/);
+ assert.match(route,/body\.layouts\[key\]=merged\.value/);
+ assert.match(route,/mergedStages/);
+});
