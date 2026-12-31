@@ -184,7 +184,7 @@ export async function GET(req){
       return remoteBytes;
      }catch(error){apiError=error;}
     }
-    const branchPath=sourceBranch.split("/").map(encodeURIComponent).join("/");
+    const branchPath=encodeURIComponent(sourceBranch);
     const filePath=("web/public"+assetPath).split("/").map(encodeURIComponent).join("/");
     const rawUrl="https://raw.githubusercontent.com/"+repo()+"/"+branchPath+"/"+filePath;
     const rawResponse=await fetch(rawUrl,{cache:"no-store",signal:AbortSignal.timeout(12_000)});
