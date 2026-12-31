@@ -27,6 +27,7 @@ function buildStageRecipe(stageNumber) {
     energyCostMultiplier: round(1 + progress * 0.35),
     cooldownMultiplier: round(1 - progress * 0.2),
     rangeMultiplier: round(1 + progress * 0.1),
+    rangeStageBonus: Math.floor(progress * 2),
     projectileSpeedMultiplier: round(1 + progress * 0.15),
     energyAmountMultiplier: round(1 + progress * 0.5),
     energyIntervalMultiplier: round(1 - progress * 0.15)
