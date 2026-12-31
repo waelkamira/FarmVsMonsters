@@ -1,0 +1,11 @@
+{
+  "padding": 16,
+  "jumpGroundReferenceY": 570,
+  "actions": {
+    "attack": { "frames": 6, "frameWidth": 292, "frameHeight": 430 },
+    "hit": { "frames": 6, "frameWidth": 292, "frameHeight": 430 },
+    "death": { "frames": 6, "frameWidth": 292, "frameHeight": 430 },
+    "jump": { "frames": 5, "frameWidth": 292, "frameHeight": 720 },
+    "collect": { "frames": 6, "frameWidth": 292, "frameHeight": 430 }
+  }
+}
