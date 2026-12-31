@@ -102,3 +102,17 @@ test("flags invalid margin or spacing instead of calculating a misleading grid",
   assert.equal(result.frameCount, 0);
   assert.deepEqual(result.issues, ["invalid-frame-layout"]);
 });
+
+test("rejects fractional margin or spacing values", () => {
+  const result = inspectSpritesheetFrameGrid({
+    key: "fractional-layout",
+    type: "spritesheet",
+    width: 336,
+    height: 336,
+    frameConfig: { frameWidth: 100, frameHeight: 100, margin: 10, spacing: 8.5 }
+  });
+  assert.equal(result.columns, 0);
+  assert.equal(result.rows, 0);
+  assert.equal(result.frameCount, 0);
+  assert.deepEqual(result.issues, ["invalid-frame-layout"]);
+});
