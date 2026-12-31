@@ -5,13 +5,39 @@ import { fileURLToPath } from "node:url";
 
 const read = (path) => readFile(fileURLToPath(new URL(path, import.meta.url)), "utf8");
 
-test("GamePage does not read or write player loadout storage in Studio playtest mode", async () => {
+test("Studio stage playtests load encounter data without reading saved player loadouts", async () => {
   const page = await read("../app/game/page.js");
-  assert.match(page, /function getLoadoutSnapshot\(\) \{\s*if \(new URLSearchParams\(window\.location\.search\)\.get\("studioPlaytest"\) === "1"\)\s*\{\s*return JSON\.stringify/);
-  assert.match(page, /function enterBattle\(\) \{\s*if \(studioPlaytestRequested\) return;/);
-  assert.match(page, /fetch\("\/api\/studio\/stage-encounters", \{ cache: "no-store" \}\)/);
-  assert.doesNotMatch(page, /if\s*\(\s*studioPlaytestRequested\s*\)\s*return\b/);
-  assert.match(page, /if \(studioPlaytestRequested \|\| !stageRosterConfigured \|\| !stageEncounterReady\) return;/);
+  const { loadStageEncounterData, readSavedStageSelection } = await import("../game/studio/stagePlaytestData.mjs");
+  const requests = [];
+  const fetchImpl = async (url, options) => {
+    requests.push({ url, options });
+    if (url === "/api/studio/stage-encounters") {
+      return { ok: true, json: async () => ({ stages: { "3": { plantsConfigured: true, plants: [{ id: "p-test" }] } } }) };
+    }
+    return { ok: true, json: async () => ({ plants: [{ id: "p-test", path: "/p-test.png" }] }) };
+  };
+  const loaded = await loadStageEncounterData({ search: "?stage=3&studioPlaytest=1", fetchImpl });
+  assert.equal(loaded.stageEncounter.plants[0].id, "p-test");
+  assert.equal(loaded.stageAssetRecords[0].id, "p-test");
+  assert.deepEqual(requests.map((request) => request.url), [
+    "/api/studio/stage-encounters",
+    "/assets/studio-plant-catalog.json"
+  ]);
+  assert.ok(requests.every((request) => request.options.cache === "no-store"));
+
+  let storageReads = 0;
+  const saved = readSavedStageSelection({
+    studioPlaytestRequested: true,
+    stageRosterConfigured: true,
+    stageEncounterReady: true,
+    stageParam: "3",
+    storage: { getItem() { storageReads += 1; return '["p-test"]'; } },
+    normalize: (ids) => ids
+  });
+  assert.equal(saved, null);
+  assert.equal(storageReads, 0);
+  assert.match(page, /loadStageEncounterData\(\{ search: locationSearch \}\)/);
+  assert.match(page, /readSavedStageSelection\(/);
 });
 
 test("BattleScene test mode bypasses player loadout reads and disables audio preference persistence", async () => {
