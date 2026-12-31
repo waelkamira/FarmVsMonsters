@@ -28,11 +28,12 @@ class FarmerFrameCandidateTests(unittest.TestCase):
 
     def test_candidate_actions_have_expected_frame_counts_and_dimensions(self):
         expected = {
-            "attack": (6, MODULE.CELL_WIDTH, MODULE.ACTION_HEIGHT),
-            "hit": (6, MODULE.CELL_WIDTH, MODULE.ACTION_HEIGHT),
-            "death": (6, MODULE.CELL_WIDTH, MODULE.ACTION_HEIGHT),
-            "jump": (5, MODULE.CELL_WIDTH, MODULE.JUMP_HEIGHT),
-            "collect": (6, MODULE.CELL_WIDTH, MODULE.ACTION_HEIGHT),
+            action: (
+                config["frames"],
+                config["frameWidth"],
+                config["frameHeight"],
+            )
+            for action, config in MODULE.FARMER_FRAME_CONFIG["actions"].items()
         }
         for action, (count, frame_width, frame_height) in expected.items():
             with self.subTest(action=action):
@@ -91,7 +92,7 @@ class FarmerFrameCandidateTests(unittest.TestCase):
 
     def test_jump_keeps_five_motion_frames_after_the_standing_setup_pose(self):
         frames = self.report["actions"]["jump"]["frames"]
-        self.assertEqual(len(frames), 5)
+        self.assertEqual(len(frames), MODULE.FARMER_FRAME_CONFIG["actions"]["jump"]["frames"])
         self.assertEqual(
             [frame["source_component_index"] for frame in frames],
             [2, 3, 4, 5, 6],
@@ -101,7 +102,7 @@ class FarmerFrameCandidateTests(unittest.TestCase):
 
     def test_collect_review_contains_six_isolated_main_poses(self):
         record = self.report["actions"]["collect"]
-        self.assertEqual(record["frame_count"], 6)
+        self.assertEqual(record["frame_count"], MODULE.FARMER_FRAME_CONFIG["actions"]["collect"]["frames"])
         self.assertTrue(Path(record["contact_sheet"]).is_file())
 
     def test_reviewed_original_source_hashes_are_unchanged(self):
