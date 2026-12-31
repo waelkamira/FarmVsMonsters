@@ -28,7 +28,7 @@ test("stage roster controls inherit recipe defaults and keep hiding separate fro
  assert.doesNotMatch(manager,/useEffect\(\(\)=>\{\s*setQuantity/);
  assert.match(manager,/count:quantity/);
  assert.doesNotMatch(manager,/backgroundChoices|selectedBackground|stageSettings\.background|updateStageSettings\(\{background/);
- assert.match(manager,/isMonster\?\{key:makeKey\(\),wave,spawnIntervalMs:interval,firstSpawnDelayMs:delay,hpMultiplier:hp,speedMultiplier:speed,damageMultiplier:damage,attackIntervalMultiplier:attack\}:\{visible:true,unlocked:true\}/);
+ assert.match(manager,/isMonster\?\{key:makeKey\(\),wave,spawnIntervalMs:interval,firstSpawnDelayMs:delay,hpMultiplier:hp,speedMultiplier:speed,damageMultiplier:damage,attackIntervalMultiplier:attack\}:\{visible:true,unlocked:true,hpMultiplier:plantHp,damageMultiplier:plantDamage,attackCountMultiplier:plantAttackCount/);
  assert.match(manager,/monsters:\(stageConfig\.monsters\|\|\[\]\)\.map\(\(\{visible,unlocked,\.\.\.monster\}\)=>monster\)/);
  assert.match(manager,/entry\.enabled===false/);
  assert.match(manager,/التحكم هنا خاص بالمرحلة المحددة/);
@@ -195,7 +195,7 @@ test("stage persistence UI reports pending, local-only, and stale-save states wi
  assert.doesNotMatch(manager,/fetch\("\/api\/studio\/source-sync"/);
  assert.match(manager,/stageReferences=\{farmerId:stageSettings\.farmerId\|\|null,plants:\(stageSettings\.plants\|\|\[\]\)/);
  assert.match(manager,/getStageDraftAssetsToPrepare\(stageReferences,availableAssets\)/);
- assert.match(manager,/const configToSave=\{version:config\.version,stages:Object\.fromEntries/);
+ assert.match(manager,/const configToSave=\{version:config\.version,schemaVersion:config\.schemaVersion\|\|"1\.0",stages:Object\.fromEntries/);
  assert.match(manager,/requestStageEncounterSave\(configToSave,sha\)/);
  assert.doesNotMatch(manager,/const configToSave=\{\.\.\.config,stages:/);
  assert.match(manager,/needsRemoteVerification/);
