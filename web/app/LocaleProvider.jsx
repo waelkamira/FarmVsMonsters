@@ -43,6 +43,7 @@ const translations = {
   "Attack interval": "فاصل الهجوم",
   "Plant health": "صحة النباتات",
   "Plant damage": "ضرر النباتات",
+  "Plant attack count": "عدد هجمات النباتات",
   "Plant attack interval": "فاصل هجوم النباتات",
   "Plant range bonus": "زيادة مدى النباتات",
   "cells": "خلايا",
