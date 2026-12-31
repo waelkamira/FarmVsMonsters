@@ -43,6 +43,7 @@ function AssetCard({entry,asset,kind,index}){
    <Detail label="إنتاج الطاقة" value={combat.energyAmount?fmt(combat.energyAmount)+" / "+fmt(combat.energyIntervalMs," ms"):"—"}/>
    <Detail label="مضاعف الصحة للمرحلة" value={multiplier(entry.hpMultiplier)}/>
    <Detail label="مضاعف الضرر للمرحلة" value={multiplier(entry.damageMultiplier)}/>
+   <Detail label="مضاعف عدد الهجمات" value={multiplier(entry.attackCountMultiplier)}/>
    <Detail label="مضاعف فاصل الهجوم" value={multiplier(entry.attackIntervalMultiplier)}/>
    <Detail label="مضاعف تكلفة الطاقة" value={multiplier(entry.energyCostMultiplier)}/>
    <Detail label="مضاعف شحن البطاقة" value={multiplier(entry.cooldownMultiplier)}/>
@@ -84,7 +85,7 @@ export default function StageReleaseReviewPage(){
    if((prev.count||1)!==(item.count||1))rows.push({type:"edit",label:"تغيير عدد "+id+" من "+(prev.count||1)+" إلى "+(item.count||1)});
    if((prev.visible!==false&&prev.enabled!==false)!==(item.visible!==false&&item.enabled!==false))rows.push({type:"edit",label:(item.visible===false||item.enabled===false?"إخفاء":"إظهار")+" النبتة "+id});
    if((prev.unlocked!==false)!==(item.unlocked!==false))rows.push({type:"edit",label:(item.unlocked===false?"قفل":"فتح")+" النبتة "+id});
-   for(const field of ["hpMultiplier","damageMultiplier","attackIntervalMultiplier","energyCostMultiplier","cooldownMultiplier","rangeMultiplier","rangeStageBonus","projectileSpeedMultiplier","energyAmountMultiplier","energyIntervalMultiplier"])if((prev[field]??null)!==(item[field]??null))rows.push({type:"edit",label:"تعديل "+field+" للنبتة "+id+" · "+String(prev[field]??"وصفة المرحلة")+" ← "+String(item[field]??"وصفة المرحلة")});
+   for(const field of ["hpMultiplier","damageMultiplier","attackCountMultiplier","attackIntervalMultiplier","energyCostMultiplier","cooldownMultiplier","rangeMultiplier","rangeStageBonus","projectileSpeedMultiplier","energyAmountMultiplier","energyIntervalMultiplier"])if((prev[field]??null)!==(item[field]??null))rows.push({type:"edit",label:"تعديل "+field+" للنبتة "+id+" · "+String(prev[field]??"وصفة المرحلة")+" ← "+String(item[field]??"وصفة المرحلة")});
   }}
   for(const id of beforePlants.keys())if(!afterPlants.has(id))rows.push({type:"remove",label:"إزالة نبتة من المرحلة: "+id});
   const keyOf=(x,i)=>String(x.key||x.id+"-wave-"+(x.wave||1)+"-"+i);
