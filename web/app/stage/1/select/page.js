@@ -55,25 +55,29 @@ export default function StageOneSeedSelectionPage() {
         node.style.transformOrigin = "top left";
       }
       const backdrop = document.querySelector(".stage-loadout-backdrop-image");
-      if (backdrop) {
-        backdrop.src = typeof layout.background === "string" && layout.background ? layout.background : (backdrop.dataset.defaultSrc || "/assets/items/ui/background.jpeg");
+      const templateImage = document.querySelector(".stage-loadout-template-image");
+      if (backdrop) backdrop.src = backdrop.dataset.defaultSrc || "/assets/items/ui/background.jpeg";
+      if (templateImage) {
+        const hasTemplate = typeof layout.background === "string" && Boolean(layout.background);
+        templateImage.src = hasTemplate ? layout.background : "";
+        templateImage.style.display = hasTemplate ? "block" : "none";
         const template = layout.template && typeof layout.template === "object" ? layout.template : null;
-        if (template && layout.background) {
+        if (hasTemplate && template) {
           const x = Number(template.x) || 0, y = Number(template.y) || 0, width = Number(template.width) > 0 ? Number(template.width) : 100;
-          backdrop.style.position = "absolute";
-          backdrop.style.left = x + "%";
-          backdrop.style.top = y + "%";
-          backdrop.style.right = "auto";
-          backdrop.style.bottom = "auto";
-          backdrop.style.width = width + "%";
-          backdrop.style.height = "auto";
-          backdrop.style.maxWidth = "none";
-          backdrop.style.objectFit = "contain";
-          backdrop.style.objectPosition = "left top";
-          backdrop.style.aspectRatio = (Number(layout.designWidth) > 0 ? Number(layout.designWidth) : 1600) + " / " + (Number(layout.designHeight) > 0 ? Number(layout.designHeight) : 900);
+          templateImage.style.position = "absolute";
+          templateImage.style.left = x + "%";
+          templateImage.style.top = y + "%";
+          templateImage.style.right = "auto";
+          templateImage.style.bottom = "auto";
+          templateImage.style.width = width + "%";
+          templateImage.style.height = "auto";
+          templateImage.style.maxWidth = "none";
+          templateImage.style.objectFit = "contain";
+          templateImage.style.objectPosition = "left top";
+          templateImage.style.aspectRatio = (Number(layout.designWidth) > 0 ? Number(layout.designWidth) : 1600) + " / " + (Number(layout.designHeight) > 0 ? Number(layout.designHeight) : 900);
         } else {
-          backdrop.style.position = "absolute"; backdrop.style.left = "0"; backdrop.style.top = "0"; backdrop.style.right = "0"; backdrop.style.bottom = "0";
-          backdrop.style.width = "100%"; backdrop.style.height = "100%"; backdrop.style.maxWidth = ""; backdrop.style.objectFit = "cover"; backdrop.style.objectPosition = "center"; backdrop.style.aspectRatio = "";
+          templateImage.style.position = "absolute"; templateImage.style.left = "0"; templateImage.style.top = "0"; templateImage.style.right = "0"; templateImage.style.bottom = "0";
+          templateImage.style.width = "100%"; templateImage.style.height = "100%"; templateImage.style.maxWidth = ""; templateImage.style.objectFit = "cover"; templateImage.style.objectPosition = "center"; templateImage.style.aspectRatio = "";
         }
       }
     };
@@ -294,6 +298,7 @@ export default function StageOneSeedSelectionPage() {
         <img className="stage-loadout-backdrop-image" src="/assets/items/ui/background.jpeg" data-default-src="/assets/items/ui/background.jpeg" alt="" />
         <div className="stage-loadout-backdrop-atmosphere" />
         <div className="battlefield-ground-glow" />
+        <img className="stage-loadout-template-image" alt="" />
       </div>
       <header className="stage-loadout-topbar">
         <Link href="/stage/1" className="stage-loadout-back">{ar ? "← تفاصيل المرحلة" : "← Stage briefing"}</Link>
