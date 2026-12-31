@@ -15,6 +15,7 @@ import StudioAssetThumbnail from "../components/StudioAssetThumbnail.jsx";
 import { readStorageSnapshot, subscribeToBrowserStorage } from "../../game/hooks/browserStorage.mjs";
 import { getStageDifficultyRecipe } from "../../game/studio/stageDifficultyRecipes.mjs";
 import { resolveStagePlantCombatProfile } from "../../game/studio/stagePlantScaling.mjs";
+import { loadStageEncounterData, readSavedStageSelection } from "../../game/studio/stagePlaytestData.mjs";
 
 const PLANT_PACKETS = [];
 const LOADOUT_SERVER_SNAPSHOT = JSON.stringify({ ready: false, unlocked: [], selected: [] });
@@ -73,35 +74,24 @@ export default function GamePage() {
 
   useEffect(() => {
     let active = true;
-    if (studioPlaytestRequested) return () => { active = false; };
     Promise.resolve().then(() => {
       if (active) setStageEncounterReady(false);
     });
-    Promise.all([
-      fetch("/api/studio/stage-encounters", { cache: "no-store" }).then((response) => response.ok ? response.json() : null),
-      fetch("/assets/studio-plant-catalog.json", { cache: "no-store" }).then((response) => response.ok ? response.json() : null).catch(() => null)
-    ]).then(async ([config, assets]) => {
-      let localPlants = [];
-      if (config?.localPlaytest === true) {
-        const response = await fetch("/api/studio/assets?catalog=testing", { cache: "no-store" }).catch(() => null);
-        if (response?.ok) {
-          const localCatalog = await response.json().catch(() => null);
-          localPlants = Array.isArray(localCatalog?.plants) ? localCatalog.plants : [];
-        }
-      }
-      if (!active) return;
-      setStageEncounter(config?.stages?.[String(stageParam === null ? 1 : Number(stageParam))] || null);
-      setStageAssetRecords([...new Map([...((Array.isArray(assets?.plants) ? assets.plants : [])), ...localPlants].map((asset) => [asset.id, asset])).values()]);
-      setStageEncounterReady(true);
-    }).catch(() => {
-      if (active) {
-        setStageEncounter(null);
-        setStageAssetRecords([]);
+    loadStageEncounterData({ search: locationSearch })
+      .then(({ stageEncounter: encounter, stageAssetRecords: records }) => {
+        if (!active) return;
+        setStageEncounter(encounter);
+        setStageAssetRecords(records);
         setStageEncounterReady(true);
-      }
-    });
+      }).catch(() => {
+        if (active) {
+          setStageEncounter(null);
+          setStageAssetRecords([]);
+          setStageEncounterReady(true);
+        }
+      });
     return () => { active = false; };
-  }, [isStagePlaytest, stageParam, studioPlaytestRequested]);
+  }, [locationSearch]);
 
   useEffect(() => {
     let active = true;
@@ -160,17 +150,25 @@ export default function GamePage() {
   const selectedPlants = stagePackets.filter((plant) => activeSelected.includes(plant.id));
 
   useEffect(() => {
-    if (!stageRosterConfigured || !stageEncounterReady) return;
+    let active = true;
     Promise.resolve().then(() => {
+      if (!active) return;
       try {
-        const key = "farmVsMonsters.selectedPlants.stage." + (stageParam === null ? 1 : Number(stageParam));
-        const saved = window.localStorage.getItem(key);
-        setSelectedOverride(saved ? normalizeStageSeedLoadout(JSON.parse(saved), selectionUnlockedKey.split("|").filter(Boolean)) : null);
+        const saved = readSavedStageSelection({
+          studioPlaytestRequested,
+          stageRosterConfigured,
+          stageEncounterReady,
+          stageParam,
+          storage: window.localStorage,
+          normalize: (ids) => normalizeStageSeedLoadout(ids, selectionUnlockedKey.split("|").filter(Boolean))
+        });
+        if (active) setSelectedOverride(saved);
       } catch {
-        setSelectedOverride(null);
+        if (active) setSelectedOverride(null);
       }
     });
-  }, [stageRosterConfigured, stageEncounterReady, stageEncounter, stageParam, selectionUnlockedKey]);
+    return () => { active = false; };
+  }, [studioPlaytestRequested, stageRosterConfigured, stageEncounterReady, stageEncounter, stageParam, selectionUnlockedKey]);
 
   const [battleStarted, setBattleStarted] = useState(false);
   const showBattle = battleStarted || (isStagePlaytest && (!studioPlaytestRequested || authorizedStudioPlaytest)) || (isStudioCharacterTestArena && authorizedStudioPlaytest);
