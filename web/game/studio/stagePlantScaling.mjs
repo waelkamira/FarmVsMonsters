@@ -13,6 +13,7 @@ export const STAGE_PLANT_SCALING_FIELDS = Object.freeze([
   "energyCostMultiplier",
   "cooldownMultiplier",
   "rangeMultiplier",
+  "rangeStageBonus",
   "projectileSpeedMultiplier",
   "energyAmountMultiplier",
   "energyIntervalMultiplier"
@@ -27,6 +28,7 @@ export function resolveStagePlantCombatProfile(combat, stageSettings = {}) {
   const energyCostMultiplier = positiveMultiplier(settings.energyCostMultiplier);
   const cooldownMultiplier = positiveMultiplier(settings.cooldownMultiplier);
   const rangeMultiplier = positiveMultiplier(settings.rangeMultiplier);
+  const rangeStageBonus = clamp(Math.round(Number(settings.rangeStageBonus) || 0), 0, 7);
   const projectileSpeedMultiplier = positiveMultiplier(settings.projectileSpeedMultiplier);
   const energyAmountMultiplier = positiveMultiplier(settings.energyAmountMultiplier);
   const energyIntervalMultiplier = positiveMultiplier(settings.energyIntervalMultiplier);
@@ -41,6 +43,7 @@ export function resolveStagePlantCombatProfile(combat, stageSettings = {}) {
       ? base.attackCooldownsMs.map(value => scaledInteger(value, attackIntervalMultiplier, 100, 120000))
       : base.attackCooldownsMs,
     range: scaledInteger(base.range ?? 1, rangeMultiplier, 1, 1121),
+    rangeStage: clamp(Math.round(Number(base.rangeStage ?? 8) || 1) + rangeStageBonus, 1, 8),
     projectileSpeed: scaledInteger(base.projectileSpeed ?? 0, projectileSpeedMultiplier, 0, 1200),
     energyAmount: scaledInteger(base.energyAmount ?? 1, energyAmountMultiplier, 1, 100),
     energyIntervalMs: scaledInteger(base.energyIntervalMs ?? 12000, energyIntervalMultiplier, 1000, 120000)
