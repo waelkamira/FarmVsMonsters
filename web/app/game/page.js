@@ -73,7 +73,6 @@ export default function GamePage() {
 
   useEffect(() => {
     let active = true;
-    if (studioPlaytestRequested) return () => { active = false; };
     Promise.resolve().then(() => {
       if (active) setStageEncounterReady(false);
     });
