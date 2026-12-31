@@ -1,20 +1,28 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-20T09:04:56.845Z",
-  "assetCount": 114,
-  "totalBytes": 9938557,
+  "generatedAt": "2026-12-31T21:43:27.304Z",
+  "assetCount": 251,
+  "totalBytes": 28793803,
   "groups": {
     "audio": {
-      "assetCount": 47,
-      "totalBytes": 370668
+      "assetCount": 63,
+      "totalBytes": 570131
     },
     "backgrounds": {
-      "assetCount": 2,
-      "totalBytes": 131104
+      "assetCount": 4,
+      "totalBytes": 143191
+    },
+    "battle-hud": {
+      "assetCount": 4,
+      "totalBytes": 2850
     },
     "characters/farmer": {
       "assetCount": 10,
-      "totalBytes": 5918254
+      "totalBytes": 5582361
+    },
+    "characters/monsters": {
+      "assetCount": 1,
+      "totalBytes": 850606
     },
     "items/currency": {
       "assetCount": 2,
@@ -24,9 +32,25 @@
       "assetCount": 20,
       "totalBytes": 2887182
     },
+    "monsters": {
+      "assetCount": 2,
+      "totalBytes": 2700611
+    },
+    "plants": {
+      "assetCount": 6,
+      "totalBytes": 8527656
+    },
+    "projectiles": {
+      "assetCount": 95,
+      "totalBytes": 3870249
+    },
+    "ui": {
+      "assetCount": 11,
+      "totalBytes": 3027659
+    },
     "vfx-icons": {
       "assetCount": 33,
-      "totalBytes": 26636
+      "totalBytes": 26594
     }
   },
   "exactDuplicates": [
@@ -36,42 +60,69 @@
       "bytes": 632940
     }
   ],
-  "largeFiles": [],
+  "largeFiles": [
+    {
+      "key": "monsters-m007-38f4377cc7b7d6f2f523f2f00b22215c3a77baf1968c90fceea96c2fd7b445a1",
+      "url": "/assets/monsters/m007-38f4377cc7b7d6f2f523f2f00b22215c3a77baf1968c90fceea96c2fd7b445a1.webp",
+      "type": "image",
+      "bytes": 2557118
+    },
+    {
+      "key": "plants-p002-e6744bc0f6bb3eb12a4aa183b3cd4baab93bec718ba6a9da78d41d63da32eb20",
+      "url": "/assets/plants/p002-e6744bc0f6bb3eb12a4aa183b3cd4baab93bec718ba6a9da78d41d63da32eb20.webp",
+      "type": "image",
+      "bytes": 2752736
+    },
+    {
+      "key": "plants-p009-b1d4f7fbb6ceac6bd33c28b8bad42aea3621c65304176caf65ff7c6cf11dda05",
+      "url": "/assets/plants/p009-b1d4f7fbb6ceac6bd33c28b8bad42aea3621c65304176caf65ff7c6cf11dda05.png",
+      "type": "image",
+      "bytes": 2196053
+    }
+  ],
   "spritesheets": [
     {
       "key": "farmer-attack",
       "url": "/assets/characters/farmer/farmer-attack.png",
-      "bytes": 460124,
+      "bytes": 427700,
       "frameConfig": {
-        "frameWidth": 180,
-        "frameHeight": 360
+        "frameWidth": 292,
+        "frameHeight": 430,
+        "margin": 0,
+        "spacing": 0
       }
     },
     {
       "key": "farmer-collect",
       "url": "/assets/characters/farmer/farmer-collect.png",
-      "bytes": 598589,
+      "bytes": 535805,
       "frameConfig": {
-        "frameWidth": 180,
-        "frameHeight": 360
+        "frameWidth": 292,
+        "frameHeight": 430,
+        "margin": 0,
+        "spacing": 0
       }
     },
     {
       "key": "farmer-death",
       "url": "/assets/characters/farmer/farmer-death.png",
-      "bytes": 388574,
+      "bytes": 352209,
       "frameConfig": {
-        "frameWidth": 152,
-        "frameHeight": 430
+        "frameWidth": 292,
+        "frameHeight": 430,
+        "margin": 0,
+        "spacing": 0
       }
     },
     {
       "key": "farmer-hit",
       "url": "/assets/characters/farmer/farmer-hit.png",
-      "bytes": 475771,
+      "bytes": 436216,
       "frameConfig": {
-        "frameWidth": 152,
-        "frameHeight": 430
+        "frameWidth": 292,
+        "frameHeight": 430,
+        "margin": 0,
+        "spacing": 0
       }
     },
     {
@@ -86,10 +137,12 @@
     {
       "key": "farmer-jump",
       "url": "/assets/characters/farmer/farmer-jump.png",
-      "bytes": 602627,
+      "bytes": 437862,
       "frameConfig": {
-        "frameWidth": 216,
-        "frameHeight": 720
+        "frameWidth": 292,
+        "frameHeight": 720,
+        "margin": 0,
+        "spacing": 0
       }
     },
     {
