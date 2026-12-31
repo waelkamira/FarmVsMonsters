@@ -248,10 +248,11 @@ export default function StageCampaignManager(){
         <div className="sc-recipe-multipliers sc-recipe-plant-multipliers">
          <div><span>{t("Plant health")}</span><b>{selectedRecipe.plant.hpMultiplier}×</b></div>
          <div><span>{t("Plant damage")}</span><b>{selectedRecipe.plant.damageMultiplier}×</b></div>
-         <div><span>{t("Plant attack speed")}</span><b>{selectedRecipe.plant.attackIntervalMultiplier}×</b></div>
+         <div><span>{t("Plant attack interval")}</span><b>{selectedRecipe.plant.attackIntervalMultiplier}×</b></div>
          <div><span>{t("Plant energy cost")}</span><b>{selectedRecipe.plant.energyCostMultiplier}×</b></div>
          <div><span>{t("Plant recharge")}</span><b>{selectedRecipe.plant.cooldownMultiplier}×</b></div>
          <div><span>{t("Plant range")}</span><b>{selectedRecipe.plant.rangeMultiplier}×</b></div>
+         <div><span>{t("Plant range bonus")}</span><b>+{selectedRecipe.plant.rangeStageBonus} {t("cells")}</b></div>
          <div><span>{t("Projectile speed")}</span><b>{selectedRecipe.plant.projectileSpeedMultiplier}×</b></div>
          <div><span>{t("Energy output")}</span><b>{selectedRecipe.plant.energyAmountMultiplier}×</b></div>
         </div>
