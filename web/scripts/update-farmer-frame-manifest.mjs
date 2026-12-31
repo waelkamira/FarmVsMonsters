@@ -1,18 +1,16 @@
 import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { readFile, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const SCRIPT_DIR = dirname(fileURLToPath(import.meta.url));
 const DEFAULT_ROOT = resolve(SCRIPT_DIR, "../..");
-
-export const FARMER_FRAME_CONFIGS = {
-  "farmer-attack": { frames: 6, frameWidth: 292, frameHeight: 430 },
-  "farmer-hit": { frames: 6, frameWidth: 292, frameHeight: 430 },
-  "farmer-death": { frames: 6, frameWidth: 292, frameHeight: 430 },
-  "farmer-jump": { frames: 5, frameWidth: 292, frameHeight: 720 },
-  "farmer-collect": { frames: 6, frameWidth: 292, frameHeight: 430 },
-};
+const FARMER_FRAME_CONFIG = JSON.parse(readFileSync(
+  resolve(SCRIPT_DIR, "../game/visuals/farmer-frame-config.json"),
+  "utf8"
+));
+export const FARMER_FRAME_CONFIGS = FARMER_FRAME_CONFIG.actions;
 
 function readPngDimensions(buffer, key) {
   const signature = buffer.subarray(0, 8).toString("hex");
