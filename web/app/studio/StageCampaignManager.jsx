@@ -173,7 +173,7 @@ export default function StageCampaignManager(){
   !selectedMonsters.length?t("Add at least one monster group."):null,
   !selectedPlants.length?t("Add at least one plant type."):null,
   selectedPlantLimit>0&&selectedUsablePlantLimit===0?t("No unlocked plants are available.")+" "+t("Assigned placement limit")+": "+selectedPlantLimit+" · "+t("Usable placement capacity")+": 0":null,
-  selectedFarmer?t("Assign a farmer to this stage."):null,
+  !selectedFarmer?t("Assign a farmer to this stage."):null,
   !selectedBattlefieldBackground?t("Choose this stage background in Battle HUD."):null,
   selectedMonsters.length&&selectedWaveCount<selectedRecipe.targetWaveCount?t("Configured waves are below the recipe target."):null
  ].filter(Boolean);
