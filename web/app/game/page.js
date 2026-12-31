@@ -13,6 +13,8 @@ import { useLocale } from "../LocaleProvider";
 import SpriteThumbnail from "../components/SpriteThumbnail.jsx";
 import StudioAssetThumbnail from "../components/StudioAssetThumbnail.jsx";
 import { readStorageSnapshot, subscribeToBrowserStorage } from "../../game/hooks/browserStorage.mjs";
+import { getStageDifficultyRecipe } from "../../game/studio/stageDifficultyRecipes.mjs";
+import { resolveStagePlantCombatProfile } from "../../game/studio/stagePlantScaling.mjs";
 
 const PLANT_PACKETS = [];
 const LOADOUT_SERVER_SNAPSHOT = JSON.stringify({ ready: false, unlocked: [], selected: [] });
@@ -115,6 +117,8 @@ export default function GamePage() {
   const blockStudioPlaytest = studioPlaytestRequested && (!studioSession.checked || !studioSession.authenticated);
   const { unlocked, selected, ready } = JSON.parse(loadoutSnapshot);
   const [selectedOverride, setSelectedOverride] = useState(null);
+  const activeStageNumber = stageParam === null ? 1 : Math.max(1, Math.min(24, Number(stageParam) || 1));
+  const stagePlantRecipe = getStageDifficultyRecipe(activeStageNumber).plant;
   const stageRosterConfigured = stageEncounter?.plantsConfigured === true;
   const stagePlantEntries = (stageEncounter?.plants || []).filter((entry) => entry.enabled !== false && entry.visible !== false);
   const stagePlantIds = stageRosterConfigured ? [...new Set(stagePlantEntries.map((entry) => entry.id))] : [];
@@ -125,6 +129,7 @@ export default function GamePage() {
           .filter((entry) => !PLANT_PACKETS.some((plant) => plant.id === entry.id))
           .map((entry) => {
             const asset = stageAssetRecords.find((item) => item.id === entry.id);
+            const combat = asset ? resolveStagePlantCombatProfile(asset.combat, { ...stagePlantRecipe, ...entry }) : null;
             return asset ? {
               id: entry.id,
               image: asset.path || "",
@@ -135,7 +140,7 @@ export default function GamePage() {
               frameCount: asset.frameCount || (Number(asset.rows || 1) * Number(asset.columns || 1)),
               en: asset.name || entry.id,
               ar: asset.name || entry.id,
-              cost: Math.max(0, Number(asset.combat?.energyCost) || 0),
+              cost: Math.max(0, Number(combat?.energyCost) || 0),
               roleEn: "Stage plant",
               roleAr: "نبتة المرحلة"
             } : null;

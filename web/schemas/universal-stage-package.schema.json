@@ -136,6 +136,61 @@
                       },
                       "unlocked": {
                         "type": "boolean"
+                      },
+                      "hpMultiplier": {
+                        "type": "number",
+                        "minimum": 0.1,
+                        "maximum": 10
+                      },
+                      "damageMultiplier": {
+                        "type": "number",
+                        "minimum": 0.1,
+                        "maximum": 10
+                      },
+                      "attackIntervalMultiplier": {
+                        "type": "number",
+                        "minimum": 0.1,
+                        "maximum": 10
+                      },
+                      "energyCostMultiplier": {
+                        "type": "number",
+                        "minimum": 0.1,
+                        "maximum": 10
+                      },
+                      "cooldownMultiplier": {
+                        "type": "number",
+                        "minimum": 0.1,
+                        "maximum": 10
+                      },
+                      "rangeMultiplier": {
+                        "type": "number",
+                        "minimum": 0.1,
+                        "maximum": 10
+                      },
+                      "projectileSpeedMultiplier": {
+                        "type": "number",
+                        "minimum": 0.1,
+                        "maximum": 10
+                      },
+                      "energyAmountMultiplier": {
+                        "type": "number",
+                        "minimum": 0.1,
+                        "maximum": 10
+                      },
+                      "energyIntervalMultiplier": {
+                        "type": "number",
+                        "minimum": 0.1,
+                        "maximum": 10
+                      },
+                      "rangeStageBonus": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 7
+                      },
+                      "attackCountMultiplier": {
+                        "type": "number",
+                        "minimum": 0.1,
+                        "maximum": 10
                       }
                     },
                     "required": [
@@ -270,6 +325,61 @@
                       },
                       "unlocked": {
                         "type": "boolean"
+                      },
+                      "hpMultiplier": {
+                        "type": "number",
+                        "minimum": 0.1,
+                        "maximum": 10
+                      },
+                      "damageMultiplier": {
+                        "type": "number",
+                        "minimum": 0.1,
+                        "maximum": 10
+                      },
+                      "attackIntervalMultiplier": {
+                        "type": "number",
+                        "minimum": 0.1,
+                        "maximum": 10
+                      },
+                      "energyCostMultiplier": {
+                        "type": "number",
+                        "minimum": 0.1,
+                        "maximum": 10
+                      },
+                      "cooldownMultiplier": {
+                        "type": "number",
+                        "minimum": 0.1,
+                        "maximum": 10
+                      },
+                      "rangeMultiplier": {
+                        "type": "number",
+                        "minimum": 0.1,
+                        "maximum": 10
+                      },
+                      "projectileSpeedMultiplier": {
+                        "type": "number",
+                        "minimum": 0.1,
+                        "maximum": 10
+                      },
+                      "energyAmountMultiplier": {
+                        "type": "number",
+                        "minimum": 0.1,
+                        "maximum": 10
+                      },
+                      "energyIntervalMultiplier": {
+                        "type": "number",
+                        "minimum": 0.1,
+                        "maximum": 10
+                      },
+                      "rangeStageBonus": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 7
+                      },
+                      "attackCountMultiplier": {
+                        "type": "number",
+                        "minimum": 0.1,
+                        "maximum": 10
                       }
                     },
                     "required": [
@@ -313,10 +423,14 @@
             }
           },
           "additionalProperties": false
+        },
+        "schemaVersion": {
+          "const": "1.0"
         }
       },
       "required": [
         "version",
+        "schemaVersion",
         "stages"
       ],
       "additionalProperties": false

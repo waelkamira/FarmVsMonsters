@@ -83,7 +83,7 @@ test("Studio primary navigation points to the unified stage editor", () => {
 test("stage editor lists 24 stages and selects Stage 1 by default with publication checks", () => {
   assert.match(campaign, /const STAGE_COUNT=24/);
   assert.match(campaign, /Array\.from\(\{length:STAGE_COUNT\}/);
-  assert.match(campaign, /const \[openStage,setOpenStage\]=useState\(1\)/);
+  assert.match(campaign, /const \[openStage,setOpenStage\]=useState\(null\)/);
   assert.match(campaign, /className="sc-stage-list"/);
   assert.match(campaign, /aria-expanded=\{isOpen\}/);
   assert.match(campaign, /publishedStages\[String\(stageId\)\]\?\.published===true/);
@@ -100,13 +100,21 @@ test("Stage 1 visual mockup omits character artwork but keeps the real roster ed
   assert.match(campaign, /RosterPreview entries=\{selectedMonsters\}/);
   assert.match(campaign, /className="sc-editor-details"/);
   assert.match(campaign, /onToggle=\{event=>setEditorExpanded\(event\.currentTarget\.open\)\}/);
-  assert.match(campaign, /\{editorExpanded&&<StageRosterManager/);
+  assert.match(campaign, /<details className="sc-editor-details"[\s\S]*?<StageRosterManager key=\{selectedStageId\}/);
+  assert.doesNotMatch(campaign, /\{editorExpanded&&<StageRosterManager/);
   assert.match(campaign, /StageRosterManager key=\{selectedStageId\} kind="both" initialStage=\{selectedStageId\} embedded initialAssets=\{assets\}/);
 });
 
 test("stage publish UI requires saved edits and a previous published stage, then uses the central release workflow", () => {
   assert.match(campaign, /isDirty\(stageId\)/);
   assert.match(campaign, /stageHasRequiredRoster\(stage\)/);
+  assert.match(campaign, /selectedUsablePlantLimit/);
+  assert.match(campaign, /selectedPlantLimit>0&&selectedUsablePlantLimit===0/);
+  assert.match(campaign, /Assigned plant placement limit/);
+  assert.match(campaign, /Usable plant placement capacity/);
+  assert.match(campaign, /t\("Assigned plant placement limit"\).*t\("Usable plant placement capacity"\)/);
+  const stageReview = read("../app/studio/stages/review/StageReleaseReviewClient.jsx");
+  assert.match(stageReview, /inherited===undefined\|\|inherited===null\?`افتراضي \(1×\)`:`موروث من وصفة المرحلة/);
   assert.match(campaign, /t\("You must publish the previous stage before this one\."\)/);
   assert.match(campaign, /api\/studio\/stage-release/);
   assert.match(campaign, /router\.push\("\/studio\/release\?stagePublish=1&stage="/);
@@ -142,7 +150,7 @@ test("Playwright verifies the 24-stage editor at desktop and mobile sizes and up
   assert.match(libraryVisual, /farmerTestButton\.isEnabled\(\)/);
   assert.match(workflow, /node scripts\/test-studio-asset-libraries-visual\.mjs/);
   assert.match(workflow, /studio-character-libraries-visual-regression/);
-  assert.match(visual, /stage one is selected by default/);
+  assert.match(visual, /Stage 1 remains selected after the user opens it/);
   assert.match(visual, /stage 3 cannot publish/);
   assert.match(visual, /overflowDiagnostics\.scrollWidth <= overflowDiagnostics\.innerWidth \+ 1/);
 });

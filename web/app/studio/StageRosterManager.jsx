@@ -14,7 +14,7 @@ import { addStagePlantOnce, hasStagePlant } from "../../game/studio/stagePlantRo
 import { getStageDraftAssetsToPrepare } from "../../game/studio/stageDraftAssets.mjs";
 import { reconcileUnverifiedStageSave, requestStageEncounterSave, STUDIO_WRITE_UNVERIFIED } from "../../game/studio/stageEncounterSave.mjs";
 
-const EMPTY={version:1,stages:{"1":{monsters:[],plants:[],farmerId:null,published:false}}};
+const EMPTY={version:1,schemaVersion:"1.0",stages:{"1":{monsters:[],plants:[],farmerId:null,published:false}}};
 const createDefaultStageSettings=()=>({monsters:[],plants:[],farmerId:null,published:false});
 const makeKey=()=> "entry-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,7);
 function AssetImage({asset,kind,large=false}) {
@@ -44,6 +44,17 @@ export default function StageRosterManager({kind,initialStage=1,embedded=false,r
  const defaultEntryDraft={
   key:entryDraftKey,
   quantity:isMonster?stageRecipe.monster.count:stageRecipe.plant.count,
+  plantHp:stageRecipe.plant.hpMultiplier,
+  plantDamage:stageRecipe.plant.damageMultiplier,
+  plantAttackCount:stageRecipe.plant.attackCountMultiplier,
+  plantAttack:stageRecipe.plant.attackIntervalMultiplier,
+  plantCost:stageRecipe.plant.energyCostMultiplier,
+  plantCooldown:stageRecipe.plant.cooldownMultiplier,
+  plantRange:stageRecipe.plant.rangeMultiplier,
+  plantRangeStageBonus:stageRecipe.plant.rangeStageBonus,
+  plantProjectileSpeed:stageRecipe.plant.projectileSpeedMultiplier,
+  plantEnergyAmount:stageRecipe.plant.energyAmountMultiplier,
+  plantEnergyInterval:stageRecipe.plant.energyIntervalMultiplier,
   wave:stageRecipe.monster.wave,
   interval:stageRecipe.monster.spawnIntervalMs,
   delay:stageRecipe.monster.firstSpawnDelayMs,
@@ -53,7 +64,7 @@ export default function StageRosterManager({kind,initialStage=1,embedded=false,r
   attack:stageRecipe.monster.attackIntervalMultiplier
  };
  const activeEntryDraft=entryDraft?.key===entryDraftKey?entryDraft:defaultEntryDraft;
- const {quantity,wave,interval,delay,hp,speed,damage,attack}=activeEntryDraft;
+ const {quantity,wave,interval,delay,hp,speed,damage,attack,plantHp,plantDamage,plantAttackCount,plantAttack,plantCost,plantCooldown,plantRange,plantRangeStageBonus,plantProjectileSpeed,plantEnergyAmount,plantEnergyInterval}=activeEntryDraft;
  const setEntryDraftField=(field,value)=>setEntryDraft(current=>({
   ...(current?.key===entryDraftKey?current:defaultEntryDraft),
   key:entryDraftKey,
@@ -155,7 +166,7 @@ export default function StageRosterManager({kind,initialStage=1,embedded=false,r
   if(typeof assetId!=="string"||!assetId.trim())return;
   if(!stageConfigLoaded){setMessage("لا يمكن إضافة الأصول قبل تحميل إعدادات المرحلة بنجاح.");return;}
   const alreadyAdded=!isMonster&&hasStagePlant(entries,assetId);
-  const newEntry={...(isMonster?{key:makeKey(),wave,spawnIntervalMs:interval,firstSpawnDelayMs:delay,hpMultiplier:hp,speedMultiplier:speed,damageMultiplier:damage,attackIntervalMultiplier:attack}:{visible:true,unlocked:true}),id:assetId,count:quantity,enabled:true};
+  const newEntry={...(isMonster?{key:makeKey(),wave,spawnIntervalMs:interval,firstSpawnDelayMs:delay,hpMultiplier:hp,speedMultiplier:speed,damageMultiplier:damage,attackIntervalMultiplier:attack}:{visible:true,unlocked:true,hpMultiplier:plantHp,damageMultiplier:plantDamage,attackCountMultiplier:plantAttackCount,attackIntervalMultiplier:plantAttack,energyCostMultiplier:plantCost,cooldownMultiplier:plantCooldown,rangeMultiplier:plantRange,rangeStageBonus:plantRangeStageBonus,projectileSpeedMultiplier:plantProjectileSpeed,energyAmountMultiplier:plantEnergyAmount,energyIntervalMultiplier:plantEnergyInterval}),id:assetId,count:quantity,enabled:true};
   if(!isMonster){
    markPending();
    updateDraft(current=>{
@@ -189,7 +200,7 @@ export default function StageRosterManager({kind,initialStage=1,embedded=false,r
    // Strip only these two known UI artifacts before validation; all other unknown fields remain rejected.
    // GET includes transport metadata (sha, storage, sourceBranch, localPlaytest) at the root.
    // Rebuild the persisted document explicitly so only schema fields reach the strict API validator.
-   const configToSave={version:config.version,stages:Object.fromEntries(Object.entries(config.stages||{}).map(([stageId,stageConfig])=>[stageId,{
+   const configToSave={version:config.version,schemaVersion:config.schemaVersion||"1.0",stages:Object.fromEntries(Object.entries(config.stages||{}).map(([stageId,stageConfig])=>[stageId,{
     ...stageConfig,
     monsters:(stageConfig.monsters||[]).map(({visible,unlocked,...monster})=>monster)
    }]))};
@@ -264,7 +275,20 @@ export default function StageRosterManager({kind,initialStage=1,embedded=false,r
     <summary>تعديلات استثنائية اختيارية قبل الإضافة</summary>
     <div>
      <label>العدد<input type="number" min="1" max="500" value={quantity} onChange={e=>setQuantity(Math.max(1,Math.min(500,Math.round(Number(e.target.value)||1))))}/><small>القيمة الموروثة: {isMonster?stageRecipe.monster.count:stageRecipe.plant.count}</small></label>
-     {isMonster&&<><label>رقم الموجة<input type="number" min="1" max={stage===1?5:10} value={wave} onChange={e=>setWave(normalizeWaveNumber(e.target.value,stage))}/></label><label>الفاصل بين الوحوش (ثانية)<input type="number" min=".1" max="60" step=".1" value={interval/1000} onChange={e=>setInterval(Math.max(100,Math.round((Number(e.target.value)||.1)*1000)))}/></label><label>بدء المجموعة بعد (ثانية)<input type="number" min="0" max="120" step=".1" value={delay/1000} onChange={e=>setDelay(Math.max(0,Math.round((Number(e.target.value)||0)*1000)))}/></label></>}
+     {!isMonster&&<details className="stage-roster-advanced"><summary>إعدادات قوة النباتات الموروثة (قابلة للتخصيص)</summary><div>
+     <label>الصحة ×<input type="number" min=".1" max="10" step=".05" value={plantHp} onChange={e=>setEntryDraftField("plantHp",Math.max(.1,Math.min(10,Number(e.target.value)||1)))}/></label>
+     <label>الضرر ×<input type="number" min=".1" max="10" step=".05" value={plantDamage} onChange={e=>setEntryDraftField("plantDamage",Math.max(.1,Math.min(10,Number(e.target.value)||1)))}/></label>
+     <label>عدد الهجمات ×<input type="number" min=".1" max="10" step=".05" value={plantAttackCount} onChange={e=>setEntryDraftField("plantAttackCount",Math.max(.1,Math.min(10,Number(e.target.value)||1)))}/></label>
+     <label>فاصل الهجوم ×<input type="number" min=".1" max="10" step=".05" value={plantAttack} onChange={e=>setEntryDraftField("plantAttack",Math.max(.1,Math.min(10,Number(e.target.value)||1)))}/></label>
+     <label>تكلفة الطاقة ×<input type="number" min=".1" max="10" step=".05" value={plantCost} onChange={e=>setEntryDraftField("plantCost",Math.max(.1,Math.min(10,Number(e.target.value)||1)))}/></label>
+     <label>إعادة شحن البطاقة ×<input type="number" min=".1" max="10" step=".05" value={plantCooldown} onChange={e=>setEntryDraftField("plantCooldown",Math.max(.1,Math.min(10,Number(e.target.value)||1)))}/></label>
+     <label>مدى الخلايا الإضافي<input type="number" min="0" max="7" step="1" value={plantRangeStageBonus} onChange={e=>setEntryDraftField("plantRangeStageBonus",Math.max(0,Math.min(7,Math.round(Number(e.target.value)||0))))}/></label>
+     <label>مدى الهجوم ×<input type="number" min=".1" max="10" step=".05" value={plantRange} onChange={e=>setEntryDraftField("plantRange",Math.max(.1,Math.min(10,Number(e.target.value)||1)))}/></label>
+     <label>سرعة المقذوف ×<input type="number" min=".1" max="10" step=".05" value={plantProjectileSpeed} onChange={e=>setEntryDraftField("plantProjectileSpeed",Math.max(.1,Math.min(10,Number(e.target.value)||1)))}/></label>
+     <label>كمية الطاقة ×<input type="number" min=".1" max="10" step=".05" value={plantEnergyAmount} onChange={e=>setEntryDraftField("plantEnergyAmount",Math.max(.1,Math.min(10,Number(e.target.value)||1)))}/></label>
+     <label>فاصل إنتاج الطاقة ×<input type="number" min=".1" max="10" step=".05" value={plantEnergyInterval} onChange={e=>setEntryDraftField("plantEnergyInterval",Math.max(.1,Math.min(10,Number(e.target.value)||1)))}/></label>
+    </div></details>}
+    {isMonster&&<><label>رقم الموجة<input type="number" min="1" max={stage===1?5:10} value={wave} onChange={e=>setWave(normalizeWaveNumber(e.target.value,stage))}/></label><label>الفاصل بين الوحوش (ثانية)<input type="number" min=".1" max="60" step=".1" value={interval/1000} onChange={e=>setInterval(Math.max(100,Math.round((Number(e.target.value)||.1)*1000)))}/></label><label>بدء المجموعة بعد (ثانية)<input type="number" min="0" max="120" step=".1" value={delay/1000} onChange={e=>setDelay(Math.max(0,Math.round((Number(e.target.value)||0)*1000)))}/></label></>}
     </div>
    </details>
    
@@ -278,9 +302,10 @@ export default function StageRosterManager({kind,initialStage=1,embedded=false,r
    <div className="stage-roster-recipe-grid">
     <p><b>الوحوش:</b> {stageRecipe.monster.count} لكل مجموعة · الموجة {stageRecipe.monster.wave} · فاصل الظهور {stageRecipe.monster.spawnIntervalMs/1000} ثانية · تأخير البداية {stageRecipe.monster.firstSpawnDelayMs/1000} ثانية.</p>
     <p><b>الموازنة:</b> صحة ×{stageRecipe.monster.hpMultiplier} · سرعة ×{stageRecipe.monster.speedMultiplier} · ضرر ×{stageRecipe.monster.damageMultiplier} · فاصل الهجوم ×{stageRecipe.monster.attackIntervalMultiplier}.</p>
-    <p><b>النباتات:</b> العدد الافتراضي {stageRecipe.plant.count} · مرئية ومفتوحة ومفعّلة.</p>
+    <p><b>النباتات:</b> العدد الافتراضي {stageRecipe.plant.count} · الصحة ×{stageRecipe.plant.hpMultiplier} · الضرر ×{stageRecipe.plant.damageMultiplier} · فاصل الهجوم ×{stageRecipe.plant.attackIntervalMultiplier}.</p>
+    <p><b>خصائص النباتات الأخرى:</b> تكلفة الطاقة ×{stageRecipe.plant.energyCostMultiplier} · شحن البطاقة ×{stageRecipe.plant.cooldownMultiplier} · المدى ×{stageRecipe.plant.rangeMultiplier} · سرعة المقذوف ×{stageRecipe.plant.projectileSpeedMultiplier} · إنتاج الطاقة ×{stageRecipe.plant.energyAmountMultiplier}.</p>
     <p><b>الموجات المستهدفة:</b> {stageRecipe.targetWaveCount??"غير محدد"}.</p>
-    <p className="stage-roster-recipe-note">{stageRecipe.description}</p>
+    <p className="stage-roster-recipe-note">{locale==="ar"?stageRecipe.descriptionAr:stageRecipe.description}</p>
    </div>
   </details>
   <section className="stage-roster-list">
@@ -289,7 +314,7 @@ export default function StageRosterManager({kind,initialStage=1,embedded=false,r
    {displayedEntries.length===0?<p className="stage-roster-empty">لا توجد {isMonster?"مجموعات في هذه الموجة":"نباتات"} بعد. اختر أصلاً من المكتبة وأضفه.</p>:displayedEntries.map(({entry,index})=>{const asset=findStageRosterAsset(availableAssets,currentKind,entry.id);return <article className={!entry.enabled?"is-hidden":""} key={entry.key||entry.id+"-"+index}>
     <div className="stage-roster-asset"><AssetImage asset={asset} kind={currentKind}/><div><b>{asset?.name||entry.id}</b><small>{isMonster?"مجموعة مستقلة · ":""}{entry.id} · {entry.enabled===false?"معطّل":entry.visible===false?"مخفي عن اللاعب":entry.unlocked===false?"ظاهر لكنه مقفول":"مفعّل"}</small></div></div>
     <label>
-     عدد الوحوش
+     {isMonster?"عدد الوحوش":"الحد الأقصى لهذه النبتة"}
      <input
       type="number"
       min="1"
@@ -305,12 +330,25 @@ export default function StageRosterManager({kind,initialStage=1,embedded=false,r
      <label>تبدأ بعد (ثانية)<input type="number" min="0" max="120" step=".1" value={(Number(entry.firstSpawnDelayMs)||0)/1000} onChange={e=>patch(index,{firstSpawnDelayMs:Math.max(0,Math.round((Number(e.target.value)||0)*1000))})}/></label>
      <label>الفاصل (ثانية)<input type="number" min=".1" max="60" step=".1" value={(Number(entry.spawnIntervalMs)||5000)/1000} onChange={e=>patch(index,{spawnIntervalMs:Math.max(100,Math.round((Number(e.target.value)||.1)*1000))})}/></label>
      <details className="stage-roster-advanced"><summary>إعدادات القوة المتقدمة</summary><div>
-      <label>الصحة ×<input type="number" min=".1" max="10" step=".1" value={entry.hpMultiplier??1} onChange={e=>patch(index,{hpMultiplier:Number(e.target.value)||1})}/></label>
-      <label>السرعة ×<input type="number" min=".1" max="5" step=".1" value={entry.speedMultiplier??1} onChange={e=>patch(index,{speedMultiplier:Number(e.target.value)||1})}/></label>
-      <label>الضرر ×<input type="number" min=".1" max="10" step=".1" value={entry.damageMultiplier??1} onChange={e=>patch(index,{damageMultiplier:Number(e.target.value)||1})}/></label>
-      <label>فاصل الهجوم ×<input type="number" min=".1" max="10" step=".1" value={entry.attackIntervalMultiplier??1} onChange={e=>patch(index,{attackIntervalMultiplier:Number(e.target.value)||1})}/></label>
+      <label>الصحة ×<input type="number" min=".1" max="10" step=".1" value={entry.hpMultiplier??1} onChange={e=>patch(index,{hpMultiplier:Math.max(.1,Math.min(10,Number(e.target.value)||1))})}/></label>
+      <label>السرعة ×<input type="number" min=".1" max="5" step=".1" value={entry.speedMultiplier??1} onChange={e=>patch(index,{speedMultiplier:Math.max(.1,Math.min(5,Number(e.target.value)||1))})}/></label>
+      <label>الضرر ×<input type="number" min=".1" max="10" step=".1" value={entry.damageMultiplier??1} onChange={e=>patch(index,{damageMultiplier:Math.max(.1,Math.min(10,Number(e.target.value)||1))})}/></label>
+      <label>فاصل الهجوم ×<input type="number" min=".1" max="10" step=".1" value={entry.attackIntervalMultiplier??1} onChange={e=>patch(index,{attackIntervalMultiplier:Math.max(.1,Math.min(10,Number(e.target.value)||1))})}/></label>
      </div></details>
     </>}
+    {!isMonster&&<details className="stage-roster-advanced"><summary>موازنة هذه النبتة في المرحلة</summary><div>
+     <label>الصحة ×<input type="number" min=".1" max="10" step=".05" value={entry.hpMultiplier??stageRecipe.plant.hpMultiplier} onChange={e=>patch(index,{hpMultiplier:Math.max(.1,Math.min(10,Number(e.target.value)||1))})}/></label>
+     <label>الضرر ×<input type="number" min=".1" max="10" step=".05" value={entry.damageMultiplier??stageRecipe.plant.damageMultiplier} onChange={e=>patch(index,{damageMultiplier:Math.max(.1,Math.min(10,Number(e.target.value)||1))})}/></label>
+     <label>عدد الهجمات ×<input type="number" min=".1" max="10" step=".05" value={entry.attackCountMultiplier??stageRecipe.plant.attackCountMultiplier} onChange={e=>patch(index,{attackCountMultiplier:Math.max(.1,Math.min(10,Number(e.target.value)||1))})}/></label>
+     <label>فاصل الهجوم ×<input type="number" min=".1" max="10" step=".05" value={entry.attackIntervalMultiplier??stageRecipe.plant.attackIntervalMultiplier} onChange={e=>patch(index,{attackIntervalMultiplier:Math.max(.1,Math.min(10,Number(e.target.value)||1))})}/></label>
+     <label>تكلفة الطاقة ×<input type="number" min=".1" max="10" step=".05" value={entry.energyCostMultiplier??stageRecipe.plant.energyCostMultiplier} onChange={e=>patch(index,{energyCostMultiplier:Math.max(.1,Math.min(10,Number(e.target.value)||1))})}/></label>
+     <label>إعادة شحن البطاقة ×<input type="number" min=".1" max="10" step=".05" value={entry.cooldownMultiplier??stageRecipe.plant.cooldownMultiplier} onChange={e=>patch(index,{cooldownMultiplier:Math.max(.1,Math.min(10,Number(e.target.value)||1))})}/></label>
+     <label>مدى الخلايا الإضافي<input type="number" min="0" max="7" step="1" value={entry.rangeStageBonus??stageRecipe.plant.rangeStageBonus} onChange={e=>patch(index,{rangeStageBonus:Math.max(0,Math.min(7,Math.round(Number(e.target.value)||0)))})}/></label>
+     <label>مدى الهجوم ×<input type="number" min=".1" max="10" step=".05" value={entry.rangeMultiplier??stageRecipe.plant.rangeMultiplier} onChange={e=>patch(index,{rangeMultiplier:Math.max(.1,Math.min(10,Number(e.target.value)||1))})}/></label>
+     <label>سرعة المقذوف ×<input type="number" min=".1" max="10" step=".05" value={entry.projectileSpeedMultiplier??stageRecipe.plant.projectileSpeedMultiplier} onChange={e=>patch(index,{projectileSpeedMultiplier:Math.max(.1,Math.min(10,Number(e.target.value)||1))})}/></label>
+     <label>كمية الطاقة ×<input type="number" min=".1" max="10" step=".05" value={entry.energyAmountMultiplier??stageRecipe.plant.energyAmountMultiplier} onChange={e=>patch(index,{energyAmountMultiplier:Math.max(.1,Math.min(10,Number(e.target.value)||1))})}/></label>
+     <label>فاصل إنتاج الطاقة ×<input type="number" min=".1" max="10" step=".05" value={entry.energyIntervalMultiplier??stageRecipe.plant.energyIntervalMultiplier} onChange={e=>patch(index,{energyIntervalMultiplier:Math.max(.1,Math.min(10,Number(e.target.value)||1))})}/></label>
+    </div></details>}
     <div className="stage-roster-actions">
      {!isMonster&&<><button type="button" onClick={()=>patch(index,{visible:!(entry.visible!==false&&entry.enabled!==false),enabled:!(entry.visible!==false&&entry.enabled!==false)})}>{entry.visible===false||entry.enabled===false?"إظهار للاعب":"إخفاء عن اللاعب"}</button><button type="button" onClick={()=>patch(index,{unlocked:entry.unlocked===false})}>{entry.unlocked===false?"فتح النبتة للاعب":"إبقاء النبتة مقفولة"}</button></>}
      {isMonster&&<><button type="button" onClick={()=>duplicate(index)}>نسخ المجموعة</button><button type="button" onClick={()=>patch(index,{enabled:entry.enabled===false})}>{entry.enabled===false?"تفعيل المجموعة":"تعطيل المجموعة"}</button></>}

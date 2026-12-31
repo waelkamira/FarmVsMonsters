@@ -28,7 +28,7 @@ test("stage roster controls inherit recipe defaults and keep hiding separate fro
  assert.doesNotMatch(manager,/useEffect\(\(\)=>\{\s*setQuantity/);
  assert.match(manager,/count:quantity/);
  assert.doesNotMatch(manager,/backgroundChoices|selectedBackground|stageSettings\.background|updateStageSettings\(\{background/);
- assert.match(manager,/isMonster\?\{key:makeKey\(\),wave,spawnIntervalMs:interval,firstSpawnDelayMs:delay,hpMultiplier:hp,speedMultiplier:speed,damageMultiplier:damage,attackIntervalMultiplier:attack\}:\{visible:true,unlocked:true\}/);
+ assert.match(manager,/isMonster\?\{key:makeKey\(\),wave,spawnIntervalMs:interval,firstSpawnDelayMs:delay,hpMultiplier:hp,speedMultiplier:speed,damageMultiplier:damage,attackIntervalMultiplier:attack\}:\{visible:true,unlocked:true,hpMultiplier:plantHp,damageMultiplier:plantDamage,attackCountMultiplier:plantAttackCount/);
  assert.match(manager,/monsters:\(stageConfig\.monsters\|\|\[\]\)\.map\(\(\{visible,unlocked,\.\.\.monster\}\)=>monster\)/);
  assert.match(manager,/entry\.enabled===false/);
  assert.match(manager,/التحكم هنا خاص بالمرحلة المحددة/);
@@ -195,7 +195,7 @@ test("stage persistence UI reports pending, local-only, and stale-save states wi
  assert.doesNotMatch(manager,/fetch\("\/api\/studio\/source-sync"/);
  assert.match(manager,/stageReferences=\{farmerId:stageSettings\.farmerId\|\|null,plants:\(stageSettings\.plants\|\|\[\]\)/);
  assert.match(manager,/getStageDraftAssetsToPrepare\(stageReferences,availableAssets\)/);
- assert.match(manager,/const configToSave=\{version:config\.version,stages:Object\.fromEntries/);
+ assert.match(manager,/const configToSave=\{version:config\.version,schemaVersion:config\.schemaVersion\|\|"1\.0",stages:Object\.fromEntries/);
  assert.match(manager,/requestStageEncounterSave\(configToSave,sha\)/);
  assert.doesNotMatch(manager,/const configToSave=\{\.\.\.config,stages:/);
  assert.match(manager,/needsRemoteVerification/);
@@ -783,9 +783,15 @@ test("stage one applies its own inherited recipe to newly added roster entries w
   count: 3, wave: 1, spawnIntervalMs: 5000, firstSpawnDelayMs: 0,
   hpMultiplier: 1, speedMultiplier: 1, damageMultiplier: 1, attackIntervalMultiplier: 1
  });
- assert.deepEqual(recipe.plant, { count: 1, visible: true, unlocked: true, enabled: true });
- assert.equal(getStageDifficultyRecipe(2).stage, null);
- assert.equal(getStageDifficultyRecipe(2).monster.count, 1);
+ assert.deepEqual(recipe.plant, {
+  count: 1, visible: true, unlocked: true, enabled: true,
+  hpMultiplier: 1, damageMultiplier: 1, attackCountMultiplier: 1, attackIntervalMultiplier: 1,
+  energyCostMultiplier: 1, cooldownMultiplier: 1, rangeMultiplier: 1, rangeStageBonus: 0,
+  projectileSpeedMultiplier: 1, energyAmountMultiplier: 1, energyIntervalMultiplier: 1
+ });
+ assert.equal(getStageDifficultyRecipe(2).stage, 2);
+ assert.equal(getStageDifficultyRecipe(2).monster.count, 3);
+ assert.ok(getStageDifficultyRecipe(2).plant.damageMultiplier > 1);
  const manager = read("app/studio/StageRosterManager.jsx");
  assert.match(manager, /getStageDifficultyRecipe\(stage\)/);
  assert.match(manager, /quantity:isMonster\?stageRecipe\.monster\.count:stageRecipe\.plant\.count/);
@@ -793,6 +799,13 @@ test("stage one applies its own inherited recipe to newly added roster entries w
  assert.match(manager, /وصفة المرحلة \{stage\} · إعدادات موروثة تلقائياً عند الإضافة/);
  assert.match(manager, /const visibleWaveCount=Math.max\(stageRecipe.targetWaveCount\|\|maxWaveForStage\(stage\),configuredWaveCount,wave\)/);
  assert.match(manager, /Array.from\(\{length:visibleWaveCount\}/);
+ const campaign = read("app/studio/StageCampaignManager.jsx");
+ assert.match(campaign, /selectedMonsterTotal/);
+ assert.match(campaign, /selectedPlantLimit/);
+ assert.match(campaign, /selectedWarnings/);
+ assert.match(campaign, /selectedStageId!==null/);
+ assert.match(campaign, /selectedPlantRoleCounts/);
+ assert.doesNotMatch(campaign, /4\.2%/);
 });
 
 

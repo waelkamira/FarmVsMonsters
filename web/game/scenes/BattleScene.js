@@ -15,6 +15,8 @@ import { getMonsterReactionProfile, getPlantAnimationProfile } from "../visuals/
 import { createStudioAnimationProfile } from "../studio/animationProfiles.mjs";
 import { resolvePlantProjectileRangeStage } from "../studio/attackRangeCells.mjs";
 import { normalizePlantAttackCooldowns, advancePlantAttackCooldowns, findReadyPlantAttackIndex } from "../studio/plantAttackCadence.mjs";
+import { getStageDifficultyRecipe } from "../studio/stageDifficultyRecipes.mjs";
+import { resolveStagePlantCombatProfile } from "../studio/stagePlantScaling.mjs";
 import { createDefaultUnifiedMonsterCombatProfile } from "../studio/unifiedMonsterCombatProfile.mjs";
 import { getSpriteFrameRectangles } from "../studio/spriteSheetGrid.mjs";
 import { getStudioAtlasAnimationDefinitions, getStudioAtlasFrameAnchor, getStudioAtlasFrameName, getStudioAtlasVisibleFrameSize, registerStudioTrimmedAtlasFrames, resolveStudioAtlasAnimationName } from "../studio/atlasRuntime.mjs";
@@ -1233,7 +1235,12 @@ export default class BattleScene extends Scene {
     addStudioPlants(publishedStudioPlants, false);
     addStudioPlants(testStudioPlants, true);
     if (typeof window !== "undefined") window.__farmBattleSceneCreatePhase = "register-plant-assets";
-    this.studioPlants = [...studioPlantMap.values()];
+    const stagePlantDefaults = getStageDifficultyRecipe(this.stageNumber).plant;
+    const stagePlantSettingsById = new Map((this.stagePlantEntries || []).map(entry => [canonicalPlantId(entry.id), entry]));
+    this.studioPlants = [...studioPlantMap.values()].map(plant => {
+      const stageSettings = { ...stagePlantDefaults, ...(stagePlantSettingsById.get(canonicalPlantId(plant.id)) || {}) };
+      return { ...plant, combat: resolveStagePlantCombatProfile(plant.combat, stageSettings) };
+    });
     for (const plant of this.studioPlants) {
       const variant = plant.testOnly ? "testing" : "published";
       plant.rigPartTextures = Object.fromEntries((plant.rigParts || []).map((part) => {

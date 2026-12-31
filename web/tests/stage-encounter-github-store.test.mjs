@@ -8,6 +8,7 @@ import {
 
 const validConfig = {
   version: 1,
+  schemaVersion: "1.0",
   stages: {
     1: {
       monsters: [],

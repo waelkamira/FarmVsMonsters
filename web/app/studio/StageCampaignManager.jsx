@@ -31,11 +31,11 @@ function RosterPreview({entries,assets,type,emptyLabel,className="sc-roster-prev
 export default function StageCampaignManager(){
  const {t,locale}=useLocale();
  const router=useRouter();
- const [config,setConfig]=useState({version:1,stages:{}});
+ const [config,setConfig]=useState({version:1,schemaVersion:"1.0",stages:{}});
  const [assets,setAssets]=useState([]);
  const [battleHudLayouts,setBattleHudLayouts]=useState({});
  const [publishedStages,setPublishedStages]=useState({});
- const [openStage,setOpenStage]=useState(1);
+ const [openStage,setOpenStage]=useState(null);
  const [dirtyStages,setDirtyStages]=useState({});
  const [loading,setLoading]=useState(true);
  const [busyStage,setBusyStage]=useState(null);
@@ -56,7 +56,7 @@ export default function StageCampaignManager(){
    const [stageData,assetData,statusData]=await Promise.all([configResponse.json(),assetResponse.json(),statusResponse.json()]);
    if(!configResponse.ok)throw Error(t("Unable to load stage settings."));
    if(!assetResponse.ok)throw Error(t("Unable to load the asset library."));
-   setConfig({version:stageData.version||1,stages:stageData.stages||{}});
+   setConfig({version:stageData.version||1,schemaVersion:stageData.schemaVersion||"1.0",stages:stageData.stages||{}});
    setAssets(Array.isArray(assetData.assets)?assetData.assets:[]);
    if(statusResponse.ok&&statusData.stages){
     setPublishedStages(statusData.stages);
@@ -162,6 +162,21 @@ export default function StageCampaignManager(){
  const selectedCanPublish=Boolean(selectedStage&&stageHasRequiredRoster(selectedStage)&&selectedPreviousPublished&&!isDirty(selectedStageId)&&!statusUnavailable&&!releaseInProgress&&(selectedStatus!=="published"||selectedHasUnreleasedChanges));
  const selectedRecipe=getStageDifficultyRecipe(selectedStageId||1);
  const selectedBattlefieldBackground=battleHudLayouts[selectedKey]||"";
+ const selectedPlantAssets=selectedPlants.map(entry=>({entry,asset:findStageRosterAsset(assets,"plant",entry.id)}));
+ const selectedPlantRoleCounts=selectedPlantAssets.reduce((counts,item)=>{const mode=item.asset?.combat?.mode||"unknown";counts[mode]=(counts[mode]||0)+1;return counts;},{});
+ const selectedMonsterTotal=selectedMonsters.reduce((sum,entry)=>sum+Math.max(0,Number(entry.count)||0),0);
+ const selectedMonsterTypes=new Set(selectedMonsters.map(entry=>String(entry.id||"").toLowerCase())).size;
+ const selectedWaveCount=new Set(selectedMonsters.map(entry=>Math.max(1,Number(entry.wave)||1))).size;
+ const selectedPlantLimit=selectedPlants.reduce((sum,entry)=>sum+Math.max(0,Number(entry.count)||0),0);
+ const selectedUsablePlantLimit=selectedPlants.reduce((sum,entry)=>sum+(entry.unlocked!==false?Math.max(0,Number(entry.count)||0):0),0);
+ const selectedWarnings=[
+  !selectedMonsters.length?t("Add at least one monster group."):null,
+  !selectedPlants.length?t("Add at least one plant type."):null,
+  selectedPlantLimit>0&&selectedUsablePlantLimit===0?t("No unlocked plants are available.")+" "+t("Assigned plant placement limit")+": "+selectedPlantLimit+" · "+t("Usable plant placement capacity")+": 0":null,
+  !selectedFarmer?t("Assign a farmer to this stage."):null,
+  !selectedBattlefieldBackground?t("Choose this stage background in Battle HUD."):null,
+  selectedMonsters.length&&selectedWaveCount<selectedRecipe.targetWaveCount?t("Configured waves are below the recipe target."):null
+ ].filter(Boolean);
 
  return <main className="stage-campaign" dir={locale==="ar"?"rtl":"ltr"}>
   <header className="sc-topbar">
@@ -212,18 +227,18 @@ export default function StageCampaignManager(){
     {statusUnavailable&&<div className="sc-warning">{t("Could not verify the player release status. Green checks and stage publication are disabled until release status is available.")}</div>}
     {releaseInProgress&&!busyStage&&<div className="sc-warning">{t("A Studio release is currently running. Wait for it to finish, then refresh the list.")}</div>}
     {loading?<div className="sc-loading sc-main-loading">{t("Loading stage details…")}</div>:selectedStage?(
-     selectedStageId===1?<div className="sc-stage-panel sc-stage-one" id="stage-panel-1">
+     selectedStageId!==null?<div className="sc-stage-panel sc-stage-one" id={"stage-panel-"+selectedStageId}>
       <header className="sc-stage-hero">
-       <div className="sc-stage-seal"><span>01</span><small>STAGE</small></div>
-       <div className="sc-stage-hero-copy"><small>CAMPAIGN · STAGE 01</small><h1>{t("Stage")} 1 — {t("The Beginning")}</h1><p>{t("The first steps of the farm adventure. New characters inherit this stage recipe when added.")}</p></div>
-       <div className="sc-stage-hero-side"><span className="sc-prototype-badge">{t("Prototype recipe")}</span><strong dir="ltr">01 <i>/</i> 24</strong><small>{selectedPublished?t("Published for players"):t("Not published yet")}</small><button type="button" className="sc-preview-button" onClick={()=>document.getElementById("sc-stage-preview")?.scrollIntoView({behavior:"smooth",block:"center"})}>{t("Preview stage")}</button></div>
+       <div className="sc-stage-seal"><span>{String(selectedStageId).padStart(2,"0")}</span><small>STAGE</small></div>
+       <div className="sc-stage-hero-copy"><small>CAMPAIGN · STAGE {String(selectedStageId).padStart(2,"0")}</small><h1>{t("Stage")} {selectedStageId} — {selectedStageId===1?t("The Beginning"):t("Stage overview")}</h1><p>{t("Manage the stage roster, inherited difficulty recipe, and release readiness.")}</p></div>
+       <div className="sc-stage-hero-side"><span className="sc-prototype-badge">{selectedStageId===1?t("Prototype recipe"):t("Difficulty")}</span><strong dir="ltr">{String(selectedStageId).padStart(2,"0")} <i>/</i> 24</strong><small>{selectedPublished?t("Published for players"):t("Not published yet")}</small><button type="button" className="sc-preview-button" onClick={()=>document.getElementById("sc-stage-preview")?.scrollIntoView({behavior:"smooth",block:"center"})}>{t("Preview stage")}</button></div>
       </header>
 
       <div className="sc-overview-grid">
        <section className="sc-preview-card" id="sc-stage-preview">
         <div className="sc-section-heading"><div><small>FIELD PREVIEW</small><h2>{t("Stage battlefield")}</h2></div><span>{t("Empty preview · no characters")}</span></div>
         <div className="sc-battlefield-preview" style={selectedBattlefieldBackground?{backgroundImage:`url("${selectedBattlefieldBackground}")`}:undefined} role="img" aria-label={t("Empty farm battlefield background without monsters, plant units, or farmers")}>
-         <span className="sc-preview-corner">{t("STAGE 01")}</span>
+         <span className="sc-preview-corner">{t("STAGE")} {String(selectedStageId).padStart(2,"0")}</span>
          <span className="sc-preview-caption">{t("Farm battlefield")}</span>
         </div>
        </section>
@@ -245,8 +260,20 @@ export default function StageCampaignManager(){
          <div><span>{t("Damage")}</span><b>{selectedRecipe.monster.damageMultiplier}×</b></div>
          <div><span>{t("Attack interval")}</span><b>{selectedRecipe.monster.attackIntervalMultiplier}×</b></div>
         </div>
-        <p className="sc-recipe-description">{selectedRecipe.description}</p>
-        <p className="sc-recipe-note">{t("These defaults apply to newly added characters only. Existing stage entries and original library assets are not rewritten.")}</p>
+        <div className="sc-recipe-multipliers sc-recipe-plant-multipliers">
+         <div><span>{t("Plant health")}</span><b>{selectedRecipe.plant.hpMultiplier}×</b></div>
+         <div><span>{t("Plant damage")}</span><b>{selectedRecipe.plant.damageMultiplier}×</b></div>
+         <div><span>{t("Plant attack count")}</span><b>{selectedRecipe.plant.attackCountMultiplier}×</b></div>
+         <div><span>{t("Plant attack interval")}</span><b>{selectedRecipe.plant.attackIntervalMultiplier}×</b></div>
+         <div><span>{t("Plant energy cost")}</span><b>{selectedRecipe.plant.energyCostMultiplier}×</b></div>
+         <div><span>{t("Plant recharge")}</span><b>{selectedRecipe.plant.cooldownMultiplier}×</b></div>
+         <div><span>{t("Plant range")}</span><b>{selectedRecipe.plant.rangeMultiplier}×</b></div>
+         <div><span>{t("Plant range bonus")}</span><b>+{selectedRecipe.plant.rangeStageBonus} {t("cells")}</b></div>
+         <div><span>{t("Projectile speed")}</span><b>{selectedRecipe.plant.projectileSpeedMultiplier}×</b></div>
+         <div><span>{t("Energy output")}</span><b>{selectedRecipe.plant.energyAmountMultiplier}×</b></div>
+        </div>
+        <p className="sc-recipe-description">{locale==="ar"?selectedRecipe.descriptionAr:selectedRecipe.description}</p>
+        <p className="sc-recipe-note">{t("Stage defaults are inherited by new roster entries. Existing entries keep their saved overrides; the original library asset is never modified.")}</p>
        </section>
       </div>
 
@@ -272,15 +299,26 @@ export default function StageCampaignManager(){
       </div>
 
       <section className="sc-difficulty-analysis">
-       <div className="sc-analysis-head"><div><small>DIFFICULTY ANALYSIS</small><h2>{t("Difficulty progression")}</h2></div><span>{t("Stage")} <b dir="ltr">1 / 24</b></span></div>
-       <div className="sc-analysis-progress"><div><span>{t("Campaign progression")}</span><strong>4.2%</strong></div><i><em style={{width:(1/STAGE_COUNT*100)+"%"}}/></i></div>
+       <div className="sc-analysis-head"><div><small>STAGE COMPOSITION ANALYSIS</small><h2>{t("Stage composition and readiness")}</h2></div><span>{t("Stage")} <b dir="ltr">{selectedStageId||1} / 24</b></span></div>
+       <div className="sc-analysis-progress"><div><span>{t("Campaign progression")}</span><strong>{(((selectedStageId||1)/STAGE_COUNT)*100).toFixed(1)}%</strong></div><i><em style={{width:(((selectedStageId||1)/STAGE_COUNT)*100)+"%"}}/></i></div>
        <div className="sc-analysis-grid">
-        <div><span>{t("Target waves")}</span><b>{selectedRecipe.targetWaveCount??"—"}</b></div>
-        <div><span>{t("Health multiplier")}</span><b>{selectedRecipe.monster.hpMultiplier}×</b></div>
-        <div><span>{t("Speed multiplier")}</span><b>{selectedRecipe.monster.speedMultiplier}×</b></div>
-        <div><span>{t("Damage multiplier")}</span><b>{selectedRecipe.monster.damageMultiplier}×</b></div>
+        <div><span>{t("Monster groups")}</span><b>{selectedMonsters.length}</b></div>
+        <div><span>{t("Total monsters")}</span><b>{selectedMonsterTotal}</b></div>
+        <div><span>{t("Monster variety")}</span><b>{selectedMonsterTypes}</b></div>
+        <div><span>{t("Configured waves")}</span><b>{selectedWaveCount} / {selectedRecipe.targetWaveCount}</b></div>
+        <div><span>{t("Plant types")}</span><b>{selectedPlants.length}</b></div>
+        <div><span>{t("Assigned plant placement limit")}</span><b>{selectedPlantLimit}</b></div>
+        <div><span>{t("Usable plant placement capacity")}</span><b>{selectedUsablePlantLimit}</b></div>
+        <div><span>{t("Projectile plants")}</span><b>{selectedPlantRoleCounts.projectile||0}</b></div>
+        <div><span>{t("Defensive plants")}</span><b>{(selectedPlantRoleCounts.blocker||0)+(selectedPlantRoleCounts.contact||0)+(selectedPlantRoleCounts.melee||0)}</b></div>
+        <div><span>{t("Energy producers")}</span><b>{selectedPlantRoleCounts.energy||0}</b></div>
+        <div><span>{t("Farmer")}</span><b>{selectedFarmer?t("Assigned"):"—"}</b></div>
        </div>
-       <p>{t("This panel describes the configured recipe. A final difficulty score is not claimed until the selected roster and its mechanics are evaluated.")}</p>
+       <div className="sc-analysis-warnings">
+        <strong>{t("Readiness warnings")}</strong>
+        {selectedWarnings.length?<ul>{selectedWarnings.map((warning,index)=><li key={index}>{warning}</li>)}</ul>:<p>{t("No composition warnings detected. Release checks still verify publication status and asset readiness.")}</p>}
+       </div>
+       <p>{t("Pressure is summarized from configured monster groups and waves; defensive capacity is summarized from selected plant roles and placement limits. This is a roster analysis, not a simulated balance score.")}</p>
       </section>
 
       <div className="sc-stage-actions">
@@ -293,7 +331,7 @@ export default function StageCampaignManager(){
       <details className="sc-editor-details" ref={editorDetailsRef} onToggle={event=>setEditorExpanded(event.currentTarget.open)}>
        <summary><span>{t("Open the actual stage content editor")}</span><small>{t("Plant and monster libraries, farmer assignment, roster settings, and save controls")}</small></summary>
        {releaseInProgress&&<div className="sc-warning">{t("Editing is paused while a Studio release is running.")}</div>}
-       {editorExpanded&&<StageRosterManager key={selectedStageId} kind="both" initialStage={selectedStageId} embedded initialAssets={assets} readOnly={releaseInProgress} onDirtyChange={dirty=>setStageDirty(selectedStageId,dirty)} onDraftSaved={()=>load({silent:true})}/>}
+       <StageRosterManager key={selectedStageId} kind="both" initialStage={selectedStageId} embedded initialAssets={assets} readOnly={releaseInProgress} onDirtyChange={dirty=>setStageDirty(selectedStageId,dirty)} onDraftSaved={()=>load({silent:true})}/>
       </details>
      </div>:<div className="sc-stage-panel sc-legacy-stage" id={"stage-panel-"+selectedStageId}>
       <header className="sc-stage-hero sc-stage-hero--compact"><div className="sc-stage-seal"><span>{String(selectedStageId).padStart(2,"0")}</span><small>STAGE</small></div><div className="sc-stage-hero-copy"><small>CAMPAIGN · STAGE {String(selectedStageId).padStart(2,"0")}</small><h1>{t("Stage")} {selectedStageId}</h1><p>{t("Manage the published roster and stage settings.")}</p></div><div className="sc-stage-hero-side"><strong>{String(selectedStageId).padStart(2,"0")} <i>/</i> 24</strong><small>{selectedPublished?t("Published for players"):t("Draft not published")}</small></div></header>

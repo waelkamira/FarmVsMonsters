@@ -10,6 +10,9 @@ import { useLocale, LanguageToggle } from "../../../LocaleProvider";
 import { loadUnlockedPlantIds } from "../../../../game/rules/phaseOneRules.mjs";
 import { MAX_SEED_PACKETS } from "../../../../game/rules/seedLoadout.mjs";
 import { deriveStagePlantSelection } from "../../../../game/rules/stagePlantSelection.mjs";
+import { getStageDifficultyRecipe } from "../../../../game/studio/stageDifficultyRecipes.mjs";
+import { resolveStagePlantCombatProfile } from "../../../../game/studio/stagePlantScaling.mjs";
+import { canonicalPlantId } from "../../../../game/studio/plantIdentity.mjs";
 
 const BUILTIN_MONSTER_ART = {
   "monster-1": {
@@ -160,7 +163,13 @@ export default function StageOneSeedSelectionPage() {
       setStudioPlaytest(isStudioPlaytest);
       // Draft assets are visible only inside an authenticated Studio playtest.
       const testing = isStudioPlaytest ? testingCatalog : testingCatalog.filter(plant => plant.status === "testing");
-      const studioPlants = [...published, ...testing].map((plant) => ({
+      const configuredStage = stageSettings?.stages?.[String(activeStage)];
+      const plantRecipe = getStageDifficultyRecipe(activeStage).plant;
+      const stagePlantSettings = new Map((configuredStage?.plants || []).filter(entry => entry.enabled !== false && entry.visible !== false).map(entry => [canonicalPlantId(entry.id), entry]));
+      const studioPlants = [...published, ...testing].map((plant) => {
+        const settings = { ...plantRecipe, ...(stagePlantSettings.get(canonicalPlantId(plant.id)) || {}) };
+        const combat = resolveStagePlantCombatProfile(plant.combat, settings);
+        return ({
         id: plant.id,
         name: plant.name || plant.id,
         ar: plant.nameAr || plant.name || plant.id,
@@ -172,7 +181,8 @@ export default function StageOneSeedSelectionPage() {
           : plant.combat?.mode === "blocker" ? "حاجز دفاعي"
           : plant.combat?.mode === "energy" ? "منتج للطاقة"
           : plant.combat?.mode === "contact" ? "مدافع بضرر تلامسي" : "مهاجم قريب",
-        cost: plant.combat?.energyCost ?? 60,
+        cost: combat.energyCost ?? 60,
+        combat,
         image: plant.path,
         atlasFormat: plant.atlasFormat,
         atlasFrames: plant.atlasFrames,
@@ -182,9 +192,9 @@ export default function StageOneSeedSelectionPage() {
         frameCount: Number(plant.frameCount)||((Number(plant.rows)||1)*(Number(plant.columns)||1)),
         studio: true,
         testing: testing.some((candidate) => candidate.id === plant.id)
-      }));
+      });
+      });
       const plantMap = new Map(studioPlants.map((plant) => [plant.id, plant]));
-      const configuredStage = stageSettings?.stages?.[String(activeStage)];
       const stageMonsterAssets = Array.isArray(stageSettings?.monsterAssets) ? stageSettings.monsterAssets : [];
       const mergedMonsterCatalog = new Map([...publishedMonsters, ...testingMonsters, ...stageMonsterAssets].map(monster => [String(monster.id || "").trim().toLowerCase(), monster]));
       const configuredMonsterEntries = (configuredStage?.monsters || []).filter(entry => entry.enabled !== false);

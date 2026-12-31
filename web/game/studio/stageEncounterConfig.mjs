@@ -7,12 +7,21 @@ export const MONSTER_FIELDS = Object.freeze([
   "key", "id", "count", "wave", "spawnIntervalMs", "firstSpawnDelayMs", "hpMultiplier",
   "speedMultiplier", "damageMultiplier", "attackIntervalMultiplier", "enabled"
 ]);
-export const PLANT_FIELDS = Object.freeze(["id", "count", "visible", "enabled", "unlocked"]);
+export const PLANT_FIELDS = Object.freeze(["id", "count", "visible", "enabled", "unlocked", "hpMultiplier", "damageMultiplier", "attackCountMultiplier", "attackIntervalMultiplier", "energyCostMultiplier", "cooldownMultiplier", "rangeMultiplier", "rangeStageBonus", "projectileSpeedMultiplier", "energyAmountMultiplier", "energyIntervalMultiplier"]);
 const STAGE_FIELD_SET = new Set(STAGE_FIELDS);
 const MONSTER_FIELD_SET = new Set(MONSTER_FIELDS);
 const PLANT_FIELD_SET = new Set(PLANT_FIELDS);
 
 const isObject = value => value !== null && typeof value === "object" && !Array.isArray(value);
+export const STAGE_CONFIG_SCHEMA_VERSION = "1.0";
+
+export function migrateStageEncounterConfig(input) {
+  if (!isObject(input)) throw new TypeError("Stage configuration must be a JSON object.");
+  if (input.version !== 1) throw new TypeError("Unsupported stage configuration version.");
+  if (input.schemaVersion === undefined) return { ...input, schemaVersion: STAGE_CONFIG_SCHEMA_VERSION };
+  if (input.schemaVersion !== STAGE_CONFIG_SCHEMA_VERSION) throw new TypeError("Unsupported stage configuration schema version.");
+  return input;
+}
 const integerInRange = (value, min, max) =>
   typeof value === "number" && Number.isInteger(value) && value >= min && value <= max;
 const numberInRange = (value, min, max) =>
@@ -41,10 +50,10 @@ function optionalNumberInRange(value, label, min, max) {
   }
 }
 
-function validateStageEncounterConfig(value) {
-  if (!isObject(value)) throw new TypeError("Stage configuration must be a JSON object.");
-  assertKnownFields(value, new Set(["version", "stages"]), "Stage configuration");
-  if (value.version !== 1) throw new TypeError("Unsupported stage configuration version.");
+function validateStageEncounterConfig(input) {
+  const value = migrateStageEncounterConfig(input);
+  assertKnownFields(value, new Set(["version", "schemaVersion", "stages"]), "Stage configuration");
+  if (value.version !== 1 || value.schemaVersion !== STAGE_CONFIG_SCHEMA_VERSION) throw new TypeError("Unsupported stage configuration version.");
   if (!isObject(value.stages)) throw new TypeError("Stage configuration stages must be an object.");
   const stageKeys = Object.keys(value.stages);
   if (stageKeys.length < 1) throw new TypeError("Stage configuration must contain at least one stage.");
@@ -108,11 +117,16 @@ function validateStageEncounterConfig(value) {
       optionalBoolean(item.visible, label + ".visible");
       optionalBoolean(item.enabled, label + ".enabled");
       optionalBoolean(item.unlocked, label + ".unlocked");
+      for (const field of ["hpMultiplier", "damageMultiplier", "attackCountMultiplier", "attackIntervalMultiplier", "energyCostMultiplier", "cooldownMultiplier", "rangeMultiplier", "projectileSpeedMultiplier", "energyAmountMultiplier", "energyIntervalMultiplier"]) {
+        optionalNumberInRange(item[field], label + "." + field, 0.1, 10);
+      }
+      optionalNumberInRange(item.rangeStageBonus, label + ".rangeStageBonus", 0, 7);
     }
   }
 
   return {
     version: 1,
+    schemaVersion: STAGE_CONFIG_SCHEMA_VERSION,
     stages: Object.fromEntries(Object.entries(value.stages).map(([stageId, stage]) => [stageId, {
       ...stage,
       ...(stage.farmerId ? { farmerId: stage.farmerId.trim().toLowerCase() } : {}),
