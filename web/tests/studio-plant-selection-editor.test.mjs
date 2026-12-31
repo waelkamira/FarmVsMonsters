@@ -48,6 +48,18 @@ test("Release Center alone synchronizes and clears the plant selection draft aft
  assert.match(route,/PLANT_SELECTION_LAYOUT_CONFLICT/);
  assert.match(route,/createHash/);
 });
+test("Studio preview draft always wins over a late published-layout fetch",()=>{
+ assert.match(page,/let hasStudioPreviewLayout = false/);
+ assert.match(page,/hasStudioPreviewLayout = true/);
+ assert.match(page,/isStudioLayoutPreview && hasStudioPreviewLayout/);
+});
+test("plant selection template uploads validate, decode, and retain a useful local preview",()=>{
+ assert.match(editor,/uploadBusy/);
+ assert.match(editor,/image\.naturalWidth/);
+ assert.match(editor,/تم تحميل الصورة وحفظها في المسودة المحلية/);
+ assert.match(editor,/3\*1024\*1024/);
+ assert.match(route,/bytes\.length>3\*1024\*1024/);
+});
 test("published selection layout changes only decorative transforms and optional background",()=>{
  assert.match(page,/node\.style\.transform = "translate\("/);
  assert.match(page,/stage-loadout-backdrop-image/);

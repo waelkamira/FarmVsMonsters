@@ -78,7 +78,7 @@ export async function POST(request){
    const match=body.background.match(/^data:image\/(png|jpeg|webp);base64,([A-Za-z0-9+/=]+)$/);
    if(!match)return NextResponse.json({error:"صورة القالب يجب أن تكون PNG أو JPEG أو WebP صالحة."},{status:400});
    const bytes=Buffer.from(match[2],"base64");
-   if(!bytes.length||bytes.length>900*1024)return NextResponse.json({error:"حجم صورة القالب يتجاوز الحد المسموح."},{status:413});
+   if(!bytes.length||bytes.length>3*1024*1024)return NextResponse.json({error:"حجم صورة القالب يتجاوز الحد المسموح (3 ميغابايت)."},{status:413});
    const extension=match[1]==="jpeg"?"jpg":match[1];
    imageBase64=match[2];
    const digest=createHash("sha256").update(bytes).digest("hex").slice(0,12);

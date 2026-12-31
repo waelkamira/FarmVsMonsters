@@ -35,6 +35,11 @@ export default function StageOneSeedSelectionPage() {
   const [notice, setNotice] = useState("");
   useEffect(() => {
     let active = true;
+    // In the Studio iframe, the parent draft is authoritative. The published
+    // layout fetch can finish later and must never overwrite a freshly uploaded
+    // local template or the editor's in-progress region adjustments.
+    let hasStudioPreviewLayout = false;
+    const isStudioLayoutPreview = new URLSearchParams(window.location.search).get("studioLayoutPreview") === "1";
     const applyLayout = (layout) => {
       if (!layout || typeof layout !== "object") return;
       document.querySelectorAll("[data-studio-layout-region]").forEach(node => { node.style.transform = ""; node.style.transformOrigin = ""; });
@@ -53,12 +58,15 @@ export default function StageOneSeedSelectionPage() {
     };
     const onLayoutMessage = (event) => {
       if (window.parent === window || new URLSearchParams(window.location.search).get("studioLayoutPreview") !== "1" || event.source !== window.parent || event.origin !== window.location.origin || event.data?.type !== "fvm-plant-selection-layout") return;
+      hasStudioPreviewLayout = true;
       applyLayout(event.data.layout);
     };
     window.addEventListener("message", onLayoutMessage);
     fetch("/assets/ui/choose-plants/layout.json", { cache: "no-store" })
       .then(response => response.ok ? response.json() : null)
-      .then(layout => { if (active && layout) applyLayout(layout); })
+      .then(layout => {
+        if (active && layout && !(isStudioLayoutPreview && hasStudioPreviewLayout)) applyLayout(layout);
+      })
       .catch(() => {});
     if (window.parent !== window) window.parent.postMessage({ type: "fvm-plant-selection-layout-ready" }, window.location.origin);
     return () => { active = false; window.removeEventListener("message", onLayoutMessage); };
