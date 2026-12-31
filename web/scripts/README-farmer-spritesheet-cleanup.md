@@ -106,3 +106,58 @@ this.load.spritesheet("farmer-plant-review", "/path/farmer-animation-strip.png",
 Keep the generated strip as a review artifact first. Do not replace the live
 `farmer-plant.png` until the contact sheet confirms the frame order, crop,
 and pose timing.
+
+
+## Connected-component farmer frame candidates
+
+The review-only extractor `build-farmer-frame-candidates.py` is used for the
+currently compromised source sheets. It isolates alpha-connected poses rather
+than cutting fixed rectangular cells through adjacent characters. It writes
+separate candidate strips and contact sheets; it never edits source or runtime
+assets.
+
+Reviewed candidate layout:
+- Attack: 6 frames, assembled from four isolated poses in the current attack
+  source and two isolated follow-through poses from the alternate attack export.
+  The merged two-pose component is deliberately excluded.
+- Hit: 6 isolated poses.
+- Death: 6 isolated poses.
+- Jump: 5 motion/landing poses; the initial standing setup pose is excluded,
+  while the source's vertical jump offsets are preserved.
+- Collect: 6 isolated poses; detached edge fragments are excluded.
+
+All candidate cells are 292px wide. Attack, hit, death, and collect cells are
+292×430; jump cells are 292×720. The source-pixel scale remains 1:1, and
+non-jump poses share a bottom baseline with 16px padding. The jump sequence
+preserves the source vertical offset relative to its ground reference.
+
+The candidate contact sheets and provenance report must be reviewed before
+promoting any candidate strip to a runtime asset. Original source PNGs remain
+in `شخصيات/farmer` for recovery. Do not register the farmer or assign it to
+Stage 1 until all action sheets are accepted.
+
+
+## Runtime promotion and jump anchoring
+
+After the candidate contact sheets passed visual review and the candidate/runtime
+quality checks passed, the five reviewed strips were promoted to the existing
+runtime paths. The generated asset manifest and audit now use 292×430 cells for
+attack, hit, death, and collect, and 292×720 cells for jump. The source PNGs
+remain untouched under `شخصيات/farmer`.
+
+BattleScene measures visible alpha bounds for each pose. Non-jump actions keep
+their visible feet on the common ground anchor. Jump frames use a fixed cell
+ground origin instead of re-anchoring to each frame's visible bottom; this
+preserves the vertical lift authored into the jump strip.
+
+
+Frame counts, cell dimensions, padding, and the jump ground reference are
+centralized in `web/game/visuals/farmer-frame-config.json`. The candidate
+extractor, manifest updater, asset-manifest override builder, and regression
+tests read that same configuration.
+
+Use `update-farmer-frame-manifest.mjs` when promoting these five runtime
+sheets. It updates only the existing farmer records and totals in the curated
+manifest/audit; do not run the full asset inventory builder for this targeted
+change, because the curated runtime contract intentionally excludes unrelated
+asset groups.

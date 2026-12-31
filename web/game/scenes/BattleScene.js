@@ -24,7 +24,7 @@ import { createPhaserSkeletalRig } from "../studio/phaserSkeletalRig.mjs";
 import { createCutoutRigDefinition, resolveCutoutAnimationState } from "../studio/cutoutPackageImporter.mjs";
 import { calculateCutoutUniformScale, calculateUniformFitScale } from "../studio/cutoutRigScale.mjs";
 import { RIG as PVZCutoutRig } from "../studio/pvzRig.mjs";
-import { getFarmerSheetReferenceHeight, resolveFarmerSheetScale } from "../visuals/farmerFrameQuality.mjs";
+import { getFarmerSheetReferenceHeight, resolveFarmerFrameOrigin, resolveFarmerSheetScale } from "../visuals/farmerFrameQuality.mjs";
 import { createSkeletalAnimationController, resolveSkeletalIdleClip } from "../studio/animationStateMachine.mjs";
 import { resolveCharacterAnimationState, resolveCharacterMovementState } from "../studio/characterAnimationStateRuntime.mjs";
 import { shouldPlayCharacterAnimation } from "../studio/characterAnimationPlayback.mjs";
@@ -2440,10 +2440,11 @@ export default class BattleScene extends Scene {
         getLanePerspectiveScale(this.laneYs, 2);
     }
 
-    sprite.setOrigin(
-      (bounds.minX + bounds.maxX + 1) / (2 * frame.width),
-      (bounds.maxY + 1) / frame.height
-    );
+    const origin = resolveFarmerFrameOrigin(bounds, frame, {
+      preserveVerticalOffset: textureKey === "farmer-jump",
+    });
+    if (origin) sprite.setOrigin(origin.x, origin.y);
+    else sprite.setOrigin(0.5, 1);
     this.farmerTextureScales ||= new Map();
     let textureScale = this.farmerTextureScales.get(textureKey);
     if (!Number.isFinite(textureScale)) {

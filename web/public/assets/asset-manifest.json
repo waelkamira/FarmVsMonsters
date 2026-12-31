@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "generatedAt": "2026-12-20T09:04:56.845Z",
   "assetCount": 114,
-  "totalBytes": 9938557,
+  "totalBytes": 9602664,
   "groups": {
     "audio": [
       {
@@ -410,41 +410,41 @@
         "url": "/assets/characters/farmer/farmer-attack.png",
         "type": "spritesheet",
         "group": "characters/farmer",
-        "bytes": 460124,
-        "sha256": "b1d80b9b176c0a3c9f31c9f9a85726e80e09b2887f5f9957e61dc445b8a08cc8",
+        "bytes": 427700,
+        "sha256": "7c7f542f3c8ac3b5852f69924012e4a2370e303fde6c8a1b46d5ac30853f4255",
         "frameConfig": {
-          "frameWidth": 180,
-          "frameHeight": 360
+          "frameWidth": 292,
+          "frameHeight": 430
         },
-        "width": 1080,
-        "height": 360
+        "width": 1752,
+        "height": 430
       },
       {
         "key": "farmer-collect",
         "url": "/assets/characters/farmer/farmer-collect.png",
         "type": "spritesheet",
         "group": "characters/farmer",
-        "bytes": 598589,
-        "sha256": "765f23dc9b38ac4188a1cbfc6d2ecd9f4b0cde34c45d4b0d02fa339d3acd7762",
+        "bytes": 535805,
+        "sha256": "b9ce74d3b11fcade431ac5fd1d3dfdf47635ea4014e80f7de46b4d1db57e0696",
         "frameConfig": {
-          "frameWidth": 180,
-          "frameHeight": 360
+          "frameWidth": 292,
+          "frameHeight": 430
         },
-        "width": 1080,
-        "height": 360
+        "width": 1752,
+        "height": 430
       },
       {
         "key": "farmer-death",
         "url": "/assets/characters/farmer/farmer-death.png",
         "type": "spritesheet",
         "group": "characters/farmer",
-        "bytes": 388574,
-        "sha256": "9e34a0636dffe7fa156bd259df5a4e8cdf6353b97e36e9edf51125714ca9aa39",
+        "bytes": 352209,
+        "sha256": "863e5647efb863edaa95bf1a0ad6e7773c7474c0778bece1556ac8e4a9c58445",
         "frameConfig": {
-          "frameWidth": 152,
+          "frameWidth": 292,
           "frameHeight": 430
         },
-        "width": 914,
+        "width": 1752,
         "height": 430
       },
       {
@@ -452,13 +452,13 @@
         "url": "/assets/characters/farmer/farmer-hit.png",
         "type": "spritesheet",
         "group": "characters/farmer",
-        "bytes": 475771,
-        "sha256": "a6647eb6f551925e3eb124c0b05d7692d6c6c717ef77c3c719aebfb3b634e558",
+        "bytes": 436216,
+        "sha256": "a35489c5887b67819cb8103e0517dcd90f3f64573609826149f061877e0a21f1",
         "frameConfig": {
-          "frameWidth": 152,
+          "frameWidth": 292,
           "frameHeight": 430
         },
-        "width": 914,
+        "width": 1752,
         "height": 430
       },
       {
@@ -480,13 +480,13 @@
         "url": "/assets/characters/farmer/farmer-jump.png",
         "type": "spritesheet",
         "group": "characters/farmer",
-        "bytes": 602627,
-        "sha256": "cb782d549e1f08e24005a0922e1acac8c60965e3f7fc6db1101a043338159f36",
+        "bytes": 437862,
+        "sha256": "4e6f46b639cdcc4a2a84ead38893a74334ce9724ea5ef4b8c7dd897e5072e108",
         "frameConfig": {
-          "frameWidth": 216,
+          "frameWidth": 292,
           "frameHeight": 720
         },
-        "width": 1080,
+        "width": 1460,
         "height": 720
       },
       {
@@ -1509,41 +1509,41 @@
       "url": "/assets/characters/farmer/farmer-attack.png",
       "type": "spritesheet",
       "group": "characters/farmer",
-      "bytes": 460124,
-      "sha256": "b1d80b9b176c0a3c9f31c9f9a85726e80e09b2887f5f9957e61dc445b8a08cc8",
+      "bytes": 427700,
+      "sha256": "7c7f542f3c8ac3b5852f69924012e4a2370e303fde6c8a1b46d5ac30853f4255",
       "frameConfig": {
-        "frameWidth": 180,
-        "frameHeight": 360
+        "frameWidth": 292,
+        "frameHeight": 430
       },
-      "width": 1080,
-      "height": 360
+      "width": 1752,
+      "height": 430
     },
     {
       "key": "farmer-collect",
       "url": "/assets/characters/farmer/farmer-collect.png",
       "type": "spritesheet",
       "group": "characters/farmer",
-      "bytes": 598589,
-      "sha256": "765f23dc9b38ac4188a1cbfc6d2ecd9f4b0cde34c45d4b0d02fa339d3acd7762",
+      "bytes": 535805,
+      "sha256": "b9ce74d3b11fcade431ac5fd1d3dfdf47635ea4014e80f7de46b4d1db57e0696",
       "frameConfig": {
-        "frameWidth": 180,
-        "frameHeight": 360
+        "frameWidth": 292,
+        "frameHeight": 430
       },
-      "width": 1080,
-      "height": 360
+      "width": 1752,
+      "height": 430
     },
     {
       "key": "farmer-death",
       "url": "/assets/characters/farmer/farmer-death.png",
       "type": "spritesheet",
       "group": "characters/farmer",
-      "bytes": 388574,
-      "sha256": "9e34a0636dffe7fa156bd259df5a4e8cdf6353b97e36e9edf51125714ca9aa39",
+      "bytes": 352209,
+      "sha256": "863e5647efb863edaa95bf1a0ad6e7773c7474c0778bece1556ac8e4a9c58445",
       "frameConfig": {
-        "frameWidth": 152,
+        "frameWidth": 292,
         "frameHeight": 430
       },
-      "width": 914,
+      "width": 1752,
       "height": 430
     },
     {
@@ -1551,13 +1551,13 @@
       "url": "/assets/characters/farmer/farmer-hit.png",
       "type": "spritesheet",
       "group": "characters/farmer",
-      "bytes": 475771,
-      "sha256": "a6647eb6f551925e3eb124c0b05d7692d6c6c717ef77c3c719aebfb3b634e558",
+      "bytes": 436216,
+      "sha256": "a35489c5887b67819cb8103e0517dcd90f3f64573609826149f061877e0a21f1",
       "frameConfig": {
-        "frameWidth": 152,
+        "frameWidth": 292,
         "frameHeight": 430
       },
-      "width": 914,
+      "width": 1752,
       "height": 430
     },
     {
@@ -1579,13 +1579,13 @@
       "url": "/assets/characters/farmer/farmer-jump.png",
       "type": "spritesheet",
       "group": "characters/farmer",
-      "bytes": 602627,
-      "sha256": "cb782d549e1f08e24005a0922e1acac8c60965e3f7fc6db1101a043338159f36",
+      "bytes": 437862,
+      "sha256": "4e6f46b639cdcc4a2a84ead38893a74334ce9724ea5ef4b8c7dd897e5072e108",
       "frameConfig": {
-        "frameWidth": 216,
+        "frameWidth": 292,
         "frameHeight": 720
       },
-      "width": 1080,
+      "width": 1460,
       "height": 720
     },
     {
