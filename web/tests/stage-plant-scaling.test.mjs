@@ -1,0 +1,66 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { getAllStageDifficultyRecipes, getStageDifficultyRecipe } from "../game/studio/stageDifficultyRecipes.mjs";
+import { resolveStagePlantCombatProfile } from "../game/studio/stagePlantScaling.mjs";
+import { validateStageEncounterConfig } from "../game/studio/stageEncounterConfig.mjs";
+
+test("all 24 stages have complete, monotonic monster and plant recipes", () => {
+  const recipes = getAllStageDifficultyRecipes();
+  assert.equal(recipes.length, 24);
+  assert.equal(getStageDifficultyRecipe(1).targetWaveCount, 5);
+  assert.equal(getStageDifficultyRecipe(1).monster.hpMultiplier, 1);
+  assert.equal(getStageDifficultyRecipe(1).plant.hpMultiplier, 1);
+  assert.equal(getStageDifficultyRecipe(1).plant.damageMultiplier, 1);
+  for (let index = 1; index < recipes.length; index += 1) {
+    const previous = recipes[index - 1];
+    const current = recipes[index];
+    for (const field of ["hpMultiplier", "speedMultiplier", "damageMultiplier"]) {
+      assert.ok(current.monster[field] >= previous.monster[field], "monster " + field + " must not regress");
+    }
+    for (const field of ["hpMultiplier", "damageMultiplier", "energyCostMultiplier", "energyAmountMultiplier"]) {
+      assert.ok(current.plant[field] >= previous.plant[field], "plant " + field + " must not regress");
+    }
+    assert.ok(current.plant.attackIntervalMultiplier <= previous.plant.attackIntervalMultiplier);
+    assert.ok(current.plant.cooldownMultiplier <= previous.plant.cooldownMultiplier);
+  }
+  assert.equal(getStageDifficultyRecipe(24).targetWaveCount, 10);
+});
+
+test("plant stage scaling changes combat strength without mutating the library profile", () => {
+  const base = Object.freeze({
+    mode: "projectile", hp: 150, damage: 30, energyCost: 60, cooldownMs: 1800,
+    attackCooldownsMs: [1800, 2400], range: 500, projectileSpeed: 280,
+    energyAmount: 15, energyIntervalMs: 12000
+  });
+  const stageOne = resolveStagePlantCombatProfile(base, getStageDifficultyRecipe(1).plant);
+  const stageTwentyFour = resolveStagePlantCombatProfile(base, getStageDifficultyRecipe(24).plant);
+  assert.deepEqual(stageOne, base);
+  assert.ok(stageTwentyFour.hp > base.hp);
+  assert.ok(stageTwentyFour.damage > base.damage);
+  assert.ok(stageTwentyFour.energyCost > base.energyCost);
+  assert.ok(stageTwentyFour.cooldownMs < base.cooldownMs);
+  assert.ok(stageTwentyFour.attackCooldownsMs[0] < base.attackCooldownsMs[0]);
+  assert.ok(stageTwentyFour.energyAmount > base.energyAmount);
+  assert.ok(stageTwentyFour.energyIntervalMs < base.energyIntervalMs);
+  assert.equal(base.hp, 150);
+  assert.equal(base.damage, 30);
+});
+
+test("stage plant scaling overrides are validated and stage-one roster remains unchanged", () => {
+  const config = {
+    version: 1,
+    stages: { "1": { monsters: [], plants: [{
+      id: "fire-pepper", count: 22, visible: true, enabled: true, unlocked: true,
+      hpMultiplier: 1, damageMultiplier: 1, attackIntervalMultiplier: 1,
+      energyCostMultiplier: 1, cooldownMultiplier: 1, rangeMultiplier: 1,
+      projectileSpeedMultiplier: 1, energyAmountMultiplier: 1, energyIntervalMultiplier: 1
+    }] } }
+  };
+  const validated = validateStageEncounterConfig(config);
+  assert.equal(validated.stages["1"].plants[0].count, 22);
+  assert.equal(validated.stages["1"].plants[0].damageMultiplier, 1);
+  assert.throws(() => validateStageEncounterConfig({
+    ...config,
+    stages: { "1": { ...config.stages["1"], plants: [{ ...config.stages["1"].plants[0], hpMultiplier: 0 }] } }
+  }), /outside the allowed range/);
+});
