@@ -17,7 +17,7 @@ export default function PlantSelectionEditor(){
  const refreshRects=useCallback(()=>{
   const doc=frame.current?.contentWindow?.document;if(!doc)return;
   const next={};
-  const templateImage=doc.querySelector(".stage-loadout-backdrop-image");if(templateImage){const r=templateImage.getBoundingClientRect();next.template={left:r.left,top:r.top,width:r.width,height:r.height};}
+  const templateImage=doc.querySelector(".stage-loadout-template-image");if(templateImage){const r=templateImage.getBoundingClientRect();next.template={left:r.left,top:r.top,width:r.width,height:r.height};}
   for(const item of REGIONS){const el=doc.querySelector('[data-studio-layout-region="'+item.id+'"]');if(!el)continue;const r=el.getBoundingClientRect();next[item.id]={left:r.left,top:r.top,width:r.width,height:r.height};}
   setRects(next);
  },[]);
