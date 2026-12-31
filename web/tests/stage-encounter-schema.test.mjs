@@ -34,11 +34,14 @@ function validConfig(overrides = {}) {
 
 test("the canonical stage schema preserves complete valid authored configurations", () => {
   const config = validConfig();
-  assert.deepEqual(validateStageEncounterConfig(config), config);
-  assert.deepEqual(normalizeStageEncounterConfig(config), config);
+  const migrated = { ...config, schemaVersion: "1.0" };
+  assert.deepEqual(validateStageEncounterConfig(config), migrated);
+  assert.deepEqual(normalizeStageEncounterConfig(config), migrated);
+  assert.equal(Object.hasOwn(config, "schemaVersion"), false, "migration must not mutate the caller document");
 });
 
-test("the canonical stage schema accepts the current authored stage configuration", () => {
+test("the canonical stage schema declares its schema version and accepts the current authored configuration", () => {
+  assert.equal(committedConfig.schemaVersion, "1.0");
   assert.deepEqual(validateStageEncounterConfig(committedConfig), committedConfig);
 });
 
