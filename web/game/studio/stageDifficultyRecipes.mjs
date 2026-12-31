@@ -1,49 +1,55 @@
-const FIRST_STAGE_RECIPE = Object.freeze({
-  stage: 1,
-  difficulty: "prototype",
-  targetWaveCount: 5,
-  description: "المرحلة الأولى: 30 وحشاً عادياً من Monster 01 موزعة على خمس موجات وفق محاكاة القتال المعتمدة.",
-  monster: Object.freeze({
-    count: 3,
-    wave: 1,
-    spawnIntervalMs: 5000,
-    firstSpawnDelayMs: 0,
-    hpMultiplier: 1,
-    speedMultiplier: 1,
-    damageMultiplier: 1,
-    attackIntervalMultiplier: 1
-  }),
-  plant: Object.freeze({
-    count: 1,
-    visible: true,
-    unlocked: true,
-    enabled: true
-  })
-});
+const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
+const round = value => Math.round(value * 100) / 100;
+const freeze = value => Object.freeze(value);
 
-const UNCONFIGURED_STAGE_DEFAULTS = Object.freeze({
-  stage: null,
-  difficulty: "unconfigured",
-  targetWaveCount: null,
-  description: "لا توجد وصفة موازنة معتمدة لهذه المرحلة بعد؛ تُستخدم القيم الافتراضية الحالية دون نسخ وصفة المرحلة الأولى.",
-  monster: Object.freeze({
-    count: 1,
+function buildStageRecipe(stageNumber) {
+  const stage = clamp(Math.round(Number(stageNumber) || 1), 1, 24);
+  const progress = (stage - 1) / 23;
+  const targetWaveCount = 5 + Math.floor(progress * 5);
+  const monster = freeze({
+    count: 3 + Math.floor(progress * 5),
     wave: 1,
-    spawnIntervalMs: 5000,
+    spawnIntervalMs: Math.round(5000 - progress * 2000),
     firstSpawnDelayMs: 0,
-    hpMultiplier: 1,
-    speedMultiplier: 1,
-    damageMultiplier: 1,
-    attackIntervalMultiplier: 1
-  }),
-  plant: Object.freeze({
+    hpMultiplier: round(1 + progress * 2),
+    speedMultiplier: round(1 + progress * 0.4),
+    damageMultiplier: round(1 + progress),
+    attackIntervalMultiplier: round(1 - progress * 0.25)
+  });
+  const plant = freeze({
     count: 1,
     visible: true,
     unlocked: true,
-    enabled: true
-  })
-});
+    enabled: true,
+    hpMultiplier: round(1 + progress),
+    damageMultiplier: round(1 + progress * 1.2),
+    attackIntervalMultiplier: round(1 - progress * 0.25),
+    energyCostMultiplier: round(1 + progress * 0.35),
+    cooldownMultiplier: round(1 - progress * 0.2),
+    rangeMultiplier: round(1 + progress * 0.1),
+    projectileSpeedMultiplier: round(1 + progress * 0.15),
+    energyAmountMultiplier: round(1 + progress * 0.5),
+    energyIntervalMultiplier: round(1 - progress * 0.15)
+  });
+  return freeze({
+    stage,
+    difficulty: stage === 1 ? "prototype" : "stage-" + stage,
+    targetWaveCount,
+    description: stage === 1
+      ? "المرحلة الأولى هي خط الأساس: خمس موجات وخصائص قتال أساسية دون مضاعفات إضافية."
+      : "وصفة متدرجة للمرحلة " + stage + "؛ تزداد قوة الوحوش والنباتات تدريجياً مع الحفاظ على استقلال إعدادات كل مرحلة.",
+    monster,
+    plant
+  });
+}
+
+const STAGE_RECIPES = freeze(Array.from({ length: 24 }, (_, index) => buildStageRecipe(index + 1)));
 
 export function getStageDifficultyRecipe(stageNumber) {
-  return Number(stageNumber) === 1 ? FIRST_STAGE_RECIPE : UNCONFIGURED_STAGE_DEFAULTS;
+  const stage = clamp(Math.round(Number(stageNumber) || 1), 1, 24);
+  return STAGE_RECIPES[stage - 1];
+}
+
+export function getAllStageDifficultyRecipes() {
+  return STAGE_RECIPES;
 }
