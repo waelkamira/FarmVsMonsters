@@ -803,6 +803,8 @@ test("stage one applies its own inherited recipe to newly added roster entries w
  assert.match(campaign, /selectedMonsterTotal/);
  assert.match(campaign, /selectedPlantLimit/);
  assert.match(campaign, /selectedWarnings/);
+ assert.match(campaign, /selectedStageId!==null/);
+ assert.match(campaign, /selectedPlantRoleCounts/);
  assert.doesNotMatch(campaign, /4\.2%/);
 });
 
