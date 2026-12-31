@@ -60,19 +60,19 @@ async function walk(directory) {
 }
 
 const SPRITESHEET_OVERRIDES = {
-  "plants/pineapple-level-1.png": { key: "pineapple-level-1", type: "spritesheet", frameConfig: { frameWidth: 418, frameHeight: 418, margin: 0, spacing: 0 } },
-  "plants/hazelnut-level-1.png": { key: "hazelnut-level-1", type: "spritesheet", frameConfig: { frameWidth: 341, frameHeight: 341, margin: 0, spacing: 0 } },
+  "plants/pineapple-level-1.png": { key: "pineapple-level-1", type: "spritesheet", frameConfig: { frameWidth: 418, frameHeight: 418 } },
+  "plants/hazelnut-level-1.png": { key: "hazelnut-level-1", type: "spritesheet", frameConfig: { frameWidth: 341, frameHeight: 341 } },
   "items/currency/gold-coin.png": { key: "gold-coin", type: "spritesheet", frameConfig: { frameWidth: 170, frameHeight: 170 } },
   "characters/farmer/farmer-run.png": { key: "farmer-run", type: "spritesheet", frameConfig: { frameWidth: 360, frameHeight: 430 } },
   "characters/farmer/farmer-walk.png": { key: "farmer-walk", type: "spritesheet", frameConfig: { frameWidth: 360, frameHeight: 430 } },
-  "characters/farmer/farmer-jump.png": { key: "farmer-jump", type: "spritesheet", frameConfig: { frameWidth: 292, frameHeight: 720, margin: 0, spacing: 0 } },
+  "characters/farmer/farmer-jump.png": { key: "farmer-jump", type: "spritesheet", frameConfig: { frameWidth: 292, frameHeight: 720 } },
   "characters/farmer/farmer-idle.png": { key: "farmer-idle", type: "spritesheet", frameConfig: { frameWidth: 540, frameHeight: 360 } },
   "characters/farmer/farmer-plant.png": { key: "farmer-plant", type: "spritesheet", frameConfig: { frameWidth: 360, frameHeight: 430 } },
-  "characters/farmer/farmer-collect.png": { key: "farmer-collect", type: "spritesheet", frameConfig: { frameWidth: 292, frameHeight: 430, margin: 0, spacing: 0 } },
+  "characters/farmer/farmer-collect.png": { key: "farmer-collect", type: "spritesheet", frameConfig: { frameWidth: 292, frameHeight: 430 } },
   "characters/farmer/farmer-uproot.png": { key: "farmer-uproot", type: "spritesheet", frameConfig: { frameWidth: 360, frameHeight: 430 } },
-  "characters/farmer/farmer-attack.png": { key: "farmer-attack", type: "spritesheet", frameConfig: { frameWidth: 292, frameHeight: 430, margin: 0, spacing: 0 } },
-  "characters/farmer/farmer-hit.png": { key: "farmer-hit", type: "spritesheet", frameConfig: { frameWidth: 292, frameHeight: 430, margin: 0, spacing: 0 } },
-  "characters/farmer/farmer-death.png": { key: "farmer-death", type: "spritesheet", frameConfig: { frameWidth: 292, frameHeight: 430, margin: 0, spacing: 0 } },
+  "characters/farmer/farmer-attack.png": { key: "farmer-attack", type: "spritesheet", frameConfig: { frameWidth: 292, frameHeight: 430 } },
+  "characters/farmer/farmer-hit.png": { key: "farmer-hit", type: "spritesheet", frameConfig: { frameWidth: 292, frameHeight: 430 } },
+  "characters/farmer/farmer-death.png": { key: "farmer-death", type: "spritesheet", frameConfig: { frameWidth: 292, frameHeight: 430 } },
 };
 
 function groupFor(relativePath) {
