@@ -11,13 +11,16 @@ const manifest = JSON.parse(readFileSync(resolve(webRoot, "public/assets/asset-m
 const audit = JSON.parse(readFileSync(resolve(webRoot, "public/assets/asset-audit.json"), "utf8"));
 const manifestAssets = Object.values(manifest.groups).flat();
 
-const expected = {
-  "farmer-attack": { frames: 6, frameWidth: 292, frameHeight: 430 },
-  "farmer-hit": { frames: 6, frameWidth: 292, frameHeight: 430 },
-  "farmer-death": { frames: 6, frameWidth: 292, frameHeight: 430 },
-  "farmer-jump": { frames: 5, frameWidth: 292, frameHeight: 720 },
-  "farmer-collect": { frames: 6, frameWidth: 292, frameHeight: 430 },
-};
+const farmerFrameConfig = JSON.parse(readFileSync(
+  resolve(webRoot, "game/visuals/farmer-frame-config.json"),
+  "utf8"
+));
+const expected = Object.fromEntries(
+  Object.entries(farmerFrameConfig.actions).map(([action, config]) => [
+    "farmer-" + action,
+    config,
+  ])
+);
 
 function findAsset(collection, key) {
   return collection.find((asset) => asset.key === key);
