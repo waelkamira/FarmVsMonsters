@@ -106,3 +106,32 @@ this.load.spritesheet("farmer-plant-review", "/path/farmer-animation-strip.png",
 Keep the generated strip as a review artifact first. Do not replace the live
 `farmer-plant.png` until the contact sheet confirms the frame order, crop,
 and pose timing.
+
+
+## Connected-component farmer frame candidates
+
+The review-only extractor `build-farmer-frame-candidates.py` is used for the
+currently compromised source sheets. It isolates alpha-connected poses rather
+than cutting fixed rectangular cells through adjacent characters. It writes
+separate candidate strips and contact sheets; it never edits source or runtime
+assets.
+
+Reviewed candidate layout:
+- Attack: 6 frames, assembled from four isolated poses in the current attack
+  source and two isolated follow-through poses from the alternate attack export.
+  The merged two-pose component is deliberately excluded.
+- Hit: 6 isolated poses.
+- Death: 6 isolated poses.
+- Jump: 5 motion/landing poses; the initial standing setup pose is excluded,
+  while the source's vertical jump offsets are preserved.
+- Collect: 6 isolated poses; detached edge fragments are excluded.
+
+All candidate cells are 292px wide. Attack, hit, death, and collect cells are
+292×430; jump cells are 292×720. The source-pixel scale remains 1:1, and
+non-jump poses share a bottom baseline with 16px padding. The jump sequence
+preserves the source vertical offset relative to its ground reference.
+
+The candidate contact sheets and provenance report must be reviewed before
+promoting any candidate strip to a runtime asset. Original source PNGs remain
+in `شخصيات/farmer` for recovery. Do not register the farmer or assign it to
+Stage 1 until all action sheets are accepted.
