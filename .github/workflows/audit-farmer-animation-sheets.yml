@@ -219,3 +219,108 @@ jobs:
           path: /tmp/farmer-source-review/
           if-no-files-found: error
           retention-days: 14
+
+      - name: Compare original artwork segmentation at 1px, 2px, 4px and 8px gutters
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import importlib.util
+          import json
+          from pathlib import Path
+          from PIL import Image, ImageDraw
+
+          script = Path("web/scripts/extract-farmer-frames.py")
+          spec = importlib.util.spec_from_file_location("farmer_extractor", script)
+          extractor = importlib.util.module_from_spec(spec)
+          spec.loader.exec_module(extractor)
+          original_occupied_runs = extractor.occupied_runs
+          source_paths = sorted(Path("شخصيات/farmer").glob("*.png"))
+          root = Path("/tmp/farmer-gutter-sensitivity")
+          root.mkdir(parents=True, exist_ok=True)
+          summary = {}
+
+          for gutter in (1, 2, 4, 8):
+              extractor.occupied_runs = (
+                  lambda values, minimum_gutter=8, threshold=gutter:
+                  original_occupied_runs(values, minimum_gutter=threshold)
+              )
+              candidates = []
+              largest = 0
+              for source_path in source_paths:
+                  try:
+                      with Image.open(source_path) as source:
+                          rgba, boxes, rows, columns = extractor.detect_frames(source)
+                      frame_size = max(max(x2 - x1, y2 - y1) for x1, y1, x2, y2 in boxes)
+                      largest = max(largest, frame_size)
+                      candidates.append((source_path, rgba, boxes, rows, columns, None))
+                  except Exception as error:
+                      candidates.append((source_path, None, None, None, None,
+                                         f"{type(error).__name__}: {error}"))
+              if largest <= 0:
+                  summary[str(gutter)] = {"error": "No frames detected"}
+                  continue
+
+              scale = (extractor.CANVAS - 2 * extractor.PADDING) / largest
+              threshold_root = root / f"minimum-gutter-{gutter}px"
+              threshold_root.mkdir(parents=True, exist_ok=True)
+              entries = []
+              for source_path, rgba, boxes, rows, columns, error in candidates:
+                  entry = {"path": str(source_path), "error": error}
+                  if error:
+                      entries.append(entry)
+                      continue
+                  frames, metadata, used_scale = extractor.normalize_frames(
+                      rgba, boxes, shared_scale=scale
+                  )
+                  out = threshold_root / source_path.stem
+                  out.mkdir(parents=True, exist_ok=True)
+                  pad, label_h = 12, 24
+                  preview = Image.new(
+                      "RGBA",
+                      (len(columns) * (extractor.CANVAS + pad) + pad,
+                       len(rows) * (extractor.CANVAS + label_h + pad) + pad),
+                      (232, 232, 232, 255),
+                  )
+                  draw = ImageDraw.Draw(preview)
+                  for index, frame in enumerate(frames):
+                      frame.save(out / f"frame-{index + 1:02d}.png")
+                      row, col = divmod(index, len(columns))
+                      x = pad + col * (extractor.CANVAS + pad)
+                      y = pad + row * (extractor.CANVAS + label_h + pad)
+                      preview.alpha_composite(frame, (x, y + label_h))
+                      draw.text((x, y + 4), f"Frame {index + 1}", fill=(20, 20, 20, 255))
+                  preview.convert("RGB").save(out / "contact-sheet.jpg")
+                  entry.update({
+                      "frame_count": len(boxes),
+                      "rows": len(rows),
+                      "columns": len(columns),
+                      "shared_scale": used_scale,
+                      "output_dir": str(out),
+                  })
+                  entries.append(entry)
+              summary[str(gutter)] = {
+                  "shared_scale": scale,
+                  "largest_pose_dimension": largest,
+                  "sources": entries,
+              }
+
+          extractor.occupied_runs = original_occupied_runs
+          (root / "GUTTER-SENSITIVITY.json").write_text(
+              json.dumps(summary, indent=2, ensure_ascii=False), encoding="utf-8"
+          )
+          print(json.dumps({
+              gutter: [
+                  (Path(item["path"]).name, item.get("frame_count"), item.get("rows"), item.get("columns"), item.get("error"))
+                  for item in data.get("sources", [])
+              ]
+              for gutter, data in summary.items()
+          }, indent=2, ensure_ascii=False))
+          PY
+      - name: Upload original artwork gutter sensitivity package
+        uses: actions/upload-artifact@v4
+        with:
+          name: farmer-original-artwork-gutter-sensitivity
+          path: /tmp/farmer-gutter-sensitivity/
+          if-no-files-found: error
+          retention-days: 14
