@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { getFarmerSheetReferenceHeight, resolveFarmerSheetScale } from "../game/visuals/farmerFrameQuality.mjs";
+import { getFarmerSheetReferenceHeight, resolveFarmerFrameOrigin, resolveFarmerSheetScale } from "../game/visuals/farmerFrameQuality.mjs";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, resolve } from "node:path";
@@ -29,6 +29,9 @@ test("battle scene premeasures all farmer poses before caching a sheet scale", (
   assert.match(battle, /getFarmerSheetReferenceHeight\(frameHeights\)/);
   assert.match(battle, /resolveFarmerSheetScale\(this\.farmerTargetDisplayHeight, \[referenceHeight\]\)/);
   assert.match(battle, /farmerTextureReferenceHeights/);
+  assert.match(battle, /resolveFarmerFrameOrigin\(bounds, frame, \{/);
+  assert.match(battle, /preserveVerticalOffset: textureKey === "farmer-jump"/);
+  assert.doesNotMatch(battle, /sprite\.setOrigin\(\s*\(bounds\.minX/);
 });
 
 
@@ -38,4 +41,33 @@ test("farmer uses the same perspective-aware cell occupancy target as plants and
   assert.match(battle, /resolveFarmerSheetScale\(this\.farmerTargetDisplayHeight, \[referenceHeight\]\)/);
   assert.match(battle, /resolveFarmerSheetScale\(this\.farmerTargetDisplayHeight, \[frame\.height\]\)/);
   assert.doesNotMatch(battle, /this\.farmerTargetDisplayHeight = referenceHeight \* 0\.63/);
+});
+
+
+test("jump frame origins preserve vertical offsets against one fixed ground anchor", () => {
+  const frame = { width: 292, height: 720 };
+  const lowerPose = resolveFarmerFrameOrigin(
+    { minX: 30, maxX: 250, maxY: 700 },
+    frame,
+    { preserveVerticalOffset: true }
+  );
+  const airbornePose = resolveFarmerFrameOrigin(
+    { minX: 30, maxX: 250, maxY: 560 },
+    frame,
+    { preserveVerticalOffset: true }
+  );
+  assert.equal(lowerPose.y, 704 / 720);
+  assert.equal(airbornePose.y, lowerPose.y);
+  assert.notEqual(
+    resolveFarmerFrameOrigin({ minX: 30, maxX: 250, maxY: 700 }, frame).y,
+    resolveFarmerFrameOrigin({ minX: 30, maxX: 250, maxY: 560 }, frame).y
+  );
+});
+
+test("non-jump farmer frames anchor their origin to the visible foot baseline", () => {
+  const origin = resolveFarmerFrameOrigin(
+    { minX: 20, maxX: 270, maxY: 413 },
+    { width: 292, height: 430 }
+  );
+  assert.equal(origin.y, 414 / 430);
 });
