@@ -786,7 +786,7 @@ test("stage one applies its own inherited recipe to newly added roster entries w
  assert.deepEqual(recipe.plant, {
   count: 1, visible: true, unlocked: true, enabled: true,
   hpMultiplier: 1, damageMultiplier: 1, attackIntervalMultiplier: 1,
-  energyCostMultiplier: 1, cooldownMultiplier: 1, rangeMultiplier: 1,
+  energyCostMultiplier: 1, cooldownMultiplier: 1, rangeMultiplier: 1, rangeStageBonus: 0,
   projectileSpeedMultiplier: 1, energyAmountMultiplier: 1, energyIntervalMultiplier: 1
  });
  assert.equal(getStageDifficultyRecipe(2).stage, 2);
