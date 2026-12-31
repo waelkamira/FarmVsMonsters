@@ -245,8 +245,18 @@ export default function StageCampaignManager(){
          <div><span>{t("Damage")}</span><b>{selectedRecipe.monster.damageMultiplier}×</b></div>
          <div><span>{t("Attack interval")}</span><b>{selectedRecipe.monster.attackIntervalMultiplier}×</b></div>
         </div>
+        <div className="sc-recipe-multipliers sc-recipe-plant-multipliers">
+         <div><span>{t("Plant health")}</span><b>{selectedRecipe.plant.hpMultiplier}×</b></div>
+         <div><span>{t("Plant damage")}</span><b>{selectedRecipe.plant.damageMultiplier}×</b></div>
+         <div><span>{t("Plant attack speed")}</span><b>{selectedRecipe.plant.attackIntervalMultiplier}×</b></div>
+         <div><span>{t("Plant energy cost")}</span><b>{selectedRecipe.plant.energyCostMultiplier}×</b></div>
+         <div><span>{t("Plant recharge")}</span><b>{selectedRecipe.plant.cooldownMultiplier}×</b></div>
+         <div><span>{t("Plant range")}</span><b>{selectedRecipe.plant.rangeMultiplier}×</b></div>
+         <div><span>{t("Projectile speed")}</span><b>{selectedRecipe.plant.projectileSpeedMultiplier}×</b></div>
+         <div><span>{t("Energy output")}</span><b>{selectedRecipe.plant.energyAmountMultiplier}×</b></div>
+        </div>
         <p className="sc-recipe-description">{selectedRecipe.description}</p>
-        <p className="sc-recipe-note">{t("These defaults apply to newly added characters only. Existing stage entries and original library assets are not rewritten.")}</p>
+        <p className="sc-recipe-note">{t("Stage defaults are inherited by new roster entries. Existing entries keep their saved overrides; the original library asset is never modified.")}</p>
        </section>
       </div>
 
