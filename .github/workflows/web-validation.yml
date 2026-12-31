@@ -85,10 +85,11 @@ jobs:
         env:
           STUDIO_ALLOWED_IPS: 127.0.0.1
         run: |
-          for route in /studio/battle-hud /studio/plant-selection; do
+          for route in /studio/battle-hud /studio/plant-selection "/stage/1/select?studioLayoutPreview=1"; do
             case "$route" in
               /studio/battle-hud) expected="محرر شاشة المعركة" ;;
               /studio/plant-selection) expected="محرر اختر نباتاتك" ;;
+              *) expected="اختر نباتاتك!" ;;
             esac
             status=$(curl --silent --output /tmp/studio-route.html --write-out "%{http_code}" \
               --header "x-real-ip: 127.0.0.1" "http://127.0.0.1:3000$route")
