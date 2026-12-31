@@ -41,6 +41,7 @@ test("plant stage scaling changes combat strength without mutating the library p
   assert.ok(stageTwentyFour.cooldownMs < base.cooldownMs);
   assert.ok(stageTwentyFour.attackCooldownsMs[0] < base.attackCooldownsMs[0]);
   assert.ok(stageTwentyFour.energyAmount > base.energyAmount);
+  assert.equal(resolveStagePlantCombatProfile({ ...base, rangeStage: 1, rangeStageUserEdited: true }, getStageDifficultyRecipe(24).plant).rangeStage, 3);
   assert.ok(stageTwentyFour.energyIntervalMs < base.energyIntervalMs);
   assert.equal(base.hp, 150);
   assert.equal(base.damage, 30);
@@ -52,7 +53,7 @@ test("stage plant scaling overrides are validated and stage-one roster remains u
     stages: { "1": { monsters: [], plants: [{
       id: "fire-pepper", count: 22, visible: true, enabled: true, unlocked: true,
       hpMultiplier: 1, damageMultiplier: 1, attackIntervalMultiplier: 1,
-      energyCostMultiplier: 1, cooldownMultiplier: 1, rangeMultiplier: 1,
+      energyCostMultiplier: 1, cooldownMultiplier: 1, rangeMultiplier: 1, rangeStageBonus: 0,
       projectileSpeedMultiplier: 1, energyAmountMultiplier: 1, energyIntervalMultiplier: 1
     }] } }
   };
