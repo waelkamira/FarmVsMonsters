@@ -18,8 +18,7 @@ async function github(path,options={},allow404=false){
 }
 async function writeLayoutAndImage(headSha,layout,imageBase64,imagePath,removeImagePath=""){
  const parent=await github("/git/commits/"+headSha);
- const layoutBlob=await github("/git/blobs",{method:"POST",body:JSON.stringify({content:JSON.stringify(layout,null,2)+"
-",encoding:"utf-8"})});
+ const layoutBlob=await github("/git/blobs",{method:"POST",body:JSON.stringify({content:JSON.stringify(layout,null,2)+"\n",encoding:"utf-8"})});
  const tree=[
   {path:"web/public/assets/ui/choose-plants/layout.json",mode:"100644",type:"blob",sha:layoutBlob.sha}
  ];
