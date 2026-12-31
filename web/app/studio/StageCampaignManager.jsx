@@ -168,10 +168,12 @@ export default function StageCampaignManager(){
  const selectedMonsterTypes=new Set(selectedMonsters.map(entry=>String(entry.id||"").toLowerCase())).size;
  const selectedWaveCount=new Set(selectedMonsters.map(entry=>Math.max(1,Number(entry.wave)||1))).size;
  const selectedPlantLimit=selectedPlants.reduce((sum,entry)=>sum+Math.max(0,Number(entry.count)||0),0);
+ const selectedUsablePlantLimit=selectedPlants.reduce((sum,entry)=>sum+(entry.unlocked!==false?Math.max(0,Number(entry.count)||0):0),0);
  const selectedWarnings=[
   !selectedMonsters.length?t("Add at least one monster group."):null,
   !selectedPlants.length?t("Add at least one plant type."):null,
-  !selectedFarmer?t("Assign a farmer to this stage."):null,
+  selectedPlantLimit>0&&selectedUsablePlantLimit===0?t("No unlocked plants are available.")+" "+t("Assigned placement limit")+": "+selectedPlantLimit+" · "+t("Usable placement capacity")+": 0":null,
+  selectedFarmer?t("Assign a farmer to this stage."):null,
   !selectedBattlefieldBackground?t("Choose this stage background in Battle HUD."):null,
   selectedMonsters.length&&selectedWaveCount<selectedRecipe.targetWaveCount?t("Configured waves are below the recipe target."):null
  ].filter(Boolean);
@@ -305,7 +307,8 @@ export default function StageCampaignManager(){
         <div><span>{t("Monster variety")}</span><b>{selectedMonsterTypes}</b></div>
         <div><span>{t("Configured waves")}</span><b>{selectedWaveCount} / {selectedRecipe.targetWaveCount}</b></div>
         <div><span>{t("Plant types")}</span><b>{selectedPlants.length}</b></div>
-        <div><span>{t("Plant placement limit")}</span><b>{selectedPlantLimit}</b></div>
+        <div><span>{t("Assigned plant placement limit")}</span><b>{selectedPlantLimit}</b></div>
+        <div><span>{t("Usable plant placement capacity")}</span><b>{selectedUsablePlantLimit}</b></div>
         <div><span>{t("Projectile plants")}</span><b>{selectedPlantRoleCounts.projectile||0}</b></div>
         <div><span>{t("Defensive plants")}</span><b>{(selectedPlantRoleCounts.blocker||0)+(selectedPlantRoleCounts.contact||0)+(selectedPlantRoleCounts.melee||0)}</b></div>
         <div><span>{t("Energy producers")}</span><b>{selectedPlantRoleCounts.energy||0}</b></div>
