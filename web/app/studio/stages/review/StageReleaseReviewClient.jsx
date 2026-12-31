@@ -6,7 +6,7 @@ import "./review.css";
 import { getStageDifficultyRecipe } from "../../../../game/studio/stageDifficultyRecipes.mjs";
 
 const fmt=(value,suffix="")=>value===undefined||value===null||value===""?"—":String(value)+suffix;
-const multiplier=(value,inherited)=>value===undefined||value===null?`موروث من وصفة المرحلة (${inherited??1}×)`:`×${Number(value)||1}`;
+const multiplier=(value,inherited)=>value===undefined||value===null?(inherited===undefined||inherited===null?`افتراضي (1×)`:`موروث من وصفة المرحلة (${inherited}×)`):`×${Number(value)||1}`;
 function Stat({label,value,detail}){return <div className="sr-stat"><span>{label}</span><strong>{value}</strong>{detail&&<small>{detail}</small>}</div>}
 function StatePill({children,tone="neutral"}){return <span className={"sr-pill sr-pill-"+tone}>{children}</span>}
 function Detail({label,value}){return <div className="sr-detail"><span>{label}</span><b>{value}</b></div>}
