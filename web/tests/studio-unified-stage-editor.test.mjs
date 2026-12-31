@@ -100,7 +100,8 @@ test("Stage 1 visual mockup omits character artwork but keeps the real roster ed
   assert.match(campaign, /RosterPreview entries=\{selectedMonsters\}/);
   assert.match(campaign, /className="sc-editor-details"/);
   assert.match(campaign, /onToggle=\{event=>setEditorExpanded\(event\.currentTarget\.open\)\}/);
-  assert.match(campaign, /\{editorExpanded&&<StageRosterManager/);
+  assert.match(campaign, /<details className="sc-editor-details"[\s\S]*?<StageRosterManager key=\{selectedStageId\}/);
+  assert.doesNotMatch(campaign, /\{editorExpanded&&<StageRosterManager/);
   assert.match(campaign, /StageRosterManager key=\{selectedStageId\} kind="both" initialStage=\{selectedStageId\} embedded initialAssets=\{assets\}/);
 });
 
