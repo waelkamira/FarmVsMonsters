@@ -81,6 +81,26 @@ jobs:
           cat /tmp/fvm-next.log
           exit 1
 
+      - name: Verify protected Studio editor routes resolve in production
+        env:
+          STUDIO_ALLOWED_IPS: 127.0.0.1
+        run: |
+          for route in /studio/battle-hud /studio/plant-selection; do
+            status=$(curl --silent --output /tmp/studio-route.html --write-out "%{http_code}" \
+              --header "x-real-ip: 127.0.0.1" "http://127.0.0.1:3000$route")
+            if [ "$status" != "200" ]; then
+              echo "Expected $route to resolve with the CI allowlisted proxy address; received HTTP $status."
+              cat /tmp/studio-route.html
+              cat /tmp/fvm-next.log
+              exit 1
+            fi
+            if ! grep -q "محرر" /tmp/studio-route.html; then
+              echo "Expected $route to render its Studio editor entry page."
+              cat /tmp/studio-route.html
+              exit 1
+            fi
+          done
+
       - name: Capture Stage 1 selector at desktop resolutions
         run: node scripts/test-stage-select-visual.mjs
 
