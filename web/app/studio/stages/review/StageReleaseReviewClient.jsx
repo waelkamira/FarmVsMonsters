@@ -3,13 +3,14 @@ import {useCallback,useEffect,useMemo,useState} from "react";
 import Link from "next/link";
 import {useSearchParams} from "next/navigation";
 import "./review.css";
+import { getStageDifficultyRecipe } from "../../../../game/studio/stageDifficultyRecipes.mjs";
 
 const fmt=(value,suffix="")=>value===undefined||value===null||value===""?"—":String(value)+suffix;
-const multiplier=value=>"×"+(Number(value)||1);
+const multiplier=(value,inherited)=>value===undefined||value===null?`موروث من وصفة المرحلة (${inherited??1}×)`:`×${Number(value)||1}`;
 function Stat({label,value,detail}){return <div className="sr-stat"><span>{label}</span><strong>{value}</strong>{detail&&<small>{detail}</small>}</div>}
 function StatePill({children,tone="neutral"}){return <span className={"sr-pill sr-pill-"+tone}>{children}</span>}
 function Detail({label,value}){return <div className="sr-detail"><span>{label}</span><b>{value}</b></div>}
-function AssetCard({entry,asset,kind,index}){
+function AssetCard({entry,asset,kind,index,stageRecipe}){
  const meta=asset||{};
  const name=meta.name&&meta.name!==entry.id?meta.name:entry.id;
  const active=kind==="plants"?(entry.visible!==false&&entry.enabled!==false):entry.enabled!==false;
@@ -41,13 +42,7 @@ function AssetCard({entry,asset,kind,index}){
    <Detail label="مدى الهجوم" value={fmt(combat.range)}/>
    <Detail label="سرعة القذيفة" value={fmt(combat.projectileSpeed)}/>
    <Detail label="إنتاج الطاقة" value={combat.energyAmount?fmt(combat.energyAmount)+" / "+fmt(combat.energyIntervalMs," ms"):"—"}/>
-   <Detail label="مضاعف الصحة للمرحلة" value={multiplier(entry.hpMultiplier)}/>
-   <Detail label="مضاعف الضرر للمرحلة" value={multiplier(entry.damageMultiplier)}/>
-   <Detail label="مضاعف عدد الهجمات" value={multiplier(entry.attackCountMultiplier)}/>
-   <Detail label="مضاعف فاصل الهجوم" value={multiplier(entry.attackIntervalMultiplier)}/>
-   <Detail label="مضاعف تكلفة الطاقة" value={multiplier(entry.energyCostMultiplier)}/>
-   <Detail label="مضاعف شحن البطاقة" value={multiplier(entry.cooldownMultiplier)}/>
-   <Detail label="زيادة مدى الخلايا" value={"+"+String(entry.rangeStageBonus??0)}/>
+   <Detail label="معامل الحجم" value={multiplier(meta.monsterProfile?.widthScale)}/>
   </div>:<div className="sr-detail-grid">
    <Detail label="نمط الهجوم" value={combat.mode||"غير محدد"}/>
    <Detail label="نقاط الصحة" value={fmt(combat.hp)}/>
@@ -58,6 +53,17 @@ function AssetCard({entry,asset,kind,index}){
    <Detail label="سرعة المقذوف" value={fmt(combat.projectileSpeed)}/>
    <Detail label="حجم القذيفة" value={fmt(combat.projectileSizePercent ?? 100, "%")}/>
    <Detail label="إنتاج الطاقة" value={combat.energyAmount?fmt(combat.energyAmount)+" / "+fmt(combat.energyIntervalMs," ms"):"—"}/>
+   <Detail label="مضاعف الصحة للمرحلة" value={multiplier(entry.hpMultiplier,stageRecipe?.plant?.hpMultiplier)}/>
+   <Detail label="مضاعف الضرر للمرحلة" value={multiplier(entry.damageMultiplier,stageRecipe?.plant?.damageMultiplier)}/>
+   <Detail label="مضاعف عدد الهجمات" value={multiplier(entry.attackCountMultiplier,stageRecipe?.plant?.attackCountMultiplier)}/>
+   <Detail label="مضاعف فاصل الهجوم" value={multiplier(entry.attackIntervalMultiplier,stageRecipe?.plant?.attackIntervalMultiplier)}/>
+   <Detail label="مضاعف تكلفة الطاقة" value={multiplier(entry.energyCostMultiplier,stageRecipe?.plant?.energyCostMultiplier)}/>
+   <Detail label="مضاعف شحن البطاقة" value={multiplier(entry.cooldownMultiplier,stageRecipe?.plant?.cooldownMultiplier)}/>
+   <Detail label="مضاعف المدى" value={multiplier(entry.rangeMultiplier,stageRecipe?.plant?.rangeMultiplier)}/>
+   <Detail label="زيادة مدى الخلايا" value={"+"+String(entry.rangeStageBonus??stageRecipe?.plant?.rangeStageBonus??0)}/>
+   <Detail label="سرعة المقذوف" value={multiplier(entry.projectileSpeedMultiplier,stageRecipe?.plant?.projectileSpeedMultiplier)}/>
+   <Detail label="مضاعف إنتاج الطاقة" value={multiplier(entry.energyAmountMultiplier,stageRecipe?.plant?.energyAmountMultiplier)}/>
+   <Detail label="فاصل إنتاج الطاقة" value={multiplier(entry.energyIntervalMultiplier,stageRecipe?.plant?.energyIntervalMultiplier)}/>
   </div>}
   <footer className="sr-asset-foot"><span>الأنيميشن: {states.length?states.join("، "):"غير محدد"}</span><span>المؤثرات: {effects.length?effects.map((effect,i)=>typeof effect==="string"?effect:(effect.name||effect.id||effect.type||"تأثير "+(i+1))).join("، "):"لا توجد مؤثرات مسجلة"}</span><span>الملف: {meta.path||"غير مرتبط"}</span></footer>
   <details className="sr-raw"><summary>عرض سجل الأصل الكامل وبيانات الحركة والتأثيرات</summary><pre>{JSON.stringify(meta,null,2)}</pre></details>
@@ -75,6 +81,7 @@ export default function StageReleaseReviewPage(){
  const plants=draft.plants||[],monsters=draft.monsters||[];
  const plantCatalog=useMemo(()=>new Map((data?.plantCatalog?.plants||[]).flatMap(x=>[[x.id,x],[String(x.id).replace(/-level-\d+$/,""),x]])),[data]);
  const monsterCatalog=useMemo(()=>new Map((data?.monsterCatalog?.monsters||[]).flatMap(x=>[[x.id,x],[String(x.id).replace(/-level-\d+$/,""),x]])),[data]);
+ const stageRecipe=getStageDifficultyRecipe(Number(stage));
  const visiblePlants=plants.filter(x=>x.visible!==false&&x.enabled!==false),activeMonsters=monsters.filter(x=>x.enabled!==false);
  const waves=useMemo(()=>[...new Set(monsters.map(x=>Number(x.wave)||1))].sort((a,b)=>a-b),[monsters]);
  const changes=useMemo(()=>{
@@ -106,8 +113,8 @@ export default function StageReleaseReviewPage(){
     <div className="sr-stats"><Stat label="نباتات المرحلة" value={plants.length} detail={visiblePlants.length+" ظاهرة · "+(plants.length-visiblePlants.length)+" مخفية"}/><Stat label="النباتات المفتوحة" value={visiblePlants.filter(x=>x.unlocked!==false).length} detail={visiblePlants.filter(x=>x.unlocked===false).length+" مقفولة"}/><Stat label="تكوينات الوحوش" value={monsters.length} detail={activeMonsters.length+" مفعّلة"}/><Stat label="إجمالي الوحوش" value={totalSpawns} detail={waves.length+" موجات مهيأة"}/></div>
     <div className="sr-meta"><span>رقم المرحلة <b>{stage}</b></span><span>إعداد النباتات <b>{draft.plantsConfigured?"مخصص من Studio":"افتراضي"}</b></span><span>إعداد الوحوش <b>{draft.monstersConfigured?"مخصص من Studio":"افتراضي"}</b></span><span>نسخة اللاعبين <b>{data.releaseBranch||"—"}</b></span></div>
    </section>
-   <section className="sr-section"><div className="sr-section-head"><div><small>PLANT ROSTER</small><h2>نباتات المرحلة</h2></div><StatePill tone="blue">{plants.length} عنصر</StatePill></div>{plants.length?<div className="sr-card-grid">{plants.map((p,i)=><AssetCard key={p.id+"-"+i} entry={p} asset={plantCatalog.get(p.id)} kind="plants" index={i}/>)}</div>:<div className="sr-empty">لا توجد نباتات مضبوطة في مسودة هذه المرحلة.</div>}</section>
-   <section className="sr-section"><div className="sr-section-head"><div><small>MONSTER WAVES</small><h2>الوحوش وتوزيع الموجات</h2></div><StatePill tone="purple">{waves.length} موجات · {totalSpawns} ظهور</StatePill></div>{monsters.length?<div className="sr-wave-list">{waves.map(wave=><div className="sr-wave" key={wave}><div className="sr-wave-heading"><b>الموجة {wave}</b><span>{monsters.filter(x=>(Number(x.wave)||1)===wave).reduce((n,x)=>n+(Number(x.count)||0),0)} وحش</span></div><div className="sr-card-grid">{monsters.map((m,i)=>(Number(m.wave)||1)===wave?<AssetCard key={(m.key||m.id)+"-"+i} entry={m} asset={monsterCatalog.get(m.id)} kind="monsters" index={i}/>:null)}</div></div>)}</div>:<div className="sr-empty">لا توجد موجات وحوش مضبوطة في مسودة هذه المرحلة.</div>}</section>
+   <section className="sr-section"><div className="sr-section-head"><div><small>PLANT ROSTER</small><h2>نباتات المرحلة</h2></div><StatePill tone="blue">{plants.length} عنصر</StatePill></div>{plants.length?<div className="sr-card-grid">{plants.map((p,i)=><AssetCard key={p.id+"-"+i} entry={p} asset={plantCatalog.get(p.id)} kind="plants" index={i} stageRecipe={stageRecipe}/>)}</div>:<div className="sr-empty">لا توجد نباتات مضبوطة في مسودة هذه المرحلة.</div>}</section>
+   <section className="sr-section"><div className="sr-section-head"><div><small>MONSTER WAVES</small><h2>الوحوش وتوزيع الموجات</h2></div><StatePill tone="purple">{waves.length} موجات · {totalSpawns} ظهور</StatePill></div>{monsters.length?<div className="sr-wave-list">{waves.map(wave=><div className="sr-wave" key={wave}><div className="sr-wave-heading"><b>الموجة {wave}</b><span>{monsters.filter(x=>(Number(x.wave)||1)===wave).reduce((n,x)=>n+(Number(x.count)||0),0)} وحش</span></div><div className="sr-card-grid">{monsters.map((m,i)=>(Number(m.wave)||1)===wave?<AssetCard key={(m.key||m.id)+"-"+i} entry={m} asset={monsterCatalog.get(m.id)} kind="monsters" index={i} stageRecipe={stageRecipe}/>:null)}</div></div>)}</div>:<div className="sr-empty">لا توجد موجات وحوش مضبوطة في مسودة هذه المرحلة.</div>}</section>
    <section className="sr-section"><div className="sr-section-head"><div><small>CHANGELOG</small><h2>مقارنة المسودة مع فرع Studio</h2></div><StatePill tone={changes.length?"amber":"green"}>{changes.length} تغيير</StatePill></div><div className="sr-change-list">{changes.length?changes.map((change,i)=><div className="sr-change" key={i}><StatePill tone={change.type==="add"?"green":change.type==="remove"?"red":"amber"}>{change.type==="add"?"إضافة":change.type==="remove"?"إزالة":"تعديل"}</StatePill><span>{change.label}</span></div>):<div className="sr-empty">لا توجد اختلافات بين المسودة والنسخة المنشورة.</div>}</div><div className="sr-version">نسخة اللاعبين للمقارنة · SHA <code>{data.releaseSha||"غير متاح"}</code><span>وقت إنشاء التقرير: {data.reportGeneratedAt?new Date(data.reportGeneratedAt).toLocaleString("ar",{dateStyle:"medium",timeStyle:"short"}):"—"}</span></div></section>
    <section className="sr-confirm"><div className="sr-section-head"><div><small>RELEASE CONTROL</small><h2>مركز إصدار جميع تعديلات Studio</h2></div><StatePill tone="blue">المسودة لم تُنشر</StatePill></div><p>تمت مراجعة إعدادات هذه المرحلة. لا يوجد زر نشر في صفحة المراجعة؛ حتى لا تنفصل نسخة المرحلة عن بقية تعديلات الأصول والخلفيات وواجهة المعركة.</p><Link className="sr-play" href="/studio/release">الانتقال إلى مركز الإصدار</Link><p>من هناك يمكنك مراجعة التغييرات كاملة وطلب إصدار واحد متكامل. لن تصل التعديلات للاعبين إلا بعد نجاح بوابة الاختبارات وLint وBuild.</p></section>
   </>}
