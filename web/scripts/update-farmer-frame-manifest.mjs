@@ -10,7 +10,12 @@ const FARMER_FRAME_CONFIG = JSON.parse(readFileSync(
   resolve(SCRIPT_DIR, "../game/visuals/farmer-frame-config.json"),
   "utf8"
 ));
-export const FARMER_FRAME_CONFIGS = FARMER_FRAME_CONFIG.actions;
+export const FARMER_FRAME_CONFIGS = Object.fromEntries(
+  Object.entries(FARMER_FRAME_CONFIG.actions).map(([action, config]) => [
+    "farmer-" + action,
+    config,
+  ])
+);
 
 function readPngDimensions(buffer, key) {
   const signature = buffer.subarray(0, 8).toString("hex");
