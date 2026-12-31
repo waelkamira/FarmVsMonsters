@@ -19,6 +19,10 @@ test("unified stage editor reuses the existing stage roster manager and persiste
   assert.match(campaign, /selectedRecipe\.plant\.visible&&selectedRecipe\.plant\.unlocked&&selectedRecipe\.plant\.enabled/);
   assert.match(campaign, /selectedRecipe\.description/);
   assert.match(campaign, /sc-preview-button/);
+  assert.match(campaign, /sc-battle-test-button/);
+  assert.match(campaign, /ref=\{stageTestRef\}/);
+  assert.match(campaign, /stageTestRef\.current\?\.testStage\(\)/);
+  assert.match(manager, /useImperativeHandle\(ref,\(\)=>\(\{testStage/);
   assert.match(campaignStyles, /grid-auto-rows:62px/);
   assert.match(manager, /kind==="both"\?"plant":kind/);
   assert.match(manager, /currentKind=kind==="both"\?activeKind:kind/);
