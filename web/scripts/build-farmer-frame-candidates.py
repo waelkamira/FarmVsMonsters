@@ -164,9 +164,10 @@ def write_action(output_root: Path, name: str, selected, cell_height: int,
             "source_bbox": list(component["bbox"]),
             "source_area": component["area"],
             "output_canvas_bbox": list(canvas_bbox),
-            "foot_baseline_y": (
-                JUMP_GROUND_BOTTOM if preserve_jump_height
-                else cell_height - PADDING
+            "source_foot_y": component["bbox"][3],
+            "output_foot_y": canvas_bbox[3],
+            "jump_ground_reference_y": (
+                JUMP_GROUND_BOTTOM if preserve_jump_height else None
             ),
         })
 
