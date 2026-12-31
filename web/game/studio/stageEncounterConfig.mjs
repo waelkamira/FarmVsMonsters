@@ -7,7 +7,7 @@ export const MONSTER_FIELDS = Object.freeze([
   "key", "id", "count", "wave", "spawnIntervalMs", "firstSpawnDelayMs", "hpMultiplier",
   "speedMultiplier", "damageMultiplier", "attackIntervalMultiplier", "enabled"
 ]);
-export const PLANT_FIELDS = Object.freeze(["id", "count", "visible", "enabled", "unlocked", "hpMultiplier", "damageMultiplier", "attackIntervalMultiplier", "energyCostMultiplier", "cooldownMultiplier", "rangeMultiplier", "projectileSpeedMultiplier", "energyAmountMultiplier", "energyIntervalMultiplier"]);
+export const PLANT_FIELDS = Object.freeze(["id", "count", "visible", "enabled", "unlocked", "hpMultiplier", "damageMultiplier", "attackIntervalMultiplier", "energyCostMultiplier", "cooldownMultiplier", "rangeMultiplier", "rangeStageBonus", "projectileSpeedMultiplier", "energyAmountMultiplier", "energyIntervalMultiplier"]);
 const STAGE_FIELD_SET = new Set(STAGE_FIELDS);
 const MONSTER_FIELD_SET = new Set(MONSTER_FIELDS);
 const PLANT_FIELD_SET = new Set(PLANT_FIELDS);
@@ -120,6 +120,7 @@ function validateStageEncounterConfig(input) {
       for (const field of ["hpMultiplier", "damageMultiplier", "attackIntervalMultiplier", "energyCostMultiplier", "cooldownMultiplier", "rangeMultiplier", "projectileSpeedMultiplier", "energyAmountMultiplier", "energyIntervalMultiplier"]) {
         optionalNumberInRange(item[field], label + "." + field, 0.1, 10);
       }
+      optionalNumberInRange(item.rangeStageBonus, label + ".rangeStageBonus", 0, 7);
     }
   }
 
