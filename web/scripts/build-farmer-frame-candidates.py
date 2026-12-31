@@ -230,8 +230,9 @@ def build_candidates(output_dir: Path):
     # Use its four clean outer poses and two clean middle follow-through poses
     # from the alternate original attack sheet; no pixels are shared between frames.
     attack = (
-        choose("attack_base", [0, 1, 2, 4])
+        choose("attack_base", [0, 1, 2])
         + choose("attack_followthrough", [3, 4])
+        + choose("attack_base", [4])
     )
     actions["attack"] = write_action(output_dir, "attack", attack, ACTION_HEIGHT)
     actions["hit"] = write_action(
