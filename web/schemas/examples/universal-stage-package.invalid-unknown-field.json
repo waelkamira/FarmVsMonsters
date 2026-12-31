@@ -40,6 +40,7 @@
         "plantsConfigured": true,
         "bossWave": true
       }
-    }
+    },
+    "schemaVersion": "1.0"
   }
 }
