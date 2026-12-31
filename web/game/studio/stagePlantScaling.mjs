@@ -35,6 +35,10 @@ export function resolveStagePlantCombatProfile(combat, stageSettings = {}) {
   const baseRangeStage = base.mode === "projectile" && authoredRangeStage === 4 && base.rangeStageUserEdited !== true
     ? 8
     : authoredRangeStage;
+  // BattleScene selects plant targets by grid columns (rangeStage), not by the
+  // legacy pixel-valued range field. Apply both stage controls to that runtime
+  // field while preserving the historical full-lane default and 8-column cap.
+  const effectiveRangeStage = Math.round(baseRangeStage * rangeMultiplier) + rangeStageBonus;
   const projectileSpeedMultiplier = positiveMultiplier(settings.projectileSpeedMultiplier);
   const energyAmountMultiplier = positiveMultiplier(settings.energyAmountMultiplier);
   const energyIntervalMultiplier = positiveMultiplier(settings.energyIntervalMultiplier);
@@ -50,7 +54,7 @@ export function resolveStagePlantCombatProfile(combat, stageSettings = {}) {
       ? base.attackCooldownsMs.map(value => scaledInteger(value, attackIntervalMultiplier, 100, 120000))
       : base.attackCooldownsMs,
     range: scaledInteger(base.range ?? 1, rangeMultiplier, 1, 1121),
-    rangeStage: clamp(Math.round(baseRangeStage + rangeStageBonus), 1, 8),
+    rangeStage: clamp(effectiveRangeStage, 1, 8),
     projectileSpeed: scaledInteger(base.projectileSpeed ?? 0, projectileSpeedMultiplier, 0, 1200),
     energyAmount: scaledInteger(base.energyAmount ?? 1, energyAmountMultiplier, 1, 100),
     energyIntervalMs: scaledInteger(base.energyIntervalMs ?? 12000, energyIntervalMultiplier, 1000, 120000)
