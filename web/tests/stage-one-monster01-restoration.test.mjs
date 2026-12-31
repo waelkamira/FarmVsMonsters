@@ -30,7 +30,8 @@ test("Stage 1 recipe and saved roster preserve the authoritative five-wave 30-mo
   assert.deepEqual(groups.map((entry) => entry.count), [3, 5, 6, 7, 9]);
   assert.equal(groups.reduce((sum, entry) => sum + entry.count, 0), 30);
   assert.equal(groups.every((entry) => entry.enabled === true), true);
-  assert.equal(getStageDifficultyRecipe(2).difficulty, "unconfigured");
+  assert.equal(getStageDifficultyRecipe(2).difficulty, "stage-2");
+  assert.ok(getStageDifficultyRecipe(24).plant.damageMultiplier > getStageDifficultyRecipe(2).plant.damageMultiplier);
 });
 
 test("restoring Monster 01 preserves Stage 1 plants and farmer assignment", () => {
