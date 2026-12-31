@@ -207,7 +207,7 @@ try {
 
     await page.locator(".sc-stage").nth(1).locator(".sc-stage-toggle").click();
     await page.locator("#stage-panel-2").waitFor({ state: "visible" });
-    assert.match(await page.locator(".sc-stage-battlefield-card .sc-battlefield-preview").evaluate(element => getComputedStyle(element).backgroundImage), /stage-2\/background-2\.webp/, "Stage 2 detail preview must use its own Battle HUD background");
+    assert.match(await page.locator(".sc-stage-panel .sc-battlefield-preview").evaluate(element => getComputedStyle(element).backgroundImage), /stage-2\/background-2\.webp/, "Stage 2 detail preview must use its own Battle HUD background");
     await page.locator(".sc-stage").nth(2).locator(".sc-stage-toggle").click();
     await page.locator("#stage-panel-3").waitFor({ state: "visible" });
     assert.equal(await page.locator(".sc-main .sc-publish-button").isDisabled(), true, "stage 3 cannot publish while stage 2 is not published");
