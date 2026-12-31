@@ -62,8 +62,8 @@ export function resolveStagePlantCombatProfile(combat, stageSettings = {}) {
     attackCooldownsMs,
     range: scaledInteger(base.range ?? 1, rangeMultiplier, 1, 1121),
     rangeStage: clamp(effectiveRangeStage, 1, 8),
-    // Stage scaling has already resolved this value; legacy migration must not widen it.
-    rangeStageUserEdited: true,
+    // Only mark a changed range as resolved; preserve untouched legacy profiles.
+    ...(rangeMultiplier !== 1 || rangeStageBonus !== 0 ? { rangeStageUserEdited: true } : {}),
     projectileSpeed: scaledInteger(base.projectileSpeed ?? 0, projectileSpeedMultiplier, 0, 1200),
     energyAmount: scaledInteger(base.energyAmount ?? 1, energyAmountMultiplier, 1, 100),
     energyIntervalMs: scaledInteger(base.energyIntervalMs ?? 12000, energyIntervalMultiplier, 1000, 120000)
