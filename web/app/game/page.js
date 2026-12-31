@@ -159,7 +159,7 @@ export default function GamePage() {
   const selectedPlants = stagePackets.filter((plant) => activeSelected.includes(plant.id));
 
   useEffect(() => {
-    if (!stageRosterConfigured || !stageEncounterReady) return;
+    if (studioPlaytestRequested || !stageRosterConfigured || !stageEncounterReady) return;
     Promise.resolve().then(() => {
       try {
         const key = "farmVsMonsters.selectedPlants.stage." + (stageParam === null ? 1 : Number(stageParam));
@@ -169,7 +169,7 @@ export default function GamePage() {
         setSelectedOverride(null);
       }
     });
-  }, [stageRosterConfigured, stageEncounterReady, stageEncounter, stageParam, selectionUnlockedKey]);
+  }, [studioPlaytestRequested, stageRosterConfigured, stageEncounterReady, stageEncounter, stageParam, selectionUnlockedKey]);
 
   const [battleStarted, setBattleStarted] = useState(false);
   const showBattle = battleStarted || (isStagePlaytest && (!studioPlaytestRequested || authorizedStudioPlaytest)) || (isStudioCharacterTestArena && authorizedStudioPlaytest);
