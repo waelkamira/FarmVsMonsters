@@ -84,3 +84,16 @@ test("releasing a replacement or removed plant-selection template deletes the pr
  assert.match(route,/previousBackground!==nextBackground/);
  assert.match(route,/regions\[id\]=\{x,y,scaleX,scaleY,visible,locked\}/);
 });
+
+test("plant selection template image can be moved, resized, deleted, previewed, and persisted",()=>{
+ assert.match(editor,/rects\.template/);
+ assert.match(editor,/pointerDown\(e,"template","move"\)/);
+ assert.match(editor,/pointerDown\(e,"template","resize"\)/);
+ assert.match(editor,/updateTemplate/);
+ assert.match(editor,/حذف صورة القالب من المسودة/);
+ assert.match(page,/layout\.template/);
+ assert.match(page,/backdrop\.style\.left = x \+ "%"/);
+ assert.match(page,/backdrop\.style\.width = width \+ "%"/);
+ assert.match(route,/body\.template/);
+ assert.match(route,/template=\{x,y,width\}/);
+});
