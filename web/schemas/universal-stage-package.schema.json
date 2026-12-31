@@ -181,6 +181,11 @@
                         "type": "number",
                         "minimum": 0.1,
                         "maximum": 10
+                      },
+                      "rangeStageBonus": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 7
                       }
                     },
                     "required": [
@@ -360,6 +365,11 @@
                         "type": "number",
                         "minimum": 0.1,
                         "maximum": 10
+                      },
+                      "rangeStageBonus": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 7
                       }
                     },
                     "required": [
