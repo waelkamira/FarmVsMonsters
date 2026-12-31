@@ -22,6 +22,10 @@ test("all 24 stages have complete, monotonic monster and plant recipes", () => {
     }
     assert.ok(current.plant.attackIntervalMultiplier <= previous.plant.attackIntervalMultiplier);
     assert.ok(current.plant.cooldownMultiplier <= previous.plant.cooldownMultiplier);
+    assert.ok(current.plant.energyIntervalMultiplier <= previous.plant.energyIntervalMultiplier);
+    assert.ok(current.plant.rangeMultiplier >= previous.plant.rangeMultiplier);
+    assert.ok(current.plant.projectileSpeedMultiplier >= previous.plant.projectileSpeedMultiplier);
+    assert.ok(current.plant.rangeStageBonus >= previous.plant.rangeStageBonus);
   }
   assert.equal(getStageDifficultyRecipe(24).targetWaveCount, 10);
 });
@@ -42,6 +46,7 @@ test("plant stage scaling changes combat strength without mutating the library p
   assert.ok(stageTwentyFour.attackCooldownsMs[0] < base.attackCooldownsMs[0]);
   assert.ok(stageTwentyFour.energyAmount > base.energyAmount);
   assert.equal(resolveStagePlantCombatProfile({ ...base, rangeStage: 1, rangeStageUserEdited: true }, getStageDifficultyRecipe(24).plant).rangeStage, 3);
+  assert.equal(resolveStagePlantCombatProfile({ ...base, rangeStage: 4, rangeStageUserEdited: false }, getStageDifficultyRecipe(24).plant).rangeStage, 8);
   assert.ok(stageTwentyFour.energyIntervalMs < base.energyIntervalMs);
   assert.equal(base.hp, 150);
   assert.equal(base.damage, 30);
