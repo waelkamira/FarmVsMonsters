@@ -256,7 +256,7 @@ export default function StageCampaignManager(){
          <div><span>{t("Projectile speed")}</span><b>{selectedRecipe.plant.projectileSpeedMultiplier}×</b></div>
          <div><span>{t("Energy output")}</span><b>{selectedRecipe.plant.energyAmountMultiplier}×</b></div>
         </div>
-        <p className="sc-recipe-description">{selectedRecipe.description}</p>
+        <p className="sc-recipe-description">{locale==="ar"?selectedRecipe.descriptionAr:selectedRecipe.description}</p>
         <p className="sc-recipe-note">{t("Stage defaults are inherited by new roster entries. Existing entries keep their saved overrides; the original library asset is never modified.")}</p>
        </section>
       </div>
