@@ -108,3 +108,114 @@ jobs:
           path: /tmp/farmer-review/
           if-no-files-found: error
           retention-days: 14
+
+      - name: Extract original farmer artwork candidates with transparent-gutter detection
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import importlib.util
+          import json
+          from pathlib import Path
+          from PIL import Image, ImageDraw
+
+          script = Path("web/scripts/extract-farmer-frames.py")
+          spec = importlib.util.spec_from_file_location("farmer_extractor", script)
+          extractor = importlib.util.module_from_spec(spec)
+          spec.loader.exec_module(extractor)
+
+          source_root = Path("شخصيات/farmer")
+          output_root = Path("/tmp/farmer-source-review")
+          output_root.mkdir(parents=True, exist_ok=True)
+          source_paths = sorted(source_root.glob("*.png"))
+          if not source_paths:
+              raise SystemExit("No original farmer PNG candidates were found.")
+
+          inspected = []
+          maximum_dimension = 0
+          for source_path in source_paths:
+              try:
+                  with Image.open(source_path) as source:
+                      rgba, boxes, rows, columns = extractor.detect_frames(source)
+                  largest = max(max(x2 - x1, y2 - y1) for x1, y1, x2, y2 in boxes)
+                  maximum_dimension = max(maximum_dimension, largest)
+                  inspected.append({
+                      "path": str(source_path),
+                      "size": list(rgba.size),
+                      "frame_count": len(boxes),
+                      "detected_rows": len(rows),
+                      "detected_columns": len(columns),
+                      "largest_pose_dimension": largest,
+                      "error": None,
+                  })
+              except Exception as error:
+                  inspected.append({
+                      "path": str(source_path),
+                      "error": f"{type(error).__name__}: {error}",
+                  })
+
+          if maximum_dimension <= 0:
+              raise SystemExit("No original source candidate could be segmented.")
+
+          shared_scale = (extractor.CANVAS - 2 * extractor.PADDING) / maximum_dimension
+          for item in inspected:
+              if item["error"]:
+                  continue
+              source_path = Path(item["path"])
+              output_dir = output_root / source_path.stem
+              output_dir.mkdir(parents=True, exist_ok=True)
+              with Image.open(source_path) as source:
+                  rgba, boxes, rows, columns = extractor.detect_frames(source)
+                  frames, metadata, used_scale = extractor.normalize_frames(
+                      rgba, boxes, shared_scale=shared_scale
+                  )
+              for index, frame in enumerate(frames, start=1):
+                  frame.save(output_dir / f"frame-{index:02d}.png")
+              extractor.build_phaser_strip(frames).save(
+                  output_dir / "farmer-animation-strip.png"
+              )
+              pad, label_h = 12, 24
+              preview = Image.new(
+                  "RGBA",
+                  (len(columns) * (extractor.CANVAS + pad) + pad,
+                   len(rows) * (extractor.CANVAS + label_h + pad) + pad),
+                  (232, 232, 232, 255),
+              )
+              draw = ImageDraw.Draw(preview)
+              for index, frame in enumerate(frames):
+                  row, col = divmod(index, len(columns))
+                  x = pad + col * (extractor.CANVAS + pad)
+                  y = pad + row * (extractor.CANVAS + label_h + pad)
+                  preview.alpha_composite(frame, (x, y + label_h))
+                  draw.text((x, y + 4), f"Frame {index + 1}", fill=(20, 20, 20, 255))
+              preview.convert("RGB").save(output_dir / "contact-sheet.jpg")
+              item["shared_scale"] = used_scale
+              item["output_dir"] = str(output_dir)
+              item["frames"] = metadata
+
+          report = {
+              "purpose": "Review-only extraction of original farmer source candidates; no runtime files are modified.",
+              "shared_scale": shared_scale,
+              "largest_detected_pose_dimension": maximum_dimension,
+              "sources": inspected,
+          }
+          (output_root / "SOURCE-REVIEW.json").write_text(
+              json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8"
+          )
+          (output_root / "SOURCE-REVIEW.md").write_text(
+              "# Original farmer artwork candidate review\n\n"
+              f"One shared source-pixel scale: {shared_scale:.8f}.\n\n"
+              "Inspect every contact sheet. Detected frame counts and row/column grids are diagnostic only; "
+              "they must be compared with the intended action sequence before any runtime replacement. "
+              "This step never edits source or runtime assets.\n",
+              encoding="utf-8",
+          )
+          print(json.dumps(report, indent=2, ensure_ascii=False))
+          PY
+      - name: Upload original farmer source review package
+        uses: actions/upload-artifact@v4
+        with:
+          name: farmer-original-source-candidates-review
+          path: /tmp/farmer-source-review/
+          if-no-files-found: error
+          retention-days: 14
