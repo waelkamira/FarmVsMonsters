@@ -16,13 +16,15 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw
 
-CELL_WIDTH = 292
-ACTION_HEIGHT = 430
-JUMP_HEIGHT = 720
-PADDING = 16
+FRAME_CONFIG_PATH = Path(__file__).resolve().parents[1] / "game/visuals/farmer-frame-config.json"
+FARMER_FRAME_CONFIG = json.loads(FRAME_CONFIG_PATH.read_text(encoding="utf-8"))
+CELL_WIDTH = FARMER_FRAME_CONFIG["actions"]["attack"]["frameWidth"]
+ACTION_HEIGHT = FARMER_FRAME_CONFIG["actions"]["attack"]["frameHeight"]
+JUMP_HEIGHT = FARMER_FRAME_CONFIG["actions"]["jump"]["frameHeight"]
+PADDING = FARMER_FRAME_CONFIG["padding"]
 ALPHA_THRESHOLD = 8
 MIN_COMPONENT_AREA = 5000
-JUMP_GROUND_BOTTOM = 570
+JUMP_GROUND_BOTTOM = FARMER_FRAME_CONFIG["jumpGroundReferenceY"]
 
 SOURCE_ROOT = Path("شخصيات/farmer")
 SOURCES = {
@@ -124,20 +126,20 @@ def source_sha256(path: Path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def make_frame(crop: Image.Image, cell_height: int, source_bbox, preserve_jump_height=False):
-    if crop.width > CELL_WIDTH - 2 * PADDING:
+def make_frame(crop: Image.Image, cell_width: int, cell_height: int, source_bbox, preserve_jump_height=False):
+    if crop.width > cell_width - 2 * PADDING:
         raise ValueError(f"Pose width {crop.width}px exceeds safe cell width.")
     if crop.height > cell_height - 2 * PADDING:
         raise ValueError(f"Pose height {crop.height}px exceeds safe cell height.")
-    frame = Image.new("RGBA", (CELL_WIDTH, cell_height), (0, 0, 0, 0))
-    x = (CELL_WIDTH - crop.width) // 2
+    frame = Image.new("RGBA", (cell_width, cell_height), (0, 0, 0, 0))
+    x = (cell_width - crop.width) // 2
     if preserve_jump_height:
         source_bottom = source_bbox[3]
         vertical_lift = JUMP_GROUND_BOTTOM - source_bottom
         y = cell_height - PADDING - crop.height - vertical_lift
     else:
         y = cell_height - PADDING - crop.height
-    if x < PADDING or x + crop.width > CELL_WIDTH - PADDING:
+    if x < PADDING or x + crop.width > cell_width - PADDING:
         raise ValueError("Pose violates horizontal safety padding.")
     if y < PADDING or y + crop.height > cell_height - PADDING:
         raise ValueError("Pose violates vertical safety padding.")
@@ -152,14 +154,21 @@ def build_strip(frames, width, height):
     return strip
 
 
-def write_action(output_root: Path, name: str, selected, cell_height: int,
+def write_action(output_root: Path, name: str, selected, action_config,
                  preserve_jump_height=False):
+    cell_width = action_config["frameWidth"]
+    cell_height = action_config["frameHeight"]
+    expected_frames = action_config["frames"]
+    if len(selected) != expected_frames:
+        raise ValueError(
+            f"{name} frame selection changed: expected {expected_frames}, found {len(selected)}"
+        )
     frames = []
     frame_records = []
     for order, (source_key, source_path, image, component_index, component) in enumerate(selected, 1):
         crop = crop_component(image, component)
         frame, canvas_bbox = make_frame(
-            crop, cell_height, component["bbox"],
+            crop, cell_width, cell_height, component["bbox"],
             preserve_jump_height=preserve_jump_height,
         )
         frames.append(frame)
@@ -181,7 +190,7 @@ def write_action(output_root: Path, name: str, selected, cell_height: int,
 
     if not frames:
         raise ValueError(f"No frames were selected for {name}.")
-    strip = build_strip(frames, CELL_WIDTH, cell_height)
+    strip = build_strip(frames, cell_width, cell_height)
     action_dir = output_root / name
     action_dir.mkdir(parents=True, exist_ok=True)
     strip_path = action_dir / f"farmer-{name}-candidate.png"
@@ -190,14 +199,14 @@ def write_action(output_root: Path, name: str, selected, cell_height: int,
     pad, label_height = 12, 24
     preview = Image.new(
         "RGBA",
-        (3 * (CELL_WIDTH + pad) + pad,
+        (3 * (cell_width + pad) + pad,
          ((len(frames) + 2) // 3) * (cell_height + label_height + pad) + pad),
         (232, 232, 232, 255),
     )
     draw = ImageDraw.Draw(preview)
     for index, frame in enumerate(frames):
         row, column = divmod(index, 3)
-        x = pad + column * (CELL_WIDTH + pad)
+        x = pad + column * (cell_width + pad)
         y = pad + row * (cell_height + label_height + pad)
         preview.alpha_composite(frame, (x, y + label_height))
         draw.text((x, y + 4), f"{name} frame {index + 1}", fill=(20, 20, 20, 255))
@@ -207,7 +216,7 @@ def write_action(output_root: Path, name: str, selected, cell_height: int,
     return {
         "action": name,
         "frame_count": len(frames),
-        "cell": [CELL_WIDTH, cell_height],
+        "cell": [cell_width, cell_height],
         "strip": str(strip_path),
         "contact_sheet": str(contact_path),
         "frames": frame_records,
@@ -249,7 +258,7 @@ def build_candidates(output_dir: Path):
         + choose("attack_followthrough", [3, 4])
         + choose("attack_base", [4])
     )
-    actions["attack"] = write_action(output_dir, "attack", attack, ACTION_HEIGHT)
+    actions["attack"] = write_action(output_dir, "attack", attack, FARMER_FRAME_CONFIG["actions"]["attack"])
     actions["hit"] = write_action(
         output_dir, "hit", choose("hit", list(range(6))), ACTION_HEIGHT
     )
