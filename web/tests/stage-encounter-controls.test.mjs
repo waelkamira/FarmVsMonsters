@@ -799,6 +799,11 @@ test("stage one applies its own inherited recipe to newly added roster entries w
  assert.match(manager, /وصفة المرحلة \{stage\} · إعدادات موروثة تلقائياً عند الإضافة/);
  assert.match(manager, /const visibleWaveCount=Math.max\(stageRecipe.targetWaveCount\|\|maxWaveForStage\(stage\),configuredWaveCount,wave\)/);
  assert.match(manager, /Array.from\(\{length:visibleWaveCount\}/);
+ const campaign = read("app/studio/StageCampaignManager.jsx");
+ assert.match(campaign, /selectedMonsterTotal/);
+ assert.match(campaign, /selectedPlantLimit/);
+ assert.match(campaign, /selectedWarnings/);
+ assert.doesNotMatch(campaign, /4\.2%/);
 });
 
 
