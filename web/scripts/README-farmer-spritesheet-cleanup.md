@@ -149,3 +149,15 @@ BattleScene measures visible alpha bounds for each pose. Non-jump actions keep
 their visible feet on the common ground anchor. Jump frames use a fixed cell
 ground origin instead of re-anchoring to each frame's visible bottom; this
 preserves the vertical lift authored into the jump strip.
+
+
+Frame counts, cell dimensions, padding, and the jump ground reference are
+centralized in `web/game/visuals/farmer-frame-config.json`. The candidate
+extractor, manifest updater, asset-manifest override builder, and regression
+tests read that same configuration.
+
+Use `update-farmer-frame-manifest.mjs` when promoting these five runtime
+sheets. It updates only the existing farmer records and totals in the curated
+manifest/audit; do not run the full asset inventory builder for this targeted
+change, because the curated runtime contract intentionally excludes unrelated
+asset groups.
