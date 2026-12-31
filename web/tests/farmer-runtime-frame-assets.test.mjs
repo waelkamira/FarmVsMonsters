@@ -35,12 +35,12 @@ function pngDimensions(filePath) {
 test("runtime farmer sheets use the reviewed frame counts and Phaser cell geometry", () => {
   for (const [key, config] of Object.entries(expected)) {
     const asset = findAsset(manifestAssets, key);
-    assert.ok(asset, \`${key} must exist in the generated asset manifest\`);
+    assert.ok(asset, key + " must exist in the generated asset manifest");
     assert.equal(asset.type, "spritesheet");
     assert.equal(asset.frameConfig.frameWidth, config.frameWidth);
     assert.equal(asset.frameConfig.frameHeight, config.frameHeight);
-    const filePath = resolve(assetRoot, \`${key}.png\`);
-    assert.ok(existsSync(filePath), \`${filePath} must exist\`);
+    const filePath = resolve(assetRoot, key + ".png");
+    assert.ok(existsSync(filePath), filePath + " must exist");
     assert.deepEqual(pngDimensions(filePath), {
       width: config.frames * config.frameWidth,
       height: config.frameHeight,
@@ -51,7 +51,7 @@ test("runtime farmer sheets use the reviewed frame counts and Phaser cell geomet
 test("asset audit mirrors the generated Phaser frame configuration", () => {
   for (const [key, config] of Object.entries(expected)) {
     const asset = findAsset(audit.spritesheets, key);
-    assert.ok(asset, \`${key} must appear in asset-audit.json\`);
+    assert.ok(asset, key + " must appear in asset-audit.json");
     assert.equal(asset.frameConfig.frameWidth, config.frameWidth);
     assert.equal(asset.frameConfig.frameHeight, config.frameHeight);
   }
@@ -67,6 +67,6 @@ test("original farmer artwork remains available for rollback", () => {
     "شخصيات/farmer/WhatsApp Image 2026-11-14 at 7.27.41 PM (3)-Photoroom.png",
   ];
   for (const source of sourcePaths) {
-    assert.ok(existsSync(resolve(webRoot, "..", source)), \`${source} must be preserved\`);
+    assert.ok(existsSync(resolve(webRoot, "..", source)), source + " must be preserved");
   }
 });
