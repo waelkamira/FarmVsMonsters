@@ -36,6 +36,8 @@ test("Studio stage playtests load encounter data without reading saved player lo
   });
   assert.equal(saved, null);
   assert.equal(storageReads, 0);
+  const encounterEffect = page.slice(page.indexOf("useEffect(() => {"), page.indexOf("}, [locationSearch]);"));
+  assert.doesNotMatch(encounterEffect, /if\s*\(\s*studioPlaytestRequested\s*\)\s*return\b/);
   assert.match(page, /loadStageEncounterData\(\{ search: locationSearch \}\)/);
   assert.match(page, /readSavedStageSelection\(/);
 });
