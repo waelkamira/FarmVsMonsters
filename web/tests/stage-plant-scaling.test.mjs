@@ -53,6 +53,21 @@ test("plant stage scaling changes combat strength without mutating the library p
   assert.equal(base.damage, 30);
 });
 
+test("plant range multiplier affects the grid range consumed by battle runtime", () => {
+  const base = {
+    mode: "projectile", range: 320, rangeStage: 2, rangeStageUserEdited: true
+  };
+  const scaled = resolveStagePlantCombatProfile(base, {
+    rangeMultiplier: 1.5, rangeStageBonus: 0
+  });
+  assert.equal(scaled.rangeStage, 3);
+  assert.equal(scaled.range, 480);
+  assert.equal(resolveStagePlantCombatProfile({
+    ...base, rangeStage: 8
+  }, { rangeMultiplier: 2, rangeStageBonus: 2 }).rangeStage, 8,
+  "plant range must never exceed the eight-column battlefield");
+});
+
 test("stage plant scaling overrides are validated and stage-one roster remains unchanged", () => {
   const config = {
     version: 1,
