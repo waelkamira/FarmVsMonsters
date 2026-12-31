@@ -23,6 +23,7 @@ function buildStageRecipe(stageNumber) {
     enabled: true,
     hpMultiplier: round(1 + progress),
     damageMultiplier: round(1 + progress * 1.2),
+    attackCountMultiplier: round(1 + progress * 0.5),
     attackIntervalMultiplier: round(1 - progress * 0.25),
     energyCostMultiplier: round(1 + progress * 0.35),
     cooldownMultiplier: round(1 - progress * 0.2),
