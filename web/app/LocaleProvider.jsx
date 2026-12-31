@@ -65,7 +65,7 @@ const translations = {
   "Choose this stage background in Battle HUD.": "اختر خلفية هذه المرحلة من محرر واجهة المعركة.",
   "Configured waves are below the recipe target.": "عدد الموجات المهيأة أقل من العدد المستهدف في الوصفة.",
   "No composition warnings detected. Release checks still verify publication status and asset readiness.": "لا توجد تحذيرات في التشكيلة. ستظل بوابة الإصدار تتحقق من حالة النشر وجاهزية الأصول.",
-  "Pressure is summarized from configured monster groups and waves; defensive capacity is summarized from selected plant roles and placement limits. This is a roster analysis, not a simulated balance score.": "يُلخّص ضغط المواجهة من مجموعات الوحوش والموجات، وتُلخّص القدرة الدفاعية من أدوار النباتات وحدود زراعتها. هذا تحليل للتشكيلة وليس نتيجة محاكاة توازن.";
+  "Pressure is summarized from configured monster groups and waves; defensive capacity is summarized from selected plant roles and placement limits. This is a roster analysis, not a simulated balance score.": "يُلخّص ضغط المواجهة من مجموعات الوحوش والموجات، وتُلخّص القدرة الدفاعية من أدوار النباتات وحدود زراعتها. هذا تحليل للتشكيلة وليس نتيجة محاكاة توازن.",
   "Plant attack interval": "فاصل هجوم النباتات",
   "Plant range bonus": "زيادة مدى النباتات",
   "cells": "خلايا",
