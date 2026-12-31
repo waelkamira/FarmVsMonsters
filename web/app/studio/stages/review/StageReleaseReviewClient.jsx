@@ -43,7 +43,7 @@ function AssetCard({entry,asset,kind,index}){
    <Detail label="إنتاج الطاقة" value={combat.energyAmount?fmt(combat.energyAmount)+" / "+fmt(combat.energyIntervalMs," ms"):"—"}/>
    <Detail label="مضاعف الصحة للمرحلة" value={multiplier(entry.hpMultiplier)}/>
    <Detail label="مضاعف الضرر للمرحلة" value={multiplier(entry.damageMultiplier)}/>
-   <Detail label="مضاعف سرعة الهجوم" value={multiplier(entry.attackIntervalMultiplier)}/>
+   <Detail label="مضاعف فاصل الهجوم" value={multiplier(entry.attackIntervalMultiplier)}/>
    <Detail label="مضاعف تكلفة الطاقة" value={multiplier(entry.energyCostMultiplier)}/>
    <Detail label="مضاعف شحن البطاقة" value={multiplier(entry.cooldownMultiplier)}/>
    <Detail label="زيادة مدى الخلايا" value={"+"+String(entry.rangeStageBonus??0)}/>
