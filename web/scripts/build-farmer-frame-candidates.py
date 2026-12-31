@@ -260,18 +260,18 @@ def build_candidates(output_dir: Path):
     )
     actions["attack"] = write_action(output_dir, "attack", attack, FARMER_FRAME_CONFIG["actions"]["attack"])
     actions["hit"] = write_action(
-        output_dir, "hit", choose("hit", list(range(6))), ACTION_HEIGHT
+        output_dir, "hit", choose("hit", list(range(6))), FARMER_FRAME_CONFIG["actions"]["hit"]
     )
     actions["death"] = write_action(
-        output_dir, "death", choose("death", list(range(6))), ACTION_HEIGHT
+        output_dir, "death", choose("death", list(range(6))), FARMER_FRAME_CONFIG["actions"]["death"]
     )
     # The first jump source pose is the standing setup pose, not a jump frame.
     actions["jump"] = write_action(
         output_dir, "jump", choose("jump", list(range(1, 6))),
-        JUMP_HEIGHT, preserve_jump_height=True,
+        FARMER_FRAME_CONFIG["actions"]["jump"], preserve_jump_height=True,
     )
     actions["collect"] = write_action(
-        output_dir, "collect", choose("collect", list(range(6))), ACTION_HEIGHT
+        output_dir, "collect", choose("collect", list(range(6))), FARMER_FRAME_CONFIG["actions"]["collect"]
     )
 
     report = {
