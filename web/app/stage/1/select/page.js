@@ -46,6 +46,7 @@ export default function StageOneSeedSelectionPage() {
       for (const [id, values] of Object.entries(layout.regions || {})) {
         const node = document.querySelector('[data-studio-layout-region="' + id + '"]');
         if (!node || !values || typeof values !== "object") continue;
+        node.style.display = values.visible === false ? "none" : "";
         const x = Number(values.x) || 0;
         const y = Number(values.y) || 0;
         const scaleX = Number(values.scaleX) > 0 ? Number(values.scaleX) : 1;
