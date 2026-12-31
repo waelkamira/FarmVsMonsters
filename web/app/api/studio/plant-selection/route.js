@@ -97,7 +97,7 @@ export async function POST(request){
   }
   const layout={version:1,regions,background,designWidth:Number(body.designWidth)||1600,designHeight:Number(body.designHeight)||900};
   const previousBackground=typeof currentLayout?.background==="string"?currentLayout.background:"";
-  const managedImage=/^\\/assets\\/ui\\/choose-plants\\/template(?:-[a-f0-9]{12})?\\.(png|jpg|webp)$/.test(previousBackground)?"web/public"+previousBackground:"";
+  const managedImage=/^\/assets\/ui\/choose-plants\/template(?:-[a-f0-9]{12})?\.(png|jpg|webp)$/.test(previousBackground)?"web/public"+previousBackground:"";
   const nextBackground=background;
   const removeImagePath=managedImage&&previousBackground!==nextBackground?managedImage:"";
   const newHeadSha=await writeLayoutAndImage(currentHeadSha,layout,imageBase64,imagePath,removeImagePath);
