@@ -9,7 +9,8 @@ test("GamePage does not read or write player loadout storage in Studio playtest 
   const page = await read("../app/game/page.js");
   assert.match(page, /function getLoadoutSnapshot\(\) \{\s*if \(new URLSearchParams\(window\.location\.search\)\.get\("studioPlaytest"\) === "1"\)\s*\{\s*return JSON\.stringify/);
   assert.match(page, /function enterBattle\(\) \{\s*if \(studioPlaytestRequested\) return;/);
-  assert.match(page, /fetch\("\/api\/studio\/stage-encounters", \{ cache: "no-store" \}\)/);\n  assert.doesNotMatch(page, /if \(studioPlaytestRequested\) return \(\) => \{ active = false; \};/);
+  assert.match(page, /fetch\("\/api\/studio\/stage-encounters", \{ cache: "no-store" \}\)/);
+  assert.doesNotMatch(page, /if \(studioPlaytestRequested\) return \(\) => \{ active = false; \};/);
 });
 
 test("BattleScene test mode bypasses player loadout reads and disables audio preference persistence", async () => {
