@@ -161,14 +161,14 @@ test("local Battle HUD drafts can reopen without GitHub and preserve saved plant
  assert.match(editor,/shouldRestorePlantGroup=stageDataAvailable\|\|savedPlantIds\.length>0/);
 });
 
-test("Studio sync merges non-conflicting stages and blocks only a stage changed remotely",()=>{
- assert.match(route,/const hasBaseLayouts=body\.baseLayouts/);
- assert.match(route,/sameLayout\(current\.layouts\[key\]\?\?null,body\.baseLayouts\[key\]\?\?null\)/);
- assert.match(route,/تعارض في المرحلة/);
- assert.match(route,/writeGitTree\(current\.headSha,layouts,files\)/);
- assert.match(route,/readLayoutsAtCommit\(body\.headSha\)/);
- assert.match(route,/\/compare\/"\+encodeURIComponent\(body\.headSha\)\+"\.\.\."/);
- assert.match(route,/!\["ahead","identical"\]\.includes\(comparison\.status\)/);
+test("Studio sync validates captured bases and preserves legacy draft ancestry checks",()=>{
+ assert.match(route,/const hasBaseLayouts=body\\.baseLayouts/);
+ assert.match(route,/mergeBattleHudLayout\\(body\\.baseLayouts\\[key\\],body\\.layouts\\[key\\],current\\.layouts\\[key\\]\\?\\?null\\)/);
+ assert.match(route,/تعارض فعلي في المرحلة/);
+ assert.match(route,/writeGitTree\\(current\\.headSha,layouts,files\\)/);
+ assert.match(route,/readLayoutsAtCommit\\(body\\.headSha\\)/);
+ assert.match(route,/\\/compare\\/"\\+encodeURIComponent\\(body\\.headSha\\)\\+"\\.\\.\\."/);
+ assert.match(route,/!\\["ahead","identical"\\]\\.includes\\(comparison\\.status\\)/);
  assert.match(route,/تغير تصميم هذه المرحلة بعد حفظ المسودة القديمة/);
 });
 
