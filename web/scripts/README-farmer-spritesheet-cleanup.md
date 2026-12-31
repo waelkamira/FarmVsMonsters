@@ -135,3 +135,17 @@ The candidate contact sheets and provenance report must be reviewed before
 promoting any candidate strip to a runtime asset. Original source PNGs remain
 in `شخصيات/farmer` for recovery. Do not register the farmer or assign it to
 Stage 1 until all action sheets are accepted.
+
+
+## Runtime promotion and jump anchoring
+
+After the candidate contact sheets passed visual review and the candidate/runtime
+quality checks passed, the five reviewed strips were promoted to the existing
+runtime paths. The generated asset manifest and audit now use 292×430 cells for
+attack, hit, death, and collect, and 292×720 cells for jump. The source PNGs
+remain untouched under `شخصيات/farmer`.
+
+BattleScene measures visible alpha bounds for each pose. Non-jump actions keep
+their visible feet on the common ground anchor. Jump frames use a fixed cell
+ground origin instead of re-anchoring to each frame's visible bottom; this
+preserves the vertical lift authored into the jump strip.
