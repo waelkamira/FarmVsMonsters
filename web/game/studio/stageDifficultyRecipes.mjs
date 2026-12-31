@@ -37,6 +37,9 @@ function buildStageRecipe(stageNumber) {
     difficulty: stage === 1 ? "prototype" : "stage-" + stage,
     targetWaveCount,
     description: stage === 1
+      ? "Stage 1 is the baseline: five waves and unmodified combat profiles."
+      : "Progressive recipe for Stage " + stage + "; monster and plant power increase while each stage remains independent.",
+    descriptionAr: stage === 1
       ? "المرحلة الأولى هي خط الأساس: خمس موجات وخصائص قتال أساسية دون مضاعفات إضافية."
       : "وصفة متدرجة للمرحلة " + stage + "؛ تزداد قوة الوحوش والنباتات تدريجياً مع الحفاظ على استقلال إعدادات كل مرحلة.",
     monster,
