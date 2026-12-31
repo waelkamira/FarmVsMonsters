@@ -32,6 +32,7 @@ const translations = {
   "Visible, unlocked, and enabled": "مرئية ومفتوحة ومفعّلة",
   "Custom plant settings": "إعدادات نباتات مخصصة",
   "Preview stage": "معاينة المرحلة",
+  "Test battle": "اختبار المعركة",
 
   "waves": "موجات",
   "monsters": "وحوش",
