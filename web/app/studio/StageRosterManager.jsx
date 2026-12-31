@@ -46,6 +46,7 @@ export default function StageRosterManager({kind,initialStage=1,embedded=false,r
   quantity:isMonster?stageRecipe.monster.count:stageRecipe.plant.count,
   plantHp:stageRecipe.plant.hpMultiplier,
   plantDamage:stageRecipe.plant.damageMultiplier,
+  plantAttackCount:stageRecipe.plant.attackCountMultiplier,
   plantAttack:stageRecipe.plant.attackIntervalMultiplier,
   plantCost:stageRecipe.plant.energyCostMultiplier,
   plantCooldown:stageRecipe.plant.cooldownMultiplier,
@@ -63,7 +64,7 @@ export default function StageRosterManager({kind,initialStage=1,embedded=false,r
   attack:stageRecipe.monster.attackIntervalMultiplier
  };
  const activeEntryDraft=entryDraft?.key===entryDraftKey?entryDraft:defaultEntryDraft;
- const {quantity,wave,interval,delay,hp,speed,damage,attack,plantHp,plantDamage,plantAttack,plantCost,plantCooldown,plantRange,plantRangeStageBonus,plantProjectileSpeed,plantEnergyAmount,plantEnergyInterval}=activeEntryDraft;
+ const {quantity,wave,interval,delay,hp,speed,damage,attack,plantHp,plantDamage,plantAttackCount,plantAttack,plantCost,plantCooldown,plantRange,plantRangeStageBonus,plantProjectileSpeed,plantEnergyAmount,plantEnergyInterval}=activeEntryDraft;
  const setEntryDraftField=(field,value)=>setEntryDraft(current=>({
   ...(current?.key===entryDraftKey?current:defaultEntryDraft),
   key:entryDraftKey,
@@ -165,7 +166,7 @@ export default function StageRosterManager({kind,initialStage=1,embedded=false,r
   if(typeof assetId!=="string"||!assetId.trim())return;
   if(!stageConfigLoaded){setMessage("لا يمكن إضافة الأصول قبل تحميل إعدادات المرحلة بنجاح.");return;}
   const alreadyAdded=!isMonster&&hasStagePlant(entries,assetId);
-  const newEntry={...(isMonster?{key:makeKey(),wave,spawnIntervalMs:interval,firstSpawnDelayMs:delay,hpMultiplier:hp,speedMultiplier:speed,damageMultiplier:damage,attackIntervalMultiplier:attack}:{visible:true,unlocked:true,hpMultiplier:plantHp,damageMultiplier:plantDamage,attackIntervalMultiplier:plantAttack,energyCostMultiplier:plantCost,cooldownMultiplier:plantCooldown,rangeMultiplier:plantRange,rangeStageBonus:plantRangeStageBonus,projectileSpeedMultiplier:plantProjectileSpeed,energyAmountMultiplier:plantEnergyAmount,energyIntervalMultiplier:plantEnergyInterval}),id:assetId,count:quantity,enabled:true};
+  const newEntry={...(isMonster?{key:makeKey(),wave,spawnIntervalMs:interval,firstSpawnDelayMs:delay,hpMultiplier:hp,speedMultiplier:speed,damageMultiplier:damage,attackIntervalMultiplier:attack}:{visible:true,unlocked:true,hpMultiplier:plantHp,damageMultiplier:plantDamage,attackCountMultiplier:plantAttackCount,attackIntervalMultiplier:plantAttack,energyCostMultiplier:plantCost,cooldownMultiplier:plantCooldown,rangeMultiplier:plantRange,rangeStageBonus:plantRangeStageBonus,projectileSpeedMultiplier:plantProjectileSpeed,energyAmountMultiplier:plantEnergyAmount,energyIntervalMultiplier:plantEnergyInterval}),id:assetId,count:quantity,enabled:true};
   if(!isMonster){
    markPending();
    updateDraft(current=>{
@@ -277,6 +278,7 @@ export default function StageRosterManager({kind,initialStage=1,embedded=false,r
      {!isMonster&&<details className="stage-roster-advanced"><summary>إعدادات قوة النباتات الموروثة (قابلة للتخصيص)</summary><div>
      <label>الصحة ×<input type="number" min=".1" max="10" step=".05" value={plantHp} onChange={e=>setEntryDraftField("plantHp",Math.max(.1,Number(e.target.value)||1))}/></label>
      <label>الضرر ×<input type="number" min=".1" max="10" step=".05" value={plantDamage} onChange={e=>setEntryDraftField("plantDamage",Math.max(.1,Number(e.target.value)||1))}/></label>
+     <label>عدد الهجمات ×<input type="number" min=".1" max="10" step=".05" value={plantAttackCount} onChange={e=>setEntryDraftField("plantAttackCount",Math.max(.1,Number(e.target.value)||1))}/></label>
      <label>فاصل الهجوم ×<input type="number" min=".1" max="10" step=".05" value={plantAttack} onChange={e=>setEntryDraftField("plantAttack",Math.max(.1,Number(e.target.value)||1))}/></label>
      <label>تكلفة الطاقة ×<input type="number" min=".1" max="10" step=".05" value={plantCost} onChange={e=>setEntryDraftField("plantCost",Math.max(.1,Number(e.target.value)||1))}/></label>
      <label>إعادة شحن البطاقة ×<input type="number" min=".1" max="10" step=".05" value={plantCooldown} onChange={e=>setEntryDraftField("plantCooldown",Math.max(.1,Number(e.target.value)||1))}/></label>
@@ -337,6 +339,7 @@ export default function StageRosterManager({kind,initialStage=1,embedded=false,r
     {!isMonster&&<details className="stage-roster-advanced"><summary>موازنة هذه النبتة في المرحلة</summary><div>
      <label>الصحة ×<input type="number" min=".1" max="10" step=".05" value={entry.hpMultiplier??stageRecipe.plant.hpMultiplier} onChange={e=>patch(index,{hpMultiplier:Math.max(.1,Number(e.target.value)||1)})}/></label>
      <label>الضرر ×<input type="number" min=".1" max="10" step=".05" value={entry.damageMultiplier??stageRecipe.plant.damageMultiplier} onChange={e=>patch(index,{damageMultiplier:Math.max(.1,Number(e.target.value)||1)})}/></label>
+     <label>عدد الهجمات ×<input type="number" min=".1" max="10" step=".05" value={entry.attackCountMultiplier??stageRecipe.plant.attackCountMultiplier} onChange={e=>patch(index,{attackCountMultiplier:Math.max(.1,Number(e.target.value)||1)})}/></label>
      <label>فاصل الهجوم ×<input type="number" min=".1" max="10" step=".05" value={entry.attackIntervalMultiplier??stageRecipe.plant.attackIntervalMultiplier} onChange={e=>patch(index,{attackIntervalMultiplier:Math.max(.1,Number(e.target.value)||1)})}/></label>
      <label>تكلفة الطاقة ×<input type="number" min=".1" max="10" step=".05" value={entry.energyCostMultiplier??stageRecipe.plant.energyCostMultiplier} onChange={e=>patch(index,{energyCostMultiplier:Math.max(.1,Number(e.target.value)||1)})}/></label>
      <label>إعادة شحن البطاقة ×<input type="number" min=".1" max="10" step=".05" value={entry.cooldownMultiplier??stageRecipe.plant.cooldownMultiplier} onChange={e=>patch(index,{cooldownMultiplier:Math.max(.1,Number(e.target.value)||1)})}/></label>
