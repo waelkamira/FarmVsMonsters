@@ -26,6 +26,7 @@ async function writeLayoutAndImage(headSha,layout,imageBase64,imagePath,removeIm
   const imageBlob=await github("/git/blobs",{method:"POST",body:JSON.stringify({content:imageBase64,encoding:"base64"})});
   tree.push({path:imagePath,mode:"100644",type:"blob",sha:imageBlob.sha});
  }
+ if(removeImagePath&&removeImagePath!==imagePath)tree.push({path:removeImagePath,mode:"100644",type:"blob",sha:null});
  const nextTree=await github("/git/trees",{method:"POST",body:JSON.stringify({base_tree:parent.tree.sha,tree})});
  const commit=await github("/git/commits",{method:"POST",body:JSON.stringify({message:"Update Choose Your Plants layout and template",tree:nextTree.sha,parents:[headSha]})});
  const latest=await github("/git/ref/heads/"+encodeURIComponent(branch()));
