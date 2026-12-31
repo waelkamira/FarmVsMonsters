@@ -61,10 +61,11 @@ test("three-way HUD merge reports delete-versus-edit conflicts",()=>{
   assert.deepEqual(result.conflicts,["elements[id=score]"]);
 });
 
-test("three-way HUD merge can combine independent first-time layout additions",()=>{
+test("three-way HUD merge combines independent first-time layout additions",()=>{
   const local={version:1,stage:2,background:"/assets/local.png",elements:[]};
-  const remote={version:1,stage:2,background:"/assets/remote.png",elements:[]};
+  const remote={version:1,stage:2,background:null,elements:[{id:"energy",x:10}]};
   const result=mergeBattleHudLayout(null,local,remote);
-  assert.deepEqual(result.conflicts,["background"]);
-  assert.equal(result.value.stage,2);
+  assert.deepEqual(result.conflicts,[]);
+  assert.equal(result.value.background,"/assets/local.png");
+  assert.deepEqual(result.value.elements,[{id:"energy",x:10}]);
 });
