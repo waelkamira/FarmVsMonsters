@@ -14,7 +14,7 @@ import { addStagePlantOnce, hasStagePlant } from "../../game/studio/stagePlantRo
 import { getStageDraftAssetsToPrepare } from "../../game/studio/stageDraftAssets.mjs";
 import { reconcileUnverifiedStageSave, requestStageEncounterSave, STUDIO_WRITE_UNVERIFIED } from "../../game/studio/stageEncounterSave.mjs";
 
-const EMPTY={version:1,stages:{"1":{monsters:[],plants:[],farmerId:null,published:false}}};
+const EMPTY={version:1,schemaVersion:"1.0",stages:{"1":{monsters:[],plants:[],farmerId:null,published:false}}};
 const createDefaultStageSettings=()=>({monsters:[],plants:[],farmerId:null,published:false});
 const makeKey=()=> "entry-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,7);
 function AssetImage({asset,kind,large=false}) {
@@ -198,7 +198,7 @@ export default function StageRosterManager({kind,initialStage=1,embedded=false,r
    // Strip only these two known UI artifacts before validation; all other unknown fields remain rejected.
    // GET includes transport metadata (sha, storage, sourceBranch, localPlaytest) at the root.
    // Rebuild the persisted document explicitly so only schema fields reach the strict API validator.
-   const configToSave={version:config.version,stages:Object.fromEntries(Object.entries(config.stages||{}).map(([stageId,stageConfig])=>[stageId,{
+   const configToSave={version:config.version,schemaVersion:config.schemaVersion||"1.0",stages:Object.fromEntries(Object.entries(config.stages||{}).map(([stageId,stageConfig])=>[stageId,{
     ...stageConfig,
     monsters:(stageConfig.monsters||[]).map(({visible,unlocked,...monster})=>monster)
    }]))};
