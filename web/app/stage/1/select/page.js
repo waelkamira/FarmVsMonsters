@@ -42,7 +42,7 @@ export default function StageOneSeedSelectionPage() {
     const isStudioLayoutPreview = new URLSearchParams(window.location.search).get("studioLayoutPreview") === "1";
     const applyLayout = (layout) => {
       if (!layout || typeof layout !== "object") return;
-      document.querySelectorAll("[data-studio-layout-region]").forEach(node => { node.style.transform = ""; node.style.transformOrigin = ""; });
+      document.querySelectorAll("[data-studio-layout-region]").forEach(node => { node.style.transform = ""; node.style.transformOrigin = ""; node.style.display = ""; });
       for (const [id, values] of Object.entries(layout.regions || {})) {
         const node = document.querySelector('[data-studio-layout-region="' + id + '"]');
         if (!node || !values || typeof values !== "object") continue;
