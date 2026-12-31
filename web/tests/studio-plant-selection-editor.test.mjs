@@ -5,6 +5,7 @@ const read=path=>readFileSync(new URL("../"+path,import.meta.url),"utf8");
 const editor=read("app/studio/plant-selection/PlantSelectionEditor.jsx");
 const gate=read("app/studio/plant-selection/PlantSelectionStudioGate.jsx");
 const page=read("app/stage/1/select/page.js");
+const css=read("app/stage/1/select/selection-screen.css");
 const release=read("app/studio/release/ReleaseCenterClient.jsx");
 const route=read("app/api/studio/plant-selection/route.js");
 const store=read("game/studio/plantSelectionDraftStore.mjs");
@@ -92,8 +93,8 @@ test("plant selection template image can be moved, resized, deleted, previewed, 
  assert.match(editor,/updateTemplate/);
  assert.match(editor,/حذف صورة القالب من المسودة/);
  assert.match(page,/layout\.template/);
- assert.match(page,/backdrop\.style\.left = x \+ "%"/);
- assert.match(page,/backdrop\.style\.width = width \+ "%"/);
+ assert.match(page,/templateImage\.style\.left = x \+ "%"/);
+ assert.match(page,/templateImage\.style\.width = width \+ "%"/);
  assert.match(route,/body\.template/);
  assert.match(route,/template=\{x,y,width\}/);
 });
