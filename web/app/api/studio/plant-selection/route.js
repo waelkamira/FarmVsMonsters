@@ -95,7 +95,13 @@ export async function POST(request){
    const visible=value.visible!==false,locked=value.locked===true;
    regions[id]={x,y,scaleX,scaleY,visible,locked};
   }
-  const layout={version:1,regions,background,designWidth:Number(body.designWidth)||1600,designHeight:Number(body.designHeight)||900};
+  let template=null;
+  if(background&&body.template&&typeof body.template==="object"){
+   const x=Number(body.template.x)||0,y=Number(body.template.y)||0,width=Number(body.template.width)||100;
+   if(![x,y,width].every(Number.isFinite)||Math.abs(x)>100||Math.abs(y)>100||width<10||width>200)return NextResponse.json({error:"موضع أو حجم صورة القالب غير صالح."},{status:400});
+   template={x,y,width};
+  }
+  const layout={version:1,regions,background,template,designWidth:Number(body.designWidth)||1600,designHeight:Number(body.designHeight)||900};
   const previousBackground=typeof currentLayout?.background==="string"?currentLayout.background:"";
   const managedImage=/^\/assets\/ui\/choose-plants\/template(?:-[a-f0-9]{12})?\.(png|jpg|webp)$/.test(previousBackground)?"web/public"+previousBackground:"";
   const nextBackground=background;
