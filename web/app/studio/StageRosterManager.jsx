@@ -3,7 +3,6 @@ import {useCallback,useEffect,useMemo,useRef,useState} from "react";
 import Link from "next/link";
 import {useLocale} from "../LocaleProvider.jsx";
 import StudioAssetThumbnail from "../components/StudioAssetThumbnail.jsx";
-import { useRouter } from "next/navigation";
 import "./stage-roster.css";
 import { resolveThumbnailSources } from "../../game/studio/spriteSheetGrid.mjs";
 import { maxWaveForStage, normalizeStageNumber, normalizeWaveNumber } from "../../game/studio/stageRosterInput.mjs";
@@ -12,6 +11,7 @@ import { findStageRosterAsset } from "../../game/studio/stageRosterAssetLookup.m
 import { mergePlantLibraryEntries } from "../../game/studio/plantIdentity.mjs";
 import { addStagePlantOnce, hasStagePlant } from "../../game/studio/stagePlantRoster.mjs";
 import { getStageDraftAssetsToPrepare } from "../../game/studio/stageDraftAssets.mjs";
+import { openStagePlaytestWindow } from "../../game/studio/stagePlaytestWindow.mjs";
 import { reconcileUnverifiedStageSave, requestStageEncounterSave, STUDIO_WRITE_UNVERIFIED } from "../../game/studio/stageEncounterSave.mjs";
 
 const EMPTY={version:1,schemaVersion:"1.0",stages:{"1":{monsters:[],plants:[],farmerId:null,published:false}}};
@@ -26,7 +26,6 @@ function AssetImage({asset,kind,large=false}) {
 }
 export default function StageRosterManager({kind,initialStage=1,embedded=false,readOnly=false,onDirtyChange,onDraftSaved,initialAssets=[]}){
  const {t,locale}=useLocale();
- const router=useRouter();
  const [activeKind,setActiveKind]=useState(kind==="both"?"plant":kind);
  const currentKind=kind==="both"?activeKind:kind;
  const activeKindRef=useRef(currentKind);
@@ -251,15 +250,25 @@ export default function StageRosterManager({kind,initialStage=1,embedded=false,r
  }
  async function testStage(){
   if(!stageConfigLoaded){setMessage("الاختبار معطل حتى تُحمّل إعدادات المرحلة بنجاح.");return;}
+  if((isMonster||kind==="both")&&!(stageSettings.monsters||[]).some(entry=>entry.enabled!==false)){
+   setMessage("تعذر بدء الاختبار. لا يمكن اختبار المرحلة قبل إضافة مجموعة وحوش واحدة مفعّلة على الأقل.");
+   return;
+  }
+  let previewWindow=null;
+  try{
+   // Open synchronously during the click gesture so popup blockers do not reject the preview.
+   previewWindow=openStagePlaytestWindow({stage,openWindow:(...args)=>window.open(...args)});
+  }catch(error){
+   setMessage("تعذر فتح نافذة اختبار المرحلة. اسمح بالنوافذ المنبثقة لهذا الموقع ثم أعد المحاولة.");
+   return;
+  }
   setBusy(true);setMessage("");
   try{
-   if((isMonster||kind==="both")&&!(stageSettings.monsters||[]).some(entry=>entry.enabled!==false)){
-    throw Error("لا يمكن اختبار المرحلة قبل إضافة مجموعة وحوش واحدة مفعّلة على الأقل.");
-   }
    await persistConfig();
    await prepareStageDraftAssets();
-   router.push("/stage/1/select?stage="+stage+"&studioPlaytest=1");
+   previewWindow.navigate();
   }catch(error){
+   previewWindow.close();
    setMessage("تعذر بدء الاختبار. "+error.message);
   }finally{setBusy(false);}
  }
