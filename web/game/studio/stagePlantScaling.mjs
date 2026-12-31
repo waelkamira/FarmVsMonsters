@@ -9,6 +9,7 @@ const scaledInteger = (value, multiplier, min, max) =>
 export const STAGE_PLANT_SCALING_FIELDS = Object.freeze([
   "hpMultiplier",
   "damageMultiplier",
+  "attackCountMultiplier",
   "attackIntervalMultiplier",
   "energyCostMultiplier",
   "cooldownMultiplier",
@@ -24,6 +25,7 @@ export function resolveStagePlantCombatProfile(combat, stageSettings = {}) {
   const settings = stageSettings && typeof stageSettings === "object" ? stageSettings : {};
   const hpMultiplier = positiveMultiplier(settings.hpMultiplier);
   const damageMultiplier = positiveMultiplier(settings.damageMultiplier);
+  const attackCountMultiplier = positiveMultiplier(settings.attackCountMultiplier);
   const attackIntervalMultiplier = positiveMultiplier(settings.attackIntervalMultiplier);
   const energyCostMultiplier = positiveMultiplier(settings.energyCostMultiplier);
   const cooldownMultiplier = positiveMultiplier(settings.cooldownMultiplier);
@@ -41,6 +43,7 @@ export function resolveStagePlantCombatProfile(combat, stageSettings = {}) {
     ...base,
     hp: scaledInteger(base.hp ?? 1, hpMultiplier, 1, 5000),
     damage: Number(base.damage) <= 0 ? 0 : scaledInteger(base.damage, damageMultiplier, 1, 1000),
+    attackCount: scaledInteger(base.attackCount ?? 1, attackCountMultiplier, 1, 8),
     energyCost: scaledInteger(base.energyCost ?? 0, energyCostMultiplier, 0, 250),
     cooldownMs: scaledInteger(base.cooldownMs ?? 1800, cooldownMultiplier, 250, 30000),
     attackCooldownsMs: Array.isArray(base.attackCooldownsMs)
