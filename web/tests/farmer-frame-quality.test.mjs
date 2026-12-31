@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { getFarmerSheetReferenceHeight, resolveFarmerFrameOrigin, resolveFarmerSheetScale } from "../game/visuals/farmerFrameQuality.mjs";
+import { FARMER_FRAME_PADDING, getFarmerSheetReferenceHeight, resolveFarmerFrameOrigin, resolveFarmerSheetScale } from "../game/visuals/farmerFrameQuality.mjs";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, resolve } from "node:path";
@@ -61,8 +61,8 @@ test("jump frame origins preserve vertical offsets against one fixed ground anch
     frame,
     { preserveVerticalOffset: true }
   );
-  assert.equal(farmerFrameConfig.padding, 16);
-  assert.equal(lowerPose.y, (frame.height - farmerFrameConfig.padding) / frame.height);
+  assert.equal(FARMER_FRAME_PADDING, farmerFrameConfig.padding);
+  assert.equal(lowerPose.y, (frame.height - FARMER_FRAME_PADDING) / frame.height);
   assert.equal(airbornePose.y, lowerPose.y);
   assert.notEqual(
     resolveFarmerFrameOrigin({ minX: 30, maxX: 250, maxY: frame.height - 20 }, frame).y,
