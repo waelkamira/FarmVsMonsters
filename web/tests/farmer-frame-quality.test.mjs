@@ -6,6 +6,10 @@ import { fileURLToPath } from "node:url";
 import { dirname, resolve } from "node:path";
 
 const here = dirname(fileURLToPath(import.meta.url));
+const farmerFrameConfig = JSON.parse(readFileSync(
+  resolve(here, "../game/visuals/farmer-frame-config.json"),
+  "utf8"
+));
 
 test("farmer sheet reference uses the tallest visible pose, independent of frame order", () => {
   assert.equal(getFarmerSheetReferenceHeight([118, 142, 97, 135]), 142);
@@ -45,29 +49,32 @@ test("farmer uses the same perspective-aware cell occupancy target as plants and
 
 
 test("jump frame origins preserve vertical offsets against one fixed ground anchor", () => {
-  const frame = { width: 292, height: 720 };
+  const jumpConfig = farmerFrameConfig.actions.jump;
+  const frame = { width: jumpConfig.frameWidth, height: jumpConfig.frameHeight };
   const lowerPose = resolveFarmerFrameOrigin(
-    { minX: 30, maxX: 250, maxY: 700 },
+    { minX: 30, maxX: 250, maxY: frame.height - 20 },
     frame,
     { preserveVerticalOffset: true }
   );
   const airbornePose = resolveFarmerFrameOrigin(
-    { minX: 30, maxX: 250, maxY: 560 },
+    { minX: 30, maxX: 250, maxY: frame.height - 160 },
     frame,
     { preserveVerticalOffset: true }
   );
-  assert.equal(lowerPose.y, 704 / 720);
+  assert.equal(farmerFrameConfig.padding, 16);
+  assert.equal(lowerPose.y, (frame.height - farmerFrameConfig.padding) / frame.height);
   assert.equal(airbornePose.y, lowerPose.y);
   assert.notEqual(
-    resolveFarmerFrameOrigin({ minX: 30, maxX: 250, maxY: 700 }, frame).y,
-    resolveFarmerFrameOrigin({ minX: 30, maxX: 250, maxY: 560 }, frame).y
+    resolveFarmerFrameOrigin({ minX: 30, maxX: 250, maxY: frame.height - 20 }, frame).y,
+    resolveFarmerFrameOrigin({ minX: 30, maxX: 250, maxY: frame.height - 160 }, frame).y
   );
 });
 
 test("non-jump farmer frames anchor their origin to the visible foot baseline", () => {
+  const hitConfig = farmerFrameConfig.actions.hit;
   const origin = resolveFarmerFrameOrigin(
-    { minX: 20, maxX: 270, maxY: 413 },
-    { width: 292, height: 430 }
+    { minX: 20, maxX: 270, maxY: hitConfig.frameHeight - 17 },
+    { width: hitConfig.frameWidth, height: hitConfig.frameHeight }
   );
-  assert.equal(origin.y, 414 / 430);
+  assert.equal(origin.y, (hitConfig.frameHeight - 16) / hitConfig.frameHeight);
 });
