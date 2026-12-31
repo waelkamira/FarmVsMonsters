@@ -5,6 +5,7 @@ on:
     paths:
       - ".github/workflows/review-farmer-frame-candidates.yml"
       - "web/scripts/build-farmer-frame-candidates.py"
+      - "web/game/visuals/farmer-frame-config.json"
       - "web/scripts/build-asset-manifest.mjs"
       - "web/scripts/update-farmer-frame-manifest.mjs"
       - "web/tests/test_farmer_frame_candidates.py"
