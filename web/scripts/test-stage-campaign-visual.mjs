@@ -206,7 +206,7 @@ try {
       assert.ok(bounds.brand.left < bounds.nav.left && bounds.nav.left < bounds.actions.left, "brand, navigation, and Studio controls must follow the reference header order");
     }
 
-    assert.equal(await page.locator(".sc-stage.is-open").count(), 1, "stage one is selected by default");
+    assert.equal(await page.locator(".sc-stage.is-open").count(), 1, "Stage 1 remains selected after the user opens it");
     assert.match(await page.locator(".sc-stage").nth(23).locator(".sc-difficulty").innerText(), /24\s*\/\s*24/, "difficulty must reach 24/24 at stage 24");
     assert.equal(await page.locator(".sc-stage").first().locator(".sc-published-mark.is-published").count(), 1, "production-published stage must show a green check");
     assert.equal(await page.locator(".sc-stage").nth(1).locator(".sc-published-mark.is-published").count(), 0, "unpublished stage must not show a green check");
