@@ -118,7 +118,7 @@ try {
     await page.goto("http://127.0.0.1:3000/studio/stages", { waitUntil: "domcontentloaded", timeout: 60000 });
     try {
       await page.locator(".sc-stage").first().waitFor({ state: "visible", timeout: 10000 });
-      await page.locator(".sc-stage-one").waitFor({ state: "visible", timeout: 10000 });
+      await page.locator(".sc-empty-selection").waitFor({ state: "visible", timeout: 10000 });
     } catch (error) {
       console.error("Stage campaign page diagnostic", {
         url: page.url(),
@@ -133,7 +133,11 @@ try {
     assert.ok(firstStageRowHeight >= 55, "stage rows must remain tall enough to read");
     const stageListScrolls = await page.locator(".sc-stage-list").evaluate(element => element.scrollHeight > element.clientHeight);
     assert.equal(stageListScrolls, true, "the 24-stage list must scroll rather than compressing every row");
-    assert.equal(await page.locator(".sc-stage-panel").count(), 1, "Stage 1 is selected by default and its detail panel is visible");
+    assert.equal(await page.locator(".sc-stage-panel").count(), 0, "all stage details must be collapsed on initial load");
+    assert.equal(await page.locator(".sc-stage.is-open").count(), 0, "no stage is expanded on initial load");
+    await page.locator(".sc-stage").first().locator(".sc-stage-toggle").click();
+    await page.locator("#stage-panel-1").waitFor({ state: "visible" });
+    assert.equal(await page.locator(".sc-stage-panel").count(), 1, "selecting Stage 1 opens its detail panel");
     await page.waitForFunction(() => getComputedStyle(document.querySelector(".sc-stage-toggle"), "::before").backgroundImage.includes("stage-1/background-1.webp"));
     assert.match(await page.locator(".sc-battlefield-preview").evaluate(element => getComputedStyle(element).backgroundImage), /stage-1\/background-1\.webp/, "Stage 1 battlefield preview must use the exact saved Battle HUD background");
     assert.equal(await page.locator(".sc-battlefield-preview").evaluate(element => getComputedStyle(element).backgroundSize), "100% 100%", "battlefield preview must preserve the complete Battle HUD image without cropping");
