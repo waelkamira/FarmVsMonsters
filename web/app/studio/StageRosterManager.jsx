@@ -310,7 +310,7 @@ export default function StageRosterManager({kind,initialStage=1,embedded=false,r
    {displayedEntries.length===0?<p className="stage-roster-empty">لا توجد {isMonster?"مجموعات في هذه الموجة":"نباتات"} بعد. اختر أصلاً من المكتبة وأضفه.</p>:displayedEntries.map(({entry,index})=>{const asset=findStageRosterAsset(availableAssets,currentKind,entry.id);return <article className={!entry.enabled?"is-hidden":""} key={entry.key||entry.id+"-"+index}>
     <div className="stage-roster-asset"><AssetImage asset={asset} kind={currentKind}/><div><b>{asset?.name||entry.id}</b><small>{isMonster?"مجموعة مستقلة · ":""}{entry.id} · {entry.enabled===false?"معطّل":entry.visible===false?"مخفي عن اللاعب":entry.unlocked===false?"ظاهر لكنه مقفول":"مفعّل"}</small></div></div>
     <label>
-     عدد الوحوش
+     {isMonster?"عدد الوحوش":"الحد الأقصى لهذه النبتة"}
      <input
       type="number"
       min="1"
@@ -332,6 +332,17 @@ export default function StageRosterManager({kind,initialStage=1,embedded=false,r
       <label>فاصل الهجوم ×<input type="number" min=".1" max="10" step=".1" value={entry.attackIntervalMultiplier??1} onChange={e=>patch(index,{attackIntervalMultiplier:Number(e.target.value)||1})}/></label>
      </div></details>
     </>}
+    {!isMonster&&<details className="stage-roster-advanced"><summary>موازنة هذه النبتة في المرحلة</summary><div>
+     <label>الصحة ×<input type="number" min=".1" max="10" step=".05" value={entry.hpMultiplier??stageRecipe.plant.hpMultiplier} onChange={e=>patch(index,{hpMultiplier:Math.max(.1,Number(e.target.value)||1)})}/></label>
+     <label>الضرر ×<input type="number" min=".1" max="10" step=".05" value={entry.damageMultiplier??stageRecipe.plant.damageMultiplier} onChange={e=>patch(index,{damageMultiplier:Math.max(.1,Number(e.target.value)||1)})}/></label>
+     <label>سرعة الهجوم ×<input type="number" min=".1" max="10" step=".05" value={entry.attackIntervalMultiplier??stageRecipe.plant.attackIntervalMultiplier} onChange={e=>patch(index,{attackIntervalMultiplier:Math.max(.1,Number(e.target.value)||1)})}/></label>
+     <label>تكلفة الطاقة ×<input type="number" min=".1" max="10" step=".05" value={entry.energyCostMultiplier??stageRecipe.plant.energyCostMultiplier} onChange={e=>patch(index,{energyCostMultiplier:Math.max(.1,Number(e.target.value)||1)})}/></label>
+     <label>إعادة شحن البطاقة ×<input type="number" min=".1" max="10" step=".05" value={entry.cooldownMultiplier??stageRecipe.plant.cooldownMultiplier} onChange={e=>patch(index,{cooldownMultiplier:Math.max(.1,Number(e.target.value)||1)})}/></label>
+     <label>المدى ×<input type="number" min=".1" max="10" step=".05" value={entry.rangeMultiplier??stageRecipe.plant.rangeMultiplier} onChange={e=>patch(index,{rangeMultiplier:Math.max(.1,Number(e.target.value)||1)})}/></label>
+     <label>سرعة المقذوف ×<input type="number" min=".1" max="10" step=".05" value={entry.projectileSpeedMultiplier??stageRecipe.plant.projectileSpeedMultiplier} onChange={e=>patch(index,{projectileSpeedMultiplier:Math.max(.1,Number(e.target.value)||1)})}/></label>
+     <label>كمية الطاقة ×<input type="number" min=".1" max="10" step=".05" value={entry.energyAmountMultiplier??stageRecipe.plant.energyAmountMultiplier} onChange={e=>patch(index,{energyAmountMultiplier:Math.max(.1,Number(e.target.value)||1)})}/></label>
+     <label>فاصل إنتاج الطاقة ×<input type="number" min=".1" max="10" step=".05" value={entry.energyIntervalMultiplier??stageRecipe.plant.energyIntervalMultiplier} onChange={e=>patch(index,{energyIntervalMultiplier:Math.max(.1,Number(e.target.value)||1)})}/></label>
+    </div></details>}
     <div className="stage-roster-actions">
      {!isMonster&&<><button type="button" onClick={()=>patch(index,{visible:!(entry.visible!==false&&entry.enabled!==false),enabled:!(entry.visible!==false&&entry.enabled!==false)})}>{entry.visible===false||entry.enabled===false?"إظهار للاعب":"إخفاء عن اللاعب"}</button><button type="button" onClick={()=>patch(index,{unlocked:entry.unlocked===false})}>{entry.unlocked===false?"فتح النبتة للاعب":"إبقاء النبتة مقفولة"}</button></>}
      {isMonster&&<><button type="button" onClick={()=>duplicate(index)}>نسخ المجموعة</button><button type="button" onClick={()=>patch(index,{enabled:entry.enabled===false})}>{entry.enabled===false?"تفعيل المجموعة":"تعطيل المجموعة"}</button></>}
