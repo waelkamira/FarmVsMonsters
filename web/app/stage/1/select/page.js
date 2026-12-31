@@ -42,10 +42,11 @@ export default function StageOneSeedSelectionPage() {
     const isStudioLayoutPreview = new URLSearchParams(window.location.search).get("studioLayoutPreview") === "1";
     const applyLayout = (layout) => {
       if (!layout || typeof layout !== "object") return;
-      document.querySelectorAll("[data-studio-layout-region]").forEach(node => { node.style.transform = ""; node.style.transformOrigin = ""; });
+      document.querySelectorAll("[data-studio-layout-region]").forEach(node => { node.style.transform = ""; node.style.transformOrigin = ""; node.style.display = ""; });
       for (const [id, values] of Object.entries(layout.regions || {})) {
         const node = document.querySelector('[data-studio-layout-region="' + id + '"]');
         if (!node || !values || typeof values !== "object") continue;
+        node.style.display = values.visible === false ? "none" : "";
         const x = Number(values.x) || 0;
         const y = Number(values.y) || 0;
         const scaleX = Number(values.scaleX) > 0 ? Number(values.scaleX) : 1;
