@@ -98,7 +98,9 @@ try {
         layout: { version: 1, stage: 1, canvas: { width: 1120, height: 680 }, background: "/assets/studio/battle-hud/stage-1/background-1.webp", elements: [] },
         backgrounds: {
           "1": "/assets/studio/battle-hud/stage-1/background-1.webp",
-          "2": "/assets/studio/battle-hud/stage-2/background-2.webp"
+          "2": "/assets/studio/battle-hud/stage-2/background-2.webp",
+          "12": "/assets/studio/battle-hud/stage-12/background-12.webp",
+          "24": "/assets/studio/battle-hud/stage-24/background-24.webp"
         }
       })
     }));
@@ -208,6 +210,15 @@ try {
     await page.locator(".sc-stage").nth(1).locator(".sc-stage-toggle").click();
     await page.locator("#stage-panel-2").waitFor({ state: "visible" });
     assert.match(await page.locator(".sc-stage-panel .sc-battlefield-preview").evaluate(element => getComputedStyle(element).backgroundImage), /stage-2\/background-2\.webp/, "Stage 2 detail preview must use its own Battle HUD background");
+
+    await page.locator(".sc-stage").nth(11).locator(".sc-stage-toggle").click();
+    await page.locator("#stage-panel-12").waitFor({ state: "visible" });
+    assert.match(await page.locator(".sc-stage-panel .sc-battlefield-preview").evaluate(element => getComputedStyle(element).backgroundImage), /stage-12\/background-12\.webp/, "Stage 12 detail preview must use its own Battle HUD background");
+
+    await page.locator(".sc-stage").nth(23).locator(".sc-stage-toggle").click();
+    await page.locator("#stage-panel-24").waitFor({ state: "visible" });
+    assert.match(await page.locator(".sc-stage-panel .sc-battlefield-preview").evaluate(element => getComputedStyle(element).backgroundImage), /stage-24\/background-24\.webp/, "Stage 24 detail preview must use its own Battle HUD background");
+
     await page.locator(".sc-stage").nth(2).locator(".sc-stage-toggle").click();
     await page.locator("#stage-panel-3").waitFor({ state: "visible" });
     assert.equal(await page.locator(".sc-main .sc-publish-button").isDisabled(), true, "stage 3 cannot publish while stage 2 is not published");
