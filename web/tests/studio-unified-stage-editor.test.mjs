@@ -112,6 +112,7 @@ test("stage publish UI requires saved edits and a previous published stage, then
   assert.match(campaign, /selectedPlantLimit>0&&selectedUsablePlantLimit===0/);
   assert.match(campaign, /Assigned plant placement limit/);
   assert.match(campaign, /Usable plant placement capacity/);
+  assert.match(campaign, /t\("Assigned plant placement limit"\).*t\("Usable plant placement capacity"\)/);
   const stageReview = read("../app/studio/stages/review/StageReleaseReviewClient.jsx");
   assert.match(stageReview, /inherited===undefined\|\|inherited===null\?`افتراضي \(1×\)`:`موروث من وصفة المرحلة/);
   assert.match(campaign, /t\("You must publish the previous stage before this one\."\)/);
