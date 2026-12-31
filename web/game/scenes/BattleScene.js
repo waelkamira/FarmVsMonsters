@@ -1238,7 +1238,7 @@ export default class BattleScene extends Scene {
     const stagePlantDefaults = getStageDifficultyRecipe(this.stageNumber).plant;
     const stagePlantSettingsById = new Map((this.stagePlantEntries || []).map(entry => [canonicalPlantId(entry.id), entry]));
     this.studioPlants = [...studioPlantMap.values()].map(plant => {
-      const stageSettings = stagePlantSettingsById.get(canonicalPlantId(plant.id)) || stagePlantDefaults;
+      const stageSettings = { ...stagePlantDefaults, ...(stagePlantSettingsById.get(canonicalPlantId(plant.id)) || {}) };
       return { ...plant, combat: resolveStagePlantCombatProfile(plant.combat, stageSettings) };
     });
     for (const plant of this.studioPlants) {
