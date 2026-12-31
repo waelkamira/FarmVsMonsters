@@ -104,6 +104,14 @@ class FarmerFrameCandidateTests(unittest.TestCase):
         self.assertEqual(record["frame_count"], 6)
         self.assertTrue(Path(record["contact_sheet"]).is_file())
 
+    def test_reviewed_original_source_hashes_are_unchanged(self):
+        for key, path in MODULE.SOURCES.items():
+            with self.subTest(source=key):
+                self.assertEqual(
+                    MODULE.source_sha256(path),
+                    MODULE.EXPECTED_SOURCE_SHA256[key],
+                )
+
 
 if __name__ == "__main__":
     unittest.main()
