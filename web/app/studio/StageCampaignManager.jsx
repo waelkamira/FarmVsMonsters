@@ -162,6 +162,19 @@ export default function StageCampaignManager(){
  const selectedCanPublish=Boolean(selectedStage&&stageHasRequiredRoster(selectedStage)&&selectedPreviousPublished&&!isDirty(selectedStageId)&&!statusUnavailable&&!releaseInProgress&&(selectedStatus!=="published"||selectedHasUnreleasedChanges));
  const selectedRecipe=getStageDifficultyRecipe(selectedStageId||1);
  const selectedBattlefieldBackground=battleHudLayouts[selectedKey]||"";
+ const selectedPlantAssets=selectedPlants.map(entry=>({entry,asset:findStageRosterAsset(assets,"plant",entry.id)}));
+ const selectedPlantRoleCounts=selectedPlantAssets.reduce((counts,item)=>{const mode=item.asset?.combat?.mode||"unknown";counts[mode]=(counts[mode]||0)+1;return counts;},{});
+ const selectedMonsterTotal=selectedMonsters.reduce((sum,entry)=>sum+Math.max(0,Number(entry.count)||0),0);
+ const selectedMonsterTypes=new Set(selectedMonsters.map(entry=>String(entry.id||"").toLowerCase())).size;
+ const selectedWaveCount=new Set(selectedMonsters.map(entry=>Math.max(1,Number(entry.wave)||1))).size;
+ const selectedPlantLimit=selectedPlants.reduce((sum,entry)=>sum+Math.max(0,Number(entry.count)||0),0);
+ const selectedWarnings=[
+  !selectedMonsters.length?t("Add at least one monster group."):null,
+  !selectedPlants.length?t("Add at least one plant type."):null,
+  !selectedFarmer?t("Assign a farmer to this stage."):null,
+  !selectedBattlefieldBackground?t("Choose this stage background in Battle HUD."):null,
+  selectedMonsters.length&&selectedWaveCount<selectedRecipe.targetWaveCount?t("Configured waves are below the recipe target."):null
+ ].filter(Boolean);
 
  return <main className="stage-campaign" dir={locale==="ar"?"rtl":"ltr"}>
   <header className="sc-topbar">
@@ -284,15 +297,25 @@ export default function StageCampaignManager(){
       </div>
 
       <section className="sc-difficulty-analysis">
-       <div className="sc-analysis-head"><div><small>DIFFICULTY ANALYSIS</small><h2>{t("Difficulty progression")}</h2></div><span>{t("Stage")} <b dir="ltr">1 / 24</b></span></div>
-       <div className="sc-analysis-progress"><div><span>{t("Campaign progression")}</span><strong>4.2%</strong></div><i><em style={{width:(1/STAGE_COUNT*100)+"%"}}/></i></div>
+       <div className="sc-analysis-head"><div><small>STAGE COMPOSITION ANALYSIS</small><h2>{t("Stage composition and readiness")}</h2></div><span>{t("Stage")} <b dir="ltr">{selectedStageId||1} / 24</b></span></div>
+       <div className="sc-analysis-progress"><div><span>{t("Campaign progression")}</span><strong>{(((selectedStageId||1)/STAGE_COUNT)*100).toFixed(1)}%</strong></div><i><em style={{width:(((selectedStageId||1)/STAGE_COUNT)*100)+"%"}}/></i></div>
        <div className="sc-analysis-grid">
-        <div><span>{t("Target waves")}</span><b>{selectedRecipe.targetWaveCount??"—"}</b></div>
-        <div><span>{t("Health multiplier")}</span><b>{selectedRecipe.monster.hpMultiplier}×</b></div>
-        <div><span>{t("Speed multiplier")}</span><b>{selectedRecipe.monster.speedMultiplier}×</b></div>
-        <div><span>{t("Damage multiplier")}</span><b>{selectedRecipe.monster.damageMultiplier}×</b></div>
+        <div><span>{t("Monster groups")}</span><b>{selectedMonsters.length}</b></div>
+        <div><span>{t("Total monsters")}</span><b>{selectedMonsterTotal}</b></div>
+        <div><span>{t("Monster variety")}</span><b>{selectedMonsterTypes}</b></div>
+        <div><span>{t("Configured waves")}</span><b>{selectedWaveCount} / {selectedRecipe.targetWaveCount}</b></div>
+        <div><span>{t("Plant types")}</span><b>{selectedPlants.length}</b></div>
+        <div><span>{t("Plant placement limit")}</span><b>{selectedPlantLimit}</b></div>
+        <div><span>{t("Projectile plants")}</span><b>{selectedPlantRoleCounts.projectile||0}</b></div>
+        <div><span>{t("Defensive plants")}</span><b>{(selectedPlantRoleCounts.blocker||0)+(selectedPlantRoleCounts.contact||0)+(selectedPlantRoleCounts.melee||0)}</b></div>
+        <div><span>{t("Energy producers")}</span><b>{selectedPlantRoleCounts.energy||0}</b></div>
+        <div><span>{t("Farmer")}</span><b>{selectedFarmer?t("Assigned"):"—"}</b></div>
        </div>
-       <p>{t("This panel describes the configured recipe. A final difficulty score is not claimed until the selected roster and its mechanics are evaluated.")}</p>
+       <div className="sc-analysis-warnings">
+        <strong>{t("Readiness warnings")}</strong>
+        {selectedWarnings.length?<ul>{selectedWarnings.map((warning,index)=><li key={index}>{warning}</li>)}</ul>:<p>{t("No composition warnings detected. Release checks still verify publication status and asset readiness.")}</p>}
+       </div>
+       <p>{t("Pressure is summarized from configured monster groups and waves; defensive capacity is summarized from selected plant roles and placement limits. This is a roster analysis, not a simulated balance score.")}</p>
       </section>
 
       <div className="sc-stage-actions">
