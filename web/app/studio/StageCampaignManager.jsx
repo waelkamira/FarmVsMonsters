@@ -225,18 +225,18 @@ export default function StageCampaignManager(){
     {statusUnavailable&&<div className="sc-warning">{t("Could not verify the player release status. Green checks and stage publication are disabled until release status is available.")}</div>}
     {releaseInProgress&&!busyStage&&<div className="sc-warning">{t("A Studio release is currently running. Wait for it to finish, then refresh the list.")}</div>}
     {loading?<div className="sc-loading sc-main-loading">{t("Loading stage details…")}</div>:selectedStage?(
-     selectedStageId===1?<div className="sc-stage-panel sc-stage-one" id="stage-panel-1">
+     selectedStageId!==null?<div className="sc-stage-panel sc-stage-one" id={"stage-panel-"+selectedStageId}>
       <header className="sc-stage-hero">
-       <div className="sc-stage-seal"><span>01</span><small>STAGE</small></div>
-       <div className="sc-stage-hero-copy"><small>CAMPAIGN · STAGE 01</small><h1>{t("Stage")} 1 — {t("The Beginning")}</h1><p>{t("The first steps of the farm adventure. New characters inherit this stage recipe when added.")}</p></div>
-       <div className="sc-stage-hero-side"><span className="sc-prototype-badge">{t("Prototype recipe")}</span><strong dir="ltr">01 <i>/</i> 24</strong><small>{selectedPublished?t("Published for players"):t("Not published yet")}</small><button type="button" className="sc-preview-button" onClick={()=>document.getElementById("sc-stage-preview")?.scrollIntoView({behavior:"smooth",block:"center"})}>{t("Preview stage")}</button></div>
+       <div className="sc-stage-seal"><span>{String(selectedStageId).padStart(2,"0")}</span><small>STAGE</small></div>
+       <div className="sc-stage-hero-copy"><small>CAMPAIGN · STAGE {String(selectedStageId).padStart(2,"0")}</small><h1>{t("Stage")} {selectedStageId} — {selectedStageId===1?t("The Beginning"):t("Stage overview")}</h1><p>{t("Manage the stage roster, inherited difficulty recipe, and release readiness.")}</p></div>
+       <div className="sc-stage-hero-side"><span className="sc-prototype-badge">{selectedStageId===1?t("Prototype recipe"):t("Difficulty")}</span><strong dir="ltr">{String(selectedStageId).padStart(2,"0")} <i>/</i> 24</strong><small>{selectedPublished?t("Published for players"):t("Not published yet")}</small><button type="button" className="sc-preview-button" onClick={()=>document.getElementById("sc-stage-preview")?.scrollIntoView({behavior:"smooth",block:"center"})}>{t("Preview stage")}</button></div>
       </header>
 
       <div className="sc-overview-grid">
        <section className="sc-preview-card" id="sc-stage-preview">
         <div className="sc-section-heading"><div><small>FIELD PREVIEW</small><h2>{t("Stage battlefield")}</h2></div><span>{t("Empty preview · no characters")}</span></div>
         <div className="sc-battlefield-preview" style={selectedBattlefieldBackground?{backgroundImage:`url("${selectedBattlefieldBackground}")`}:undefined} role="img" aria-label={t("Empty farm battlefield background without monsters, plant units, or farmers")}>
-         <span className="sc-preview-corner">{t("STAGE 01")}</span>
+         <span className="sc-preview-corner">{t("STAGE")} {String(selectedStageId).padStart(2,"0")}</span>
          <span className="sc-preview-caption">{t("Farm battlefield")}</span>
         </div>
        </section>
