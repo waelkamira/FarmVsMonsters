@@ -150,19 +150,24 @@ export default function GamePage() {
   const selectedPlants = stagePackets.filter((plant) => activeSelected.includes(plant.id));
 
   useEffect(() => {
-    try {
-      const saved = readSavedStageSelection({
-        studioPlaytestRequested,
-        stageRosterConfigured,
-        stageEncounterReady,
-        stageParam,
-        storage: window.localStorage,
-        normalize: (ids) => normalizeStageSeedLoadout(ids, selectionUnlockedKey.split("|").filter(Boolean))
-      });
-      setSelectedOverride(saved);
-    } catch {
-      setSelectedOverride(null);
-    }
+    let active = true;
+    Promise.resolve().then(() => {
+      if (!active) return;
+      try {
+        const saved = readSavedStageSelection({
+          studioPlaytestRequested,
+          stageRosterConfigured,
+          stageEncounterReady,
+          stageParam,
+          storage: window.localStorage,
+          normalize: (ids) => normalizeStageSeedLoadout(ids, selectionUnlockedKey.split("|").filter(Boolean))
+        });
+        if (active) setSelectedOverride(saved);
+      } catch {
+        if (active) setSelectedOverride(null);
+      }
+    });
+    return () => { active = false; };
   }, [studioPlaytestRequested, stageRosterConfigured, stageEncounterReady, stageEncounter, stageParam, selectionUnlockedKey]);
 
   const [battleStarted, setBattleStarted] = useState(false);
