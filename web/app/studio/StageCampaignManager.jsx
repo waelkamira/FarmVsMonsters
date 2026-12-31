@@ -31,7 +31,7 @@ function RosterPreview({entries,assets,type,emptyLabel,className="sc-roster-prev
 export default function StageCampaignManager(){
  const {t,locale}=useLocale();
  const router=useRouter();
- const [config,setConfig]=useState({version:1,stages:{}});
+ const [config,setConfig]=useState({version:1,schemaVersion:"1.0",stages:{}});
  const [assets,setAssets]=useState([]);
  const [battleHudLayouts,setBattleHudLayouts]=useState({});
  const [publishedStages,setPublishedStages]=useState({});
@@ -56,7 +56,7 @@ export default function StageCampaignManager(){
    const [stageData,assetData,statusData]=await Promise.all([configResponse.json(),assetResponse.json(),statusResponse.json()]);
    if(!configResponse.ok)throw Error(t("Unable to load stage settings."));
    if(!assetResponse.ok)throw Error(t("Unable to load the asset library."));
-   setConfig({version:stageData.version||1,stages:stageData.stages||{}});
+   setConfig({version:stageData.version||1,schemaVersion:stageData.schemaVersion||"1.0",stages:stageData.stages||{}});
    setAssets(Array.isArray(assetData.assets)?assetData.assets:[]);
    if(statusResponse.ok&&statusData.stages){
     setPublishedStages(statusData.stages);
