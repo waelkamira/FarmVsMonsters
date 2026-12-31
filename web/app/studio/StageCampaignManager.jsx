@@ -44,6 +44,8 @@ export default function StageCampaignManager(){
  const [releaseInProgress,setReleaseInProgress]=useState(false);
  const [editorExpanded,setEditorExpanded]=useState(false);
  const editorDetailsRef=useRef(null);
+ const stageTestRef=useRef(null);
+ const [testMessage,setTestMessage]=useState("");
 
  const load=useCallback(async({silent=false,initial=false}={})=>{
   if(!silent&&!initial){setLoading(true);setError("");}
@@ -236,7 +238,7 @@ export default function StageCampaignManager(){
 
       <div className="sc-overview-grid">
        <section className="sc-preview-card" id="sc-stage-preview">
-        <div className="sc-section-heading"><div><small>FIELD PREVIEW</small><h2>{t("Stage battlefield")}</h2></div><span>{t("Empty preview · no characters")}</span></div>
+        <div className="sc-section-heading sc-battlefield-heading"><div><small>FIELD PREVIEW</small><h2>{t("Stage battlefield")}</h2></div><span>{t("Empty preview · no characters")}</span><button type="button" className="sc-battle-test-button" disabled={releaseInProgress} onClick={()=>{setTestMessage("");stageTestRef.current?.testStage();}}>{t("Test battle")}</button></div>{testMessage&&<p className="sc-battle-test-message" role="status">{testMessage}</p>}
         <div className="sc-battlefield-preview" style={selectedBattlefieldBackground?{backgroundImage:`url("${selectedBattlefieldBackground}")`}:undefined} role="img" aria-label={t("Empty farm battlefield background without monsters, plant units, or farmers")}>
          <span className="sc-preview-corner">{t("STAGE")} {String(selectedStageId).padStart(2,"0")}</span>
          <span className="sc-preview-caption">{t("Farm battlefield")}</span>
@@ -331,7 +333,7 @@ export default function StageCampaignManager(){
       <details className="sc-editor-details" ref={editorDetailsRef} onToggle={event=>setEditorExpanded(event.currentTarget.open)}>
        <summary><span>{t("Open the actual stage content editor")}</span><small>{t("Plant and monster libraries, farmer assignment, roster settings, and save controls")}</small></summary>
        {releaseInProgress&&<div className="sc-warning">{t("Editing is paused while a Studio release is running.")}</div>}
-       <StageRosterManager key={selectedStageId} kind="both" initialStage={selectedStageId} embedded initialAssets={assets} readOnly={releaseInProgress} onDirtyChange={dirty=>setStageDirty(selectedStageId,dirty)} onDraftSaved={()=>load({silent:true})}/>
+       <StageRosterManager ref={stageTestRef} key={selectedStageId} kind="both" initialStage={selectedStageId} embedded initialAssets={assets} readOnly={releaseInProgress} onDirtyChange={dirty=>setStageDirty(selectedStageId,dirty)} onDraftSaved={()=>load({silent:true})} onTestMessage={setTestMessage}/>
       </details>
      </div>:<div className="sc-stage-panel sc-legacy-stage" id={"stage-panel-"+selectedStageId}>
       <header className="sc-stage-hero sc-stage-hero--compact"><div className="sc-stage-seal"><span>{String(selectedStageId).padStart(2,"0")}</span><small>STAGE</small></div><div className="sc-stage-hero-copy"><small>CAMPAIGN · STAGE {String(selectedStageId).padStart(2,"0")}</small><h1>{t("Stage")} {selectedStageId}</h1><p>{t("Manage the published roster and stage settings.")}</p></div><div className="sc-stage-hero-side"><strong>{String(selectedStageId).padStart(2,"0")} <i>/</i> 24</strong><small>{selectedPublished?t("Published for players"):t("Draft not published")}</small></div></header>
