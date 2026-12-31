@@ -5,32 +5,81 @@ on:
     paths:
       - ".github/workflows/review-farmer-frame-candidates.yml"
       - "web/scripts/build-farmer-frame-candidates.py"
+      - "web/scripts/build-asset-manifest.mjs"
       - "web/tests/test_farmer_frame_candidates.py"
+      - "web/tests/farmer-runtime-frame-assets.test.mjs"
+      - "web/tests/test_farmer_runtime_frame_assets.py"
+      - "web/public/assets/characters/farmer/**"
+      - "web/public/assets/asset-manifest.json"
+      - "web/public/assets/asset-audit.json"
       - "شخصيات/farmer/**"
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build-review-candidates:
+    if: github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
+        with:
+          ref: ${{ github.head_ref }}
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
       - name: Install image processing dependency
         run: python -m pip install Pillow
-      - name: Run farmer frame quality regression tests
+      - name: Run farmer frame candidate quality tests
         run: python -m unittest web.tests.test_farmer_frame_candidates
       - name: Build isolated frame candidates
         run: python web/scripts/build-farmer-frame-candidates.py --output-dir /tmp/farmer-frame-candidates
-      - name: Upload review-only candidate sheets and contact sheets
+      - name: Promote visually reviewed candidates to runtime asset paths
+        shell: bash
+        run: |
+          set -euo pipefail
+          ASSET_DIR="web/public/assets/characters/farmer"
+          cp /tmp/farmer-frame-candidates/attack/farmer-attack-candidate.png "$ASSET_DIR/farmer-attack.png"
+          cp /tmp/farmer-frame-candidates/hit/farmer-hit-candidate.png "$ASSET_DIR/farmer-hit.png"
+          cp /tmp/farmer-frame-candidates/death/farmer-death-candidate.png "$ASSET_DIR/farmer-death.png"
+          cp /tmp/farmer-frame-candidates/jump/farmer-jump-candidate.png "$ASSET_DIR/farmer-jump.png"
+          cp /tmp/farmer-frame-candidates/collect/farmer-collect-candidate.png "$ASSET_DIR/farmer-collect.png"
+      - name: Regenerate asset manifest and audit
+        run: node web/scripts/build-asset-manifest.mjs
+      - name: Validate promoted runtime frame assets
+        run: python -m unittest web.tests.test_farmer_runtime_frame_assets
+      - name: Validate runtime asset manifest contract
+        run: node --test web/tests/farmer-runtime-frame-assets.test.mjs
+      - name: Upload candidate sheets, contact sheets and provenance
         uses: actions/upload-artifact@v4
         with:
           name: farmer-frame-candidates-review
           path: /tmp/farmer-frame-candidates/
           if-no-files-found: error
           retention-days: 14
+      - name: Commit reviewed runtime sheets and generated manifest
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add \
+            web/public/assets/characters/farmer/farmer-attack.png \
+            web/public/assets/characters/farmer/farmer-hit.png \
+            web/public/assets/characters/farmer/farmer-death.png \
+            web/public/assets/characters/farmer/farmer-jump.png \
+            web/public/assets/characters/farmer/farmer-collect.png \
+            web/public/assets/asset-manifest.json \
+            web/public/assets/asset-audit.json
+          if git diff --cached --quiet; then
+            echo "Runtime farmer sheets already match reviewed candidates."
+            exit 0
+          fi
+          git commit -m "fix: isolate farmer animation frame assets"
+          git push origin "HEAD:$GITHUB_HEAD_REF"
