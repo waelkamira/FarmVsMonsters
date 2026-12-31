@@ -783,9 +783,15 @@ test("stage one applies its own inherited recipe to newly added roster entries w
   count: 3, wave: 1, spawnIntervalMs: 5000, firstSpawnDelayMs: 0,
   hpMultiplier: 1, speedMultiplier: 1, damageMultiplier: 1, attackIntervalMultiplier: 1
  });
- assert.deepEqual(recipe.plant, { count: 1, visible: true, unlocked: true, enabled: true });
- assert.equal(getStageDifficultyRecipe(2).stage, null);
- assert.equal(getStageDifficultyRecipe(2).monster.count, 1);
+ assert.deepEqual(recipe.plant, {
+  count: 1, visible: true, unlocked: true, enabled: true,
+  hpMultiplier: 1, damageMultiplier: 1, attackIntervalMultiplier: 1,
+  energyCostMultiplier: 1, cooldownMultiplier: 1, rangeMultiplier: 1,
+  projectileSpeedMultiplier: 1, energyAmountMultiplier: 1, energyIntervalMultiplier: 1
+ });
+ assert.equal(getStageDifficultyRecipe(2).stage, 2);
+ assert.equal(getStageDifficultyRecipe(2).monster.count, 3);
+ assert.ok(getStageDifficultyRecipe(2).plant.damageMultiplier > 1);
  const manager = read("app/studio/StageRosterManager.jsx");
  assert.match(manager, /getStageDifficultyRecipe\(stage\)/);
  assert.match(manager, /quantity:isMonster\?stageRecipe\.monster\.count:stageRecipe\.plant\.count/);
