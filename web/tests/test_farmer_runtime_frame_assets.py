@@ -11,14 +11,17 @@ ROOT = Path(__file__).resolve().parents[2]
 ASSET_ROOT = ROOT / "web/public/assets/characters/farmer"
 MANIFEST_PATH = ROOT / "web/public/assets/asset-manifest.json"
 AUDIT_PATH = ROOT / "web/public/assets/asset-audit.json"
+FRAME_CONFIG_PATH = ROOT / "web/game/visuals/farmer-frame-config.json"
+FARMER_FRAME_CONFIG = json.loads(FRAME_CONFIG_PATH.read_text(encoding="utf-8"))
 EXPECTED = {
-    "farmer-attack": (6, 292, 430),
-    "farmer-hit": (6, 292, 430),
-    "farmer-death": (6, 292, 430),
-    "farmer-jump": (5, 292, 720),
-    "farmer-collect": (6, 292, 430),
+    "farmer-" + action: (
+        config["frames"],
+        config["frameWidth"],
+        config["frameHeight"],
+    )
+    for action, config in FARMER_FRAME_CONFIG["actions"].items()
 }
-PADDING = 16
+PADDING = FARMER_FRAME_CONFIG["padding"]
 
 
 def flatten_manifest_assets(manifest):
@@ -83,7 +86,7 @@ class FarmerRuntimeFrameAssetTests(unittest.TestCase):
                         self.assertLessEqual(bottom, frame_height - PADDING)
 
     def test_non_jump_actions_share_the_same_foot_baseline(self):
-        expected_bottom = 430 - PADDING
+        expected_bottom = FARMER_FRAME_CONFIG["actions"]["hit"]["frameHeight"] - PADDING
         for key in ("farmer-attack", "farmer-hit", "farmer-death", "farmer-collect"):
             with self.subTest(asset=key):
                 count, frame_width, frame_height = EXPECTED[key]
