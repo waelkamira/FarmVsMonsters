@@ -42,7 +42,6 @@ function AssetCard({entry,asset,kind,index,stageRecipe}){
    <Detail label="مدى الهجوم" value={fmt(combat.range)}/>
    <Detail label="سرعة القذيفة" value={fmt(combat.projectileSpeed)}/>
    <Detail label="إنتاج الطاقة" value={combat.energyAmount?fmt(combat.energyAmount)+" / "+fmt(combat.energyIntervalMs," ms"):"—"}/>
-   <Detail label="معامل الحجم" value={multiplier(meta.monsterProfile?.widthScale)}/>
   </div>:<div className="sr-detail-grid">
    <Detail label="نمط الهجوم" value={combat.mode||"غير محدد"}/>
    <Detail label="نقاط الصحة" value={fmt(combat.hp)}/>
