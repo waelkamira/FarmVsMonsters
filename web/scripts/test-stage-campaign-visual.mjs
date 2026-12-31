@@ -7,9 +7,9 @@ const outputDirectory = new URL("../artifacts/stage-campaign/", import.meta.url)
 await mkdir(outputDirectory, { recursive: true });
 const svg = "data:image/svg+xml;charset=utf-8," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96"><rect width="96" height="96" rx="18" fill="#dcebd4"/><circle cx="48" cy="36" r="20" fill="#5b9b52"/><path d="M48 54V84" stroke="#315b36" stroke-width="8" stroke-linecap="round"/></svg>');
 const registry = JSON.parse(await readFile(new URL("../game/data/studioAssetRegistry.json", import.meta.url), "utf8"));
-const actualPlants = ["p002", "p008", "p009"].map(id => {
+const actualPlants = ["fire-pepper", "p002", "p008", "p009"].map(id => {
   const asset = registry.assets.find(entry => entry.id === id && entry.type === "plant");
-  assert.ok(asset?.path && Array.isArray(asset.atlasFrames) && asset.atlasFrames.length, "real Stage 1 plant atlas must exist in the Studio registry: " + id);
+  assert.ok(asset?.path && (asset.spriteSheet === true || (Array.isArray(asset.atlasFrames) && asset.atlasFrames.length)), "real Stage 1 plant artwork must exist in the Studio registry: " + id);
   return { ...asset, previewUrl: "/api/studio/assets?preview=" + encodeURIComponent(asset.path) };
 });
 const manifest = JSON.parse(await readFile(new URL("../public/assets/asset-manifest.json", import.meta.url), "utf8"));
@@ -30,7 +30,7 @@ const stageConfig = {
   sha: "visual-stage-campaign-fixture",
   stages: {
     "1": {
-      plants: actualPlants.map((asset, index) => ({ id: asset.id, count: [6, 5, 7][index], visible: true, enabled: true, unlocked: true })),
+      plants: actualPlants.map((asset, index) => ({ id: asset.id, count: [22, 6, 5, 7][index], visible: true, enabled: true, unlocked: true })),
       monsters: [{ key: "monster-group-1", id: actualMonster.id, count: 3, wave: 1, enabled: true }],
       farmerId: actualFarmer.id,
       plantsConfigured: true,
@@ -138,10 +138,10 @@ try {
     assert.equal(await page.locator(".sc-battlefield-preview").evaluate(element => getComputedStyle(element).aspectRatio), "1120 / 680", "battlefield preview must use the exact Battle HUD canvas ratio");
     assert.match(await page.locator(".sc-stage").nth(1).locator(".sc-stage-toggle").evaluate(element => getComputedStyle(element, "::before").backgroundImage), /stage-2\/background-2\.webp/, "each stage list thumbnail must use its own Battle HUD background");
     assert.equal(await page.locator(".sc-stage-toggle").first().evaluate(element => getComputedStyle(element, "::before").backgroundSize), "100% 100%", "stage thumbnails must show the complete uploaded image without cropping");
-    assert.equal(await page.locator(".sc-stage-roster-preview--plants .sc-asset-chip").count(), 3, "all three real Stage 1 plant library artworks must be visible in the roster preview");
+    assert.equal(await page.locator(".sc-stage-roster-preview--plants .sc-asset-chip").count(), 4, "all four assigned Stage 1 plant library artworks must be visible in the roster preview");
     assert.equal(await page.locator(".sc-stage-roster-preview--monsters .sc-asset-chip").count(), 1, "Stage 1 monster library artwork must be visible in its roster preview");
     assert.equal(await page.locator(".sc-stage-farmer-card").count(), 1, "the assigned farmer library artwork must be visible in its roster preview");
-    assert.ok(await page.locator(".sc-stage-roster-preview--plants .studio-atlas-first-frame").count() >= 3, "all three real plant atlases must render first-frame canvases");
+    assert.ok(await page.locator(".sc-stage-roster-preview--plants .studio-atlas-first-frame").count() >= 3, "the three atlas-backed Stage 1 plants must render first-frame canvases; the legacy sprite-sheet plant must render its source artwork");
     assert.ok(await page.locator(".sc-stage-roster-preview--monsters .studio-atlas-first-frame").count() >= 1, "real monster atlas must render its first-frame canvas");
     assert.equal(await page.locator(".sc-stage-farmer-art .is-sprite-sheet").count(), 1, "farmer preview must render its sprite-sheet thumbnail");
     await page.waitForFunction(({ farmerPath, rosterPaths }) => {
@@ -216,7 +216,7 @@ try {
 
     const rosterSections = page.locator(".sc-roster-placeholder-grid section");
     assert.equal(await rosterSections.count(), 3, "Stage 1 must keep separate plant, monster, and farmer panels");
-    assert.equal(await page.locator(".sc-stage-roster-preview--plants .sc-asset-chip").count(), 3, "all assigned plants must appear in the Stage 1 roster");
+    assert.equal(await page.locator(".sc-stage-roster-preview--plants .sc-asset-chip").count(), 4, "all four assigned plants must appear in the Stage 1 roster");
     assert.equal(await page.locator(".sc-stage-roster-preview--monsters .sc-asset-chip").count(), 1, "the assigned monster group must appear in the Stage 1 roster");
     assert.equal(await page.locator(".sc-stage-farmer-card").count(), 1, "the assigned farmer must appear in the Stage 1 roster");
     assert.equal(await page.locator(".sc-battlefield-preview img").count(), 0, "empty battlefield preview must not render character sprites");
@@ -265,11 +265,13 @@ try {
     await rosterEditor.waitFor({ state: "visible" });
     assert.equal(assetLibraryRequests, 1, "the embedded editor must reuse the parent asset library instead of issuing a duplicate request");
     await page.getByText(actualPlants[0].name, { exact: true }).first().waitFor({ state: "visible" });
-    assert.equal(await rosterEditor.locator(".stage-roster-list .stage-roster-asset .studio-atlas-first-frame").count(), 3,
-      "stage roster rows must render all three real plant atlases from the parent library");
+    assert.equal(await rosterEditor.locator(".stage-roster-list .stage-roster-asset").count(), 4,
+      "stage roster rows must render all four assigned plants from the parent library");
+    assert.ok(await rosterEditor.locator(".stage-roster-list .stage-roster-asset .studio-atlas-first-frame").count() >= 3,
+      "stage roster rows must render all three atlas-backed plant thumbnails");
     await page.waitForFunction(() => {
       const thumbnails = [...document.querySelectorAll(".stage-roster-list .stage-roster-asset .studio-atlas-first-frame")];
-      return thumbnails.length === 3 && thumbnails.every(canvas => {
+      return thumbnails.length >= 3 && thumbnails.every(canvas => {
         if (canvas.width < 1 || canvas.height < 1) return false;
         const pixels = canvas.getContext("2d")?.getImageData(0, 0, canvas.width, canvas.height).data;
         if (!pixels) return false;
