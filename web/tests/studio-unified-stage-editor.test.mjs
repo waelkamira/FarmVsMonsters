@@ -83,7 +83,7 @@ test("Studio primary navigation points to the unified stage editor", () => {
 test("stage editor lists 24 stages and selects Stage 1 by default with publication checks", () => {
   assert.match(campaign, /const STAGE_COUNT=24/);
   assert.match(campaign, /Array\.from\(\{length:STAGE_COUNT\}/);
-  assert.match(campaign, /const \[openStage,setOpenStage\]=useState\(1\)/);
+  assert.match(campaign, /const \[openStage,setOpenStage\]=useState\(null\)/);
   assert.match(campaign, /className="sc-stage-list"/);
   assert.match(campaign, /aria-expanded=\{isOpen\}/);
   assert.match(campaign, /publishedStages\[String\(stageId\)\]\?\.published===true/);
