@@ -45,12 +45,18 @@ jobs:
         run: |
           set -euo pipefail
           ASSET_DIR="web/public/assets/characters/farmer"
-          cp /tmp/farmer-frame-candidates/attack/farmer-attack-candidate.png "$ASSET_DIR/farmer-attack.png"
-          cp /tmp/farmer-frame-candidates/hit/farmer-hit-candidate.png "$ASSET_DIR/farmer-hit.png"
-          cp /tmp/farmer-frame-candidates/death/farmer-death-candidate.png "$ASSET_DIR/farmer-death.png"
-          cp /tmp/farmer-frame-candidates/jump/farmer-jump-candidate.png "$ASSET_DIR/farmer-jump.png"
-          cp /tmp/farmer-frame-candidates/collect/farmer-collect-candidate.png "$ASSET_DIR/farmer-collect.png"
-      - name: Regenerate asset manifest and audit
+          ASSET_CHANGED=0
+          for action in attack hit death jump collect; do
+            candidate="/tmp/farmer-frame-candidates/$action/farmer-$action-candidate.png"
+            runtime="$ASSET_DIR/farmer-$action.png"
+            if ! cmp -s "$candidate" "$runtime"; then
+              cp "$candidate" "$runtime"
+              ASSET_CHANGED=1
+            fi
+          done
+          echo "FARMER_ASSETS_CHANGED=$ASSET_CHANGED" >> "$GITHUB_ENV"
+      - name: Regenerate asset manifest and audit when candidate sheets change
+        if: env.FARMER_ASSETS_CHANGED == '1'
         run: node web/scripts/build-asset-manifest.mjs
       - name: Validate promoted runtime frame assets
         run: python -m unittest web.tests.test_farmer_runtime_frame_assets
