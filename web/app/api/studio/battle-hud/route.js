@@ -188,8 +188,16 @@ export async function GET(req){
     const filePath=("web/public"+assetPath).split("/").map(encodeURIComponent).join("/");
     const rawUrl="https://raw.githubusercontent.com/"+repo()+"/"+branchPath+"/"+filePath;
     const rawHeaders=process.env.STUDIO_GITHUB_TOKEN?{Authorization:"Bearer "+process.env.STUDIO_GITHUB_TOKEN}:undefined;
-    const rawResponse=await fetch(rawUrl,{headers:rawHeaders,cache:"no-store",signal:AbortSignal.timeout(12_000)});
-    if(!rawResponse.ok)throw new Error("تعذر تحميل صورة شاشة المعركة من GitHub (API: "+(apiError?.message||"غير متاح")+"؛ Raw HTTP: "+rawResponse.status+").");
+    let rawResponse=await fetch(rawUrl,{headers:rawHeaders,cache:"no-store",signal:AbortSignal.timeout(12_000)});
+    let rawStatus=rawResponse.status;
+    // A configured token can be valid for the API but rejected by the raw
+    // host/proxy. Public repositories must still be readable anonymously.
+    if(!rawResponse.ok&&rawHeaders){
+     const publicResponse=await fetch(rawUrl,{cache:"no-store",signal:AbortSignal.timeout(12_000)});
+     if(publicResponse.ok){rawResponse=publicResponse;rawStatus=publicResponse.status;}
+     else rawStatus=publicResponse.status;
+    }
+    if(!rawResponse.ok)throw new Error("تعذر تحميل صورة شاشة المعركة من GitHub (API: "+(apiError?.message||"غير متاح")+"؛ Raw HTTP: "+rawStatus+").");
     const rawType=(rawResponse.headers.get("content-type")||"").split(";")[0].toLowerCase();
     if(!rawType.startsWith("image/")&&rawType!=="application/octet-stream")throw new Error("أعاد مصدر صورة شاشة المعركة نوع محتوى غير صالح: "+(rawType||"missing")+".");
     const rawBytes=Buffer.from(await rawResponse.arrayBuffer());
