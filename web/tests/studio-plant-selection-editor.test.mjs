@@ -68,3 +68,19 @@ test("published selection layout changes only decorative transforms and optional
  assert.match(route,/background/);
  assert.match(route,/previewBackground/);
 });
+
+test("plant selection editor exposes per-region visibility, locking, reset, and template deletion controls",()=>{
+ assert.match(editor,/toggleRegionVisibility/);
+ assert.match(editor,/toggleRegionLock/);
+ assert.match(editor,/resetRegion/);
+ assert.match(editor,/حذف \/ إخفاء العنصر/);
+ assert.match(editor,/حذف صورة القالب من المسودة/);
+ assert.match(page,/values\.visible === false/);
+ assert.match(page,/node\.style\.display = values\.visible === false \? "none" : ""/);
+});
+test("releasing a replacement or removed plant-selection template deletes the previously managed image asset",()=>{
+ assert.match(route,/removeImagePath/);
+ assert.match(route,/sha:null/);
+ assert.match(route,/previousBackground!==nextBackground/);
+ assert.match(route,/regions\[id\]=\{x,y,scaleX,scaleY,visible,locked\}/);
+});
