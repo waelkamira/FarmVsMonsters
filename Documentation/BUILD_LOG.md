@@ -1185,3 +1185,10 @@ Final anti-tunneling check: replay now compares the claimed travelled distance w
 - Added unit coverage for a complete 3×3 sheet with margins/spacing and invalid layout values; extended manifest integration assertions to verify the normalized values.
 - No artwork, runtime Phaser frame configuration, or gameplay behavior is changed. GitHub Actions validation is pending; no local full-project test, lint, production build, or Chrome playback result is claimed.
 - Detailed note: `PHASE1_SPRITESHEET_MARGIN_SPACING_AUDIT_2026-12-30.md`.
+
+## 2026-12-31 — Reject fractional spritesheet layout values
+
+- Added regression coverage proving that fractional margin/spacing values are rejected as `invalid-frame-layout` rather than being used to calculate frame counts.
+- This is test and documentation coverage only; runtime loading, source artwork, and Phaser animation configuration are unchanged.
+- Validation is pending a fresh GitHub Actions run. No local Node.js, ESLint, production build, or Chrome runtime result is claimed.
+- Detailed note: `PHASE1_SPRITESHEET_FRACTIONAL_LAYOUT_VALIDATION_2026-12-31.md`.
