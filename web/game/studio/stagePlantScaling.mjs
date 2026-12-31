@@ -43,18 +43,27 @@ export function resolveStagePlantCombatProfile(combat, stageSettings = {}) {
   const energyAmountMultiplier = positiveMultiplier(settings.energyAmountMultiplier);
   const energyIntervalMultiplier = positiveMultiplier(settings.energyIntervalMultiplier);
 
+  const resolvedAttackCount = scaledInteger(base.attackCount ?? 1, attackCountMultiplier, 1, 8);
+  const baseAttackCooldowns = Array.isArray(base.attackCooldownsMs) ? base.attackCooldownsMs : [];
+  const attackSlotCount = Math.max(resolvedAttackCount, baseAttackCooldowns.length);
+  const attackCooldownsMs = Array.from({ length: attackSlotCount }, (_, index) => {
+    const authoredCooldown = Number(baseAttackCooldowns[index]);
+    const fallbackCooldown = Number(base.cooldownMs) > 0 ? Number(base.cooldownMs) : 1800;
+    return scaledInteger(Number.isFinite(authoredCooldown) && authoredCooldown > 0 ? authoredCooldown : fallbackCooldown, attackIntervalMultiplier, 100, 120000);
+  });
+
   return Object.freeze({
     ...base,
     hp: scaledInteger(base.hp ?? 1, hpMultiplier, 1, 5000),
     damage: Number(base.damage) <= 0 ? 0 : scaledInteger(base.damage, damageMultiplier, 1, 1000),
-    attackCount: scaledInteger(base.attackCount ?? 1, attackCountMultiplier, 1, 8),
+    attackCount: resolvedAttackCount,
     energyCost: scaledInteger(base.energyCost ?? 0, energyCostMultiplier, 0, 250),
     cooldownMs: scaledInteger(base.cooldownMs ?? 1800, cooldownMultiplier, 250, 30000),
-    attackCooldownsMs: Array.isArray(base.attackCooldownsMs)
-      ? base.attackCooldownsMs.map(value => scaledInteger(value, attackIntervalMultiplier, 100, 120000))
-      : base.attackCooldownsMs,
+    attackCooldownsMs,
     range: scaledInteger(base.range ?? 1, rangeMultiplier, 1, 1121),
     rangeStage: clamp(effectiveRangeStage, 1, 8),
+    // Stage scaling has already resolved this value; legacy migration must not widen it.
+    rangeStageUserEdited: true,
     projectileSpeed: scaledInteger(base.projectileSpeed ?? 0, projectileSpeedMultiplier, 0, 1200),
     energyAmount: scaledInteger(base.energyAmount ?? 1, energyAmountMultiplier, 1, 100),
     energyIntervalMs: scaledInteger(base.energyIntervalMs ?? 12000, energyIntervalMultiplier, 1000, 120000)
