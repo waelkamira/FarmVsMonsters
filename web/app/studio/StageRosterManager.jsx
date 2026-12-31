@@ -303,7 +303,7 @@ export default function StageRosterManager({kind,initialStage=1,embedded=false,r
     <p><b>النباتات:</b> العدد الافتراضي {stageRecipe.plant.count} · الصحة ×{stageRecipe.plant.hpMultiplier} · الضرر ×{stageRecipe.plant.damageMultiplier} · فاصل الهجوم ×{stageRecipe.plant.attackIntervalMultiplier}.</p>
     <p><b>خصائص النباتات الأخرى:</b> تكلفة الطاقة ×{stageRecipe.plant.energyCostMultiplier} · شحن البطاقة ×{stageRecipe.plant.cooldownMultiplier} · المدى ×{stageRecipe.plant.rangeMultiplier} · سرعة المقذوف ×{stageRecipe.plant.projectileSpeedMultiplier} · إنتاج الطاقة ×{stageRecipe.plant.energyAmountMultiplier}.</p>
     <p><b>الموجات المستهدفة:</b> {stageRecipe.targetWaveCount??"غير محدد"}.</p>
-    <p className="stage-roster-recipe-note">{stageRecipe.description}</p>
+    <p className="stage-roster-recipe-note">{locale==="ar"?stageRecipe.descriptionAr:stageRecipe.description}</p>
    </div>
   </details>
   <section className="stage-roster-list">
