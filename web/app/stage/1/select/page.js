@@ -165,7 +165,7 @@ export default function StageOneSeedSelectionPage() {
       const testing = isStudioPlaytest ? testingCatalog : testingCatalog.filter(plant => plant.status === "testing");
       const configuredStage = stageSettings?.stages?.[String(activeStage)];
       const plantRecipe = getStageDifficultyRecipe(activeStage).plant;
-      const stagePlantSettings = new Map((configuredStage?.plants || []).map(entry => [canonicalPlantId(entry.id), entry]));
+      const stagePlantSettings = new Map((configuredStage?.plants || []).filter(entry => entry.enabled !== false && entry.visible !== false).map(entry => [canonicalPlantId(entry.id), entry]));
       const studioPlants = [...published, ...testing].map((plant) => {
         const settings = { ...plantRecipe, ...(stagePlantSettings.get(canonicalPlantId(plant.id)) || {}) };
         const combat = resolveStagePlantCombatProfile(plant.combat, settings);
