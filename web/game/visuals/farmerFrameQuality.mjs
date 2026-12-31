@@ -1,3 +1,7 @@
+import farmerFrameConfig from "./farmer-frame-config.json" with { type: "json" };
+
+export const FARMER_FRAME_PADDING = farmerFrameConfig.padding;
+
 /**
  * Shared sizing rules for the farmer's independently authored animation sheets.
  * Use the tallest visible pose as the stable reference for each sheet.
@@ -25,7 +29,7 @@ export function resolveFarmerFrameOrigin(bounds, frame, options = {}) {
   const preserveVerticalOffset = options.preserveVerticalOffset === true;
   const groundPadding = Number.isFinite(options.groundPadding) && options.groundPadding >= 0
     ? options.groundPadding
-    : 16;
+    : FARMER_FRAME_PADDING;
   const y = preserveVerticalOffset
     ? (frame.height - groundPadding) / frame.height
     : (bounds.maxY + 1) / frame.height;
