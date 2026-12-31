@@ -18,12 +18,13 @@ function mergeNode(base, local, remote, path, conflicts) {
   if (equal(remote, base)) return clone(local);
   if (equal(local, remote)) return clone(local);
 
-  if (isObject(base) && isObject(local) && isObject(remote)) {
+  if ((base === MISSING || base === null || isObject(base)) && isObject(local) && isObject(remote)) {
+    const baseObject = isObject(base) ? base : {};
     const result = {};
-    const keys = new Set([...Object.keys(base), ...Object.keys(local), ...Object.keys(remote)]);
+    const keys = new Set([...Object.keys(baseObject), ...Object.keys(local), ...Object.keys(remote)]);
     for (const key of keys) {
       const value = mergeNode(
-        Object.prototype.hasOwnProperty.call(base, key) ? base[key] : MISSING,
+        Object.prototype.hasOwnProperty.call(baseObject, key) ? baseObject[key] : MISSING,
         Object.prototype.hasOwnProperty.call(local, key) ? local[key] : MISSING,
         Object.prototype.hasOwnProperty.call(remote, key) ? remote[key] : MISSING,
         path ? path + "." + key : key,
@@ -34,8 +35,9 @@ function mergeNode(base, local, remote, path, conflicts) {
     return result;
   }
 
-  if (keyedArray(base) && keyedArray(local) && keyedArray(remote)) {
-    const baseIds = ids(base), localIds = ids(local), remoteIds = ids(remote);
+  if ((base === MISSING || base === null || keyedArray(base)) && keyedArray(local) && keyedArray(remote)) {
+    const baseArray = Array.isArray(base) ? base : [];
+    const baseIds = ids(baseArray), localIds = ids(local), remoteIds = ids(remote);
     const common = baseIds.filter(id => localIds.includes(id) && remoteIds.includes(id));
     const baseCommon = baseIds.filter(id => common.includes(id));
     const localCommon = localIds.filter(id => common.includes(id));
@@ -47,7 +49,7 @@ function mergeNode(base, local, remote, path, conflicts) {
     }
     const preferred = localReordered && !remoteReordered ? localIds : remoteIds;
     const order = [...preferred, ...localIds, ...remoteIds, ...baseIds];
-    const baseMap = new Map(base.map(item => [item.id, item]));
+    const baseMap = new Map(baseArray.map(item => [item.id, item]));
     const localMap = new Map(local.map(item => [item.id, item]));
     const remoteMap = new Map(remote.map(item => [item.id, item]));
     const result = [];
