@@ -35,7 +35,7 @@ export default function StageCampaignManager(){
  const [assets,setAssets]=useState([]);
  const [battleHudLayouts,setBattleHudLayouts]=useState({});
  const [publishedStages,setPublishedStages]=useState({});
- const [openStage,setOpenStage]=useState(1);
+ const [openStage,setOpenStage]=useState(null);
  const [dirtyStages,setDirtyStages]=useState({});
  const [loading,setLoading]=useState(true);
  const [busyStage,setBusyStage]=useState(null);
