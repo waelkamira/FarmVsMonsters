@@ -221,7 +221,7 @@ try {
     assert.equal(await page.locator(".sc-stage-farmer-card").count(), 1, "the assigned farmer must appear in the Stage 1 roster");
     assert.equal(await page.locator(".sc-battlefield-preview img").count(), 0, "empty battlefield preview must not render character sprites");
     assert.ok(await page.locator(".sc-roster-placeholder-grid .studio-atlas-first-frame").count() >= 4, "the roster must show all three real plant atlases and the real monster atlas");
-    assert.equal(await page.locator(".sc-roster-placeholder-grid .is-sprite-sheet").count(), 1, "the roster must show the real farmer sprite-sheet artwork");
+    assert.equal(await page.locator(".sc-stage-farmer-art .is-sprite-sheet").count(), 1, "the farmer panel must show exactly one real farmer sprite-sheet artwork");
     assert.equal(await page.locator(".sc-editor-details[open]").count(), 0, "the full character editor remains collapsed until explicitly opened");
     assert.equal(await page.locator(".sc-editor-details .stage-roster-embedded").count(), 0, "the actual roster editor must not mount until the user opens it");
     assert.match(await page.locator(".sc-battlefield-preview").evaluate(element => getComputedStyle(element).backgroundImage), /stage-1\/background-1\.webp/, "preview must use the saved Stage 1 Battle HUD artwork");
