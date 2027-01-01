@@ -93,12 +93,13 @@ test("battle HUD retries transient reads and idempotent blob writes with bounded
  assert.match(route,/const retryable=method==="GET"\|\|\(method==="POST"&&path==="\/git\/blobs"\)/);
  assert.match(route,/const maxAttempts=retryable\?3:1/);
  assert.match(route,/maxAttempts-1/);
- assert.match(route,/method==="POST"&&path==="\/git\/blobs"\?45_000/);
+ assert.match(route,/method==="POST"&&path==="\/git\/blobs"\?180_000/);
  assert.match(route,/AbortSignal\.timeout\(timeoutMs\)/);
  assert.match(route,/empty or invalid JSON response/);
  assert.match(route,/تعذر إكمال طلب GitHub/);
- assert.match(route,/for\(let offset=0;offset<files\.length;offset\+=3\)/);
- assert.match(route,/files\.slice\(offset,offset\+3\)/);
+ assert.match(route,/for\(const file of files\)/);
+ assert.match(route,/Math\.min\(300_000,Math\.max\(90_000/);
+ assert.match(route,/تعذر رفع أصل شاشة المعركة/);
  assert.match(route,/writeGitTree\(expectedHeadSha,layouts,files\)/);
 });
 
