@@ -118,5 +118,5 @@ test("plant-selection GitHub sync uses bounded retries and extended request time
  assert.ok(route.includes('method==="GET"?20_000:45_000'));
  assert.ok(route.includes("const fetchOptions={...options};delete fetchOptions.timeoutMs"));
  assert.ok(route.includes("githubErrorMessage(data,response.status)"));
- assert.ok(route.includes("بعد "+maxAttempts+" محاولات"));
+ assert.ok(route.includes('بعد "+maxAttempts+" محاولات'));
 });
