@@ -1192,3 +1192,11 @@ Final anti-tunneling check: replay now compares the claimed travelled distance w
 - This is test and documentation coverage only; runtime loading, source artwork, and Phaser animation configuration are unchanged.
 - Validation is pending a fresh GitHub Actions run. No local Node.js, ESLint, production build, or Chrome runtime result is claimed.
 - Detailed note: `PHASE1_SPRITESHEET_FRACTIONAL_LAYOUT_VALIDATION_2026-12-31.md`.
+
+## 2027-01-01 — Require safe integer spritesheet geometry
+
+- Hardened the read-only spritesheet audit to reject dimensions, frame sizes, margins, and spacing outside JavaScript's safe-integer range before performing grid arithmetic.
+- Added regression coverage for unsafe image dimensions and unsafe spacing; invalid geometry must produce zero rows, columns, and frames with the existing diagnostic categories.
+- No artwork, runtime Phaser configuration, animation timing, or gameplay behavior changed.
+- GitHub Actions validation is required; no full-project test, ESLint, production build, or Chrome gameplay result is claimed.
+- Detailed note: `PHASE1_SPRITESHEET_SAFE_INTEGER_VALIDATION_2027-01-01.md`.
