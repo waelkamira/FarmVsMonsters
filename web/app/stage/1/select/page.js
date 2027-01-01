@@ -13,6 +13,7 @@ import { deriveStagePlantSelection } from "../../../../game/rules/stagePlantSele
 import { getStageDifficultyRecipe } from "../../../../game/studio/stageDifficultyRecipes.mjs";
 import { resolveStagePlantCombatProfile } from "../../../../game/studio/stagePlantScaling.mjs";
 import { canonicalPlantId } from "../../../../game/studio/plantIdentity.mjs";
+import { getPlayerSession, restoreOrInitializeCloudProgress } from "../../../../game/services/playerAccount.mjs";
 
 const BUILTIN_MONSTER_ART = {
   "monster-1": {
@@ -141,7 +142,7 @@ export default function StageOneSeedSelectionPage() {
     };
     (async () => {
       try {
-      const [published, testingCatalog, publishedMonsters, testingMonsters, stageSettings, studioSession] = await Promise.all([
+      const [published, testingCatalog, publishedMonsters, testingMonsters, stageSettings, studioSession, playerSession] = await Promise.all([
         readCatalog("/assets/studio-plant-catalog.json"),
         readCatalog("/api/studio/assets?catalog=testing"),
         readMonsterCatalog("/assets/studio-monster-catalog.json"),
@@ -153,7 +154,8 @@ export default function StageOneSeedSelectionPage() {
           }
           return response.json();
         }),
-        fetch("/api/studio/session", { cache: "no-store" }).then(response => response.ok ? response.json() : null).catch(() => null)
+        fetch("/api/studio/session", { cache: "no-store" }).then(response => response.ok ? response.json() : null).catch(() => null),
+        getPlayerSession().catch(() => null)
       ]);
       if (!active) return;
       setStageSettingsReady(true);
@@ -164,6 +166,23 @@ export default function StageOneSeedSelectionPage() {
       // Draft assets are visible only inside an authenticated Studio playtest.
       const testing = isStudioPlaytest ? testingCatalog : testingCatalog.filter(plant => plant.status === "testing");
       const configuredStage = stageSettings?.stages?.[String(activeStage)];
+      if (!isStudioPlaytest && configuredStage?.published !== true) {
+        router.replace("/stages");
+        return;
+      }
+      if (!isStudioPlaytest && activeStage > 1) {
+        let unlockedStage = 1;
+        if (playerSession?.user) {
+          try {
+            const progress = await restoreOrInitializeCloudProgress();
+            unlockedStage = Number(progress?.progress?.unlockedStage) || 1;
+          } catch {}
+        }
+        if (activeStage > unlockedStage) {
+          router.replace("/stages");
+          return;
+        }
+      }
       const plantRecipe = getStageDifficultyRecipe(activeStage).plant;
       const stagePlantSettings = new Map((configuredStage?.plants || []).filter(entry => entry.enabled !== false && entry.visible !== false).map(entry => [canonicalPlantId(entry.id), entry]));
       const studioPlants = [...published, ...testing].map((plant) => {
