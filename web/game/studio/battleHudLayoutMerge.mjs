@@ -49,9 +49,10 @@ function mergeNode(base, local, remote, path, conflicts) {
     const localReordered = !equal(localCommon, baseCommon);
     const remoteReordered = !equal(remoteCommon, baseCommon);
     if (localReordered && remoteReordered && !equal(localCommon, remoteCommon)) {
-      conflicts.push(path + ".[order]");
+      if (conflictResolution === "prefer-local") resolvedConflicts.push(path + ".[order]");
+      else conflicts.push(path + ".[order]");
     }
-    const preferred = localReordered && !remoteReordered ? localIds : remoteIds;
+    const preferred = localReordered && (conflictResolution === "prefer-local" || !remoteReordered) ? localIds : remoteIds;
     const order = [...preferred, ...localIds, ...remoteIds, ...baseIds];
     const baseMap = new Map(baseArray.map(item => [item.id, item]));
     const localMap = new Map(local.map(item => [item.id, item]));
@@ -64,7 +65,9 @@ function mergeNode(base, local, remote, path, conflicts) {
         localMap.has(id) ? localMap.get(id) : MISSING,
         remoteMap.has(id) ? remoteMap.get(id) : MISSING,
         path + "[id=" + id + "]",
-        conflicts
+        conflicts,
+        resolvedConflicts,
+        conflictResolution
       );
       if (value !== MISSING) result.push(value);
     }
