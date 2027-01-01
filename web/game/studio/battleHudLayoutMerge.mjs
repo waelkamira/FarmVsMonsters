@@ -13,7 +13,7 @@ const keyedArray = value => Array.isArray(value)
   && value.every(item => isObject(item) && typeof item.id === "string")
   && new Set(value.map(item => item.id)).size === value.length;
 const ids = value => value.map(item => item.id);
-function mergeNode(base, local, remote, path, conflicts) {
+function mergeNode(base, local, remote, path, conflicts, resolvedConflicts, conflictResolution) {
   if (equal(local, base)) return clone(remote);
   if (equal(remote, base)) return clone(local);
   if (equal(local, remote)) return clone(local);
@@ -28,7 +28,9 @@ function mergeNode(base, local, remote, path, conflicts) {
         Object.prototype.hasOwnProperty.call(local, key) ? local[key] : MISSING,
         Object.prototype.hasOwnProperty.call(remote, key) ? remote[key] : MISSING,
         path ? path + "." + key : key,
-        conflicts
+        conflicts,
+        resolvedConflicts,
+        conflictResolution
       );
       // Define data properties explicitly so user-authored keys such as
       // "__proto__" survive the merge instead of mutating the result prototype.
@@ -74,6 +76,10 @@ function mergeNode(base, local, remote, path, conflicts) {
     return result;
   }
 
+  if (conflictResolution === "prefer-local") {
+    resolvedConflicts.push(path || "$");
+    return clone(local);
+  }
   conflicts.push(path || "$");
   return clone(local);
 }
@@ -82,8 +88,10 @@ function mergeNode(base, local, remote, path, conflicts) {
  * Three-way merge a locally edited stage layout with the latest saved layout.
  * Independent field/element changes are combined; same-field edits are reported.
  */
-export function mergeBattleHudLayout(base, local, remote) {
+export function mergeBattleHudLayout(base, local, remote, options = {}) {
+  const conflictResolution = options.conflictResolution || "manual";
   const conflicts = [];
-  const value = mergeNode(base ?? null, local ?? null, remote ?? null, "", conflicts);
-  return { value, conflicts: [...new Set(conflicts)] };
+  const resolvedConflicts = [];
+  const value = mergeNode(base ?? null, local ?? null, remote ?? null, "", conflicts, resolvedConflicts, conflictResolution);
+  return { value, conflicts: [...new Set(conflicts)], resolvedConflicts: [...new Set(resolvedConflicts)] };
 }
