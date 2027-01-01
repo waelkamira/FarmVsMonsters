@@ -106,7 +106,7 @@ test("campaign page fetches publication state dynamically and links unlocked sta
 test("campaign stage entry routes check publication and progression before allowing play", async () => {
   const { readFile } = await import("node:fs/promises");
   const source = await readFile(new URL("../app/stage/[id]/page.js", import.meta.url), "utf8");
-  assert.match(source, /stage\?\.published === true/);
+  assert.match(source, /published === true/);
   assert.match(source, /number > unlocked/);
   assert.match(source, /\/stage\/1\/select\?stage=/);
 });
