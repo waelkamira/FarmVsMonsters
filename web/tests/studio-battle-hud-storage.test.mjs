@@ -169,7 +169,7 @@ test("Studio sync recovers missing legacy draft bases from their captured head c
  assert.match(route,/baseLayouts,/);
  assert.match(route,/historicalLayouts,/);
  assert.match(route,/remoteLayouts:current\.layouts/);
- assert.match(route,/base snapshot كاملة/);
+ assert.match(route,/نسخة أساس كاملة/);
  assert.match(route,/writeGitTree\(current\.headSha,layouts,files\)/);
  assert.match(route,/compare\/\+encodeURIComponent\(body\.headSha\)/);
  assert.match(route,/\["ahead","identical"\]\.includes\(comparison\.status\)/);
