@@ -16,7 +16,7 @@ test("plant selection editor is a separate authenticated Studio page with its ow
  assert.match(editor,/savePlantSelectionDraft/);
  assert.match(store,/indexedDB\.open/);
  assert.match(store,/const KEY="plant-selection"/);
- assert.match(editor,/src="\/stage\/1\/select\?studioLayoutPreview=1"/);
+ assert.match(editor,/src="\/stage\/1\/select\?studioLayoutPreview=1&studioPlaytest=1"/);
 });
 test("plant selection editor controls only named layout regions and leaves game selection data in the live page",()=>{
  for(const id of ["title","selected","plants","monsters","actions"])assert.ok(page.includes('data-studio-layout-region="'+id+'"'),"missing region "+id);
