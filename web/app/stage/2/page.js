@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useLocale, LanguageToggle } from "../../LocaleProvider";
-import { getPlayerSession, restoreOrInitializeCloudProgress } from "../../../game/services/playerAccount.mjs";
+import { getPlayerSession, readLocalPlayerProgress, restoreOrInitializeCloudProgress } from "../../../game/services/playerAccount.mjs";
 
 export default function StageTwoIntroPage() {
   const { locale } = useLocale();
@@ -23,7 +23,7 @@ export default function StageTwoIntroPage() {
         if (!response.ok) throw new Error("stage-load");
         const config = await response.json();
         if (config?.stages?.["2"]?.published !== true) { if (active) setState("unpublished"); return; }
-        let unlocked = 1;
+        let unlocked = readLocalPlayerProgress().unlockedStage;
         if (session?.user) {
           const progress = await restoreOrInitializeCloudProgress();
           unlocked = Number(progress?.progress?.unlockedStage) || 1;
