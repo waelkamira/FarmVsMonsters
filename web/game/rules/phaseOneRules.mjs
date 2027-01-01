@@ -1,7 +1,7 @@
 import { PHASE_ONE_REWARDS, PHASE_ONE_ENERGY, PHASE_ONE_TIMING } from "./phaseOneCombatContract.mjs";
 import { resolveEnergyPickup } from "./combatSimulation.mjs";
 
-export const CAMPAIGN_STAGE_COUNT = 10;
+export const CAMPAIGN_STAGE_COUNT = 24;
 
 export const INITIAL_ENERGY = PHASE_ONE_ENERGY.initial;
 export const MAX_ENERGY = PHASE_ONE_ENERGY.maximum;
