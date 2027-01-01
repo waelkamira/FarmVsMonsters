@@ -70,13 +70,13 @@ export default function StagesPage() {
         <div className="worldmap-landscape worldmap-landscape-back" aria-hidden="true"><span>🌲</span><span>⛰️</span><span>🏡</span><span>🌳</span><span>🏰</span></div>
         <svg className="worldmap-path" viewBox="0 0 1200 700" preserveAspectRatio="none" aria-hidden="true"><path d="M100 110 C260 20 390 190 550 110 S850 20 1100 110 S1000 280 800 280 S400 200 100 390 S400 540 600 500 S950 390 1100 600" /></svg>
         <div className="campaign-worldmap-grid">
-          {CAMPAIGN_WORLD_NODES.map(({ id, ar: nameAr, en: nameEn, icon, theme }) => {
+          {CAMPAIGN_WORLD_NODES.map(({ id, ar: nameAr, en: nameEn, icon, theme }, index) => {
             const stage=stages[String(id)], published=stage?.published===true;
             if (!published) return null;
             const unlocked=id<=unlockedStage, completed=completedSet.has(id), current=id===currentStage;
             const label=ar?nameAr:nameEn;
             const href=id===1?"/stage/1":id===2?"/stage/2":"/stage/"+id;
-            return <article key={id} className={"worldmap-stage theme-"+theme+(unlocked?" is-unlocked":" is-locked")+(current?" is-current":"")}>
+            return <article key={id} style={{ gridColumn: index < 6 ? index + 1 : index < 12 ? 12 - index : index < 18 ? index - 11 : 24 - index, gridRow: Math.floor(index / 6) + 1 }} className={"worldmap-stage theme-"+theme+(unlocked?" is-unlocked":" is-locked")+(current?" is-current":"")}>
               {unlocked ? <Link href={href} className="worldmap-stage-link" aria-label={(ar?"افتح المرحلة ":"Open stage ")+id+": "+label}>
                 <span className="worldmap-stage-art"><span>{icon}</span><i>{completed?"✓":"★"}</i></span>
                 <span className="worldmap-stage-caption"><b>{ar?"العالم":"WORLD"} {String(id).padStart(2,"0")}</b><strong>{label}</strong></span>
