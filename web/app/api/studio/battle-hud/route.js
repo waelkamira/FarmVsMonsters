@@ -241,7 +241,9 @@ export async function POST(req){
    localLayouts:body.layouts,
    baseLayouts,
    historicalLayouts,
-   remoteLayouts:current.layouts
+   remoteLayouts:current.layouts,
+   // Battle HUD owns geometry and all HUD artwork; local draft wins overlapping edits.
+   conflictResolution:"prefer-local"
   });
   if(mergeResult.conflicts.length){
    const conflict=mergeResult.conflicts[0];
@@ -280,6 +282,6 @@ export async function POST(req){
   }
   if(!Object.keys(body.layouts).length)return NextResponse.json({error:"المسودة المحلية فارغة."},{status:400});
   const result=await writeGitTree(current.headSha,layouts,files);
-  return NextResponse.json({ok:true,storage:"studio-source",published:false,headSha:result.commitSha,layouts,syncedStages:Object.keys(body.layouts).length,syncedFiles:files.length,mergedStages});
+  return NextResponse.json({ok:true,storage:"studio-source",published:false,headSha:result.commitSha,layouts,syncedStages:Object.keys(body.layouts).length,syncedFiles:files.length,mergedStages,resolvedConflicts:mergeResult.resolvedConflicts});
  }catch(error){return NextResponse.json({error:error.message||"تعذرت مزامنة المسودة المحلية."},{status:error.code==="STUDIO_WRITE_CONFLICT"?409:503});}
 }
