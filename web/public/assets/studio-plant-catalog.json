@@ -6,7 +6,7 @@
       "name": "الفلفل الحارق",
       "path": "/assets/plants/fire-pepper-2479d8019833001b1fb4ff09f878546ff9c4ecf437df3028b3b939626fe84ed2.png",
       "sortOrder": 2,
-      "publishedAt": "2026-12-16T17:42:12.959Z",
+      "publishedAt": "2026-12-27T21:18:22.135Z",
       "rows": 3,
       "columns": 3,
       "frameCount": 9,
@@ -91,45 +91,38 @@
             }
           },
           "projectileAttachment": {
-            "assetId": "proj-magma-nut",
-            "path": "/assets/projectiles/shared/proj-magma-nut-8c80a08bd8a220df2513a1924c361834a6eabf7f4637809175c7c087a2617a86.png",
-            "previewUrl": "/assets/projectiles/shared/proj-magma-nut-8c80a08bd8a220df2513a1924c361834a6eabf7f4637809175c7c087a2617a86.png",
-            "flipX": false,
-            "frameCount": 1,
-            "rows": 1,
-            "columns": 1,
-            "presetId": "custom-projectile",
+            "assetId": "proj-flaming-habanero",
             "anchor": {
-              "x": 0.74,
-              "y": 0.42
+              "x": 0.9864542806726619,
+              "y": 0.4105489458356585
             },
             "scale": 1,
+            "flipX": false,
+            "path": "/assets/projectiles/shared/proj-flaming-habanero-d96fa5da7980cf715dbd5374fb683fa3e268e439983b8bb03ddf266405c8677f.png",
             "effects": [
-              "cannon-swell",
-              "explosion",
+              "muzzle-flare",
               "burn"
             ],
-            "kind": "plantProjectile",
             "projectileProfile": {
               "version": 1,
-              "presetId": "custom-projectile",
+              "presetId": null,
               "projectile": {
                 "source": "sheet",
                 "scale": 1,
-                "speed": 0.48,
-                "arc": 0.34,
+                "speed": 0.9,
+                "arc": 0.08,
                 "spin": 0,
                 "trail": {
                   "enabled": true,
-                  "rate": 34,
-                  "color": "#e8631f",
+                  "rate": 18,
+                  "color": "#ee5a1c",
                   "size": [
-                    0.025,
-                    0.06
+                    0.012,
+                    0.035
                   ],
                   "life": [
-                    220,
-                    420
+                    120,
+                    260
                   ],
                   "alpha": [
                     0.72,
@@ -139,28 +132,27 @@
                 "impact": {
                   "enabled": true,
                   "type": "puff",
-                  "count": 22,
-                  "color": "#e8631f",
+                  "count": 12,
+                  "color": "#ee5a1c",
                   "size": [
-                    0.04,
-                    0.11
+                    0.02,
+                    0.06
                   ],
                   "life": [
-                    260,
-                    560
+                    150,
+                    320
                   ],
-                  "speed": 1
+                  "speed": 0.75
                 }
               },
               "effects": [
-                "cannon-swell",
-                "explosion",
+                "muzzle-flare",
                 "burn"
               ]
             }
           }
         },
-        "updatedAt": "2026-12-16T17:42:12.959Z"
+        "updatedAt": "2026-12-27T21:18:22.134Z"
       },
       "rigParts": [],
       "flipX": false,
@@ -176,20 +168,25 @@
         "mode": "projectile",
         "statusEffectId": "burn",
         "projectile": {
-          "id": "proj-magma-nut",
-          "path": "/assets/projectiles/shared/proj-magma-nut-8c80a08bd8a220df2513a1924c361834a6eabf7f4637809175c7c087a2617a86.png",
-          "filename": "الجوزة البركانية",
+          "id": "proj-flaming-habanero",
+          "path": "/assets/projectiles/shared/proj-flaming-habanero-d96fa5da7980cf715dbd5374fb683fa3e268e439983b8bb03ddf266405c8677f.png",
+          "filename": "proj-flaming-habanero.png",
           "managed": true,
           "frameCount": 1,
           "rows": 1,
-          "columns": 1,
-          "ownership": "shared"
+          "columns": 1
         },
         "energyCost": 60,
         "hp": 150,
         "cooldownMs": 1800,
+        "attackCount": 1,
+        "attackCooldownsMs": [
+          1800
+        ],
         "damage": 30,
         "range": 500,
+        "rangeStage": 8,
+        "rangeStageUserEdited": false,
         "projectileSpeed": 280,
         "projectileHeight": 0,
         "projectileEffectColor": "#ffc247",
@@ -227,40 +224,36 @@
         ],
         "projectileCurveX": 0,
         "projectileCurveY": 0,
-        "projectileLaunchOffsetX": 0,
-        "projectileLaunchOffsetY": 0,
+        "projectileLaunchOffsetX": 54,
+        "projectileLaunchOffsetY": -62,
         "projectileTargetOffsetX": 0,
         "projectileTargetOffsetY": 0,
         "projectileCollisionRadius": 22,
         "projectileSizePercent": 100,
+        "projectileBaked": false,
         "energyAmount": 15,
         "energyIntervalMs": 12000,
-        "sizePercent": 100,
-        "projectileBaked": false
+        "sizePercent": 100
       },
       "projectile": {
-        "assetId": "proj-magma-nut",
-        "path": "/assets/projectiles/shared/proj-magma-nut-8c80a08bd8a220df2513a1924c361834a6eabf7f4637809175c7c087a2617a86.png",
+        "assetId": "proj-flaming-habanero",
+        "path": "/assets/projectiles/shared/proj-flaming-habanero-d96fa5da7980cf715dbd5374fb683fa3e268e439983b8bb03ddf266405c8677f.png",
         "speed": 280,
         "sizePercent": 100,
         "trajectoryType": "custom",
         "collisionRadius": 22,
-        "launchOffsetX": 0,
-        "launchOffsetY": 0,
+        "launchOffsetX": 54,
+        "launchOffsetY": -62,
         "targetOffsetX": 0,
         "targetOffsetY": 0,
         "anchor": {
-          "x": 0.74,
-          "y": 0.42
+          "x": 0.9864542806726619,
+          "y": 0.4105489458356585
         },
         "scale": 1,
         "flipX": false,
         "impactAnchor": null,
-        "effects": [
-          "cannon-swell",
-          "explosion",
-          "burn"
-        ],
+        "effects": [],
         "projectileProfile": null
       }
     },
@@ -3178,7 +3171,7 @@
       "name": "فطر البركان",
       "path": "/assets/plants/p008-6a17aee743f38871b3332dafc7515ff1fd04969301c17280f0535ead4b2c0bc1.webp",
       "sortOrder": 6,
-      "publishedAt": "2026-12-16T18:20:34.579Z",
+      "publishedAt": "2026-12-28T16:29:27.942Z",
       "rows": 1,
       "columns": 91,
       "frameCount": 91,
@@ -5411,9 +5404,6 @@
               "frame": "1"
             },
             {
-              "frame": "1"
-            },
-            {
               "frame": "2"
             },
             {
@@ -5436,30 +5426,9 @@
             },
             {
               "frame": "9"
-            },
-            {
-              "frame": "10"
-            },
-            {
-              "frame": "11"
-            },
-            {
-              "frame": "12"
-            },
-            {
-              "frame": "13"
-            },
-            {
-              "frame": "14"
-            },
-            {
-              "frame": "15"
-            },
-            {
-              "frame": "16"
             }
           ],
-          "fps": 12,
+          "fps": 6,
           "loop": true
         },
         "attack": {
@@ -5721,7 +5690,7 @@
       "atlasUserEdits": {
         "atlasAnimations": {
           "userEdited": true,
-          "updatedAt": "2026-12-16T18:20:34.570Z"
+          "updatedAt": "2026-12-28T16:29:27.942Z"
         }
       },
       "atlasWarnings": [
@@ -5735,18 +5704,24 @@
         "profile": {
           "projectileAttachment": {
             "assetId": "proj-magma-nut",
+            "path": "/assets/projectiles/shared/proj-magma-nut-8c80a08bd8a220df2513a1924c361834a6eabf7f4637809175c7c087a2617a86.png",
+            "previewUrl": "/assets/projectiles/shared/proj-magma-nut-8c80a08bd8a220df2513a1924c361834a6eabf7f4637809175c7c087a2617a86.png",
+            "flipX": false,
+            "frameCount": 1,
+            "rows": 1,
+            "columns": 1,
+            "presetId": "custom-projectile",
             "anchor": {
               "x": 0.22,
               "y": 0.52
             },
             "scale": 1,
-            "flipX": false,
-            "path": "/assets/projectiles/shared/proj-magma-nut-8c80a08bd8a220df2513a1924c361834a6eabf7f4637809175c7c087a2617a86.png",
             "effects": [
               "cannon-swell",
               "explosion",
               "burn"
             ],
+            "kind": "plantProjectile",
             "projectileProfile": {
               "version": 1,
               "presetId": "custom-projectile",
@@ -5795,9 +5770,52 @@
                 "burn"
               ]
             }
+          },
+          "attack": {
+            "preset": "shoot",
+            "role": "ranged"
+          },
+          "projectile": {
+            "source": "sheet",
+            "scale": 1,
+            "speed": 0.48,
+            "arc": 0.34,
+            "spin": 0,
+            "trail": {
+              "enabled": true,
+              "rate": 34,
+              "color": "#e8631f",
+              "size": [
+                0.025,
+                0.06
+              ],
+              "life": [
+                220,
+                420
+              ],
+              "alpha": [
+                0.72,
+                0
+              ]
+            },
+            "impact": {
+              "enabled": true,
+              "type": "puff",
+              "count": 22,
+              "color": "#e8631f",
+              "size": [
+                0.04,
+                0.11
+              ],
+              "life": [
+                260,
+                560
+              ],
+              "speed": 1
+            }
           }
         },
-        "updatedAt": "2026-12-16T18:20:34.680Z"
+        "updatedAt": "2026-12-28T16:29:27.010Z"
       },
       "rigParts": [],
       "flipX": false,
@@ -5884,7 +5902,7 @@
         "projectile": {
           "id": "proj-magma-nut",
           "path": "/assets/projectiles/shared/proj-magma-nut-8c80a08bd8a220df2513a1924c361834a6eabf7f4637809175c7c087a2617a86.png",
-          "filename": "proj-magma-nut.png",
+          "filename": "الجوزة البركانية",
           "managed": true,
           "frameCount": 1,
           "rows": 1,
@@ -5893,8 +5911,14 @@
         "energyCost": 60,
         "hp": 150,
         "cooldownMs": 1800,
+        "attackCount": 1,
+        "attackCooldownsMs": [
+          1800
+        ],
         "damage": 30,
         "range": 500,
+        "rangeStage": 8,
+        "rangeStageUserEdited": false,
         "projectileSpeed": 280,
         "projectileHeight": 0,
         "projectileEffectColor": "#ffc247",
@@ -5912,12 +5936,28 @@
             "angle": 0
           }
         ],
-        "projectileTrajectoryType": "arc",
-        "projectilePathPoints": null,
+        "projectileTrajectoryType": "custom",
+        "projectilePathPoints": [
+          {
+            "progress": 0,
+            "x": 0,
+            "y": 0
+          },
+          {
+            "progress": 0.5,
+            "x": 0,
+            "y": 110
+          },
+          {
+            "progress": 1,
+            "x": 0,
+            "y": 0
+          }
+        ],
         "projectileCurveX": 0,
-        "projectileCurveY": 110,
-        "projectileLaunchOffsetX": 14,
-        "projectileLaunchOffsetY": -30,
+        "projectileCurveY": 0,
+        "projectileLaunchOffsetX": 0,
+        "projectileLaunchOffsetY": 0,
         "projectileTargetOffsetX": 0,
         "projectileTargetOffsetY": 0,
         "projectileCollisionRadius": 24,
@@ -5925,17 +5965,17 @@
         "projectileBaked": false,
         "energyAmount": 15,
         "energyIntervalMs": 12000,
-        "sizePercent": 168
+        "sizePercent": 151
       },
       "projectile": {
         "assetId": "proj-magma-nut",
         "path": "/assets/projectiles/shared/proj-magma-nut-8c80a08bd8a220df2513a1924c361834a6eabf7f4637809175c7c087a2617a86.png",
         "speed": 280,
         "sizePercent": 100,
-        "trajectoryType": "arc",
+        "trajectoryType": "custom",
         "collisionRadius": 24,
-        "launchOffsetX": 14,
-        "launchOffsetY": -30,
+        "launchOffsetX": 0,
+        "launchOffsetY": 0,
         "targetOffsetX": 0,
         "targetOffsetY": 0,
         "anchor": {
@@ -5945,7 +5985,11 @@
         "scale": 1,
         "flipX": false,
         "impactAnchor": null,
-        "effects": [],
+        "effects": [
+          "cannon-swell",
+          "explosion",
+          "burn"
+        ],
         "projectileProfile": null
       }
     },
