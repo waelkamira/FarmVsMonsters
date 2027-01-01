@@ -108,3 +108,15 @@ test("transparent plant-selection templates render as an overlay above the origi
  assert.match(editor,/doc\.querySelector\("\.stage-loadout-template-image"\)/);
  assert.match(css,/\.stage-loadout-template-image\{[^}]*z-index:3[^}]*filter:none/s);
 });
+
+
+test("plant-selection GitHub sync uses bounded retries and extended request timeouts",()=>{
+ assert.match(route,/function githubErrorMessage\(data,status\)/);
+ assert.match(route,/const retryable=method==="GET"\|\|\(method==="POST"&&path==="\\/git\\/blobs"\)/);
+ assert.match(route,/const maxAttempts=retryable\?3:1/);
+ assert.match(route,/method==="POST"&&path==="\\/git\\/blobs"\?180_000/);
+ assert.match(route,/method==="GET"\?20_000:45_000/);
+ assert.match(route,/const fetchOptions=\{\.\.\.options\};delete fetchOptions\.timeoutMs/);
+ assert.match(route,/githubErrorMessage\(data,response\.status\)/);
+ assert.match(route,/بعد "\+maxAttempts\+" محاولات/);
+});

@@ -9,12 +9,50 @@ const COOKIE="fvm_studio_session";
 const repo=()=>process.env.STUDIO_GITHUB_REPOSITORY||"waelkamira/FarmVsMonsters";
 const branch=()=>process.env.STUDIO_GITHUB_BRANCH||"studio/assets";
 const headers=()=>({Authorization:"Bearer "+(process.env.STUDIO_GITHUB_TOKEN||""),Accept:"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28","Content-Type":"application/json"});
+function githubErrorMessage(data,status){
+ const message=typeof data?.message==="string"?data.message:"GitHub request failed.";
+ const errors=Array.isArray(data?.errors)?data.errors.slice(0,5).map(item=>{
+  if(typeof item==="string")return item.slice(0,240);
+  if(!item||typeof item!=="object")return "";
+  return [item.resource,item.field,item.code,item.message].filter(value=>typeof value==="string"&&value.length).join(": ").slice(0,240);
+ }).filter(Boolean):[];
+ return "GitHub request failed (HTTP "+status+"): "+message.slice(0,500)+(errors.length?" — "+errors.join("; "):"");
+}
 async function github(path,options={},allow404=false){
- const response=await fetch("https://api.github.com/repos/"+repo()+path,{...options,headers:headers(),cache:"no-store",signal:AbortSignal.timeout(15000)});
- const raw=await response.text();let data=null;try{data=raw?JSON.parse(raw):null;}catch{}
- if(response.status===404&&allow404)return null;
- if(!response.ok)throw new Error(data?.message||"GitHub request failed ("+response.status+").");
- return data;
+ const method=(options.method||"GET").toUpperCase();
+ // GETs are safe to retry. GitHub blob creation is content-addressed, so
+ // retrying the identical payload after a timeout cannot move a branch or
+ // create duplicate content. Tree/commit/ref mutations remain single-shot.
+ const retryable=method==="GET"||(method==="POST"&&path==="/git/blobs");
+ const maxAttempts=retryable?3:1;
+ let lastError=null;
+ for(let attempt=0;attempt<maxAttempts;attempt+=1){
+  let response,raw="",data=null;
+  try{
+   const timeoutMs=options.timeoutMs||(method==="POST"&&path==="/git/blobs"?180_000:method==="GET"?20_000:45_000);
+   const fetchOptions={...options};delete fetchOptions.timeoutMs;
+   response=await fetch("https://api.github.com/repos/"+repo()+path,{...fetchOptions,headers:headers(),cache:"no-store",signal:AbortSignal.timeout(timeoutMs)});
+   raw=await response.text();
+   try{data=raw?JSON.parse(raw):null;}catch{data=null;}
+  }catch(error){
+   lastError=error;
+   if(!retryable||attempt===maxAttempts-1)break;
+   await new Promise(resolve=>setTimeout(resolve,500*(attempt+1)));
+   continue;
+  }
+  if(response.status===404&&allow404)return null;
+  if(response.ok){
+   if(data===null)throw new Error("GitHub returned an empty or invalid JSON response for "+path+".");
+   return data;
+  }
+  const message=githubErrorMessage(data,response.status);
+  if(!retryable||![429,502,503,504].includes(response.status)||attempt===maxAttempts-1)throw new Error(message);
+  lastError=new Error(message);
+  const retryAfter=Number(response.headers.get("retry-after"));
+  const delay=Number.isFinite(retryAfter)&&retryAfter>0?Math.min(1500,retryAfter*1000):250*(attempt+1);
+  await new Promise(resolve=>setTimeout(resolve,delay));
+ }
+ throw new Error("تعذر إكمال طلب GitHub ("+path+") بعد "+maxAttempts+" محاولات: "+(lastError?.message||"انتهت مهلة الاتصال."));
 }
 async function writeLayoutAndImage(headSha,layout,imageBase64,imagePath,removeImagePath=""){
  const parent=await github("/git/commits/"+headSha);
