@@ -2,17 +2,15 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { useParams, useRouter } from "next/navigation";
+import { useParams } from "next/navigation";
 import { useLocale, LanguageToggle } from "../../LocaleProvider";
 import { getPlayerSession, restoreOrInitializeCloudProgress } from "../../../game/services/playerAccount.mjs";
 
 export default function CampaignStagePage() {
   const params = useParams();
-  const router = useRouter();
   const { locale } = useLocale();
   const ar = locale === "ar";
   const stageId = String(params?.id || "");
-  const [stage, setStage] = useState(null);
   const [state, setState] = useState("loading");
 
   useEffect(() => {
@@ -38,7 +36,6 @@ export default function CampaignStagePage() {
         }
         if (!active) return;
         if (number > unlocked) { setState("locked"); return; }
-        setStage(published);
         setState("ready");
       } catch { if (active) setState("error"); }
     }
