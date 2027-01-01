@@ -16,20 +16,24 @@ const repo=()=>process.env.STUDIO_GITHUB_REPOSITORY||"waelkamira/FarmVsMonsters"
 const api=(path)=>"https://api.github.com/repos/"+repo()+path;
 const headers=()=>({Authorization:"Bearer "+(process.env.STUDIO_GITHUB_TOKEN||""),Accept:"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28","Content-Type":"application/json"});
 async function github(path,options={},allow404=false){
- const retryable=!options.method||options.method.toUpperCase()==="GET";
+ const method=(options.method||"GET").toUpperCase();
+ // GitHub blob creation is content-addressed and idempotent: retrying the same
+ // payload after a network timeout cannot change a branch or create duplicate content.
+ const retryable=method==="GET"||(method==="POST"&&path==="/git/blobs");
+ const maxAttempts=retryable?3:1;
  let lastError=null;
- for(let attempt=0;attempt<2;attempt+=1){
+ for(let attempt=0;attempt<maxAttempts;attempt+=1){
   let response,raw="",data=null;
   try{
-   const timeoutMs=options.timeoutMs||(retryable?8_000:15_000);
+   const timeoutMs=options.timeoutMs||(method==="POST"&&path==="/git/blobs"?45_000:retryable?8_000:15_000);
    const fetchOptions={...options};delete fetchOptions.timeoutMs;
    response=await fetch(api(path),{...fetchOptions,headers:headers(),cache:"no-store",signal:AbortSignal.timeout(timeoutMs)});
    raw=await response.text();
    try{data=raw?JSON.parse(raw):null;}catch{data=null;}
   }catch(error){
    lastError=error;
-   if(!retryable||attempt===1)break;
-   await new Promise(resolve=>setTimeout(resolve,250*(attempt+1)));
+   if(!retryable||attempt===maxAttempts-1)break;
+   await new Promise(resolve=>setTimeout(resolve,500*(attempt+1)));
    continue;
   }
   if(response.status===404&&allow404)return null;
@@ -38,13 +42,13 @@ async function github(path,options={},allow404=false){
    return data;
   }
   const message=data?.message||"GitHub request failed ("+response.status+").";
-  if(!retryable||![429,502,503,504].includes(response.status)||attempt===1)throw new Error(message);
+  if(!retryable||![429,502,503,504].includes(response.status)||attempt===maxAttempts-1)throw new Error(message);
   lastError=new Error(message);
   const retryAfter=Number(response.headers.get("retry-after"));
   const delay=Number.isFinite(retryAfter)&&retryAfter>0?Math.min(1500,retryAfter*1000):250*(attempt+1);
   await new Promise(resolve=>setTimeout(resolve,delay));
  }
- throw new Error("تعذر إكمال طلب GitHub ("+path+") بعد محاولتين: "+(lastError?.message||"انتهت مهلة الاتصال."));
+ throw new Error("تعذر إكمال طلب GitHub ("+path+") بعد "+maxAttempts+" محاولات: "+(lastError?.message||"انتهت مهلة الاتصال."));
 }
 async function readRawLayoutsAtRef(ref,sourceBranch=branch()){
  const revision=typeof ref==="string"?ref:ref?.object?.sha||sourceBranch;
@@ -121,10 +125,14 @@ async function writeGitTree(expectedHeadSha,layouts,files){
  if(parentSha!==expectedHeadSha){const conflict=new Error("تغير فرع Studio أثناء المزامنة. بقيت المسودة المحلية محفوظة؛ اضغط المزامنة مرة أخرى.");conflict.code="STUDIO_WRITE_CONFLICT";throw conflict;}
  const parent=await github("/git/commits/"+parentSha);
  const json=JSON.stringify(layouts,null,2)+"\n";
- const [assetBlobs,layoutBlob]=await Promise.all([
-  Promise.all(files.map(file=>github("/git/blobs",{method:"POST",timeoutMs:15_000,body:JSON.stringify({content:file.content,encoding:file.encoding})}))),
-  github("/git/blobs",{method:"POST",timeoutMs:15_000,body:JSON.stringify({content:json,encoding:"utf-8"} )})
- ]);
+ const assetBlobs=[];
+ // Keep uploads bounded: large stage artwork should not fan out dozens of
+ // simultaneous GitHub blob requests and trigger avoidable API timeouts.
+ for(let offset=0;offset<files.length;offset+=3){
+  const batch=await Promise.all(files.slice(offset,offset+3).map(file=>github("/git/blobs",{method:"POST",body:JSON.stringify({content:file.content,encoding:file.encoding})})));
+  assetBlobs.push(...batch);
+ }
+ const layoutBlob=await github("/git/blobs",{method:"POST",body:JSON.stringify({content:json,encoding:"utf-8"})});
  const treeEntries=files.map((file,index)=>({path:file.path,mode:"100644",type:"blob",sha:assetBlobs[index].sha}));
  treeEntries.push({path:FILE,mode:"100644",type:"blob",sha:layoutBlob.sha});
  const tree=await github("/git/trees",{method:"POST",body:JSON.stringify({base_tree:parent.tree.sha,tree:treeEntries})});

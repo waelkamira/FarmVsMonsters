@@ -89,15 +89,16 @@ test("Battle HUD is the sole per-stage background source and local gameplay prev
  assert.doesNotMatch(battle,/load\.image\("stage-background"/);
  assert.match(battle,/Battle HUD owns the per-stage battlefield background/);
 });
-test("battle HUD retries transient GitHub read failures and rejects empty successful responses clearly",()=>{
- assert.match(route,/for\(let attempt=0;attempt<2;attempt\+=1\)/);
- assert.match(route,/\[429,502,503,504\]\.includes\(response\.status\)/);
- assert.match(route,/const retryable=!options\.method\|\|options\.method\.toUpperCase\(\)==="GET"/);
- assert.match(route,/retryable\?8_000:15_000/);
+test("battle HUD retries transient reads and idempotent blob writes with bounded concurrency",()=>{
+ assert.match(route,/const retryable=method==="GET"\|\|\(method==="POST"&&path==="\/git\/blobs"\)/);
+ assert.match(route,/const maxAttempts=retryable\?3:1/);
+ assert.match(route,/maxAttempts-1/);
+ assert.match(route,/method==="POST"&&path==="\/git\/blobs"\?45_000/);
  assert.match(route,/AbortSignal\.timeout\(timeoutMs\)/);
  assert.match(route,/empty or invalid JSON response/);
  assert.match(route,/تعذر إكمال طلب GitHub/);
- assert.ok(route.includes('Promise.all(files.map(file=>github("/git/blobs"'));
+ assert.match(route,/for\(let offset=0;offset<files\.length;offset\+=3\)/);
+ assert.match(route,/files\.slice\(offset,offset\+3\)/);
  assert.match(route,/writeGitTree\(expectedHeadSha,layouts,files\)/);
 });
 
