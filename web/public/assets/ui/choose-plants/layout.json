@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "regions": {
+    "title": {
+      "x": 0.9324018917848574,
+      "y": -10.029472297855909,
+      "scaleX": 1,
+      "scaleY": 1,
+      "visible": false,
+      "locked": false
+    }
+  },
+  "background": "/assets/ui/choose-plants/template-db8db4ba0c89.png",
+  "template": null,
+  "designWidth": 1344,
+  "designHeight": 756
+}
