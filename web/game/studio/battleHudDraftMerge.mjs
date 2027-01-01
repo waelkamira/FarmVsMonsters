@@ -14,11 +14,13 @@ export function mergeBattleHudDraftLayouts({
   localLayouts,
   baseLayouts,
   historicalLayouts = null,
-  remoteLayouts
+  remoteLayouts,
+  conflictResolution = "manual"
 }) {
   const layouts = {};
   const mergedStages = [];
   const conflicts = [];
+  const resolvedConflicts = [];
 
   for (const [key, local] of Object.entries(localLayouts || {})) {
     const hasCapturedBase = hasOwn(baseLayouts, key);
@@ -29,7 +31,8 @@ export function mergeBattleHudDraftLayouts({
 
     const base = hasCapturedBase ? baseLayouts[key] : historicalLayouts[key] ?? null;
     const remote = remoteLayouts?.[key] ?? null;
-    const merged = mergeBattleHudLayout(base, local, remote);
+    const merged = mergeBattleHudLayout(base, local, remote, { conflictResolution });
+    if (merged.resolvedConflicts.length) resolvedConflicts.push({ stage: Number(key), fields: merged.resolvedConflicts });
     if (merged.conflicts.length) {
       conflicts.push({ stage: Number(key), fields: merged.conflicts });
       continue;
@@ -39,5 +42,5 @@ export function mergeBattleHudDraftLayouts({
     if (!equal(merged.value, local)) mergedStages.push(Number(key));
   }
 
-  return { layouts, mergedStages, conflicts };
+  return { layouts, mergedStages, conflicts, resolvedConflicts };
 }
