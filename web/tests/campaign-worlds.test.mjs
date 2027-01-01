@@ -111,6 +111,15 @@ test("campaign stage entry routes check publication and progression before allow
   assert.match(source, /\/stage\/1\/select\?stage=/);
 });
 
+test("plant selection cannot bypass unpublished or progression-locked stages", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const source = await readFile(new URL("../app/stage/1/select/page.js", import.meta.url), "utf8");
+  assert.match(source, /configuredStage\?\.published !== true/);
+  assert.match(source, /activeStage > unlockedStage/);
+  assert.match(source, /router\.replace\("\/stages"\)/);
+  assert.match(source, /studioPlaytest/);
+});
+
 test("campaign map topbar contains working main-menu and account links", async () => {
   const { readFile } = await import("node:fs/promises");
   const source = await readFile(new URL("../app/stages/page.js", import.meta.url), "utf8");
