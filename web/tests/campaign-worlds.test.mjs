@@ -98,8 +98,8 @@ test("campaign page fetches publication state dynamically and links unlocked sta
   const source = await readFile(new URL("../app/stages/page.js", import.meta.url), "utf8");
   assert.match(source, /fetch\("\/api\/studio\/stage-encounters", \{ cache: "no-store"/);
   assert.match(source, /getPublishedCampaignStages\(config\)/);
-  assert.match(source, /id<=unlockedStage/);
-  assert.match(source, /const href=id===1/);
+  assert.match(source, /published && id <= unlockedStage/);
+  assert.match(source, /router\.push\("\/stage\/" \+ id\)/);
   assert.doesNotMatch(source, /stageEncounterConfig\.json/);
 });
 
@@ -123,8 +123,8 @@ test("plant selection cannot bypass unpublished or progression-locked stages", a
 test("campaign map topbar contains working main-menu and account links", async () => {
   const { readFile } = await import("node:fs/promises");
   const source = await readFile(new URL("../app/stages/page.js", import.meta.url), "utf8");
-  assert.match(source, /href="\/" className="worldmap-wood-button"/);
-  assert.match(source, /href="\/account" className="worldmap-wood-button"/);
+  assert.match(source, /href="\/" aria-label=\{ar \? "القائمة الرئيسية" : "Main menu"\}/);
+  assert.match(source, /href="\/account" aria-label=\{ar \? "حساب اللاعب" : "Player account"\}/);
 });
 
 
