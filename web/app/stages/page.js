@@ -53,7 +53,7 @@ export default function StagesPage() {
   const completedSet = useMemo(() => new Set(completedStages), [completedStages]);
 
   return (
-    <main className="campaign-worldmap-shell" dir={ar ? "rtl" : "ltr"}>
+    <main className="campaign-worldmap-shell campaign-worldmap-reference" dir={ar ? "rtl" : "ltr"}>
       <header className="campaign-worldmap-topbar">
         <Link href="/" className="worldmap-wood-button">{ar ? "← القائمة الرئيسية" : "← Main menu"}</Link>
         <div className="worldmap-brand">Farm <span>vs</span> Monsters</div>
@@ -66,33 +66,32 @@ export default function StagesPage() {
         <div className="worldmap-title-sub">{ar ? "24 عالماً تنتظر المزارع… افتح الطريق وأنقذ المزرعة!" : "24 worlds await. Follow the trail and save the farm!"}</div>
         <div className="worldmap-progress"><span>{ar ? "العوالم المنشورة" : "PUBLISHED WORLDS"}</span><strong>{publishedIds.length} / 24</strong><i><b style={{ width: (publishedIds.length / 24 * 100) + "%" }} /></i></div>
       </section>
-      <section className="campaign-worldmap-board" aria-label={ar ? "مسار عوالم الحملة" : "Campaign world path"}>
-        <div className="worldmap-landscape worldmap-landscape-back" aria-hidden="true"><span>🌲</span><span>⛰️</span><span>🏡</span><span>🌳</span><span>🏰</span></div>
-        <svg className="worldmap-path" viewBox="0 0 1200 700" preserveAspectRatio="none" aria-hidden="true"><path d="M100 110 C260 20 390 190 550 110 S850 20 1100 110 S1000 280 800 280 S400 200 100 390 S400 540 600 500 S950 390 1100 600" /></svg>
+      <section className="campaign-worldmap-board campaign-worldmap-illustrated" aria-label={ar ? "مسار عوالم الحملة" : "Campaign world path"}>
         <div className="campaign-worldmap-grid">
           {CAMPAIGN_WORLD_NODES.map(({ id, ar: nameAr, en: nameEn, icon, theme }, index) => {
-            const stage=stages[String(id)], published=stage?.published===true;
-            if (!published) return null;
+            const stage=stages[String(id)];
+            if (stage?.published !== true) return null;
             const unlocked=id<=unlockedStage, completed=completedSet.has(id), current=id===currentStage;
             const label=ar?nameAr:nameEn;
             const href=id===1?"/stage/1":id===2?"/stage/2":"/stage/"+id;
-            return <article key={id} style={{ gridColumn: index < 6 ? index + 1 : index < 12 ? 12 - index : index < 18 ? index - 11 : 24 - index, gridRow: Math.floor(index / 6) + 1 }} className={"worldmap-stage theme-"+theme+(unlocked?" is-unlocked":" is-locked")+(current?" is-current":"")}>
-              {unlocked ? <Link href={href} className="worldmap-stage-link" aria-label={(ar?"افتح المرحلة ":"Open stage ")+id+": "+label}>
-                <span className="worldmap-stage-art"><span>{icon}</span><i>{completed?"✓":"★"}</i></span>
-                <span className="worldmap-stage-caption"><b>{ar?"العالم":"WORLD"} {String(id).padStart(2,"0")}</b><strong>{label}</strong></span>
-                <span className="worldmap-stage-status">{completed?(ar?"مكتملة · العب مجدداً":"Complete · Replay"):current?(ar?"تابع اللعب":"Continue"):(ar?"مفتوحة":"UNLOCKED")}</span>
-              </Link> : <div className="worldmap-stage-link" aria-label={(ar?"المرحلة ":"Stage ")+id+" "+(ar?"مقفلة":"locked")}>
-                <span className="worldmap-stage-art"><span>{icon}</span><i>🔒</i></span>
-                <span className="worldmap-stage-caption"><b>{ar?"العالم":"WORLD"} {String(id).padStart(2,"0")}</b><strong>{label}</strong></span>
-                <span className="worldmap-stage-status">{ar?"أكمل المرحلة السابقة لفتحها":"Complete the previous stage"}</span>
-              </div>}
+            const stageLabel=(ar?"المرحلة ":"STAGE ")+String(id).padStart(2,"0");
+            const content=(
+              <>
+                <span className="worldmap-island-art" aria-hidden="true"><span>{icon}</span><i>{completed?"★":unlocked?"✓":"🔒"}</i></span>
+                <span className="worldmap-island-plaque"><b>{stageLabel}</b><strong>{label}</strong></span>
+                {completed && <span className="worldmap-star-row" aria-label={ar?"مرحلة مكتملة":"Completed stage"}>★★★</span>}
+                {current && <span className="worldmap-current-ribbon">{ar?"تابع":"CONTINUE"}</span>}
+              </>
+            );
+            return <article key={id} style={{ gridColumn: index < 6 ? index + 1 : index < 12 ? 12 - index : index < 18 ? index - 11 : 24 - index, gridRow: Math.floor(index / 6) + 1 }} className={"worldmap-stage worldmap-island theme-"+theme+(unlocked?" is-unlocked":" is-locked")+(current?" is-current":"")}>
+              {unlocked ? <Link href={href} className="worldmap-stage-link" aria-label={(ar?"افتح المرحلة ":"Open stage ")+id+": "+label}>{content}</Link> :
+                <div className="worldmap-stage-link" aria-label={(ar?"المرحلة ":"Stage ")+id+" "+(ar?"مقفلة":"locked")} aria-disabled="true">{content}<span className="worldmap-lock-caption">{ar?"أكمل المرحلة السابقة":"Complete the previous stage"}</span></div>}
             </article>;
           })}
         </div>
         {!loading && publishedIds.length===0 && <div className="worldmap-empty"><span>🌱</span><h2>{ar?"العوالم قيد التجهيز":"Worlds are being prepared"}</h2><p>{ar?"ستظهر هنا كل مرحلة فور نشرها من الاستديو.":"Every stage will appear here as soon as it is published from Studio."}</p></div>}
         {loading && <div className="worldmap-empty">{ar?"جارٍ تحميل العوالم…":"Loading worlds…"}</div>}
         {error && <div className="worldmap-error" role="alert">{error}</div>}
-        <div className="worldmap-board-decor" aria-hidden="true">🌼 🌿 🪨 🌻 🍄 🌱</div>
       </section>
       <footer className="campaign-worldmap-footer">
         <div><strong>{ar?"تقدم رحلتك":"YOUR JOURNEY"}</strong><span>{ar?"المرحلة المفتوحة":"CURRENT STAGE"}: {currentStage?String(currentStage).padStart(2,"0"):"—"}</span><span>{ar?"المراحل المكتملة":"COMPLETED"}: {completedStages.length}</span></div>
