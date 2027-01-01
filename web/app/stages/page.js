@@ -1,18 +1,32 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import { useLocale, LanguageToggle } from "../LocaleProvider";
 import { getPlayerSession, restoreOrInitializeCloudProgress } from "../../game/services/playerAccount.mjs";
 import { loadUnlockedStage } from "../../game/rules/phaseOneRules.mjs";
 import { CAMPAIGN_WORLD_NODES, getPublishedCampaignStages } from "../../game/data/campaignWorldMap.mjs";
 
+const STAGE_HOTSPOTS = Object.freeze(Array.from({ length: 24 }, (_, index) => {
+  const column = index % 6;
+  const row = Math.floor(index / 6);
+  return {
+    id: index + 1,
+    left: [14, 28, 43, 57, 72, 86][column],
+    top: [85, 69, 53, 37][row]
+  };
+}));
+
 export default function StagesPage() {
+  const router = useRouter();
   const { locale } = useLocale();
   const ar = locale === "ar";
   const [stages, setStages] = useState({});
   const [unlockedStage, setUnlockedStage] = useState(1);
   const [completedStages, setCompletedStages] = useState([]);
+  const [selectedStage, setSelectedStage] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -50,53 +64,97 @@ export default function StagesPage() {
 
   const publishedIds = useMemo(() => Object.keys(stages).map(Number).filter(n => Number.isInteger(n) && n >= 1 && n <= 24).sort((a,b) => a-b), [stages]);
   const currentStage = publishedIds.find(id => id === unlockedStage) || publishedIds.filter(id => id <= unlockedStage).at(-1) || null;
-  const completedSet = useMemo(() => new Set(completedStages), [completedStages]);
+  const completedSet = useMemo(() => new Set(completedStages.map(Number)), [completedStages]);
+
+  function enterStage(id) {
+    if (!publishedIds.includes(id) || id > unlockedStage) return;
+    setSelectedStage(id);
+    window.setTimeout(() => router.push("/stage/" + id), 180);
+  }
+
+  function selectAdjacent(direction) {
+    if (!publishedIds.length) return;
+    const origin = selectedStage || currentStage || publishedIds[0];
+    const candidates = publishedIds.filter(id => id <= unlockedStage);
+    if (!candidates.length) return;
+    const next = candidates.reduce((best, id) => {
+      if (direction > 0 && id > origin && (best === null || id < best)) return id;
+      if (direction < 0 && id < origin && (best === null || id > best)) return id;
+      return best;
+    }, null);
+    const target = next ?? (direction > 0 ? candidates[0] : candidates[candidates.length - 1]);
+    setSelectedStage(target);
+    enterStage(target);
+  }
 
   return (
-    <main className="campaign-worldmap-shell campaign-worldmap-reference" dir={ar ? "rtl" : "ltr"}>
-      <header className="campaign-worldmap-topbar">
-        <Link href="/" className="worldmap-wood-button">{ar ? "← القائمة الرئيسية" : "← Main menu"}</Link>
-        <div className="worldmap-brand">Farm <span>vs</span> Monsters</div>
-        <div className="worldmap-top-actions"><Link href="/account" className="worldmap-wood-button">{ar ? "حساب اللاعب" : "Player account"}</Link><LanguageToggle /></div>
-      </header>
-      <section className="campaign-worldmap-title">
-        <span className="worldmap-title-flourish">✦ 🌿 ✦</span>
-        <p>{ar ? "رحلة إنقاذ الأميرة" : "THE PRINCESS RESCUE JOURNEY"}</p>
-        <h1>{ar ? "خريطة العوالم" : "World Map"}</h1>
-        <div className="worldmap-title-sub">{ar ? "24 عالماً تنتظر المزارع… افتح الطريق وأنقذ المزرعة!" : "24 worlds await. Follow the trail and save the farm!"}</div>
-        <div className="worldmap-progress"><span>{ar ? "العوالم المنشورة" : "PUBLISHED WORLDS"}</span><strong>{publishedIds.length} / 24</strong><i><b style={{ width: (publishedIds.length / 24 * 100) + "%" }} /></i></div>
-      </section>
-      <section className="campaign-worldmap-board campaign-worldmap-illustrated" aria-label={ar ? "مسار عوالم الحملة" : "Campaign world path"}>
-        <div className="campaign-worldmap-grid">
-          {CAMPAIGN_WORLD_NODES.map(({ id, ar: nameAr, en: nameEn, icon, theme }, index) => {
-            const stage=stages[String(id)];
-            if (stage?.published !== true) return null;
-            const unlocked=id<=unlockedStage, completed=completedSet.has(id), current=id===currentStage;
-            const label=ar?nameAr:nameEn;
-            const href=id===1?"/stage/1":id===2?"/stage/2":"/stage/"+id;
-            const stageLabel=(ar?"المرحلة ":"STAGE ")+String(id).padStart(2,"0");
-            const content=(
-              <>
-                <span className="worldmap-island-art" aria-hidden="true"><span>{icon}</span><i>{completed?"★":unlocked?"✓":"🔒"}</i></span>
-                <span className="worldmap-island-plaque"><b>{stageLabel}</b><strong>{label}</strong></span>
-                {completed && <span className="worldmap-star-row" aria-label={ar?"مرحلة مكتملة":"Completed stage"}>★★★</span>}
-                {current && <span className="worldmap-current-ribbon">{ar?"تابع":"CONTINUE"}</span>}
-              </>
+    <main className="campaign-reference-page" dir={ar ? "rtl" : "ltr"}>
+      <section className="campaign-reference-board" aria-label={ar ? "خريطة العوالم التفاعلية" : "Interactive world map"}>
+        <Image
+          className="campaign-reference-art"
+          src="/assets/campaign/world-map-reference.webp"
+          alt={ar ? "خريطة عوالم المزرعة ورحلة إنقاذ الأميرة" : "Farm worlds and princess rescue campaign map"}
+          width={1344}
+          height={756}
+          priority
+          sizes="100vw"
+        />
+
+        <div className="campaign-reference-controls">
+          <div className="campaign-hotspot campaign-hotspot-language"><LanguageToggle /></div>
+          <Link className="campaign-hotspot campaign-hotspot-account" href="/account" aria-label={ar ? "حساب اللاعب" : "Player account"} />
+          <Link className="campaign-hotspot campaign-hotspot-home" href="/" aria-label={ar ? "القائمة الرئيسية" : "Main menu"} />
+
+          {STAGE_HOTSPOTS.map(({ id, left, top }) => {
+            const stage = stages[String(id)];
+            const published = stage?.published === true;
+            const unlocked = published && id <= unlockedStage;
+            const current = id === currentStage;
+            const selected = id === selectedStage;
+            const completed = completedSet.has(id);
+            const node = CAMPAIGN_WORLD_NODES[id - 1];
+            if (!published) return null;
+            const label = ar ? node.ar : node.en;
+            const className = [
+              "campaign-stage-hotspot",
+              unlocked ? "is-unlocked" : "is-locked",
+              current ? "is-current" : "",
+              selected ? "is-selected" : "",
+              completed ? "is-completed" : ""
+            ].filter(Boolean).join(" ");
+            return (
+              <button
+                key={id}
+                type="button"
+                className={className}
+                style={{ left: left + "%", top: top + "%" }}
+                disabled={!unlocked || loading}
+                onClick={() => enterStage(id)}
+                aria-label={(ar ? "المرحلة " : "Stage ") + id + ": " + label + (unlocked ? (ar ? "، مفتوحة" : ", unlocked") : (ar ? "، مقفلة" : ", locked"))}
+                aria-current={current ? "step" : undefined}
+                title={label}
+              >
+                <span className="campaign-stage-hotspot-focus" aria-hidden="true" />
+                <span className="campaign-stage-hotspot-status" aria-hidden="true">{completed ? "★" : unlocked ? "✓" : "🔒"}</span>
+              </button>
             );
-            return <article key={id} style={{ gridColumn: index < 6 ? index + 1 : index < 12 ? 12 - index : index < 18 ? index - 11 : 24 - index, gridRow: Math.floor(index / 6) + 1 }} className={"worldmap-stage worldmap-island theme-"+theme+(unlocked?" is-unlocked":" is-locked")+(current?" is-current":"")}>
-              {unlocked ? <Link href={href} className="worldmap-stage-link" aria-label={(ar?"افتح المرحلة ":"Open stage ")+id+": "+label}>{content}</Link> :
-                <div className="worldmap-stage-link" aria-label={(ar?"المرحلة ":"Stage ")+id+" "+(ar?"مقفلة":"locked")} aria-disabled="true">{content}<span className="worldmap-lock-caption">{ar?"أكمل المرحلة السابقة":"Complete the previous stage"}</span></div>}
-            </article>;
           })}
+
+          <button type="button" className="campaign-hotspot campaign-hotspot-prev" onClick={() => selectAdjacent(-1)} aria-label={ar ? "المرحلة المفتوحة السابقة" : "Previous unlocked stage"} disabled={!publishedIds.length || loading} />
+          <button type="button" className="campaign-hotspot campaign-hotspot-next" onClick={() => selectAdjacent(1)} aria-label={ar ? "المرحلة المفتوحة التالية" : "Next unlocked stage"} disabled={!publishedIds.length || loading} />
         </div>
-        {!loading && publishedIds.length===0 && <div className="worldmap-empty"><span>🌱</span><h2>{ar?"العوالم قيد التجهيز":"Worlds are being prepared"}</h2><p>{ar?"ستظهر هنا كل مرحلة فور نشرها من الاستديو.":"Every stage will appear here as soon as it is published from Studio."}</p></div>}
-        {loading && <div className="worldmap-empty">{ar?"جارٍ تحميل العوالم…":"Loading worlds…"}</div>}
-        {error && <div className="worldmap-error" role="alert">{error}</div>}
+
+        {loading && <div className="campaign-reference-message" role="status">{ar ? "جارٍ تحميل تقدمك…" : "Loading your progress…"}</div>}
+        {error && <div className="campaign-reference-message is-error" role="alert">{error}</div>}
+        {!loading && !error && publishedIds.length === 0 && (
+          <div className="campaign-reference-message">{ar ? "لا توجد مراحل منشورة بعد." : "No published stages yet."}</div>
+        )}
       </section>
-      <footer className="campaign-worldmap-footer">
-        <div><strong>{ar?"تقدم رحلتك":"YOUR JOURNEY"}</strong><span>{ar?"المرحلة المفتوحة":"CURRENT STAGE"}: {currentStage?String(currentStage).padStart(2,"0"):"—"}</span><span>{ar?"المراحل المكتملة":"COMPLETED"}: {completedStages.length}</span></div>
-        {currentStage && <Link href={currentStage===1?"/stage/1":currentStage===2?"/stage/2":"/stage/"+currentStage} className="worldmap-continue">{ar?"تابع المرحلة":"CONTINUE"} <b>➜</b></Link>}
-      </footer>
+      <p className="campaign-reference-accessible-summary">
+        {ar
+          ? "المرحلة المفتوحة حالياً: " + (currentStage ?? "—") + " من 24. اختر أي مرحلة مفتوحة للانتقال إلى تجهيز النباتات."
+          : "Current unlocked stage: " + (currentStage ?? "—") + " of 24. Select any unlocked stage to prepare your plants."}
+      </p>
     </main>
   );
 }
