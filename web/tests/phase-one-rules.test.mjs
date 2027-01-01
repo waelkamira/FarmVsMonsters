@@ -305,7 +305,8 @@ test("wave transitions use only configured Studio groups and never restore a bui
 
 test("stage two intro checks publication and restores signed-in cloud progress before redirecting", () => {
   const stageTwoPage = readFileSync(resolve(here, "../app/stage/2/page.js"), "utf8");
-  assert.match(stageTwoPage, /getPlayerSession, restoreOrInitializeCloudProgress/);
+  assert.match(stageTwoPage, /getPlayerSession, readLocalPlayerProgress, restoreOrInitializeCloudProgress/);
+  assert.match(stageTwoPage, /let unlocked = readLocalPlayerProgress\(\)\.unlockedStage/);
   assert.match(stageTwoPage, /getPlayerSession\(\)\.catch/);
   assert.match(stageTwoPage, /await restoreOrInitializeCloudProgress\(\)/);
   assert.match(stageTwoPage, /progress\?\.progress\?\.unlockedStage/);
@@ -316,6 +317,12 @@ test("stage two intro checks publication and restores signed-in cloud progress b
   assert.match(stageTwoPage, /Choose Plants & Begin|اختر النباتات وابدأ/);
 });
 
+
+test("stage plant selection honors local unlock progress for signed-out players", () => {
+  const selectionPage = readFileSync(resolve(here, "../app/stage/1/select/page.js"), "utf8");
+  assert.match(selectionPage, /getPlayerSession, readLocalPlayerProgress, restoreOrInitializeCloudProgress/);
+  assert.match(selectionPage, /let unlockedStage = readLocalPlayerProgress\(\)\.unlockedStage/);
+});
 
 test("farmer planting waits for its own animation completion before returning to the saved start position", () => {
   const action = scene.slice(scene.indexOf("  playFarmerAction(key"), scene.indexOf("  createStoryFarmerAnimations()"));
