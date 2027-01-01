@@ -99,7 +99,7 @@ test("campaign page fetches publication state dynamically and links unlocked sta
   assert.match(source, /fetch\("\/api\/studio\/stage-encounters", \{ cache: "no-store"/);
   assert.match(source, /getPublishedCampaignStages\(config\)/);
   assert.match(source, /id<=unlockedStage/);
-  assert.match(source, /\/stage\/1\/select\?stage=/);
+  assert.match(source, /const href=id===1/);
   assert.doesNotMatch(source, /stageEncounterConfig\.json/);
 });
 
