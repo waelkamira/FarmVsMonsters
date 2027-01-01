@@ -15,7 +15,7 @@ const STAGE_HOTSPOTS = Object.freeze(Array.from({ length: 24 }, (_, index) => {
   return {
     id: index + 1,
     left: [14, 28, 43, 57, 72, 86][column],
-    top: [85, 69, 53, 37][row]
+    top: index === 23 ? 22 : [85, 69, 53, 37][row]
   };
 }));
 
