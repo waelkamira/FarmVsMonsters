@@ -162,14 +162,14 @@ test("local Battle HUD drafts can reopen without GitHub and preserve saved plant
 });
 
 test("Studio sync validates captured bases and preserves legacy draft ancestry checks",()=>{
- assert.match(route,/const hasBaseLayouts=body\\.baseLayouts/);
- assert.match(route,/mergeBattleHudLayout\\(body\\.baseLayouts\\[key\\],body\\.layouts\\[key\\],current\\.layouts\\[key\\]\\?\\?null\\)/);
- assert.match(route,/تعارض فعلي في المرحلة/);
- assert.match(route,/writeGitTree\\(current\\.headSha,layouts,files\\)/);
- assert.match(route,/readLayoutsAtCommit\\(body\\.headSha\\)/);
+ assert.ok(route.includes("const hasBaseLayouts=body.baseLayouts"));
+ assert.ok(route.includes("mergeBattleHudLayout(body.baseLayouts[key],body.layouts[key],current.layouts[key]??null)"));
+ assert.ok(route.includes("تعارض فعلي في المرحلة"));
+ assert.ok(route.includes("writeGitTree(current.headSha,layouts,files)"));
+ assert.ok(route.includes("readLayoutsAtCommit(body.headSha)"));
  assert.ok(route.includes('/compare/"+encodeURIComponent(body.headSha)+"..."+encodeURIComponent(current.headSha)'));
- assert.match(route,/!\\["ahead","identical"\\]\\.includes\\(comparison\\.status\\)/);
- assert.match(route,/تغير تصميم هذه المرحلة بعد حفظ المسودة القديمة/);
+ assert.ok(route.includes('!["ahead","identical"].includes(comparison.status)'));
+ assert.ok(route.includes("تغير تصميم هذه المرحلة بعد حفظ المسودة القديمة"));
 });
 
 test("Studio sync three-way merges independent Battle HUD edits and reports exact overlapping fields",()=>{
