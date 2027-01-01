@@ -13,7 +13,7 @@ import { deriveStagePlantSelection } from "../../../../game/rules/stagePlantSele
 import { getStageDifficultyRecipe } from "../../../../game/studio/stageDifficultyRecipes.mjs";
 import { resolveStagePlantCombatProfile } from "../../../../game/studio/stagePlantScaling.mjs";
 import { canonicalPlantId } from "../../../../game/studio/plantIdentity.mjs";
-import { getPlayerSession, restoreOrInitializeCloudProgress } from "../../../../game/services/playerAccount.mjs";
+import { getPlayerSession, readLocalPlayerProgress, restoreOrInitializeCloudProgress } from "../../../../game/services/playerAccount.mjs";
 
 const BUILTIN_MONSTER_ART = {
   "monster-1": {
@@ -171,7 +171,7 @@ export default function StageOneSeedSelectionPage() {
         return;
       }
       if (!isStudioPlaytest && activeStage > 1) {
-        let unlockedStage = 1;
+        let unlockedStage = readLocalPlayerProgress().unlockedStage;
         if (playerSession?.user) {
           try {
             const progress = await restoreOrInitializeCloudProgress();
