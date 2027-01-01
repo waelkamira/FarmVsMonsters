@@ -2,6 +2,8 @@ import { mergeBattleHudLayout } from "./battleHudLayoutMerge.mjs";
 
 const isObject = value => value !== null && typeof value === "object" && !Array.isArray(value);
 const hasOwn = (value, key) => isObject(value) && Object.prototype.hasOwnProperty.call(value, key);
+const stable = value => Array.isArray(value) ? value.map(stable) : isObject(value) ? Object.fromEntries(Object.keys(value).sort().map(key => [key, stable(value[key])])) : value;
+const equal = (left, right) => JSON.stringify(stable(left)) === JSON.stringify(stable(right));
 
 /**
  * Merge a local HUD draft against the latest source layout.
@@ -34,7 +36,7 @@ export function mergeBattleHudDraftLayouts({
     }
 
     layouts[key] = merged.value;
-    if (JSON.stringify(merged.value) !== JSON.stringify(local)) mergedStages.push(Number(key));
+    if (!equal(merged.value, local)) mergedStages.push(Number(key));
   }
 
   return { layouts, mergedStages, conflicts };
