@@ -25,7 +25,7 @@ async function github(path,options={},allow404=false){
  for(let attempt=0;attempt<maxAttempts;attempt+=1){
   let response,raw="",data=null;
   try{
-   const timeoutMs=options.timeoutMs||(method==="POST"&&path==="/git/blobs"?45_000:retryable?8_000:15_000);
+   const timeoutMs=options.timeoutMs||(method==="POST"&&path==="/git/blobs"?180_000:retryable?8_000:15_000);
    const fetchOptions={...options};delete fetchOptions.timeoutMs;
    response=await fetch(api(path),{...fetchOptions,headers:headers(),cache:"no-store",signal:AbortSignal.timeout(timeoutMs)});
    raw=await response.text();
@@ -126,11 +126,15 @@ async function writeGitTree(expectedHeadSha,layouts,files){
  const parent=await github("/git/commits/"+parentSha);
  const json=JSON.stringify(layouts,null,2)+"\n";
  const assetBlobs=[];
- // Keep uploads bounded: large stage artwork should not fan out dozens of
- // simultaneous GitHub blob requests and trigger avoidable API timeouts.
- for(let offset=0;offset<files.length;offset+=3){
-  const batch=await Promise.all(files.slice(offset,offset+3).map(file=>github("/git/blobs",{method:"POST",body:JSON.stringify({content:file.content,encoding:file.encoding})})));
-  assetBlobs.push(...batch);
+ // Upload artwork sequentially. Even a small parallel batch can saturate a
+ // slow local-to-GitHub connection when image payloads are large.
+ for(const file of files){
+  const bytes=file.encoding==="base64"?Math.floor(file.content.length*3/4):Buffer.byteLength(file.content,"utf8");
+  try{
+   assetBlobs.push(await github("/git/blobs",{method:"POST",timeoutMs:Math.min(300_000,Math.max(90_000,Math.ceil(bytes/262144)*15_000)),body:JSON.stringify({content:file.content,encoding:file.encoding})}));
+  }catch(error){
+   throw new Error("تعذر رفع أصل شاشة المعركة "+file.path+" ("+bytes+" بايت): "+(error?.message||"GitHub upload failed"));
+  }
  }
  const layoutBlob=await github("/git/blobs",{method:"POST",body:JSON.stringify({content:json,encoding:"utf-8"})});
  const treeEntries=files.map((file,index)=>({path:file.path,mode:"100644",type:"blob",sha:assetBlobs[index].sha}));
