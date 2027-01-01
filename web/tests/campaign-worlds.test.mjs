@@ -126,3 +126,21 @@ test("campaign map topbar contains working main-menu and account links", async (
   assert.match(source, /href="\/" className="worldmap-wood-button"/);
   assert.match(source, /href="\/account" className="worldmap-wood-button"/);
 });
+
+
+test("campaign map uses a single illustrated landscape with 24 interactive world landmarks", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const page = await readFile(new URL("../app/stages/page.js", import.meta.url), "utf8");
+  const css = await readFile(new URL("../app/globals.css", import.meta.url), "utf8");
+  const art = await readFile(new URL("../public/assets/campaign/world-map-landscape.svg", import.meta.url), "utf8");
+  assert.match(page, /campaign-worldmap-illustrated/);
+  assert.match(page, /worldmap-island-art/);
+  assert.match(page, /worldmap-island-plaque/);
+  assert.match(page, /stage\?\.published !== true/);
+  assert.match(css, /world-map-landscape\.svg/);
+  assert.match(css, /grid-template-rows:repeat\(4,minmax\(0,1fr\)\)/);
+  assert.match(css, /grid-template-rows:repeat\(8,minmax\(125px,1fr\)\)/);
+  assert.match(art, /<svg/);
+  assert.match(art, /id="tree"/);
+  assert.match(art, /id="water"/);
+});
