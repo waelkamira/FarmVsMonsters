@@ -167,7 +167,7 @@ test("Studio sync validates captured bases and preserves legacy draft ancestry c
  assert.match(route,/تعارض فعلي في المرحلة/);
  assert.match(route,/writeGitTree\\(current\\.headSha,layouts,files\\)/);
  assert.match(route,/readLayoutsAtCommit\\(body\\.headSha\\)/);
- assert.match(route,/\\/compare\\/"\\+encodeURIComponent\\(body\\.headSha\\)\\+"\\.\\.\\."/);
+ assert.ok(route.includes('/compare/"+encodeURIComponent(body.headSha)+"..."+encodeURIComponent(current.headSha)'));
  assert.match(route,/!\\["ahead","identical"\\]\\.includes\\(comparison\\.status\\)/);
  assert.match(route,/تغير تصميم هذه المرحلة بعد حفظ المسودة القديمة/);
 });
