@@ -161,22 +161,25 @@ test("local Battle HUD drafts can reopen without GitHub and preserve saved plant
  assert.match(editor,/shouldRestorePlantGroup=stageDataAvailable\|\|savedPlantIds\.length>0/);
 });
 
-test("Studio sync validates captured bases and preserves legacy draft ancestry checks",()=>{
- assert.ok(route.includes("const hasBaseLayouts=body.baseLayouts"));
- assert.ok(route.includes("mergeBattleHudLayout(body.baseLayouts[key],body.layouts[key],current.layouts[key]??null)"));
- assert.ok(route.includes("تعارض فعلي في المرحلة"));
- assert.ok(route.includes("writeGitTree(current.headSha,layouts,files)"));
- assert.ok(route.includes("readLayoutsAtCommit(body.headSha)"));
- assert.ok(route.includes('/compare/"+encodeURIComponent(body.headSha)+"..."+encodeURIComponent(current.headSha)'));
- assert.ok(route.includes('!["ahead","identical"].includes(comparison.status)'));
- assert.ok(route.includes("تغير تصميم هذه المرحلة بعد حفظ المسودة القديمة"));
+test("Studio sync recovers missing legacy draft bases from their captured head commit",()=>{
+ assert.match(route,/import \{mergeBattleHudDraftLayouts\} from/);
+ assert.match(route,/const missingBaseKeys=Object\.keys\(body\.layouts\)\.filter/);
+ assert.match(route,/historicalLayouts=await readLayoutsAtCommit\(body\.headSha\)/);
+ assert.match(route,/mergeBattleHudDraftLayouts\(/);
+ assert.match(route,/baseLayouts,/);
+ assert.match(route,/historicalLayouts,/);
+ assert.match(route,/remoteLayouts:current\.layouts/);
+ assert.match(route,/نسخة أساس كاملة/);
+ assert.match(route,/writeGitTree\(current\.headSha,layouts,files\)/);
+ assert.match(route,/compare\/"\+encodeURIComponent\(body\.headSha\)\+"\.\.\."\+encodeURIComponent\(current\.headSha\)/);
+ assert.match(route,/\["ahead","identical"\]\.includes\(comparison\.status\)/);
 });
 
-test("Studio sync three-way merges independent Battle HUD edits and reports exact overlapping fields",()=>{
- assert.match(route,/import \{mergeBattleHudLayout\} from/);
- assert.match(route,/const merged=mergeBattleHudLayout\(body\.baseLayouts\[key\],body\.layouts\[key\],current\.layouts\[key\]\?\?null\)/);
- assert.match(route,/merged\.conflicts\.length/);
- assert.match(route,/conflicts:merged\.conflicts,stage/);
- assert.match(route,/body\.layouts\[key\]=merged\.value/);
+test("Studio sync merges migrated and explicitly captured bases and reports exact overlapping fields",()=>{
+ assert.match(route,/mergeResult\.conflicts\.length/);
+ assert.match(route,/conflicts:conflict\.fields,stage:conflict\.stage/);
+ assert.match(route,/body\.layouts\[key\]=value/);
  assert.match(route,/mergedStages/);
+ assert.match(editor,/const nextBaseLayouts=draft\?\.baseLayouts&&typeof draft\.baseLayouts==="object"\?\{\.\.\.draft\.baseLayouts\}:draft\?\{\}:\{\.\.\.remoteLayouts\}/);
 });
+
