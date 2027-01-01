@@ -76,7 +76,7 @@ test("draft migration refuses to guess when both saved and historical bases are 
 test("Battle HUD local draft wins overlapping field conflicts while independent remote edits survive", () => {
   const base = { version: 1, stage: 1, background: "/assets/base-background.png", elements: [{ id: "plant-cards-container", x: 100, y: 80, width: 300, height: 120, visible: true }] };
   const local = { ...base, background: "/assets/local-background.png", elements: [{ ...base.elements[0], x: 560.5, y: 116.5, width: 395, height: 147 }] };
-  const remote = { ...base, elements: [{ ...base.elements[0], x: 520, y: 100, width: 360, height: 140, label: "remote metadata" }] };
+  const remote = { ...base, background: "/assets/remote-background.png", elements: [{ ...base.elements[0], x: 520, y: 100, width: 360, height: 140, label: "remote metadata" }] };
   const result = mergeBattleHudDraftLayouts({ localLayouts: { "1": local }, baseLayouts: { "1": base }, remoteLayouts: { "1": remote }, conflictResolution: "prefer-local" });
   assert.deepEqual(result.conflicts, []);
   assert.equal(result.layouts["1"].background, "/assets/local-background.png");
