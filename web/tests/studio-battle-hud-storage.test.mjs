@@ -161,13 +161,22 @@ test("local Battle HUD drafts can reopen without GitHub and preserve saved plant
  assert.match(editor,/shouldRestorePlantGroup=stageDataAvailable\|\|savedPlantIds\.length>0/);
 });
 
-test("Studio sync merges non-conflicting stages and blocks only a stage changed remotely",()=>{
- assert.match(route,/const hasBaseLayouts=body\.baseLayouts/);
- assert.match(route,/sameLayout\(current\.layouts\[key\]\?\?null,body\.baseLayouts\[key\]\?\?null\)/);
- assert.match(route,/تعارض في المرحلة/);
- assert.match(route,/writeGitTree\(current\.headSha,layouts,files\)/);
- assert.match(route,/readLayoutsAtCommit\(body\.headSha\)/);
- assert.match(route,/\/compare\/"\+encodeURIComponent\(body\.headSha\)\+"\.\.\."/);
- assert.match(route,/!\["ahead","identical"\]\.includes\(comparison\.status\)/);
- assert.match(route,/تغير تصميم هذه المرحلة بعد حفظ المسودة القديمة/);
+test("Studio sync validates captured bases and preserves legacy draft ancestry checks",()=>{
+ assert.ok(route.includes("const hasBaseLayouts=body.baseLayouts"));
+ assert.ok(route.includes("mergeBattleHudLayout(body.baseLayouts[key],body.layouts[key],current.layouts[key]??null)"));
+ assert.ok(route.includes("تعارض فعلي في المرحلة"));
+ assert.ok(route.includes("writeGitTree(current.headSha,layouts,files)"));
+ assert.ok(route.includes("readLayoutsAtCommit(body.headSha)"));
+ assert.ok(route.includes('/compare/"+encodeURIComponent(body.headSha)+"..."+encodeURIComponent(current.headSha)'));
+ assert.ok(route.includes('!["ahead","identical"].includes(comparison.status)'));
+ assert.ok(route.includes("تغير تصميم هذه المرحلة بعد حفظ المسودة القديمة"));
+});
+
+test("Studio sync three-way merges independent Battle HUD edits and reports exact overlapping fields",()=>{
+ assert.match(route,/import \{mergeBattleHudLayout\} from/);
+ assert.match(route,/const merged=mergeBattleHudLayout\(body\.baseLayouts\[key\],body\.layouts\[key\],current\.layouts\[key\]\?\?null\)/);
+ assert.match(route,/merged\.conflicts\.length/);
+ assert.match(route,/conflicts:merged\.conflicts,stage/);
+ assert.match(route,/body\.layouts\[key\]=merged\.value/);
+ assert.match(route,/mergedStages/);
 });
