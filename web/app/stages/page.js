@@ -5,10 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useLocale, LanguageToggle } from "../LocaleProvider";
 import { getPlayerSession, restoreOrInitializeCloudProgress } from "../../game/services/playerAccount.mjs";
 import { loadUnlockedStage } from "../../game/rules/phaseOneRules.mjs";
-
-const WORLDS = [
-  ["وادي المزرعة","Farm Valley","🌻","farm"],["ساحل النخيل","Palm Coast","🏝️","coast"],["حقول السكة المهجورة","Forgotten Rail Fields","🚂","frontier"],["هضبة الربيع المتجمد","Frozen Spring Highlands","❄️","ice"],["المدينة المائية الغارقة","Sunken Water City","🏛️","flood"],["حدائق التروس","Clockwork Gardens","⚙️","clockwork"],["واحة الأرواح","Spirit Oasis","🌙","spirit"],["مهرجان الزهور","Flower Festival","🎪","festival"],["الأدغال البدائية","Primeval Jungle","🌴","jungle"],["كهف الكريستال المتوهج","Glowing Crystal Cave","💎","crystal"],["واحة النخيل العذبة","Fresh Palm Oasis","🌴","oasis"],["هضبة الينابيع الدافئة","Warm Springs Plateau","♨️","spring"],["غابة الفطر العجيبة","Wonder Mushroom Forest","🍄","mushroom"],["وادي العظام المزهر","Blooming Bone Valley","🦴","bone"],["جزيرة السندباد الخضراء","Sindbad's Green Island","🌿","island"],["جزيرة السحاب الطائرة","Floating Cloud Island","☁️","cloud"],["مستنقع الزنبق","Lily Marsh","🪷","marsh"],["وادي البلورات المزهرة","Blooming Crystal Valley","🔮","gem"],["وادي نسيم العواصف","Stormwind Valley","🌪️","storm"],["غابة الرعد الجوية","Sky Thunder Forest","🌩️","thunder"],["القلعة الحجرية الخضراء","Green Stone Castle","🏰","castle"],["وادي النهر المتدفق","Rushing River Valley","🌊","river"],["وادي الديناصورات العشبي","Dinosaur Grasslands","🦕","dinosaur"],["قلعة الزهور الكبرى","Grand Flower Castle","🌸","final"]
-];
+import { CAMPAIGN_WORLD_NODES, getPublishedCampaignStages } from "../../game/data/campaignWorldMap.mjs";
 
 export default function StagesPage() {
   const { locale } = useLocale();
@@ -29,7 +26,7 @@ export default function StagesPage() {
         ]);
         if (!response.ok) throw new Error(ar ? "تعذر تحميل المراحل المنشورة." : "Published stages could not be loaded.");
         const config = await response.json();
-        const published = Object.fromEntries(Object.entries(config?.stages || {}).filter(([, stage]) => stage?.published === true));
+        const published = getPublishedCampaignStages(config);
         let unlocked = 1, completed = [];
         try { unlocked = Math.max(1, Number(loadUnlockedStage(window.localStorage)) || 1); } catch {}
         if (session?.user) {
@@ -73,8 +70,8 @@ export default function StagesPage() {
         <div className="worldmap-landscape worldmap-landscape-back" aria-hidden="true"><span>🌲</span><span>⛰️</span><span>🏡</span><span>🌳</span><span>🏰</span></div>
         <svg className="worldmap-path" viewBox="0 0 1200 700" preserveAspectRatio="none" aria-hidden="true"><path d="M100 110 C260 20 390 190 550 110 S850 20 1100 110 S1000 280 800 280 S400 200 100 390 S400 540 600 500 S950 390 1100 600" /></svg>
         <div className="campaign-worldmap-grid">
-          {WORLDS.map(([nameAr,nameEn,icon,theme], index) => {
-            const id=index+1, stage=stages[String(id)], published=stage?.published===true;
+          {CAMPAIGN_WORLD_NODES.map(({ id, ar: nameAr, en: nameEn, icon, theme }) => {
+            const stage=stages[String(id)], published=stage?.published===true;
             if (!published) return null;
             const unlocked=id<=unlockedStage, completed=completedSet.has(id), current=id===currentStage;
             const label=ar?nameAr:nameEn;
