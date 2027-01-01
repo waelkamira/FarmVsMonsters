@@ -10,8 +10,6 @@ const COOKIE="fvm_studio_session";
 const FILE="web/game/data/battleHudLayouts.json";
 const authorized=req=>verifyStudioSession(process.env.STUDIO_SESSION_SECRET||"",req.cookies.get(COOKIE)?.value||"");
 const stageOf=value=>Number.isInteger(Number(value))&&Number(value)>=1&&Number(value)<=100?Number(value):0;
-const stableValue=value=>Array.isArray(value)?value.map(stableValue):value&&typeof value==="object"?Object.fromEntries(Object.keys(value).sort().map(key=>[key,stableValue(value[key])])):value;
-const sameLayout=(left,right)=>JSON.stringify(stableValue(left??null))===JSON.stringify(stableValue(right??null));
 const branch=()=>process.env.STUDIO_GITHUB_BRANCH||"studio/assets";
 const releaseBranch=()=>process.env.STUDIO_PUBLISH_BRANCH||"main";
 const repo=()=>process.env.STUDIO_GITHUB_REPOSITORY||"waelkamira/FarmVsMonsters";
@@ -227,6 +225,7 @@ export async function POST(req){
   if(body.operation!=="sync-local-draft"||!body.layouts||typeof body.layouts!=="object"||Array.isArray(body.layouts))return NextResponse.json({error:"بيانات مزامنة المسودة غير صالحة."},{status:400});
   if(body.headSha&&!/^[a-f0-9]{40}$/i.test(String(body.headSha)))return NextResponse.json({error:"نسخة المصدر المحلية غير صالحة."},{status:400});
   const current=await readAll();
+  for(const key of Object.keys(body.layouts))if(!stageOf(key))return NextResponse.json({error:"رقم مرحلة غير صالح في المسودة المحلية: "+key},{status:400});
   const baseLayouts=body.baseLayouts&&typeof body.baseLayouts==="object"&&!Array.isArray(body.baseLayouts)?body.baseLayouts:{};
   const missingBaseKeys=Object.keys(body.layouts).filter(key=>!Object.prototype.hasOwnProperty.call(baseLayouts,key));
   let historicalLayouts=null;
