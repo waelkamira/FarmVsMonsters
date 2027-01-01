@@ -128,19 +128,19 @@ test("campaign map topbar contains working main-menu and account links", async (
 });
 
 
-test("campaign map uses a single illustrated landscape with 24 interactive world landmarks", async () => {
-  const { readFile } = await import("node:fs/promises");
+test("campaign map uses the exact supplied 16:9 artwork with responsive interactive hotspots", async () => {
+  const { readFile, stat } = await import("node:fs/promises");
   const page = await readFile(new URL("../app/stages/page.js", import.meta.url), "utf8");
   const css = await readFile(new URL("../app/globals.css", import.meta.url), "utf8");
-  const art = await readFile(new URL("../public/assets/campaign/world-map-landscape.svg", import.meta.url), "utf8");
-  assert.match(page, /campaign-worldmap-illustrated/);
-  assert.match(page, /worldmap-island-art/);
-  assert.match(page, /worldmap-island-plaque/);
-  assert.match(page, /stage\?\.published !== true/);
-  assert.match(css, /world-map-landscape\.svg/);
-  assert.match(css, /grid-template-rows:repeat\(4,minmax\(0,1fr\)\)/);
-  assert.match(css, /grid-template-rows:repeat\(8,minmax\(125px,1fr\)\)/);
-  assert.match(art, /<svg/);
-  assert.match(art, /id="tree"/);
-  assert.match(art, /id="water"/);
+  const art = await stat(new URL("../public/assets/campaign/world-map-reference.webp", import.meta.url));
+  assert.ok(art.size > 100_000);
+  assert.match(page, /world-map-reference\.webp/);
+  assert.match(page, /STAGE_HOTSPOTS/);
+  assert.match(page, /campaign-stage-hotspot/);
+  assert.match(page, /router\.push\("\/stage\/" \+ id\)/);
+  assert.match(page, /campaign-hotspot-prev/);
+  assert.match(page, /campaign-hotspot-next/);
+  assert.match(css, /aspect-ratio: 16 \/ 9/);
+  assert.match(css, /campaign-stage-hotspot\.is-current/);
+  assert.match(css, /campaign-stage-hotspot\.is-selected/);
 });
