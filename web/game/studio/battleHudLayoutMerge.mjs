@@ -30,7 +30,11 @@ function mergeNode(base, local, remote, path, conflicts) {
         path ? path + "." + key : key,
         conflicts
       );
-      if (value !== MISSING) result[key] = value;
+      // Define data properties explicitly so user-authored keys such as
+      // "__proto__" survive the merge instead of mutating the result prototype.
+      if (value !== MISSING) Object.defineProperty(result, key, {
+        value, enumerable: true, configurable: true, writable: true
+      });
     }
     return result;
   }
