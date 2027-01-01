@@ -89,7 +89,7 @@ test("Battle HUD is the sole per-stage background source and local gameplay prev
  assert.doesNotMatch(battle,/load\.image\("stage-background"/);
  assert.match(battle,/Battle HUD owns the per-stage battlefield background/);
 });
-test("battle HUD retries transient GitHub read failures and rejects empty successful responses clearly",()=>{
+test("battle HUD retries transient reads and idempotent blob writes with bounded concurrency",()=>{
  assert.match(route,/const retryable=method==="GET"\|\|\(method==="POST"&&path==="\/git\/blobs"\)/);
  assert.match(route,/const maxAttempts=retryable\?3:1/);
  assert.match(route,/maxAttempts-1/);
