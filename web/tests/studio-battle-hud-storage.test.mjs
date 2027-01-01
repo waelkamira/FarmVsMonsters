@@ -89,6 +89,15 @@ test("Battle HUD is the sole per-stage background source and local gameplay prev
  assert.doesNotMatch(battle,/load\.image\("stage-background"/);
  assert.match(battle,/Battle HUD owns the per-stage battlefield background/);
 });
+test("battle HUD surfaces GitHub validation details for rejected blob uploads without exposing request credentials",()=>{
+ assert.match(route,/function githubErrorMessage\(data,status\)/);
+ assert.match(route,/data\?\.errors\)\?data\.errors\.slice\(0,5\)/);
+ assert.match(route,/item\.resource,item\.field,item\.code,item\.message/);
+ assert.match(route,/return "GitHub request failed \(HTTP "\+status/);
+ assert.match(route,/const message=githubErrorMessage\(data,response\.status\)/);
+ assert.doesNotMatch(route,/JSON\.stringify\(headers\(\)\)|Authorization.*throw new Error/);
+});
+
 test("battle HUD retries transient reads and idempotent blob writes with bounded concurrency",()=>{
  assert.match(route,/const retryable=method==="GET"\|\|\(method==="POST"&&path==="\/git\/blobs"\)/);
  assert.match(route,/const maxAttempts=retryable\?3:1/);

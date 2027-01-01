@@ -15,6 +15,15 @@ const releaseBranch=()=>process.env.STUDIO_PUBLISH_BRANCH||"main";
 const repo=()=>process.env.STUDIO_GITHUB_REPOSITORY||"waelkamira/FarmVsMonsters";
 const api=(path)=>"https://api.github.com/repos/"+repo()+path;
 const headers=()=>({Authorization:"Bearer "+(process.env.STUDIO_GITHUB_TOKEN||""),Accept:"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28","Content-Type":"application/json"});
+function githubErrorMessage(data,status){
+ const message=typeof data?.message==="string"?data.message:"GitHub request failed.";
+ const errors=Array.isArray(data?.errors)?data.errors.slice(0,5).map(item=>{
+  if(typeof item==="string")return item.slice(0,240);
+  if(!item||typeof item!=="object")return "";
+  return [item.resource,item.field,item.code,item.message].filter(value=>typeof value==="string"&&value.length).join(": ").slice(0,240);
+ }).filter(Boolean):[];
+ return "GitHub request failed (HTTP "+status+"): "+message.slice(0,500)+(errors.length?" — "+errors.join("; "):"");
+}
 async function github(path,options={},allow404=false){
  const method=(options.method||"GET").toUpperCase();
  // GitHub blob creation is content-addressed and idempotent: retrying the same
@@ -41,7 +50,7 @@ async function github(path,options={},allow404=false){
    if(data===null)throw new Error("GitHub returned an empty or invalid JSON response for "+path+".");
    return data;
   }
-  const message=data?.message||"GitHub request failed ("+response.status+").";
+  const message=githubErrorMessage(data,response.status);
   if(!retryable||![429,502,503,504].includes(response.status)||attempt===maxAttempts-1)throw new Error(message);
   lastError=new Error(message);
   const retryAfter=Number(response.headers.get("retry-after"));
