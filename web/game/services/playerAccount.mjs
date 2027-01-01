@@ -23,7 +23,7 @@ export function readLocalPlayerProgress(storage = window.localStorage) {
   try {
     const campaign = JSON.parse(storage.getItem(CAMPAIGN_PROGRESS_KEY) || "{}");
     if (Array.isArray(campaign.completedStages)) {
-      completedStages = campaign.completedStages.filter((value) => Number.isInteger(value) && value >= 1 && value <= 10);
+      completedStages = campaign.completedStages.filter((value) => Number.isInteger(value) && value >= 1 && value <= 24);
     }
   } catch { /* Use the safe default below. */ }
   return {
@@ -35,9 +35,9 @@ export function readLocalPlayerProgress(storage = window.localStorage) {
 
 export function applyRemotePlayerProgress(progress, storage = window.localStorage) {
   if (!progress || !storage) return false;
-  const unlockedStage = Math.min(10, Math.max(1, Number(progress.unlocked_stage) || 1));
+  const unlockedStage = Math.min(24, Math.max(1, Number(progress.unlocked_stage) || 1));
   const completedStages = Array.isArray(progress.completed_stages)
-    ? progress.completed_stages.filter((value) => Number.isInteger(value) && value >= 1 && value < unlockedStage)
+    ? progress.completed_stages.filter((value) => Number.isInteger(value) && value >= 1 && value < unlockedStage && value <= 24)
     : [];
   try {
     storage.setItem(CAMPAIGN_PROGRESS_KEY, JSON.stringify({
@@ -89,7 +89,7 @@ export async function restoreOrInitializeCloudProgress() {
     };
   }
 
-  const unlockedStage = Math.min(10, Math.max(1, Number(cloud.unlocked_stage) || 1));
+  const unlockedStage = Math.min(24, Math.max(1, Number(cloud.unlocked_stage) || 1));
   const completedStages = Array.isArray(cloud.completed_stages)
     ? [...new Set(cloud.completed_stages.filter((stage) =>
         Number.isInteger(stage) && stage >= 1 && stage < unlockedStage
