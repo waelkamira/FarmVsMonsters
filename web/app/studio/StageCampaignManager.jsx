@@ -94,12 +94,11 @@ export default function StageCampaignManager(){
   return "draft";
  }
  function stageHasRequiredRoster(stage){
-  const plants=activePlants(stage),monsters=activeMonsters(stage);
-  const publishedPlant=id=>assets.some(asset=>asset.type==="plant"&&asset.status==="published"&&String(asset.id).replace(/-level-\d+$/,"")===String(id).replace(/-level-\d+$/,""));
-  const publishedMonster=id=>assets.some(asset=>asset.type==="monster"&&asset.status==="published"&&asset.id===id);
-  const publishedFarmer=assets.some(asset=>asset.type==="farmer"&&asset.status==="published"&&asset.id===stage?.farmerId);
-  return plants.length>0&&monsters.length>0&&plants.every(entry=>publishedPlant(entry.id))&&monsters.every(entry=>publishedMonster(entry.id))&&publishedFarmer;
+  // This is a roster-completeness check only. Asset lifecycle and file integrity
+  // are authoritative on the server; do not hide the publish action for testing assets.
+  return activePlants(stage).length>0&&activeMonsters(stage).length>0&&Boolean(stage?.farmerId);
  }
+
  function toggleStage(stageId){
   if(openStage===stageId){
    if(isDirty(stageId)){setError(t("Save the stage draft before collapsing it so edits are not lost."));return;}
@@ -130,8 +129,13 @@ export default function StageCampaignManager(){
    const prepare=await fetch("/api/studio/stage-release",{method:"POST",headers:{"Content-Type":"application/json"},credentials:"same-origin",body:JSON.stringify({stage:stageId})});
    const prepared=await prepare.json().catch(()=>({}));
    if(!prepare.ok){
-    const message=prepared.code==="STUDIO_RELEASE_IN_PROGRESS"?t("A Studio release is currently running. Wait for it to finish, then refresh the list."):prepared.code==="PREVIOUS_STAGE_NOT_PUBLISHED"?t("You must publish the previous stage before this one."):prepared.code==="STAGE_RELEASE_BLOCKED"?t("Stage assets must be published in the asset library before the stage can be published."):prepared.code==="STUDIO_GITHUB_TOKEN_MISSING"?t("GitHub release token is not configured."):prepared.code==="STUDIO_LOCAL_WORKSPACE_REQUIRED"?t("Open the local Studio workspace to publish a stage."):t("Stage publication failed. Check the roster and release settings, then try again.");
-    throw Error(message);
+    const baseMessage=prepared.code==="STUDIO_RELEASE_IN_PROGRESS"?t("A Studio release is currently running. Wait for it to finish, then refresh the list."):prepared.code==="PREVIOUS_STAGE_NOT_PUBLISHED"?t("You must publish the previous stage before this one."):prepared.code==="STAGE_RELEASE_BLOCKED"?t("Stage assets must be published in the asset library before the stage can be published."):prepared.code==="STUDIO_GITHUB_TOKEN_MISSING"?t("GitHub release token is not configured."):prepared.code==="STUDIO_LOCAL_WORKSPACE_REQUIRED"?t("Open the local Studio workspace to publish a stage."):t("Stage publication failed. Check the roster and release settings, then try again.");
+    const blockerMessages=(Array.isArray(prepared.errors)?prepared.errors:[]).map(blocker=>{
+     const label=blocker.code==="ASSET_NOT_PUBLISHED"?t("Required asset is not published"):blocker.code==="ASSET_INTEGRITY_FAILED"||blocker.code==="ASSET_FILE_UNVERIFIED"?t("Required asset files need repair"):blocker.code==="ASSET_MOTION_UNREVIEWED"?t("Required asset motion needs review"):blocker.code==="ASSET_REFERENCE_UNRESOLVED"?t("Required asset has an unresolved dependency"):blocker.code==="STAGE_FARMER_REQUIRED"?t("Assign a farmer to this stage."):blocker.code==="STAGE_ASSET_MISSING"?t("A stage roster asset is missing from the asset library"):blocker.message||t("Stage publication failed. Check the roster and release settings, then try again.");
+     const identity=blocker.assetId||blocker.targetId||(blocker.missingPlants||blocker.missingMonsters||blocker.missingFarmers||[]).join(", ");
+     return label+(identity?" ("+identity+")":"");
+    }).filter(Boolean);
+    throw Error([baseMessage,...blockerMessages].join(" · "));
    }
    setEditorExpanded(false);
    setOpenStage(null);
@@ -325,7 +329,7 @@ export default function StageCampaignManager(){
 
       <div className="sc-stage-actions">
        <button type="button" className="sc-secondary-action" onClick={openRosterEditor}>{t("Open editor to manage and save")}</button>
-       <button type="button" className="sc-publish-button" disabled={!selectedCanPublish||busyStage!==null} title={releaseInProgress?t("A Studio release is currently running. Wait for it to finish, then refresh the list."):isDirty(selectedStageId)?t("Save the stage draft first"):!selectedPreviousPublished?t("Publish the previous stage first"):!stageHasRequiredRoster(selectedStage)?t("Assign published plants, monsters, and a farmer before publishing"):selectedPublished?t("Published"):t("Publish stage")} onClick={()=>publishStage(selectedStageId)}>
+       <button type="button" className="sc-publish-button" disabled={!selectedCanPublish||busyStage!==null} title={releaseInProgress?t("A Studio release is currently running. Wait for it to finish, then refresh the list."):isDirty(selectedStageId)?t("Save the stage draft first"):!selectedPreviousPublished?t("Publish the previous stage first"):!stageHasRequiredRoster(selectedStage)?t("Add plants, monsters, and assign a farmer before publishing"):selectedPublished?t("Published"):t("Publish stage")} onClick={()=>publishStage(selectedStageId)}>
         {busyStage===selectedStageId?t("Publishing…"):selectedPublished&&!selectedHasUnreleasedChanges?t("Published"):selectedPublished?t("Republish stage"):t("Publish stage")}
        </button>
       </div>
