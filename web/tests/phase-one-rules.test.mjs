@@ -275,8 +275,8 @@ test("campaign map dynamically lists published worlds and keeps player progressi
   const stagePage = readFileSync(resolve(here, "../app/stages/page.js"), "utf8");
   const campaign = readFileSync(resolve(here, "../game/data/campaignWorldMap.mjs"), "utf8");
   assert.match(stagePage, /getPublishedCampaignStages\(config\)/);
-  assert.match(stagePage, /id<=unlockedStage/);
-  assert.match(stagePage, /href=\{href\}/);
+  assert.match(stagePage, /published && id <= unlockedStage/);
+  assert.match(stagePage, /router\.push\("\/stage\/" \+ id\)/);
   assert.match(campaign, /CAMPAIGN_WORLD_NODES/);
   assert.match(campaign, /stage\?\.published === true/);
   assert.match(stagePage, /loadUnlockedStage\(window\.localStorage\)/);
