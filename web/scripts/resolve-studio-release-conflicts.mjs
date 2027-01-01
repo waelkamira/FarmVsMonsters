@@ -12,7 +12,7 @@ if (![baseSha, productionSha, studioSha].every((sha) => /^[a-f0-9]{40}$/i.test(s
 }
 
 function writeJson(file, value) {
-  writeFileSync(file, JSON.stringify(value, null, 2) + "\\n", "utf8");
+  writeFileSync(file, JSON.stringify(value, null, 2) + "\n", "utf8");
 }
 
 const gridPath = "web/game/data/battleGridLayouts.json";
@@ -32,4 +32,4 @@ const productionRegistry = readGitJsonAt(productionSha, registryPath);
 const studioRegistry = readGitJsonAt(studioSha, registryPath);
 writeJson(registryPath, mergeStudioReleaseRegistry({ production: productionRegistry, studio: studioRegistry }));
 
-process.stdout.write("Resolved Studio release JSON conflicts with stage ownership, grid three-way merge, and ID/tombstone-aware registry merge.\\n");
+process.stdout.write("Resolved Studio release JSON conflicts with stage ownership, grid three-way merge, and ID/tombstone-aware registry merge.\n");
