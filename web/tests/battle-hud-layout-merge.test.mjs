@@ -69,3 +69,15 @@ test("three-way HUD merge combines independent first-time layout additions",()=>
   assert.equal(result.value.background,"/assets/local.png");
   assert.deepEqual(result.value.elements,[{id:"energy",x:10}]);
 });
+
+test("three-way HUD merge preserves user-authored __proto__ fields",()=>{
+  const base=JSON.parse('{"stage":1,"__proto__":{"custom":"base"},"version":1}');
+  const local=JSON.parse('{"stage":1,"__proto__":{"custom":"base"},"version":2}');
+  const remote=JSON.parse('{"stage":1,"__proto__":{"custom":"base"},"background":"remote.png","version":1}');
+  const result=mergeBattleHudLayout(base,local,remote);
+  assert.deepEqual(result.conflicts,[]);
+  assert.equal(Object.prototype.hasOwnProperty.call(result.value,"__proto__"),true);
+  assert.deepEqual(result.value["__proto__"],{custom:"base"});
+  assert.equal(result.value.background,"remote.png");
+  assert.equal(result.value.version,2);
+});
