@@ -116,3 +116,29 @@ test("rejects fractional margin or spacing values", () => {
   assert.equal(result.frameCount, 0);
   assert.deepEqual(result.issues, ["invalid-frame-layout"]);
 });
+
+test("rejects unsafe integer frame geometry before grid arithmetic", () => {
+  const result = inspectSpritesheetFrameGrid({
+    key: "unsafe-frame-layout",
+    type: "spritesheet",
+    width: Number.MAX_SAFE_INTEGER + 1,
+    height: 320,
+    frameConfig: { frameWidth: 100, frameHeight: 100, margin: 0, spacing: 0 }
+  });
+  assert.equal(result.columns, 0);
+  assert.equal(result.rows, 0);
+  assert.equal(result.frameCount, 0);
+  assert.deepEqual(result.issues, ["missing-image-dimensions"]);
+});
+
+test("rejects unsafe integer margin and spacing values", () => {
+  const result = inspectSpritesheetFrameGrid({
+    key: "unsafe-layout",
+    type: "spritesheet",
+    width: 320,
+    height: 320,
+    frameConfig: { frameWidth: 100, frameHeight: 100, margin: 0, spacing: Number.MAX_SAFE_INTEGER + 1 }
+  });
+  assert.equal(result.frameCount, 0);
+  assert.deepEqual(result.issues, ["invalid-frame-layout"]);
+});
