@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import { useLocale, LanguageToggle } from "../../LocaleProvider";
-import { getPlayerSession, restoreOrInitializeCloudProgress } from "../../../game/services/playerAccount.mjs";
+import { getPlayerSession, readLocalPlayerProgress, restoreOrInitializeCloudProgress } from "../../../game/services/playerAccount.mjs";
 
 export default function CampaignStagePage() {
   const params = useParams();
@@ -27,7 +27,7 @@ export default function CampaignStagePage() {
         const config = await response.json();
         const published = config?.stages?.[stageId]?.published === true ? config.stages[stageId] : null;
         if (!published) { if (active) setState("missing"); return; }
-        let unlocked = 1;
+        let unlocked = readLocalPlayerProgress().unlockedStage;
         if (session?.user) {
           try {
             const progress = await restoreOrInitializeCloudProgress();
