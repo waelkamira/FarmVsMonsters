@@ -1,12 +1,11 @@
 {
   "version": 1,
+  "schemaVersion": "1.0",
   "stages": {
     "1": {
       "monsters": [
         {
-          "key": "stage-1-monster-01-wave-1",
-          "id": "01",
-          "count": 3,
+          "key": "entry-mybxzvs6-6jv7p",
           "wave": 1,
           "spawnIntervalMs": 5000,
           "firstSpawnDelayMs": 0,
@@ -14,12 +13,12 @@
           "speedMultiplier": 1,
           "damageMultiplier": 1,
           "attackIntervalMultiplier": 1,
+          "id": "m008",
+          "count": 1,
           "enabled": true
         },
         {
-          "key": "stage-1-monster-01-wave-2",
-          "id": "01",
-          "count": 5,
+          "key": "entry-myby5cnh-ky4ww",
           "wave": 2,
           "spawnIntervalMs": 5000,
           "firstSpawnDelayMs": 0,
@@ -27,12 +26,12 @@
           "speedMultiplier": 1,
           "damageMultiplier": 1,
           "attackIntervalMultiplier": 1,
+          "id": "m007",
+          "count": 3,
           "enabled": true
         },
         {
-          "key": "stage-1-monster-01-wave-3",
-          "id": "01",
-          "count": 6,
+          "key": "entry-myby5sw5-ikqnd",
           "wave": 3,
           "spawnIntervalMs": 5000,
           "firstSpawnDelayMs": 0,
@@ -40,32 +39,8 @@
           "speedMultiplier": 1,
           "damageMultiplier": 1,
           "attackIntervalMultiplier": 1,
-          "enabled": true
-        },
-        {
-          "key": "stage-1-monster-01-wave-4",
-          "id": "01",
-          "count": 7,
-          "wave": 4,
-          "spawnIntervalMs": 5000,
-          "firstSpawnDelayMs": 0,
-          "hpMultiplier": 1,
-          "speedMultiplier": 1,
-          "damageMultiplier": 1,
-          "attackIntervalMultiplier": 1,
-          "enabled": true
-        },
-        {
-          "key": "stage-1-monster-01-wave-5",
-          "id": "01",
-          "count": 9,
-          "wave": 5,
-          "spawnIntervalMs": 5000,
-          "firstSpawnDelayMs": 0,
-          "hpMultiplier": 1,
-          "speedMultiplier": 1,
-          "damageMultiplier": 1,
-          "attackIntervalMultiplier": 1,
+          "id": "m007",
+          "count": 1,
           "enabled": true
         }
       ],
@@ -103,7 +78,101 @@
       "published": false,
       "monstersConfigured": true,
       "plantsConfigured": true
+    },
+    "2": {
+      "monsters": [
+        {
+          "key": "entry-myc4b68m-kehim",
+          "wave": 1,
+          "spawnIntervalMs": 4913,
+          "firstSpawnDelayMs": 0,
+          "hpMultiplier": 1.09,
+          "speedMultiplier": 1.02,
+          "damageMultiplier": 1.04,
+          "attackIntervalMultiplier": 0.99,
+          "id": "m007",
+          "count": 3,
+          "enabled": true
+        }
+      ],
+      "plants": [
+        {
+          "visible": true,
+          "unlocked": true,
+          "hpMultiplier": 1.04,
+          "damageMultiplier": 1.05,
+          "attackCountMultiplier": 1.02,
+          "attackIntervalMultiplier": 0.99,
+          "energyCostMultiplier": 1.02,
+          "cooldownMultiplier": 0.99,
+          "rangeMultiplier": 1,
+          "rangeStageBonus": 0,
+          "projectileSpeedMultiplier": 1.01,
+          "energyAmountMultiplier": 1.02,
+          "energyIntervalMultiplier": 0.99,
+          "id": "fire-pepper",
+          "count": 1,
+          "enabled": true
+        },
+        {
+          "visible": true,
+          "unlocked": true,
+          "hpMultiplier": 1.04,
+          "damageMultiplier": 1.05,
+          "attackCountMultiplier": 1.02,
+          "attackIntervalMultiplier": 0.99,
+          "energyCostMultiplier": 1.02,
+          "cooldownMultiplier": 0.99,
+          "rangeMultiplier": 1,
+          "rangeStageBonus": 0,
+          "projectileSpeedMultiplier": 1.01,
+          "energyAmountMultiplier": 1.02,
+          "energyIntervalMultiplier": 0.99,
+          "id": "p002",
+          "count": 1,
+          "enabled": true
+        },
+        {
+          "visible": true,
+          "unlocked": true,
+          "hpMultiplier": 1.04,
+          "damageMultiplier": 1.05,
+          "attackCountMultiplier": 1.02,
+          "attackIntervalMultiplier": 0.99,
+          "energyCostMultiplier": 1.02,
+          "cooldownMultiplier": 0.99,
+          "rangeMultiplier": 1,
+          "rangeStageBonus": 0,
+          "projectileSpeedMultiplier": 1.01,
+          "energyAmountMultiplier": 1.02,
+          "energyIntervalMultiplier": 0.99,
+          "id": "p008",
+          "count": 1,
+          "enabled": true
+        },
+        {
+          "visible": true,
+          "unlocked": true,
+          "hpMultiplier": 1.04,
+          "damageMultiplier": 1.05,
+          "attackCountMultiplier": 1.02,
+          "attackIntervalMultiplier": 0.99,
+          "energyCostMultiplier": 1.02,
+          "cooldownMultiplier": 0.99,
+          "rangeMultiplier": 1,
+          "rangeStageBonus": 0,
+          "projectileSpeedMultiplier": 1.01,
+          "energyAmountMultiplier": 1.02,
+          "energyIntervalMultiplier": 0.99,
+          "id": "p009",
+          "count": 1,
+          "enabled": true
+        }
+      ],
+      "farmerId": null,
+      "published": false,
+      "plantsConfigured": true,
+      "monstersConfigured": true
     }
-  },
-  "schemaVersion": "1.0"
+  }
 }
