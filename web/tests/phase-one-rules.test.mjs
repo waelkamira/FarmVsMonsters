@@ -271,14 +271,15 @@ test("campaign progression safely falls back to stage one for corrupt or unavail
   assert.equal(unlockNextStage({ getItem: () => null, setItem: () => { throw new Error("quota"); } }, 1), false);
 });
 
-test("campaign map links only explicitly mapped implemented, configured, and published stages", () => {
+test("campaign map dynamically lists published worlds and keeps player progression separate", () => {
   const stagePage = readFileSync(resolve(here, "../app/stages/page.js"), "utf8");
-  const campaign = readFileSync(resolve(here, "../game/data/campaignWorlds.mjs"), "utf8");
-  assert.match(stagePage, /getCampaignMissionAvailability/);
-  assert.match(stagePage, /href=\{`\/stage\/\$\{availability\.stageId\}`\}/);
-  assert.match(campaign, /CAMPAIGN_STAGE_MAPPINGS/);
-  assert.match(campaign, /playable: implemented && configured && published/);
-  assert.doesNotMatch(stagePage, /loadUnlockedStage|localStorage|unlockedStage/);
+  const campaign = readFileSync(resolve(here, "../game/data/campaignWorldMap.mjs"), "utf8");
+  assert.match(stagePage, /getPublishedCampaignStages\(config\)/);
+  assert.match(stagePage, /id<=unlockedStage/);
+  assert.match(stagePage, /href=\{href\}/);
+  assert.match(campaign, /CAMPAIGN_WORLD_NODES/);
+  assert.match(campaign, /stage\?\.published === true/);
+  assert.match(stagePage, /loadUnlockedStage\(window\.localStorage\)/);
   assert.match(scene, /won = Boolean\(won\)/);
   assert.doesNotMatch(scene, /unlockNextStage\(window\.localStorage/);
 });
@@ -302,18 +303,26 @@ test("wave transitions use only configured Studio groups and never restore a bui
 });
 
 
-test("stage two intro restores signed-in cloud progress before redirecting", () => {
+test("stage two intro checks publication and restores signed-in cloud progress before redirecting", () => {
   const stageTwoPage = readFileSync(resolve(here, "../app/stage/2/page.js"), "utf8");
-  assert.match(stageTwoPage, /getPlayerSession, restoreOrInitializeCloudProgress/);
-  assert.match(stageTwoPage, /await getPlayerSession\(\)/);
+  assert.match(stageTwoPage, /getPlayerSession, readLocalPlayerProgress, restoreOrInitializeCloudProgress/);
+  assert.match(stageTwoPage, /let unlocked = readLocalPlayerProgress\(\)\.unlockedStage/);
+  assert.match(stageTwoPage, /getPlayerSession\(\)\.catch/);
   assert.match(stageTwoPage, /await restoreOrInitializeCloudProgress\(\)/);
-  assert.match(stageTwoPage, /restored\?\.progress\?\.unlockedStage/);
+  assert.match(stageTwoPage, /progress\?\.progress\?\.unlockedStage/);
+  assert.match(stageTwoPage, /published !== true/);
   assert.match(stageTwoPage, /if \(unlocked >= 2\)/);
   assert.match(stageTwoPage, /router\.replace\("\/stages"\)/);
   assert.match(stageTwoPage, /return \(\) => \{\s*active = false;/);
-  assert.match(stageTwoPage, /battle waves are still being developed|موجات القتال ما زال قيد التطوير/);
+  assert.match(stageTwoPage, /Choose Plants & Begin|اختر النباتات وابدأ/);
 });
 
+
+test("stage plant selection honors local unlock progress for signed-out players", () => {
+  const selectionPage = readFileSync(resolve(here, "../app/stage/1/select/page.js"), "utf8");
+  assert.match(selectionPage, /getPlayerSession, readLocalPlayerProgress, restoreOrInitializeCloudProgress/);
+  assert.match(selectionPage, /let unlockedStage = readLocalPlayerProgress\(\)\.unlockedStage/);
+});
 
 test("farmer planting waits for its own animation completion before returning to the saved start position", () => {
   const action = scene.slice(scene.indexOf("  playFarmerAction(key"), scene.indexOf("  createStoryFarmerAnimations()"));

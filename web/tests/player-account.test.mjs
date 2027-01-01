@@ -9,6 +9,7 @@ const accountPage = readFileSync(resolve(here, "../app/account/page.js"), "utf8"
 const accountRoute = readFileSync(resolve(here, "../app/api/player/account/route.js"), "utf8");
 const progressRoute = readFileSync(resolve(here, "../app/api/player/progress/route.js"), "utf8");
 const migration = readFileSync(resolve(here, "../supabase/migrations/001_player_progress.sql"), "utf8");
+const campaignMigration = readFileSync(resolve(here, "../supabase/migrations/005_expand_campaign_to_24_stages.sql"), "utf8");
 const client = readFileSync(resolve(here, "../game/services/playerAccount.mjs"), "utf8");
 const home = readFileSync(resolve(here, "../app/page.js"), "utf8");
 const stages = readFileSync(resolve(here, "../app/stages/page.js"), "utf8");
@@ -67,6 +68,16 @@ test("client-local currency and unlocks are disabled until server verification e
   assert.match(client, /coins_verified === true/);
   assert.doesNotMatch(client, /saveCloudProgress/);
   assert.doesNotMatch(battle, /syncPlayerProgress/);
+});
+
+test("verified campaign progress supports all 24 stages without enabling client unlock writes", () => {
+  assert.match(campaignMigration, /unlocked_stage between 1 and 24/i);
+  assert.match(client, /Math\.min\(24, Math\.max\(1, Number\(cloud\.unlocked_stage\)/);
+  assert.match(client, /value >= 1 && value <= 24/);
+  const rules = readFileSync(resolve(here, "../game/rules/phaseOneRules.mjs"), "utf8");
+  assert.match(rules, /CAMPAIGN_STAGE_COUNT = 24/);
+  assert.match(rules, /loadUnlockedStage\(_storage\) \{\s*return 1;/);
+  assert.match(progressRoute, /status: 410/);
 });
 
 test("menus and account controls use high-contrast text and visible focus states", () => {

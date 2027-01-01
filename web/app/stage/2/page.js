@@ -4,111 +4,48 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useLocale, LanguageToggle } from "../../LocaleProvider";
-import { loadUnlockedStage } from "../../../game/rules/phaseOneRules.mjs";
-import { getPlayerSession, restoreOrInitializeCloudProgress } from "../../../game/services/playerAccount.mjs";
+import { getPlayerSession, readLocalPlayerProgress, restoreOrInitializeCloudProgress } from "../../../game/services/playerAccount.mjs";
 
 export default function StageTwoIntroPage() {
   const { locale } = useLocale();
   const ar = locale === "ar";
   const router = useRouter();
-  const [access, setAccess] = useState("checking");
+  const [state, setState] = useState("checking");
 
   useEffect(() => {
     let active = true;
-
-    async function checkCampaignAccess() {
-      let unlocked = 1;
+    async function check() {
       try {
-        unlocked = loadUnlockedStage(window.localStorage);
-      } catch {
-        unlocked = 1;
-      }
-
-      if (unlocked < 2) {
-        try {
-          const session = await getPlayerSession();
-          if (session?.user) {
-            const restored = await restoreOrInitializeCloudProgress();
-            unlocked = Math.max(unlocked, Number(restored?.progress?.unlockedStage) || 1);
-          }
-        } catch {
-          // Keep the local save as the fallback when cloud accounts are unavailable.
+        const [response, session] = await Promise.all([
+          fetch("/api/studio/stage-encounters", { cache: "no-store" }),
+          getPlayerSession().catch(() => null)
+        ]);
+        if (!response.ok) throw new Error("stage-load");
+        const config = await response.json();
+        if (config?.stages?.["2"]?.published !== true) { if (active) setState("unpublished"); return; }
+        let unlocked = readLocalPlayerProgress().unlockedStage;
+        if (session?.user) {
+          const progress = await restoreOrInitializeCloudProgress();
+          unlocked = Number(progress?.progress?.unlockedStage) || 1;
         }
-      }
-
-      if (!active) return;
-      if (unlocked >= 2) {
-        setAccess("unlocked");
-      } else {
-        setAccess("locked");
-        router.replace("/stages");
-      }
+        if (!active) return;
+        if (unlocked >= 2) setState("unlocked");
+        else { setState("locked"); router.replace("/stages"); }
+      } catch { if (active) setState("error"); }
     }
-
-    checkCampaignAccess();
-    return () => {
-      active = false;
-    };
+    check();
+    return () => { active = false; };
   }, [router]);
 
-  if (access !== "unlocked") {
-    return (
-      <main className="info-shell">
-        <section className="info-card stage-intro-card" aria-live="polite">
-          <p>{ar ? "جارٍ التحقق من تقدم الحملة..." : "Checking campaign progress..."}</p>
-        </section>
-      </main>
-    );
-  }
-
-  return (
-    <main className="info-shell">
-      <article className="info-card stage-intro-card stage-two-intro-card">
-        <div className="stages-top">
-          <span className="eyebrow">{ar ? "المغامرة التالية · تم فتحها" : "NEXT ADVENTURE · UNLOCKED"}</span>
-          <LanguageToggle />
-        </div>
-
-        <div className="stage-intro-thumb stage-two-studio-placeholder" aria-hidden="true">II</div>
-
-        <h1>{ar ? "المرحلة الثانية: مغامرة جديدة" : "Stage Two: A New Adventure"}</h1>
-
-        <p className="stage-story">
-          {ar
-            ? "تبدأ مغامرة جديدة في أرض مختلفة، وتظهر قوة جديدة من الوحوش. على المزارع حماية الأرض والتصدي للمهاجمين."
-            : "A new adventure begins on a different territory. A new force of monsters appears, and the farmer must defend the land."}
-        </p>
-
-        <div className="stage-two-studio-placeholder-copy">
-          {ar ? "سيُضاف طاقم المرحلة من Studio بعد تجهيز الأصول." : "Stage characters will be added from Studio when their assets are ready."}
-        </div>
-
-        <div className="stage-briefing stage-two-briefing">
-          <div>
-            <strong>{ar ? "الأعداء" : "ENEMIES"}</strong>
-            <span>{ar ? "جيش جديد من الوحوش — التفاصيل قيد التصميم" : "A new monster army — details in design"}</span>
-          </div>
-          <div>
-            <strong>{ar ? "الزعيم" : "BOSS"}</strong>
-            <span>{ar ? "زعيم خاص بالمرحلة قيد التصميم" : "A unique stage leader, still in design"}</span>
-          </div>
-          <div>
-            <strong>{ar ? "المهمة" : "OBJECTIVE"}</strong>
-            <span>{ar ? "احمِ الأرض واهزم الأعداء" : "Defend the land and defeat the enemies"}</span>
-          </div>
-        </div>
-
-        <p className="stage-two-development-note">
-          {ar
-            ? "تم فتح هذه المرحلة في تقدمك، لكن تصميم أرضها والوحوش وموجات القتال ما زال قيد التطوير. لن يبدأ القتال قبل اكتمالها."
-            : "This stage is unlocked in your campaign progress, but its land, monsters and battle waves are still being developed. Battle will not start until the stage is complete."}
-        </p>
-
-        <nav className="info-nav">
-          <Link className="secondary-link" href="/stages">{ar ? "العودة إلى خريطة المراحل" : "Back to Campaign Map"}</Link>
-          <Link className="secondary-link" href="/">{ar ? "القائمة الرئيسية" : "Main Menu"}</Link>
-        </nav>
-      </article>
-    </main>
-  );
+  return <main className="info-shell" dir={ar ? "rtl" : "ltr"}>
+    <article className="info-card stage-intro-card stage-two-intro-card">
+      <div className="stages-top"><span className="eyebrow">{ar ? "العالم الثاني" : "WORLD TWO"}</span><LanguageToggle /></div>
+      {state === "checking" && <p>{ar ? "جارٍ التحقق من تقدم الحملة…" : "Checking campaign progress…"}</p>}
+      {state === "error" && <p role="alert">{ar ? "تعذر تحميل المرحلة. حاول مجدداً." : "Could not load this stage. Please try again."}</p>}
+      {state === "unpublished" && <><h1>{ar ? "المرحلة غير منشورة" : "Stage not published"}</h1><p>{ar ? "ستظهر في خريطة العوالم بعد نشرها من الاستديو." : "This world will appear after it is published from Studio."}</p></>}
+      {state === "locked" && <p>{ar ? "أكمل المرحلة الأولى لفتح هذا العالم." : "Complete Stage 1 to unlock this world."}</p>}
+      {state === "unlocked" && <><h1>{ar ? "المرحلة الثانية: مغامرة جديدة" : "Stage Two: A New Adventure"}</h1><p className="stage-story">{ar ? "أرض جديدة تنتظرك. جهّز نباتاتك وتابع رحلة إنقاذ الأميرة." : "A new land awaits. Prepare your plants and continue the princess rescue journey."}</p><nav className="info-nav"><Link className="primary-link" href="/stage/1/select?stage=2">{ar ? "اختر النباتات وابدأ" : "Choose Plants & Begin"}</Link></nav></>}
+      <nav className="info-nav"><Link className="secondary-link" href="/stages">{ar ? "العودة إلى خريطة العوالم" : "Back to World Map"}</Link><Link className="secondary-link" href="/">{ar ? "القائمة الرئيسية" : "Main Menu"}</Link></nav>
+    </article>
+  </main>;
 }

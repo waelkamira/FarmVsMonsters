@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import stageConfig from "../game/data/stageEncounterConfig.json" with { type: "json" };
+import { CAMPAIGN_WORLD_NODES, getPublishedCampaignStages, getCampaignStageAccess } from "../game/data/campaignWorldMap.mjs";
 import {
   CAMPAIGN_STAGE_MAPPINGS,
   CAMPAIGN_WORLDS,
@@ -70,16 +71,58 @@ test("unmapped missions and missing configured stages remain unavailable", () =>
   }).playable, false);
 });
 
-test("campaign map does not read client or cloud progress to decide playable missions", async () => {
-  const { readFile } = await import("node:fs/promises");
-  const source = await readFile(new URL("../app/stages/page.js", import.meta.url), "utf8");
-  assert.doesNotMatch(source, /localStorage|loadUnlockedStage|getPlayerSession|restoreOrInitializeCloudProgress/);
-  assert.match(source, /getCampaignMissionAvailability\(world\.id, mission, stageConfig\)/);
+test("player campaign map defines exactly 24 ordered world nodes", () => {
+  assert.equal(CAMPAIGN_WORLD_NODES.length, 24);
+  assert.deepEqual(CAMPAIGN_WORLD_NODES.map(world => world.id), Array.from({ length: 24 }, (_, index) => index + 1));
+  assert.ok(CAMPAIGN_WORLD_NODES.every(world => world.ar && world.en && world.icon && world.theme));
 });
 
-test("campaign map topbar uses JSX whitespace between links, not a literal newline escape", async () => {
+test("player map exposes only published stages from the stage encounter source", () => {
+  const config = { stages: {
+    "1": { published: true }, "2": { published: true }, "3": { published: false },
+    "25": { published: true }, "draft": { published: true }
+  } };
+  assert.deepEqual(Object.keys(getPublishedCampaignStages(config)), ["1", "2"]);
+});
+
+test("published stages remain visible while access is independently progression-locked", () => {
+  const published = { "1": { published: true }, "2": { published: true }, "3": { published: true } };
+  assert.deepEqual(getCampaignStageAccess(2, published, 1), { published: true, unlocked: false });
+  assert.deepEqual(getCampaignStageAccess(1, published, 1), { published: true, unlocked: true });
+  assert.deepEqual(getCampaignStageAccess(3, published, 3), { published: true, unlocked: true });
+  assert.deepEqual(getCampaignStageAccess(4, published, 4), { published: false, unlocked: false });
+});
+
+test("campaign page fetches publication state dynamically and links unlocked stages to playable routes", async () => {
   const { readFile } = await import("node:fs/promises");
   const source = await readFile(new URL("../app/stages/page.js", import.meta.url), "utf8");
-  assert.doesNotMatch(source, /<\/Link>\\n\s*<Link className="campaign-map-secondary"/);
-  assert.match(source, /<\/Link>\{" "\}\s*<Link className="campaign-map-secondary"/);
+  assert.match(source, /fetch\("\/api\/studio\/stage-encounters", \{ cache: "no-store"/);
+  assert.match(source, /getPublishedCampaignStages\(config\)/);
+  assert.match(source, /id<=unlockedStage/);
+  assert.match(source, /const href=id===1/);
+  assert.doesNotMatch(source, /stageEncounterConfig\.json/);
+});
+
+test("campaign stage entry routes check publication and progression before allowing play", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const source = await readFile(new URL("../app/stage/[id]/page.js", import.meta.url), "utf8");
+  assert.match(source, /published === true/);
+  assert.match(source, /number > unlocked/);
+  assert.match(source, /\/stage\/1\/select\?stage=/);
+});
+
+test("plant selection cannot bypass unpublished or progression-locked stages", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const source = await readFile(new URL("../app/stage/1/select/page.js", import.meta.url), "utf8");
+  assert.match(source, /configuredStage\?\.published !== true/);
+  assert.match(source, /activeStage > unlockedStage/);
+  assert.match(source, /router\.replace\("\/stages"\)/);
+  assert.match(source, /studioPlaytest/);
+});
+
+test("campaign map topbar contains working main-menu and account links", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const source = await readFile(new URL("../app/stages/page.js", import.meta.url), "utf8");
+  assert.match(source, /href="\/" className="worldmap-wood-button"/);
+  assert.match(source, /href="\/account" className="worldmap-wood-button"/);
 });
