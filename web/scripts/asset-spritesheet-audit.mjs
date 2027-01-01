@@ -9,16 +9,16 @@ export function inspectSpritesheetFrameGrid(asset) {
   const height = asset.height;
   const issues = [];
 
-  if (!Number.isInteger(frameWidth) || frameWidth <= 0 ||
-      !Number.isInteger(frameHeight) || frameHeight <= 0) {
+  if (!Number.isSafeInteger(frameWidth) || frameWidth <= 0 ||
+      !Number.isSafeInteger(frameHeight) || frameHeight <= 0) {
     issues.push("invalid-frame-size");
   }
-  if (!Number.isInteger(width) || width <= 0 ||
-      !Number.isInteger(height) || height <= 0) {
+  if (!Number.isSafeInteger(width) || width <= 0 ||
+      !Number.isSafeInteger(height) || height <= 0) {
     issues.push("missing-image-dimensions");
   }
-  if (!Number.isInteger(margin) || margin < 0 ||
-      !Number.isInteger(spacing) || spacing < 0) {
+  if (!Number.isSafeInteger(margin) || margin < 0 ||
+      !Number.isSafeInteger(spacing) || spacing < 0) {
     issues.push("invalid-frame-layout");
   }
 
