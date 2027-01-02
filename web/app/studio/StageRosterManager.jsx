@@ -91,7 +91,7 @@ const StageRosterManager=forwardRef(function StageRosterManager({kind,initialSta
   return available;
  },[availableAssets,currentKind,storage]);
 
- const farmerChoices=availableAssets.filter(asset=>asset.type==="farmer"&&asset.status!=="archived"&&(asset.atlasFormat==="split-spritesheet-manifest"&&asset.farmerAnimationSheets?.idle?.path||asset.atlasFormat==="sprite-sheet-json"&&Number(asset.atlasFrameConfig?.frameWidth)>0&&Number(asset.atlasFrameConfig?.frameHeight)>0)&&(asset.status==="published"||asset.status==="testing"||(storage==="local"&&asset.status==="draft")));
+ const farmerChoices=availableAssets.filter(asset=>asset.type==="farmer"&&asset.status!=="archived"&&(asset.atlasFormat==="split-spritesheet-manifest"&&asset.farmerAnimationSheets?.idle?.path||asset.atlasFormat==="sprite-sheet-json"&&Number(asset.atlasFrameConfig?.frameWidth)>0&&Number(asset.atlasFrameConfig?.frameHeight)>0||asset.atlasFormat==="custom-trimmed-atlas-json"&&Array.isArray(asset.atlasFrames)&&asset.atlasFrames.length>0&&asset.atlasAnimations&&typeof asset.atlasAnimations==="object")&&(asset.status==="published"||asset.status==="testing"||(storage==="local"&&asset.status==="draft")));
  const selectedFarmer=findStageRosterAsset(availableAssets,"farmer",stageSettings.farmerId);
  const load=useCallback(async()=>{
   const requestId=++loadRequestId.current;
