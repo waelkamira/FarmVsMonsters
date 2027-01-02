@@ -142,3 +142,39 @@ test("rejects unsafe integer margin and spacing values", () => {
   assert.equal(result.frameCount, 0);
   assert.deepEqual(result.issues, ["invalid-frame-layout"]);
 });
+
+test("rejects safe inputs whose derived grid arithmetic would exceed safe integer precision", () => {
+  const result = inspectSpritesheetFrameGrid({
+    key: "overflowing-derived-layout",
+    type: "spritesheet",
+    width: Number.MAX_SAFE_INTEGER,
+    height: 320,
+    frameConfig: {
+      frameWidth: 100,
+      frameHeight: 100,
+      margin: 0,
+      spacing: 1
+    }
+  });
+  assert.equal(result.columns, 0);
+  assert.equal(result.rows, 0);
+  assert.equal(result.frameCount, 0);
+  assert.deepEqual(result.issues, ["unsafe-frame-arithmetic"]);
+});
+
+test("rejects safe margin values when doubling the margin would overflow", () => {
+  const result = inspectSpritesheetFrameGrid({
+    key: "overflowing-margin-layout",
+    type: "spritesheet",
+    width: 320,
+    height: 320,
+    frameConfig: {
+      frameWidth: 100,
+      frameHeight: 100,
+      margin: Math.ceil(Number.MAX_SAFE_INTEGER / 2),
+      spacing: 0
+    }
+  });
+  assert.equal(result.frameCount, 0);
+  assert.deepEqual(result.issues, ["unsafe-frame-arithmetic"]);
+});
