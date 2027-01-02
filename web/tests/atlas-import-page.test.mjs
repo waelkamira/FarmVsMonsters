@@ -1195,3 +1195,10 @@ test("saved monster editor movement cards visually match Import Atlas range card
   assert.match(parity, /background:#16834d!important/);
   assert.match(parity, /@media\(max-width:760px\)[\s\S]*grid-template-columns:minmax\(0,1fr\)!important/);
 });
+
+
+test("Atlas POST accepts farmer imports and routes them to the shared Atlas save validation", () => {
+  assert.match(assetsRoute, /\(isAtlasImport&&!\["plant","monster","farmer"\]\.includes\(type\)\)/);
+  assert.match(assetsRoute, /if\(type==="farmer"&&\(parsed\.format!=="sprite-sheet-json"\|\|!Number\(parsed\.frameConfig\?\.frameWidth\)\|\|!Number\(parsed\.frameConfig\?\.frameHeight\)\)\)/);
+  assert.match(assetsRoute, /saveAtlasImport\(form,old,registrySha,identity\.id,type,null\)/);
+});
