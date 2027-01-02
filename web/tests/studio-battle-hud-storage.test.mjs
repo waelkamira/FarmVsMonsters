@@ -119,6 +119,15 @@ test("production Battle HUD reads fall back to the pinned raw GitHub file when t
  assert.match(route,/return await readRawLayouts\(ref,sourceBranch\)/);
  assert.match(route,/تعذر قراءة تصميم شاشة المعركة من GitHub عبر API والمصدر البديل/);
 });
+test("Studio Battle HUD preview loads decorative images directly from the pinned GitHub snapshot",()=>{
+ assert.match(route,/function previewAssetPath\(value,preview=false,ref=null\)/);
+ assert.match(route,/https:\/\/raw\.githubusercontent\.com\/"\+repo\(\)\+"\/"\+branchPath\+"\/web\/public"\+value/);
+ assert.match(route,/exposeLayoutAssets\(layout,preview,state\.headSha\)/);
+ assert.match(route,/previewAssetPath\(value\?\.background,preview,state\.headSha\)/);
+ assert.match(battle,/trustedGitHubPreview/);
+ assert.match(battle,/image\.crossOrigin = "anonymous"/);
+ assert.match(battle,/if \(trustedGitHubPreview\)/);
+});
 test("Battle HUD local save remains available after the document loads without requiring Phaser preview mode",()=>{
  assert.doesNotMatch(editor,/if\(!previewMode\|\|!battleFrameReady\)/);
  assert.match(editor,/disabled=\{busy\|\|!ready\}/);

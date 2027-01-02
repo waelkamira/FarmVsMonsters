@@ -441,9 +441,10 @@ async function applyStudioBattleHudLayout(scene, overrideLayout = null) {
         const assetSource = typeof element.asset === "string" ? element.asset : "";
         if (assetSource && imageElement.getData("studioAssetSource") !== assetSource) {
           try {
+            const trustedGitHubPreview = /^https:\/\/raw\.githubusercontent\.com\/waelkamira\/FarmVsMonsters\/[^/]+(?:\/[^/]+)*\/web\/public\/assets\/studio\/battle-hud\//.test(assetSource);
             const allowedSource = assetSource.startsWith("data:image/") ||
               (assetSource.startsWith("/assets/") && !assetSource.includes("..")) ||
-              (assetSource.startsWith("/api/studio/battle-hud?asset=") && !assetSource.includes(".."));
+              (assetSource.startsWith("/api/studio/battle-hud?asset=") && !assetSource.includes("..")) || trustedGitHubPreview;
             if (!allowedSource) throw new Error("مسار صورة العنصر غير صالح: " + element.id);
             imageElement.removeAll(true);
             const textureKey = "studio-hud-image-" + scene.stageNumber + "-" + element.id.replace(/[^a-zA-Z0-9_-]/g, "-");
@@ -452,6 +453,12 @@ async function applyStudioBattleHudLayout(scene, overrideLayout = null) {
             let imageSource = assetSource;
             let objectUrl = null;
             if (!assetSource.startsWith("data:image/")) {
+              if (trustedGitHubPreview) {
+                // Load the immutable GitHub image URL as an image element rather
+                // than fetching it through the local Next.js proxy.
+                image.crossOrigin = "anonymous";
+                imageSource = assetSource;
+              } else {
               const requestImage = async (source) => {
                 const response = await fetch(source, { cache: "no-store", credentials: "same-origin" });
                 if (!response.ok) {
@@ -483,6 +490,7 @@ async function applyStudioBattleHudLayout(scene, overrideLayout = null) {
               }
               objectUrl = URL.createObjectURL(blob);
               imageSource = objectUrl;
+              }
             }
             try {
               await new Promise((resolve, reject) => {
