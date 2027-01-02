@@ -965,6 +965,7 @@ export default class BattleScene extends Scene {
         const splitFarmerReady = Boolean(selectedFarmer?.atlasFormat === "split-spritesheet-manifest" && selectedFarmer.farmerAnimationSheets?.idle?.path);
         this.stageFarmerAtlasAnimations = null;
         this.stageFarmerAtlasFrames = [];
+        this.stageFarmerCustomTrimmedAtlas = false;
         if (splitFarmerReady) {
           this.stageFarmerAssetId = selectedFarmer.id;
           this.stageFarmerScaleMultiplier = Math.max(0.25, Math.min(10, Number(selectedFarmer.farmerProfile?.sizePercent || 100) / 100));
@@ -2492,7 +2493,7 @@ export default class BattleScene extends Scene {
             key,
             frames: frameNames.map((frame) => ({ key: "farmer-idle", frame })),
             frameRate: Number(clip.fps) || Number(this.stageFarmerAtlasFrameConfig?.fps) || 10,
-            repeat: clip.repeat === true ? -1 : 0
+            repeat: clip.loop === true ? -1 : (clip.loop === false ? 0 : -1)
           });
           registered++;
         }
