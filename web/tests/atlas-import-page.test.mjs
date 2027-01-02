@@ -14,6 +14,7 @@ const atlasCss = readFileSync(new URL("../app/fx-studio/fx-studio-additions.css"
 const importPageCss = readFileSync(new URL("../app/studio/atlas-import/atlas-import-legacy.css", import.meta.url), "utf8");
 const assetsRoute = readFileSync(new URL("../app/api/studio/assets/route.js", import.meta.url), "utf8");
 const atlasClient = readFileSync(new URL("../app/fx-studio/atlasImportClient.mjs", import.meta.url), "utf8");
+import { inferAtlasCharacterType } from "../app/fx-studio/atlasImportClient.mjs";
 const audioCues = readFileSync(new URL("../game/studio/atlasAudioCues.mjs", import.meta.url), "utf8");
 const identityModule = readFileSync(new URL("../game/studio/studioAssetIdentity.mjs", import.meta.url), "utf8");
 const typeAuthoring = readFileSync(new URL("../app/fx-studio/TypeSpecificAuthoring.jsx", import.meta.url), "utf8");
@@ -148,9 +149,21 @@ test("Atlas import allocates new IDs server-side and never reuses deletion tombs
   assert.match(assetsRoute, /saveAtlasImport\(form,old,registrySha,identity\.id,type,null\)/);
 });
 
+test("Atlas Import routes farmers, monsters, and plants to their explicit libraries", () => {
+  assert.equal(inferAtlasCharacterType("Farmers/worker-01"), "farmer");
+  assert.equal(inferAtlasCharacterType("مزارعين/worker-01"), "farmer");
+  assert.equal(inferAtlasCharacterType("Monsters/m001"), "monster");
+  assert.equal(inferAtlasCharacterType("Plants/p001"), "plant");
+  assert.equal(inferAtlasCharacterType("worker-01"), "");
+  assert.match(folderImporter, /inferAtlasCharacterType\\(candidate\\.key\\)/);
+  assert.match(folderImporter, /asset\\.type === "farmer" \\? "مزارع"/);
+  assert.match(folderImporter, /اختر نباتاً أو وحشاً أو مزارعاً/);
+  assert.match(folderImporter, /candidate\\.type && candidate\\.validation\\.valid/);
+});
+
 test("Atlas Import presents one expanded workspace and keeps ZIP results on the same page", () => {
   assert.doesNotMatch(importer, /AtlasPackageImport|atlas-package-import|استيراد حزمة تعريف جاهزة/);
-  assert.match(importer, /<AtlasFolderImport assets=\{assets\} busy=\{busy\} defaultType="plant" onImported=\{onImported\} \/>/);
+  assert.match(importer, /<AtlasFolderImport assets=\{assets\} busy=\{busy\} onImported=\{onImported\} \/>/);
   assert.doesNotMatch(importer, /setImportProjectileAttachment|importProjectileId|setEditedAnimations|uploadAtlasFiles|<FxProjectileLibrary|<UnifiedMonsterCombatEditor/);
   assert.match(importer, /id="atlas-folder-import"/);
   assert.match(importer, /fx-atlas-import-workspace/);
