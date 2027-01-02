@@ -31,6 +31,20 @@ test("character IDs advance independently by type while remaining globally uniqu
   });
 });
 
+test("farmer IDs use their own sequence and remain separate from plant and monster IDs", () => {
+  const sources = {
+    assets: [
+      { id: "f002", type: "farmer", status: "archived" },
+      { id: "p099", type: "plant" },
+      { id: "m120", type: "monster" }
+    ],
+    deletedAssetIds: [{ id: "f003" }]
+  };
+  assert.deepEqual(createStudioCharacterIdentity("farmer", sources), {
+    id: "f004", type: "farmer", prefix: "f", sequence: 4
+  });
+});
+
 test("archived, unpublished, versioned, and aliased identities remain reserved", () => {
   const sources = {
     assets: [{
