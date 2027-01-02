@@ -81,7 +81,8 @@ test("the campaign passes its already-loaded asset library into the embedded sta
   const roster = read("../app/studio/StageRosterManager.jsx");
   assert.equal(campaign.split("initialAssets={assets}").length - 1, 2,
     "both Stage 1 and later-stage roster editors must receive the parent asset library");
-  assert.match(roster, /initialAssets=\[\]/);
+  assert.match(roster, /const EMPTY_ASSETS=\[\]/);
+  assert.match(roster, /initialAssets=EMPTY_ASSETS/);
   assert.match(roster, /useState\(\(\)=>Array\.isArray\(initialAssets\)\?initialAssets:\[\]\)/);
   assert.match(roster, /const resolvedAssets=nextAssets\.length\?nextAssets:/);
   assert.match(roster, /setAssets\(resolvedAssets\)/);
