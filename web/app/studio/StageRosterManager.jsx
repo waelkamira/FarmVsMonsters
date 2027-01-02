@@ -15,6 +15,7 @@ import { openStagePlaytestWindow } from "../../game/studio/stagePlaytestWindow.m
 import { reconcileUnverifiedStageSave, requestStageEncounterSave, STUDIO_WRITE_UNVERIFIED } from "../../game/studio/stageEncounterSave.mjs";
 
 const EMPTY={version:1,schemaVersion:"1.0",stages:{"1":{monsters:[],plants:[],farmerId:null,published:false}}};
+const EMPTY_ASSETS=[];
 const createDefaultStageSettings=()=>({monsters:[],plants:[],farmerId:null,published:false});
 const makeKey=()=> "entry-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,7);
 function AssetImage({asset,kind,large=false}) {
@@ -24,7 +25,7 @@ function AssetImage({asset,kind,large=false}) {
    alt={asset?.name||asset?.id||"صورة الأصل"} className="stage-roster-unified-thumbnail"/>:<span aria-hidden="true">{kind==="monster"?"👾":kind==="farmer"?"🧑‍🌾":"🌱"}</span>}
  </div>;
 }
-const StageRosterManager=forwardRef(function StageRosterManager({kind,initialStage=1,embedded=false,readOnly=false,onDirtyChange,onDraftSaved,onTestMessage,initialAssets=[]},ref){
+const StageRosterManager=forwardRef(function StageRosterManager({kind,initialStage=1,embedded=false,readOnly=false,onDirtyChange,onDraftSaved,onTestMessage,initialAssets=EMPTY_ASSETS},ref){
  const {t,locale}=useLocale();
  const [activeKind,setActiveKind]=useState(kind==="both"?"plant":kind);
  const currentKind=kind==="both"?activeKind:kind;
