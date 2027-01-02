@@ -77,7 +77,8 @@
       "background": "/assets/backgrounds/farm-battlefield-clean.svg",
       "published": false,
       "monstersConfigured": true,
-      "plantsConfigured": true
+      "plantsConfigured": true,
+      "farmerId": "f001"
     },
     "2": {
       "monsters": [
