@@ -144,3 +144,15 @@ test("campaign map uses the exact supplied 16:9 artwork with responsive interact
   assert.match(css, /campaign-stage-hotspot\.is-current/);
   assert.match(css, /campaign-stage-hotspot\.is-selected/);
 });
+
+
+test("campaign map has restrained ambient motion and respects reduced-motion preferences", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const css = await readFile(new URL("../app/globals.css", import.meta.url), "utf8");
+  assert.match(css, /campaign-reference-board::before/);
+  assert.match(css, /campaign-ambient-drift/);
+  assert.match(css, /campaign-light-pass/);
+  assert.match(css, /campaign-art-breathe/);
+  assert.match(css, /campaign-current-beacon/);
+  assert.match(css, /prefers-reduced-motion:\s*reduce/);
+});

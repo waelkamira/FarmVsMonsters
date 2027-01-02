@@ -3397,3 +3397,62 @@ body {
   .campaign-hotspot-language .language-toggle { font-size: clamp(6px, 1.3vw, 10px); }
   .campaign-reference-accessible-summary { font-size: 11px; }
 }
+
+
+/* Living campaign map: slow ambient light and a gentle current-stage beacon. */
+.campaign-reference-board::before,
+.campaign-reference-board::after {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  inset: -12%;
+  pointer-events: none;
+}
+.campaign-reference-board::before {
+  opacity: .28;
+  background:
+    radial-gradient(ellipse at 18% 28%, #fff6bf55 0, transparent 27%),
+    radial-gradient(ellipse at 76% 68%, #b8ef9b44 0, transparent 31%),
+    radial-gradient(ellipse at 52% 12%, #fff1bd33 0, transparent 24%);
+  background-size: 145% 145%;
+  animation: campaign-ambient-drift 30s ease-in-out infinite alternate;
+  mix-blend-mode: screen;
+}
+.campaign-reference-board::after {
+  opacity: .14;
+  background: linear-gradient(112deg, transparent 30%, #fff8d455 47%, #fff8d400 61%, transparent 76%);
+  transform: translateX(-42%);
+  animation: campaign-light-pass 24s ease-in-out infinite;
+  mix-blend-mode: screen;
+}
+.campaign-reference-art {
+  animation: campaign-art-breathe 13s ease-in-out infinite alternate;
+}
+.campaign-stage-hotspot.is-current .campaign-stage-hotspot-focus {
+  animation: campaign-current-beacon 2.8s ease-in-out infinite;
+}
+@keyframes campaign-ambient-drift {
+  from { background-position: 0% 15%; }
+  to { background-position: 100% 85%; }
+}
+@keyframes campaign-light-pass {
+  0%, 12% { transform: translateX(-48%); opacity: .04; }
+  58% { opacity: .16; }
+  100% { transform: translateX(48%); opacity: .04; }
+}
+@keyframes campaign-art-breathe {
+  from { filter: saturate(1) brightness(1); }
+  to { filter: saturate(1.055) brightness(1.025); }
+}
+@keyframes campaign-current-beacon {
+  0%, 100% { box-shadow: 0 0 0 3px #174c2488, 0 0 15px 4px #8cff4388, inset 0 0 10px #a5ff5533; }
+  50% { box-shadow: 0 0 0 3px #174c2488, 0 0 27px 9px #8cff43cc, inset 0 0 20px #a5ff5577; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .campaign-reference-board::before,
+  .campaign-reference-board::after,
+  .campaign-reference-art,
+  .campaign-stage-hotspot.is-current .campaign-stage-hotspot-focus {
+    animation: none !important;
+  }
+}
