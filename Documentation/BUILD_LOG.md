@@ -1209,3 +1209,5 @@ Final anti-tunneling check: replay now compares the claimed travelled distance w
 - No artwork, runtime Phaser configuration, animation timing, or gameplay behavior changed.
 - Full GitHub Actions validation is pending; no full-project test, ESLint, production build, or Chrome gameplay result is claimed.
 - Detailed note: `PHASE1_SPRITESHEET_DERIVED_ARITHMETIC_GUARD_2027-01-02.md`.
+
+- Follow-up hardening also validates the computed `columns * rows` frame count; unsafe totals now reset the reported grid to zero and use `unsafe-frame-arithmetic`. Added a regression test using safe dimensions whose product is not a safe integer.
