@@ -1200,3 +1200,12 @@ Final anti-tunneling check: replay now compares the claimed travelled distance w
 - No artwork, runtime Phaser configuration, animation timing, or gameplay behavior changed.
 - GitHub Actions validation is required; no full-project test, ESLint, production build, or Chrome gameplay result is claimed.
 - Detailed note: `PHASE1_SPRITESHEET_SAFE_INTEGER_VALIDATION_2027-01-01.md`.
+
+## 2027-01-02 — Guard derived spritesheet arithmetic overflow
+
+- Extended the read-only spritesheet audit to reject unsafe intermediate arithmetic, including doubled margins, frame pitches, and usable-dimension-plus-spacing values, before grid division or remainder calculations.
+- Added regression tests for safe input values whose derived calculations exceed JavaScript's safe-integer range.
+- Invalid derived geometry reports `unsafe-frame-arithmetic` and returns zero rows, columns, and frames.
+- No artwork, runtime Phaser configuration, animation timing, or gameplay behavior changed.
+- Full GitHub Actions validation is pending; no full-project test, ESLint, production build, or Chrome gameplay result is claimed.
+- Detailed note: `PHASE1_SPRITESHEET_DERIVED_ARITHMETIC_GUARD_2027-01-02.md`.
