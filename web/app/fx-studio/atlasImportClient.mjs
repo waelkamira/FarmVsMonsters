@@ -245,7 +245,7 @@ export async function expandAtlasZip(file, {
     const localExtraLength = u16(localOffset + 28);
     const localNameStart = localOffset + 30;
     const localName = new TextDecoder((flags & 0x0800) ? "utf-8" : "windows-1252").decode(bytes.subarray(localNameStart, localNameStart + localNameLength));
-    if (localName.replace(/\\\\/g, "/") !== normalized) throw new TypeError("اسم الملف المحلي لا يطابق فهرس ZIP: " + name);
+    if (localName.replace(/\\/g, "/") !== normalized) throw new TypeError("اسم الملف المحلي لا يطابق فهرس ZIP: " + name);
     const dataStart = localNameStart + localNameLength + localExtraLength;
     const dataEnd = dataStart + compressedSize;
     if (dataEnd > bytes.length) throw new TypeError("بيانات ZIP مبتورة: " + name);
@@ -286,6 +286,14 @@ export async function expandAtlasZip(file, {
   if (cursor > centralOffset + centralSize) throw new TypeError("فهرس ZIP تجاوز الحجم المعلن.");
   if (!output.length) throw new TypeError("ملف ZIP لا يحتوي ملفات قابلة للاستيراد.");
   return output;
+}
+
+export function inferAtlasCharacterType(folderKey) {
+  const segments = String(folderKey || "").replace(/\\\\/g, "/").split("/").map((part) => part.trim().toLowerCase());
+  if (segments.some((part) => ["farmer", "farmers", "مزارع", "مزارعين"].includes(part))) return "farmer";
+  if (segments.some((part) => ["monster", "monsters", "وحش", "وحوش"].includes(part))) return "monster";
+  if (segments.some((part) => ["plant", "plants", "نبات", "نباتات"].includes(part))) return "plant";
+  return "";
 }
 
 export function groupAtlasFolderFiles(files) {

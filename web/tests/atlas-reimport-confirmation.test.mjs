@@ -7,7 +7,7 @@ const folder = readFileSync(new URL("../app/fx-studio/AtlasFolderImport.jsx", im
 const dialog = readFileSync(new URL("../app/fx-studio/AtlasReimportConflictDialog.jsx", import.meta.url), "utf8");
 
 test("the single Atlas import entry delegates all conflict handling to the shared folder importer", () => {
-  assert.match(panel, /<AtlasFolderImport assets=\{assets\} busy=\{busy\} defaultType="plant" onImported=\{onImported\} \/>/);
+  assert.match(panel, /<AtlasFolderImport assets=\{assets\} busy=\{busy\} onImported=\{onImported\} \/>/);
   assert.doesNotMatch(panel, /isAtlasReimportConflict|AtlasReimportConflictDialog|performAtlasImport|setPendingConflict/);
   assert.match(folder, /if \(isAtlasReimportConflict\(error\)\) \{\s*waitingForDecision = true/);
   assert.match(folder, /conflict=\{candidate\.pendingConflict\}/);
