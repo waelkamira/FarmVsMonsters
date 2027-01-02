@@ -288,6 +288,14 @@ export async function expandAtlasZip(file, {
   return output;
 }
 
+export function inferAtlasCharacterType(folderKey) {
+  const segments = String(folderKey || "").replace(/\\\\/g, "/").split("/").map((part) => part.trim().toLowerCase());
+  if (segments.some((part) => ["farmer", "farmers", "مزارع", "مزارعين"].includes(part))) return "farmer";
+  if (segments.some((part) => ["monster", "monsters", "وحش", "وحوش"].includes(part))) return "monster";
+  if (segments.some((part) => ["plant", "plants", "نبات", "نباتات"].includes(part))) return "plant";
+  return "";
+}
+
 export function groupAtlasFolderFiles(files) {
   const selectedFiles = Array.from(files || []);
   if (selectedFiles.length > 500) throw new TypeError("الحد الأقصى 500 ملف في الحزمة.");
