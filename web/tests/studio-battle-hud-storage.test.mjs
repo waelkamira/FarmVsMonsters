@@ -24,7 +24,7 @@ test("public gameplay reads the published HUD snapshot while authenticated Studi
  assert.match(route,/const preview=previewRequested/);
  assert.match(route,/const sourceBranch=preview\?branch\(\):releaseBranch\(\)/);
  assert.match(route,/readAll\(sourceBranch\)/);
- assert.match(route,/previewAssetPath\(layout\.background,preview\)/);
+ assert.match(route,/exposeLayoutAssets\(layout,preview,state\.headSha\)/);
  assert.match(battle,/studioPreview \? "&preview=1" : ""/);
  assert.match(editor,/battle-hud\?stage="\+n\+"&preview=1/);
  assert.match(gridEditor,/battle-hud\?stage=" \+ stage \+ "&preview=1/);
