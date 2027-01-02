@@ -178,3 +178,17 @@ test("rejects safe margin values when doubling the margin would overflow", () =>
   assert.equal(result.frameCount, 0);
   assert.deepEqual(result.issues, ["unsafe-frame-arithmetic"]);
 });
+
+test("rejects a frame count that exceeds the safe integer range", () => {
+  const result = inspectSpritesheetFrameGrid({
+    key: "overflowing-frame-count",
+    type: "spritesheet",
+    width: Number.MAX_SAFE_INTEGER,
+    height: Number.MAX_SAFE_INTEGER,
+    frameConfig: { frameWidth: 1, frameHeight: 1, margin: 0, spacing: 0 }
+  });
+  assert.equal(result.columns, 0);
+  assert.equal(result.rows, 0);
+  assert.equal(result.frameCount, 0);
+  assert.deepEqual(result.issues, ["unsafe-frame-arithmetic"]);
+});
