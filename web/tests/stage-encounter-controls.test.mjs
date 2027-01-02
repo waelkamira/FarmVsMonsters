@@ -90,6 +90,11 @@ test("BattleScene loads the selected stage farmer atlas and authored animation r
  assert.match(api,/farmerAssets/);
  assert.match(battle,/stagePayload\.farmerAssets/);
  assert.match(battle,/selectedFarmer\.atlasFormat === "sprite-sheet-json"/);
+ assert.match(battle,/custom-trimmed-atlas-json/);
+ assert.match(battle,/stageFarmerCustomTrimmedAtlas === true/);
+ assert.match(battle,/added\.setTrim\(Number\(frame\.logicalWidth\)/);
+ assert.match(battle,/if \(!this\.anims\.exists\(key\)\) return/);
+ assert.match(battle,/const stateKeys = \{ walk: "farmer-walk", attack: "farmer-attack", hurt: "farmer-hit", death: "farmer-death" \}/);
  assert.match(battle,/this\.stageFarmerAtlasAnimations = selectedFarmer\.atlasAnimations/);
  assert.match(battle,/authoredClip\?\.frames/);
  assert.match(battle,/stageFarmerAtlasFrames\.findIndex/);
@@ -101,6 +106,7 @@ test("BattleScene loads the selected stage farmer atlas and authored animation r
  assert.match(read("app/fx-studio/AtlasFolderImport.jsx"),/selectedCharacter\.type === "farmer"/);
  assert.match(read("app/api/studio/assets/route.js"),/farmerProfile/);
  assert.match(api,/atlasFormat==="sprite-sheet-json"/);
+ assert.match(api,/atlasFormat==="custom-trimmed-atlas-json"/);
  assert.match(battle,/generateFrameNumbers\(texture, \{ frames \}\)/);
 });
 
