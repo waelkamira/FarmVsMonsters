@@ -27,13 +27,21 @@ export function inspectSpritesheetFrameGrid(asset) {
   if (issues.length === 0) {
     const usableWidth = width - (margin * 2);
     const usableHeight = height - (margin * 2);
-    if (usableWidth < frameWidth || usableHeight < frameHeight) {
+    const columnPitch = frameWidth + spacing;
+    const rowPitch = frameHeight + spacing;
+    const widthWithTrailingSpacing = usableWidth + spacing;
+    const heightWithTrailingSpacing = usableHeight + spacing;
+    const derivedValues = [
+      usableWidth, usableHeight, columnPitch, rowPitch,
+      widthWithTrailingSpacing, heightWithTrailingSpacing
+    ];
+    if (!derivedValues.every(Number.isSafeInteger)) {
+      issues.push("unsafe-frame-arithmetic");
+    } else if (usableWidth < frameWidth || usableHeight < frameHeight) {
       issues.push("frame-exceeds-image");
     } else {
-      const columnPitch = frameWidth + spacing;
-      const rowPitch = frameHeight + spacing;
-      columns = Math.floor((usableWidth + spacing) / columnPitch);
-      rows = Math.floor((usableHeight + spacing) / rowPitch);
+      columns = Math.floor(widthWithTrailingSpacing / columnPitch);
+      rows = Math.floor(heightWithTrailingSpacing / rowPitch);
       const hasPartialColumns = (usableWidth - frameWidth) % columnPitch !== 0;
       const hasPartialRows = (usableHeight - frameHeight) % rowPitch !== 0;
       if (hasPartialColumns || hasPartialRows) issues.push("partial-frame-grid");
