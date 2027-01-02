@@ -176,7 +176,7 @@ async function saveAtlasImport(form,registry,registrySha,id,type,existing){
   ...(error.invalidLogicalFrames?{invalidLogicalFrames:error.invalidLogicalFrames}:{}),...(error.frameCount!=null?{frameCount:error.frameCount}:{}),
   ...(error.stateCount!=null?{stateCount:error.stateCount}:{}),...(error.states?{states:error.states}:{}),...(error.fps!=null?{fps:error.fps}:{})
  },{status:400});}
- if(type==="farmer"&&(parsed.format!=="sprite-sheet-json"||!Number(parsed.frameConfig?.frameWidth)||!Number(parsed.frameConfig?.frameHeight)))return NextResponse.json({error:"أطلس المزارع يجب أن يكون Sprite Sheet شبكياً مع تحديد عرض وارتفاع الإطار في ملف JSON حتى تعمل جميع حركاته داخل المعركة.",code:"FARMER_ATLAS_FORMAT_UNSUPPORTED"},{status:415});
+ if(type==="farmer"){const supportedGrid=parsed.format==="sprite-sheet-json"&&Number(parsed.frameConfig?.frameWidth)>0&&Number(parsed.frameConfig?.frameHeight)>0;const supportedTrimmed=parsed.format==="custom-trimmed-atlas-json"&&Array.isArray(parsed.frames)&&parsed.frames.length>0&&parsed.frames.every(frame=>Number.isFinite(frame.offsetX)&&Number.isFinite(frame.offsetY)&&Number(frame.logicalWidth)>0&&Number(frame.logicalHeight)>0)&&parsed.animations&&typeof parsed.animations==="object";if(!supportedGrid&&!supportedTrimmed)return NextResponse.json({error:"صيغة أطلس المزارع غير مدعومة. استخدم Sprite Sheet شبكياً أو Custom Trimmed Atlas صالحاً.",code:"FARMER_ATLAS_FORMAT_UNSUPPORTED"},{status:415});}
  const rawAnimationDraft=String(form.get("atlasAnimationDraft")||"");
  if(rawAnimationDraft){
   try{
