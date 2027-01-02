@@ -945,16 +945,21 @@ export default class BattleScene extends Scene {
       const frameConfig = selectedFarmer?.atlasFrameConfig || {};
       const frameWidth = Number(frameConfig.frameWidth) || 0;
       const frameHeight = Number(frameConfig.frameHeight) || 0;
-      const customFarmerReady = Boolean(farmerTextureUrl && selectedFarmer.atlasFormat === "sprite-sheet-json" &&
-        frameWidth > 0 && frameHeight > 0 && selectedFarmer.atlasAnimations && typeof selectedFarmer.atlasAnimations === "object");
+      const customTrimmedFarmerReady = Boolean(farmerTextureUrl && selectedFarmer?.atlasFormat === "custom-trimmed-atlas-json" && Array.isArray(selectedFarmer.atlasFrames) && selectedFarmer.atlasFrames.length > 0 && selectedFarmer.atlasAnimations && typeof selectedFarmer.atlasAnimations === "object");
+      const customFarmerReady = Boolean(farmerTextureUrl && ((selectedFarmer.atlasFormat === "sprite-sheet-json" && frameWidth > 0 && frameHeight > 0) || customTrimmedFarmerReady) && selectedFarmer.atlasAnimations && typeof selectedFarmer.atlasAnimations === "object");
       if (customFarmerReady) {
         this.stageFarmerAtlasAnimations = selectedFarmer.atlasAnimations;
         this.stageFarmerAtlasFrames = selectedFarmer.atlasFrames || [];
+        this.stageFarmerAtlasFrameConfig = selectedFarmer.atlasFrameConfig || {};
         this.stageFarmerAssetId = selectedFarmer.id;
         this.stageFarmerScaleMultiplier = Math.max(0.25, Math.min(10, Number(selectedFarmer.farmerProfile?.sizePercent || 100) / 100));
         this.stageFarmerFlipX = selectedFarmer.flipX === true;
-        for (const key of farmerKeys) {
-          this.load.spritesheet(key, farmerTextureUrl, { frameWidth, frameHeight, margin: 0, spacing: 0 });
+        if (customTrimmedFarmerReady) {
+          this.stageFarmerCustomTrimmedAtlas = true;
+          this.load.image("farmer-idle", farmerTextureUrl);
+        } else {
+          this.stageFarmerCustomTrimmedAtlas = false;
+          for (const key of farmerKeys) this.load.spritesheet(key, farmerTextureUrl, { frameWidth, frameHeight, margin: 0, spacing: 0 });
         }
       } else {
         const splitFarmerReady = Boolean(selectedFarmer?.atlasFormat === "split-spritesheet-manifest" && selectedFarmer.farmerAnimationSheets?.idle?.path);
@@ -2456,6 +2461,48 @@ export default class BattleScene extends Scene {
   }
 
   createFarmerAnimations() {
+    if (this.stageFarmerCustomTrimmedAtlas === true) {
+      const texture = this.textures.get("farmer-idle");
+      const authored = this.stageFarmerAtlasAnimations || {};
+      const stateKeys = { walk: "farmer-walk", attack: "farmer-attack", hurt: "farmer-hit", death: "farmer-death" };
+      try {
+        for (const frame of this.stageFarmerAtlasFrames || []) {
+          const name = String(frame.name ?? frame.index);
+          if (texture.has(name)) continue;
+          const added = texture.add(name, 0, frame.x, frame.y, frame.width, frame.height);
+          if (!added || typeof added.setTrim !== "function") throw new Error("Could not register trimmed farmer frame " + name);
+          added.setTrim(Number(frame.logicalWidth), Number(frame.logicalHeight), Number(frame.offsetX), Number(frame.offsetY), Number(frame.width), Number(frame.height));
+        }
+        let registered = 0;
+        for (const [state, key] of Object.entries(stateKeys)) {
+          const clip = authored[state];
+          if (!clip || !Array.isArray(clip.frames) || clip.frames.length === 0) continue;
+          const frameNames = clip.frames.map((reference) => {
+            const value = reference && typeof reference === "object" ? (reference.frame ?? reference.name ?? reference.index) : reference;
+            const index = Number(value);
+            if (Number.isInteger(index) && index >= 0 && index < this.stageFarmerAtlasFrames.length) {
+              return String(this.stageFarmerAtlasFrames[index].name ?? this.stageFarmerAtlasFrames[index].index);
+            }
+            const exact = String(value ?? "");
+            return this.stageFarmerAtlasFrames.some((frame, i) => String(frame.name ?? frame.index ?? i) === exact) ? exact : null;
+          }).filter((name) => name !== null);
+          if (!frameNames.length) continue;
+          if (this.anims.exists(key)) this.anims.remove(key);
+          this.anims.create({
+            key,
+            frames: frameNames.map((frame) => ({ key: "farmer-idle", frame })),
+            frameRate: Number(clip.fps) || Number(this.stageFarmerAtlasFrameConfig?.fps) || 10,
+            repeat: clip.repeat === true ? -1 : 0
+          });
+          registered++;
+        }
+        return registered > 0;
+      } catch (error) {
+        console.warn("Custom trimmed farmer Atlas could not be registered.", error);
+        this.farmerAssetFailed = true;
+        return false;
+      }
+    }
     const definitions = [
       ["farmer-idle", "farmer-idle", 4, 1.5, -1],
       ["farmer-run", "farmer-run", 6, 8, -1],
@@ -2527,6 +2574,7 @@ export default class BattleScene extends Scene {
 
   setFarmerAnimation(key) {
     if (!this.cavemanVisual || !this.cavemanVisual.active) return;
+    if (!this.anims.exists(key)) return;
     if (key === "farmer-idle" && this.farmerForceIdleFrame) {
       this.cavemanVisual.stop();
       this.cavemanVisual.setTexture("farmer-idle", 0);
