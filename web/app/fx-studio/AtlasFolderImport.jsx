@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { groupAtlasFolderFiles, expandAtlasZip, validateAtlasFiles, atlasValidationFailure, uploadAtlasFiles, isAtlasReimportConflict } from "./atlasImportClient.mjs";
+import { groupAtlasFolderFiles, inferAtlasCharacterType, expandAtlasZip, validateAtlasFiles, atlasValidationFailure, uploadAtlasFiles, isAtlasReimportConflict } from "./atlasImportClient.mjs";
 import { getAtlasAudioValidationErrors } from "../../game/studio/atlasAudioCues.mjs";
 import AtlasAnimationPreview from "./AtlasImportAnimationPreview.jsx";
 import AtlasAudioFileManagement from "./AtlasAudioFileManagement.jsx";
@@ -226,8 +226,8 @@ function FolderCandidate({ candidate, assets = [], disabled, reviewAction, defau
     <section className="fx-panel fx-atlas-character-loadout fx-atlas-dashboard-card fx-atlas-dashboard-projectile" aria-label="ربط قذيفة بالشخصية">
       <label className="fx-atlas-character-picker">الشخصية
         <select value={selectedCharacter?.id || ""} disabled={disabled || workspaceBusy} onChange={(event) => { const nextId = event.target.value; setSelectionTouched(true); if (nextId !== selectedCharacter?.id) setWorkspaceOverrides(null); setSelectedCharacterId(nextId); }}>
-          <option value="">اختر نبتة أو وحشاً</option>
-          {selectableCharacters.map((asset) => <option key={asset.id} value={asset.id}>{asset.type === "monster" ? "وحش" : "نبتة"} · {asset.name || asset.id}</option>)}
+          <option value="">اختر نباتاً أو وحشاً أو مزارعاً</option>
+          {selectableCharacters.map((asset) => <option key={asset.id} value={asset.id}>{asset.type === "monster" ? "وحش" : asset.type === "farmer" ? "مزارع" : "نبتة"} · {asset.name || asset.id}</option>)}
         </select>
       </label>
       {selectedCharacter
@@ -298,7 +298,7 @@ function FolderCandidate({ candidate, assets = [], disabled, reviewAction, defau
       {candidate.validation.valid && candidate.imagePreviewUrl && candidate.validation.parsed && <details open={previewOpen} onToggle={(event) => setPreviewOpen(event.currentTarget.open)}>
         <summary>معاينة الإطارات والأنيميشن</summary>
         {previewOpen && <AtlasAnimationPreview key={(selectedCharacter?.id || candidate.id) + ":" + (selectedCharacter?.revision || "draft")} identityFields={candidate.validation.valid ? <section className="fx-atlas-identity-fields" aria-label="هوية الشخصية">
-        <label>نوع الشخصية<select value={selectedCharacter?.type || candidate.type} onChange={(event) => onTypeChange(candidate.key, event.target.value)} disabled={disabled || Boolean(selectedCharacter)}><option value="plant">نبات</option><option value="monster">وحش</option><option value="farmer">مزارع</option></select></label>
+        <label>نوع الشخصية<select required value={selectedCharacter?.type || candidate.type || ""} onChange={(event) => onTypeChange(candidate.key, event.target.value)} disabled={disabled || Boolean(selectedCharacter)}><option value="">اختر نوع الشخصية</option><option value="plant">نبات</option><option value="monster">وحش</option><option value="farmer">مزارع</option></select></label>
         <label>اسم الشخصية<input type="text" dir="auto" lang="ar" inputMode="text" autoComplete="off" spellCheck={false} value={selectedCharacter ? String(workspaceName || "") : (candidate.name || "")} maxLength={80} required onChange={(event) => { if (selectedCharacter) setWorkspaceOverrides((current) => ({ ...(current || {}), assetId: selectedCharacter.id, name: event.target.value })); else onNameChange(candidate.key, event.target.value); setIdentityMessage(""); }} disabled={disabled || workspaceBusy} /></label>
         {selectedCharacter && <small className="fx-help">يُحفظ الاسم مع بقية إعدادات الشخصية من الزر الموحد أسفل الصفحة.</small>}
         {identityMessage && <p className="fx-help" role="status">{identityMessage}</p>}{workspaceMessage && <p className="fx-help" role="status">{workspaceMessage}</p>}
@@ -315,7 +315,7 @@ function FolderCandidate({ candidate, assets = [], disabled, reviewAction, defau
         <span>زر واحد يحفظ الاسم والحجم والحركات والقتال والمدى والأصوات والقذائف وإعدادات الوحش.</span>
         <button type="button" className="fx-atlas-import-save" disabled={disabled || workspaceBusy || !String(workspaceName || "").trim()} onClick={saveSavedWorkspaceSettings}>{workspaceBusy ? "جارٍ حفظ جميع الإعدادات…" : "✓ حفظ جميع إعدادات الشخصية"}</button>
       </div>}
-      {!previewOpen && candidate.validation.valid && candidate.audioErrors?.length === 0 && <label className="fx-atlas-review-check">
+      {!previewOpen && candidate.type && candidate.validation.valid && candidate.audioErrors?.length === 0 && <label className="fx-atlas-review-check">
         <input type="checkbox" data-atlas-review-pending={candidate.reviewed !== true && !candidate.result?.ok ? "true" : undefined} checked={candidate.reviewed === true} disabled={disabled}
           onChange={(event) => onReviewChange(candidate.key, event.target.checked)} />
         <span>اختبرت معاينة هذه الشخصية وحركاتها وأصواتها قبل الاستيراد</span>
@@ -338,8 +338,8 @@ export default function AtlasFolderImport({ assets = [], busy, defaultType, onIm
   const imagePreviewUrls = useRef(new Set());
   const importedIds = useRef(new Set());
   const draftSessionCounter = useRef(0);
-  const readyCount = candidates.filter((candidate) => candidate.validation.valid && !candidate.audioErrors?.length && Boolean(candidate.name?.trim()) && !candidate.result?.ok).length;
-  const unreviewedCount = candidates.filter((candidate) => candidate.validation.valid && !candidate.audioErrors?.length && Boolean(candidate.name?.trim()) && !candidate.result?.ok && candidate.reviewed !== true).length;
+  const readyCount = candidates.filter((candidate) => ["plant", "monster", "farmer"].includes(candidate.type) && candidate.validation.valid && !candidate.audioErrors?.length && Boolean(candidate.name?.trim()) && !candidate.result?.ok).length;
+  const unreviewedCount = candidates.filter((candidate) => ["plant", "monster", "farmer"].includes(candidate.type) && candidate.validation.valid && !candidate.audioErrors?.length && Boolean(candidate.name?.trim()) && !candidate.result?.ok && candidate.reviewed !== true).length;
   const disabled = busy || scanning || importing || sessionLoginBusy;
 
   useEffect(() => () => {
@@ -379,13 +379,13 @@ export default function AtlasFolderImport({ assets = [], busy, defaultType, onIm
       }
       const inspected = [];
       for (const candidate of grouped) {
-        candidate.type = defaultType;
+        candidate.type = inferAtlasCharacterType(candidate.key) || (["plant", "monster", "farmer"].includes(defaultType) ? defaultType : "");
         if (candidate.errors.length) candidate.validation = { valid: false, message: candidate.errors.join(" ") };
         else {
           try { candidate.validation = await validateAtlasFiles(candidate.image, candidate.metadata, candidate.animations); }
           catch (error) { candidate.validation = atlasValidationFailure(error); }
         }
-        candidate.audioErrors = candidate.validation.valid
+        candidate.audioErrors = candidate.validation.valid && candidate.type
           ? getAtlasAudioValidationErrors(candidate.type, candidate.audioFiles, candidate.validation.parsed?.animations || {})
           : [];
         const existingAsset = assets.find((asset) => asset.id === candidate.id && asset.type === candidate.type && asset.status !== "archived");
@@ -480,7 +480,7 @@ export default function AtlasFolderImport({ assets = [], busy, defaultType, onIm
       let waitingForDecision = false;
       for (let index = startIndex; index < candidates.length; index += 1) {
         const candidate = candidates[index];
-        if (!candidate.validation.valid || candidate.audioErrors?.length || candidate.result?.ok || candidate.reviewed !== true) continue;
+        if (!candidate.validation.valid || !["plant", "monster", "farmer"].includes(candidate.type) || candidate.audioErrors?.length || candidate.result?.ok || candidate.reviewed !== true) continue;
         const resolution = index === startIndex ? firstResolution : null;
         try {
           const result = await uploadAtlasFiles({
@@ -713,7 +713,7 @@ export default function AtlasFolderImport({ assets = [], busy, defaultType, onIm
           onCombatSettingsChange={changeCombatSettings}
           onProjectileDraftChange={(key, value) => setCandidates((current) => current.map((item) => item.key === key ? { ...item, ...value, reviewed: false } : item))}
           reviewAction={(closePreview) => <>
-            {candidate.validation.valid && candidate.audioErrors?.length === 0 && <label className="fx-atlas-review-check">
+            {candidate.type && candidate.validation.valid && candidate.audioErrors?.length === 0 && <label className="fx-atlas-review-check">
               <input type="checkbox" data-atlas-review-pending={candidate.reviewed !== true && !candidate.result?.ok ? "true" : undefined} checked={candidate.reviewed === true} disabled={disabled}
                 onChange={(event) => setCandidates((current) => current.map((item) => item.key === candidate.key ? { ...item, reviewed: event.target.checked } : item))} />
               <span>اختبرت معاينة هذه الشخصية وحركاتها وأصواتها قبل الاستيراد</span>
