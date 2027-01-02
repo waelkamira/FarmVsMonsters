@@ -8,6 +8,7 @@ The read-only spritesheet audit now validates every derived dimension and pitch 
 
 ## Regression coverage
 - Safe image dimensions with a derived width-plus-spacing overflow.
+- A computed complete-frame count that would exceed the safe-integer range.
 - Individually safe margin whose doubled value exceeds the safe-integer range.
 
 ## Scope and validation
