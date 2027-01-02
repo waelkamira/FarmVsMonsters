@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { inferAtlasCharacterType } from "../app/fx-studio/atlasImportClient.mjs";
 
 const page = readFileSync(new URL("../app/studio/atlas-import/page.jsx", import.meta.url), "utf8");
 const mainStudio = readFileSync(new URL("../app/studio/page.js", import.meta.url), "utf8");
@@ -14,7 +15,6 @@ const atlasCss = readFileSync(new URL("../app/fx-studio/fx-studio-additions.css"
 const importPageCss = readFileSync(new URL("../app/studio/atlas-import/atlas-import-legacy.css", import.meta.url), "utf8");
 const assetsRoute = readFileSync(new URL("../app/api/studio/assets/route.js", import.meta.url), "utf8");
 const atlasClient = readFileSync(new URL("../app/fx-studio/atlasImportClient.mjs", import.meta.url), "utf8");
-import { inferAtlasCharacterType } from "../app/fx-studio/atlasImportClient.mjs";
 const audioCues = readFileSync(new URL("../game/studio/atlasAudioCues.mjs", import.meta.url), "utf8");
 const identityModule = readFileSync(new URL("../game/studio/studioAssetIdentity.mjs", import.meta.url), "utf8");
 const typeAuthoring = readFileSync(new URL("../app/fx-studio/TypeSpecificAuthoring.jsx", import.meta.url), "utf8");
@@ -155,10 +155,10 @@ test("Atlas Import routes farmers, monsters, and plants to their explicit librar
   assert.equal(inferAtlasCharacterType("Monsters/m001"), "monster");
   assert.equal(inferAtlasCharacterType("Plants/p001"), "plant");
   assert.equal(inferAtlasCharacterType("worker-01"), "");
-  assert.match(folderImporter, /inferAtlasCharacterType\\(candidate\\.key\\)/);
-  assert.match(folderImporter, /asset\\.type === "farmer" \\? "مزارع"/);
+  assert.ok(folderImporter.includes("inferAtlasCharacterType(candidate.key)"));
+  assert.ok(folderImporter.includes('asset.type === "farmer" ? "مزارع"'));
   assert.match(folderImporter, /اختر نباتاً أو وحشاً أو مزارعاً/);
-  assert.match(folderImporter, /candidate\\.type && candidate\\.validation\\.valid/);
+  assert.ok(folderImporter.includes("candidate.type && candidate.validation.valid"));
 });
 
 test("Atlas Import presents one expanded workspace and keeps ZIP results on the same page", () => {
