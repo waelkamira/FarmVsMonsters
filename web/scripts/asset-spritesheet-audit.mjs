@@ -24,6 +24,7 @@ export function inspectSpritesheetFrameGrid(asset) {
 
   let columns = 0;
   let rows = 0;
+  let frameCount = 0;
   if (issues.length === 0) {
     const usableWidth = width - (margin * 2);
     const usableHeight = height - (margin * 2);
@@ -42,9 +43,17 @@ export function inspectSpritesheetFrameGrid(asset) {
     } else {
       columns = Math.floor(widthWithTrailingSpacing / columnPitch);
       rows = Math.floor(heightWithTrailingSpacing / rowPitch);
-      const hasPartialColumns = (usableWidth - frameWidth) % columnPitch !== 0;
-      const hasPartialRows = (usableHeight - frameHeight) % rowPitch !== 0;
-      if (hasPartialColumns || hasPartialRows) issues.push("partial-frame-grid");
+      frameCount = columns * rows;
+      if (!Number.isSafeInteger(frameCount)) {
+        columns = 0;
+        rows = 0;
+        frameCount = 0;
+        issues.push("unsafe-frame-arithmetic");
+      } else {
+        const hasPartialColumns = (usableWidth - frameWidth) % columnPitch !== 0;
+        const hasPartialRows = (usableHeight - frameHeight) % rowPitch !== 0;
+        if (hasPartialColumns || hasPartialRows) issues.push("partial-frame-grid");
+      }
     }
   }
 
@@ -59,7 +68,7 @@ export function inspectSpritesheetFrameGrid(asset) {
     spacing,
     columns,
     rows,
-    frameCount: columns * rows,
+    frameCount,
     issues
   };
 }
