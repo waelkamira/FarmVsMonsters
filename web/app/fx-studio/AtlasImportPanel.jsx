@@ -12,7 +12,7 @@ export default function AtlasImportPanel({ assets = [], busy = false, onImported
           <p>مسار استيراد موحد للمزارعين والنباتات والوحوش؛ افحص الأطلس واضبط جميع خصائص الشخصية قبل حفظها في Studio.</p>
         </div>
       </header>
-      <AtlasFolderImport assets={assets} busy={busy} defaultType="plant" onImported={onImported} />
+      <AtlasFolderImport assets={assets} busy={busy} onImported={onImported} />
     </section>
   </div>;
 }
