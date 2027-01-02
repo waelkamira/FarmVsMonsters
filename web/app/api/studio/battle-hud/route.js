@@ -170,9 +170,17 @@ function storedAssetPath(value){
  }
  return null;
 }
-function previewAssetPath(value,preview=false){return safeAssetPath(value)&&value.startsWith("/assets/studio/battle-hud/")?"/api/studio/battle-hud?asset="+encodeURIComponent(value)+(preview?"&preview=1":""):value;}
-function exposeLayoutAssets(layout,preview=false){
- return {...layout,background:previewAssetPath(layout.background,preview),elements:(Array.isArray(layout.elements)?layout.elements:[]).map(item=>({...item,asset:previewAssetPath(item.asset,preview)}))};
+function previewAssetPath(value,preview=false,ref=null){
+ if(!safeAssetPath(value)||!value.startsWith("/assets/studio/battle-hud/"))return value;
+ if(!preview)return value;
+ // Serve Studio preview artwork directly from the exact GitHub snapshot. The
+ // local API proxy can be unreachable even while the browser can read GitHub.
+ const revision=typeof ref==="string"&&ref?ref:branch();
+ const branchPath=revision.split("/").map(encodeURIComponent).join("/");
+ return "https://raw.githubusercontent.com/"+repo()+"/"+branchPath+"/web/public"+value;
+}
+function exposeLayoutAssets(layout,preview=false,ref=null){
+ return {...layout,background:previewAssetPath(layout.background,preview,ref),elements:(Array.isArray(layout.elements)?layout.elements:[]).map(item=>({...item,asset:previewAssetPath(item.asset,preview,ref)}))};
 }
 export async function GET(req){
  const url=new URL(req.url);
@@ -233,8 +241,8 @@ export async function GET(req){
  try{
   const state=await readAll(sourceBranch);
   const layout=state.layouts[String(stage)]||{version:1,stage,canvas:{width:1120,height:700},elements:[]};
-  const backgrounds=Object.fromEntries(Object.entries(state.layouts).map(([key,value])=>[key,previewAssetPath(value?.background,preview)]));
-  return NextResponse.json({layout:exposeLayoutAssets(layout,preview),layouts:state.layouts,backgrounds,sha:state.sha,headSha:state.headSha,sourceBranch},{headers:{"Cache-Control":"no-store"}});
+  const backgrounds=Object.fromEntries(Object.entries(state.layouts).map(([key,value])=>[key,previewAssetPath(value?.background,preview,state.headSha)]));
+  return NextResponse.json({layout:exposeLayoutAssets(layout,preview,state.headSha),layouts:state.layouts,backgrounds,sha:state.sha,headSha:state.headSha,sourceBranch},{headers:{"Cache-Control":"no-store"}});
  }catch(error){return NextResponse.json({error:error.message||"تعذر قراءة تصميم شاشة المعركة."},{status:503});}
 }
 export async function POST(req){
