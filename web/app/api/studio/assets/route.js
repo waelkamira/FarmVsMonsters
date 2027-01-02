@@ -870,7 +870,7 @@ export async function POST(req,{expectedType=null}={}){
  const isAtlasImport=form.has("atlasImage")||form.has("atlasMetadata")||form.has("atlasAnimationMetadata");
  const id=isAtlasImport?"":String(form.get("id")||"").trim().toLowerCase(),type=String(form.get("type")||""),config=STUDIO_ASSET_TYPES[type],file=form.get("file"),projectileFile=form.get("projectileFile"),stateAnimationFile=form.get("stateAnimationFile"),stateId=String(form.get("stateId")||""),stateRows=Number(form.get("stateRows")||1),stateColumns=Number(form.get("stateColumns")||1),stateFrameCount=Number(form.get("stateFrameCount")||1),stateFps=Number(form.get("stateFps")||10),rows=Number(form.get("rows")||1),columns=Number(form.get("columns")||1),frameCount=Number(form.get("frameCount")||9),replace=String(form.get("replace")||"false")==="true";
  if(expectedType&&type!==expectedType)return NextResponse.json({error:expectedType==="monster"?"هذا المسار مخصص لحفظ أصول الوحوش فقط.":"نوع الأصل غير مسموح في هذا المسار."},{status:400});
- if(!config||(!isAtlasImport&&(!STUDIO_ID_PATTERN.test(id)||id.length>64))||(isAtlasImport&&!["plant","monster"].includes(type)))return NextResponse.json({error:"Invalid category or character type."},{status:400});
+ if(!config||(!isAtlasImport&&(!STUDIO_ID_PATTERN.test(id)||id.length>64))||(isAtlasImport&&!["plant","monster","farmer"].includes(type)))return NextResponse.json({error:"Invalid category or character type."},{status:400});
 
  const hasFile=Boolean(file&&typeof file.arrayBuffer==="function"&&file.size>0);
  const hasProjectile=Boolean(projectileFile&&typeof projectileFile.arrayBuffer==="function"&&projectileFile.size>0);
