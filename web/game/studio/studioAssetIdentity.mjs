@@ -1,4 +1,4 @@
-const CHARACTER_PREFIXES = Object.freeze({ plant: "p", monster: "m" });
+const CHARACTER_PREFIXES = Object.freeze({ plant: "p", monster: "m", farmer: "f" });
 const KNOWN_FILE_EXTENSION = /\.(?:png|webp|jpe?g|gif|json|ogg|mp3|wav|m4a)$/i;
 
 function identityError(code, message, details = {}) {
@@ -8,11 +8,6 @@ function identityError(code, message, details = {}) {
   return error;
 }
 
-/**
- * Produces a comparison key, not a display name or storage filename.
- * Separators and case are ignored so M004, m-004, m 004 and m004.png
- * cannot become separate identities.
- */
 export function normalizeStudioIdentity(value) {
   return String(value ?? "")
     .trim()
@@ -71,8 +66,8 @@ export function assertStudioIdentityAvailable(candidate, sources = {}, { ignoreI
 
 /**
  * Allocates the next monotonically increasing character ID for the selected
- * library. The occupied set is global: plant, monster, projectile, audio,
- * archived records, legacy aliases, and deletion tombstones all reserve IDs.
+ * library. IDs remain globally unique across categories, aliases, archived
+ * records, and deletion tombstones.
  */
 export function createStudioCharacterIdentity(type, sources = {}) {
   const prefix = CHARACTER_PREFIXES[type];

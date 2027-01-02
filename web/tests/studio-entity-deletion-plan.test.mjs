@@ -285,7 +285,7 @@ test("AST discovery results prevent comment-only character IDs from blocking del
     sourceFiles: [{
       path: "game/studio/studioAssetIdentity.mjs",
       content: [
-        'const CHARACTER_PREFIXES = Object.freeze({ plant: "p", monster: "m" });',
+        'const CHARACTER_PREFIXES = Object.freeze({ plant: "p", monster: "m", farmer: "f" });',
         '/**',
         ' * Separators and case are ignored so M004, m-004, m 004 and m004.png',
         ' * cannot become separate identities.',
