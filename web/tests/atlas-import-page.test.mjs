@@ -1212,6 +1212,8 @@ test("saved monster editor movement cards visually match Import Atlas range card
 
 test("Atlas POST accepts farmer imports and routes them to the shared Atlas save validation", () => {
   assert.match(assetsRoute, /\(isAtlasImport&&!\["plant","monster","farmer"\]\.includes\(type\)\)/);
-  assert.match(assetsRoute, /if\(type==="farmer"&&\(parsed\.format!=="sprite-sheet-json"\|\|!Number\(parsed\.frameConfig\?\.frameWidth\)\|\|!Number\(parsed\.frameConfig\?\.frameHeight\)\)\)/);
+  assert.match(assetsRoute, /const supportedGrid=parsed\.format==="sprite-sheet-json"/);
+  assert.match(assetsRoute, /const supportedTrimmed=parsed\.format==="custom-trimmed-atlas-json"/);
+  assert.match(assetsRoute, /if\(!supportedGrid&&!supportedTrimmed\)/);
   assert.match(assetsRoute, /saveAtlasImport\(form,old,registrySha,identity\.id,type,null\)/);
 });
