@@ -550,7 +550,7 @@ test("Folder-wide review action stays visible and navigates to the next unreview
   assert.match(importPageCss, /\.fx-atlas-import-preview-overlay \.fx-atlas-preview-review-action>button\s*\{[^}]*width:100%!important/s);
   assert.match(folderImporter, /fx-atlas-session-reconnect/);
 
-  assert.match(folderImporter, /!previewOpen && candidate\.validation\.valid && candidate\.audioErrors\?\.length === 0 && <label className="fx-atlas-review-check">/);
+  assert.match(folderImporter, /!previewOpen && candidate\.type && candidate\.validation\.valid && candidate\.audioErrors\?\.length === 0 && <label className="fx-atlas-review-check">/);
   assert.ok(importPageCss.includes(".fx-atlas-folder-details .fx-atlas-review-check"));
   assert.ok(importPageCss.includes(".fx-atlas-preview-review-action .fx-atlas-review-check"));
   assert.ok(importPageCss.includes("display:inline-flex!important") && importPageCss.includes("gap:9px!important"));
@@ -643,7 +643,7 @@ test("Folder Atlas passes the combat settings callback to each candidate", () =>
 
 test("Folder Atlas identity fields let the user edit type and display name only", () => {
   assert.match(folderImporter, /<AtlasAnimationPreview key=\{[\s\S]*?identityFields=\{candidate\.validation\.valid \? <section className="fx-atlas-identity-fields"/);
-  assert.match(folderImporter, /نوع الشخصية<select value=\{selectedCharacter\?\.type \|\| candidate\.type\}/);
+  assert.match(folderImporter, /نوع الشخصية<select required value=\{selectedCharacter\?\.type \|\| candidate\.type \|\| ""\}/);
   assert.ok(folderImporter.includes('onNameChange(candidate.key, event.target.value)'));
   assert.ok(folderImporter.includes('function changeName(key, name)'));
   assert.ok(folderImporter.includes('maxLength={80} required'));
@@ -823,7 +823,7 @@ test("Atlas import saves the preview facing direction into the same Studio asset
 
 test("Atlas import and monster editor render identity fields in the shared Atlas preview heading", () => {
   assert.match(folderImporter, /<AtlasAnimationPreview key=\{[\s\S]*?identityFields=\{candidate\.validation\.valid \?/);
-  assert.match(folderImporter, /<label>نوع الشخصية<select value=\{selectedCharacter\?\.type \|\| candidate\.type\}/);
+  assert.match(folderImporter, /<label>نوع الشخصية<select required value=\{selectedCharacter\?\.type \|\| candidate\.type \|\| ""\}/);
   assert.match(folderImporter, /<label>اسم الشخصية<input/);
   assert.match(folderImporter, /<section className="fx-atlas-identity-fields" aria-label="هوية الشخصية">/);
   const singleImage = readFileSync(new URL("../app/studio/single-image/page.jsx", import.meta.url), "utf8");
@@ -987,7 +987,7 @@ test("saved Atlas workspace persists the edited selected-character name, not the
 });
 
 test("saved Atlas workspace displays the selected asset type rather than the import draft type", () => {
-  assert.match(folderImporter, /value=\{selectedCharacter\?\.type \|\| candidate\.type\}/);
+  assert.match(folderImporter, /value=\{selectedCharacter\?\.type \|\| candidate\.type \|\| ""\}/);
 });
 
 test("saving saved Atlas combat and scale does not implicitly save the pending identity edit", () => {
