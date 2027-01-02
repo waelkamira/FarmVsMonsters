@@ -760,7 +760,7 @@ test("Atlas import projectile workspace never silently selects an unrelated save
   assert.match(folderImporter, /const matchingAssetId = candidate\.result\?\.assetId \|\| candidate\.id/);
   assert.match(folderImporter, /const activeSelectedCharacterId = selectedCharacterId \|\| defaultSelectedCharacterId/);
   assert.match(folderImporter, /selectedCharacter\s*\?\s*<>/);
-  assert.match(folderImporter, /اختر نبتة أو وحشاً أو مزارعاً/);
+  assert.ok(folderImporter.includes("اختر نباتاً أو وحشاً أو مزارعاً"));
 });
 
 test("Atlas import opens the unified combat editor for a matching existing character before re-import", () => {
