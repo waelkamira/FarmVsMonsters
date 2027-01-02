@@ -55,6 +55,8 @@ test("the combined manifest importer includes farmers without replacing existing
 
 test("stage roster libraries load independently of stage encounter settings", () => {
   const manager = read("../app/studio/StageRosterManager.jsx");
+  assert.match(manager, /const EMPTY_ASSETS=\[\]/);
+  assert.match(manager, /initialAssets=EMPTY_ASSETS/);
   assert.match(manager, /Promise\.allSettled\(\[/);
   assert.match(manager, /const resolvedAssets=nextAssets\.length\?nextAssets:/);
   assert.match(manager, /setAssets\(resolvedAssets\)/);
